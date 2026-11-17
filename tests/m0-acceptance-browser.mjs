@@ -145,6 +145,30 @@ try{
   return {selected:await evaluate("document.querySelector('#source-selection')?.textContent"),frameScale:frame.w/preview.w};
  });
  await run('switch FIX-B to About page',async()=>{await evaluate("(()=>{const x=document.querySelector('#source-entry');x.value='about.html';x.dispatchEvent(new Event('change',{bubbles:true}));return true;})()");await sleep(650);console.log('ABOUT_DEBUG',JSON.stringify({editor:await evaluate("({page:document.querySelector('#source-entry')?.value,status:document.querySelector('#source-status')?.textContent,src:document.querySelector('#source-frame')?.src})"),preview:await frameEval("({title:document.title,h1:document.querySelector('h1')?.textContent})")}));await untilFrame("document.querySelector('h1')?.textContent?.includes('关于我')",13000);return true;});
+ if(process.env.WEBCRAFT_PREVIEW_CAPACITY_STRESS==='1')await run('switch FIX-B with eight preview sessions occupied',async()=>{
+  let setup;
+  try{
+   setup=await evaluate(`(async()=>{
+    window.__m0CapacityIds=[];
+    let blocked=false;
+    for(let i=0;i<12;i++){
+     const project={id:'m0-capacity-'+i,name:'M0 容量测试',entry:'index.html',runScripts:false,patches:{},files:[{path:'index.html',data:btoa('<!doctype html><html><body><h1>filler</h1></body></html>')}]};
+     const response=await fetch('/api/source-project',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(project)});
+     if(response.status===400){blocked=true;break;}
+     if(!response.ok)throw Error('Unable to fill preview slots: '+response.status);
+     window.__m0CapacityIds.push((await response.json()).id);
+    }
+    return {fillers:window.__m0CapacityIds.length,blocked};
+   })()`);
+   if(!setup?.blocked||setup.fillers<1)throw Error('Preview capacity test could not reach server limit '+JSON.stringify(setup));
+   await evaluate("(()=>{const select=document.querySelector('#source-entry');select.value='works.html';select.dispatchEvent(new Event('change',{bubbles:true}));})()");
+   await until("document.querySelector('#source-entry')?.value==='works.html'&&!document.querySelector('#source-entry')?.disabled&&document.querySelector('#source-frame')?.src.endsWith('/works.html')",14000);
+   await untilFrame("document.querySelector('h1')?.textContent?.includes('我的作品')",15000);
+   return {fillers:setup.fillers,entry:await evaluate("document.querySelector('#source-entry')?.value"),preview:await frameEval("document.querySelector('h1')?.textContent")};
+  }finally{
+   await evaluate("(async()=>{await Promise.allSettled((window.__m0CapacityIds||[]).map(id=>fetch('/api/source-project/'+id,{method:'DELETE'})));window.__m0CapacityIds=[];return true;})()").catch(()=>{});
+  }
+ });
  await run('import FIX-C remains script-disabled by default',async()=>{await click('#source-close');await until("!document.querySelector('#studio-home').hidden");await fileInput('#source-folder',[resolve('tests/fixtures/m0/site-c')]);await untilFrame("!!document.querySelector('#external-action')",15000);await screenshot('09-import-c');const v=await evaluate("({scriptsChecked:document.querySelector('#source-scripts').checked,jsFile:[...document.querySelectorAll('#source-file option')].some(x=>x.value==='site.js')})");if(v.scriptsChecked)throw Error('External scripts enabled unexpectedly');return v;});
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}

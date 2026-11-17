@@ -7,6 +7,7 @@ import {extname} from 'node:path';
 import {validateSource,renderSourceHTML} from '../src/source-project.js';
 const mime={'.html':'text/html; charset=utf-8','.htm':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.gif':'image/gif','.webp':'image/webp','.avif':'image/avif','.ico':'image/x-icon','.cur':'image/x-icon','.woff':'font/woff','.woff2':'font/woff2','.ttf':'font/ttf','.mp4':'video/mp4','.webm':'video/webm','.mp3':'audio/mpeg'};
 const sessions=new Map();
+let pendingSessions=0;
 export async function sourceAPI(req,res,editorOrigin){
  if(!req.url.startsWith('/api/source-project'))return false;
  res.setHeader('Cache-Control','no-store');
@@ -14,8 +15,15 @@ export async function sourceAPI(req,res,editorOrigin){
  const id=req.url.split('/')[3];
  if(req.method==='DELETE'&&id){sessions.get(id)?.server.close();sessions.delete(id);res.writeHead(204).end();return true;}
  if(req.method!=='POST'||id){res.writeHead(405).end();return true;}
+ let reserved=false;
  try{
-  if(sessions.size>=8)throw new Error('预览会话过多，请先关闭其他原网页工作台');
+  // A page change keeps the old preview alive until the editor confirms the new one.
+  // Permit one temporary handoff slot only when its secret token names a live session.
+  const replacement=req.headers['x-webcraft-replaces-preview'];
+  const replacing=typeof replacement==='string'&&sessions.has(replacement);
+  const occupied=sessions.size+pendingSessions;
+  if(occupied>=8&&!(occupied===8&&replacing))throw new Error('预览会话过多，请先关闭其他原网页工作台');
+  pendingSessions++;reserved=true;
   const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>145e6)throw new Error('项目超过大小限制');chunks.push(chunk);}
   const project=validateSource(JSON.parse(Buffer.concat(chunks).toString())),files=new Map(project.files.map(f=>[f.path,Buffer.from(f.data,'base64')])),token=randomBytes(24).toString('hex');let lastUse=Date.now();
   const server=createServer((request,response)=>{
@@ -39,5 +47,6 @@ export async function sourceAPI(req,res,editorOrigin){
   sessions.set(token,{server});const timer=setInterval(()=>{if(Date.now()-lastUse>30*60e3){server.close();sessions.delete(token);clearInterval(timer);}},60e3);timer.unref();server.on('close',()=>clearInterval(timer));
   res.writeHead(200,{'Content-Type':'application/json'}).end(JSON.stringify({runtimeVersion,id:token,url:`http://127.0.0.1:${server.address().port}`}));
  }catch(error){res.writeHead(400,{'Content-Type':'application/json'}).end(JSON.stringify({error:error.message}));}
+ finally{if(reserved)pendingSessions--;}
  return true;
 }

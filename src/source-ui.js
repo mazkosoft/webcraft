@@ -85,7 +85,7 @@ export function bindSourceEditor({saveCanvas,toast}){
  async function refresh(){
   if(!project)return;pendingSelection=selected?.page===project.entry?selected.selector:null;const ticket=++loadTicket,target=project,frame=$('#source-frame'),entry=project.entry,stale=()=>ticket!==loadTicket||project!==target||$('#source-frame')!==frame||!dialog.open;workspace?.loading();for(const el of dialog.querySelectorAll('button, #source-entry, #source-scripts'))el.disabled=true;status('正在加载原网页…');
   try{
-   prepareProjectBindings(target,validateSource);validateSource(target);const response=await fetch('/api/source-project',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(target)});
+   prepareProjectBindings(target,validateSource);validateSource(target);const response=await fetch('/api/source-project',{method:'POST',headers:{'Content-Type':'application/json',...(session?.id?{'X-Webcraft-Replaces-Preview':session.id}:{})},body:JSON.stringify(target)});
    if(!response.ok){let message='原网页预览需要使用“启动编辑器.bat”启动，请关闭旧服务后重新启动';try{message=(await response.json()).error||message;}catch{}throw new Error(message);}
    const next=await response.json(),discard=()=>next.id?fetch('/api/source-project/'+next.id,{method:'DELETE'}).catch(()=>{}):Promise.resolve();if(stale()){await discard();return;}if(next.runtimeVersion!==runtimeVersion){await discard();throw new Error('预览服务版本过旧或不匹配，请关闭旧启动器，重新运行本目录的启动编辑器.bat');}await release();if(stale()){await discard();return;}session=next;selected=null;$('#source-selection').textContent='属性检查器';$('#source-properties').hidden=true;
    frame.src=session.url+'/'+entry;status('原目录与样式已保留');
