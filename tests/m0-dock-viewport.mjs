@@ -63,7 +63,9 @@ try{
  console.log('PASS history close button');
  await evaluate("document.querySelector('#source-history>summary').click()");
  assert(await historyOpen(),'history did not reopen');
- await evaluate("document.querySelector('#source-history>summary').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+ await evaluate("document.querySelector('#source-history>summary').focus()");
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
  assert(!(await historyOpen()),'Escape failed to dismiss history');
  console.log('PASS Escape closes history without closing editor');
  await evaluate("document.querySelector('#source-history>summary').click()");
@@ -82,12 +84,27 @@ try{
  await sleep(280);
  const during=await evaluate(`document.querySelector('[data-panel="${dragTarget.id}"]')?.parentElement?.dataset.dock`);
  assert.equal(during,'float','drag did not start');
- await evaluate("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
  await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:420,y:300,button:'left',clickCount:1});
  await sleep(300);
  const afterCancel=await evaluate(`document.querySelector('[data-panel="${dragTarget.id}"]')?.parentElement?.dataset.dock`);
  assert.equal(afterCancel,'left','Escape failed to restore original dock: '+afterCancel);
- console.log('PASS drag escape restores original dock');
+ console.log('PASS native Escape restores original dock');
+ // A normal release still commits a floating dock; the cancellation fix must not break it.
+ const tabAgain=await evaluate(`(()=>{const tab=document.querySelector('[data-panel-tab="${dragTarget.id}"]');if(!tab)return null;const r=tab.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`);
+ assert(tabAgain,'drag target tab not restored');
+ await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:tabAgain.x,y:tabAgain.y});
+ await send('Input.dispatchMouseEvent',{type:'mousePressed',x:tabAgain.x,y:tabAgain.y,button:'left',clickCount:1});
+ await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:420,y:280,button:'left',buttons:1});
+ await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:420,y:280,button:'left',clickCount:1});
+ await sleep(300);
+ assert.equal(await evaluate(`document.querySelector('[data-panel="${dragTarget.id}"]')?.parentElement?.dataset.dock`),'float','normal release should keep floating');
+ console.log('PASS normal drag release commits floating position');
+ await evaluate(`(()=>{const panel=document.querySelector('[data-panel="${dragTarget.id}"]');panel.querySelector('.dock-position').click();[...panel.querySelectorAll('.dock-chooser button')].find(button=>button.textContent==='停靠左侧').click();})()`);
+ await sleep(250);
+ assert.equal(await evaluate(`document.querySelector('[data-panel="${dragTarget.id}"]')?.parentElement?.dataset.dock`),'left','floating panel did not return to left');
+ console.log('PASS floating panel returns to left dock');
 
  const [tools,left,right]=defaultLayout.values.map(parseFloat);
  assert(left>=0&&right>=0&&defaultLayout.cells[1]<=left+1&&defaultLayout.cells[3]<=right+1,'dock widths exceed chosen preferences');
@@ -118,6 +135,6 @@ try{
  await sleep(350);
  const compact=await evaluate(probe);check('compact workspace preset',compact);
  assert(compact.cells[1]<1&&compact.cells[3]<1,'compact preset retains unused dock widths');
- console.log('RESULT 10/10 PASS');
+ console.log('RESULT 12/12 PASS');
 }catch(e){console.error('FAIL '+(e.stack||e));process.exitCode=1;}
 finally{try{ws?.close();}catch{}try{browser?.kill();}catch{}await sleep(100);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});}
