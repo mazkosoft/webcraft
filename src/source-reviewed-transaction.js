@@ -13,6 +13,14 @@ const own=(o,key)=>Object.prototype.hasOwnProperty.call(o,key);
 const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const copy=x=>structuredClone(x);
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+// Keep the original reviewed closure private: a caller may edit public report
+// fields or overwrite `commit`, but cannot forge an approved handoff.
+const preparedCommitFunctions=new WeakMap();
+export function executeTrustedReviewedHandoff(prepared,project,ledger){
+ const commit=preparedCommitFunctions.get(prepared);
+ if(!commit)throw new Error('M1 reviewed transaction was not prepared by this module');
+ return commit(project,ledger);
+}
 const decode=data=>{
  const bytes=Uint8Array.from(atob(data),c=>c.charCodeAt(0));
  return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
@@ -99,7 +107,7 @@ export function prepareReviewedSourceHTMLUpdate(baseInput,proposedInput,ledgerIn
   projectMutation:false,requiresDiskCommit:true
  };
  const snapshot=copy(proposed),snapshotLedger=copy(ledger);
- return {
+ const prepared={
   ...result,
   /**
    * A compare-and-swap style in-memory handoff. All caller state remains
@@ -122,4 +130,6 @@ export function prepareReviewedSourceHTMLUpdate(baseInput,proposedInput,ledgerIn
    };
   }
  };
+ preparedCommitFunctions.set(prepared,prepared.commit);
+ return prepared;
 }
