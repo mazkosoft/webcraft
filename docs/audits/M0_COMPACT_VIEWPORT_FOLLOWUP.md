@@ -16,7 +16,7 @@
 - `node --test tests/*.test.mjs`: 222/222 PASS.
 - `node scripts/build.mjs`: PASS.
 - Chrome at 800x650, `node tests/m0-dock-viewport.mjs`: 6/6 PASS; computed columns check default, focus canvas, restore, icon strip, return to tabs, and compact preset.
-- Edge at 800x650: initial four dock assertions 4/4 PASS; expanded 6-item Edge test still to run.
+- Edge at 800x650, `node tests/m0-dock-viewport.mjs`: 6/6 PASS (same six states as Chrome).
 - Chrome at 800x650, `node tests/blank-canvas-ui.mjs`: 11/11 PASS.
 - Chrome, `node tests/m0-acceptance-browser.mjs`: 15/15 PASS; covers import, edit, undo/redo, save/reopen, backup, static export, multi-page and script-disabled fixture.
 
@@ -28,4 +28,4 @@
 - At very small browser widths, the minimum 180px canvas column may still create horizontal overflow; no mobile UX claim is made.
 
 ## Local Git caveat
-The Windows PowerShell agent cannot find `git.exe`; local changed files were written directly, but the local HEAD still references `fix/blank-canvas-ui-refresh`. GitHub's branch/commits/PR are authoritative and reviewable. Do not reset the local checkout before restoring Git and checking the worktree.
+Found Git in GitHub Desktop's bundled tools (`app-3.6.11/resources/app/git/cmd/git.exe`). Verified all three local file Git hashes matched the remote PR branch, safely saved a local pre-switch mirror in stash (`stash@{0}`), fetched the remote branch and switched the local checkout to `fix/m0-viewport-dock-20261117` at `ea8a4b8`. Git status was clean after the switch. Leave the safety stash in place until the PR is reviewed.
