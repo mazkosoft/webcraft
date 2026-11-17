@@ -1,0 +1,66 @@
+import net from 'node:net';
+import {setTimeout as sleep} from 'node:timers/promises';
+const host=process.env.WEBCRAFT_ZEN_HOST||'127.0.0.1';
+const port=Number(process.env.WEBCRAFT_ZEN_PORT||29300);
+const target=process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:43155';
+const socket=net.createConnection({host,port});socket.setNoDelay(true);
+let pending=new Map(),seq=0,buffer=Buffer.alloc(0),greeting=null;
+function receive(packet){if(!Array.isArray(packet)){greeting=packet;console.log('ZEN_HANDSHAKE',JSON.stringify(packet));return;}const [kind,id,error,result]=packet;const p=pending.get(id);if(!p)return;pending.delete(id);error?p.reject(Error(JSON.stringify(error))):p.resolve(result);}
+socket.on('data',data=>{buffer=Buffer.concat([buffer,data]);while(true){const at=buffer.indexOf(58);if(at<0)break;const n=Number(buffer.subarray(0,at).toString('ascii'));if(!Number.isInteger(n)||n>20000000)throw Error('Bad Marionette packet size');if(buffer.length<at+1+n)break;const raw=buffer.subarray(at+1,at+1+n).toString('utf8');buffer=buffer.subarray(at+1+n);receive(JSON.parse(raw));}});
+socket.on('error',error=>{for(const p of pending.values())p.reject(error);pending.clear();});
+function send(name,args={}){return new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});const json=JSON.stringify([0,id,name,args]),body=Buffer.from(json);socket.write(String(body.length)+':'+json);setTimeout(()=>{if(pending.has(id)){pending.delete(id);reject(Error('Marionette timeout: '+name));}},18000).unref();});}
+const exec=async(script,args=[])=>(await send('WebDriver:ExecuteScript',{script,args})).value;
+async function until(script,max=12000){for(let elapsed=0;elapsed<max;elapsed+=250){try{if(await exec(script))return;}catch(e){}await sleep(250);}throw Error('Zen timed out: '+script);}
+try{
+ await new Promise((resolve,reject)=>{if(socket.readyState==='open')resolve();else socket.once('connect',resolve);socket.once('error',reject);});
+ for(let n=0;n<20&&!greeting;n++)await sleep(100);
+ if(!greeting)throw Error('No Marionette greeting');
+ const session=await send('WebDriver:NewSession',{capabilities:{alwaysMatch:{}}});
+ console.log('ZEN_SESSION',JSON.stringify(session).slice(0,1000));
+ await send('WebDriver:Navigate',{url:target});
+ await until("return !!document.querySelector('#studio-home')&&!document.querySelector('#studio-home').hidden;",17000);
+ console.log('PASS Zen opens Webcraft project home');
+ const initial=await exec("return {title:document.title,url:location.href,home:document.querySelector('#studio-home')?.hidden===false,button:!!document.querySelector('#home-new'),ua:navigator.userAgent,engine:navigator.product,resize:innerWidth+'x'+innerHeight};");
+ console.log('ZEN_ENVIRONMENT',JSON.stringify(initial));
+ if(!initial.button)throw Error('Missing new-project button');
+ await exec("document.querySelector('#home-new').click();");
+ await until("return !!document.querySelector('#source-workbench')?.open;",15000);
+ console.log('PASS Zen creates blank project and opens editor');
+ const editor=await exec("return {open:document.querySelector('#source-workbench')?.open,frame:!!document.querySelector('#source-frame'),tools:document.querySelectorAll('[data-dom-tool]').length,layout:!!document.querySelector('.workspace-layout'),status:document.querySelector('#source-status')?.textContent};");
+ console.log('ZEN_EDITOR',JSON.stringify(editor));
+ if(!editor.frame||editor.tools<2||!editor.layout)throw Error('Zen editor incomplete');
+ await until("return !!document.querySelector('#source-frame')?.getBoundingClientRect().width;",10000);
+ await exec("document.querySelector('[data-dom-tool=rect]').click();");
+ const geometry=await exec("const frame=document.querySelector('#source-frame').getBoundingClientRect();return {x:frame.left,y:frame.top,w:frame.width,h:frame.height};");
+ if(!geometry||geometry.w<50||geometry.h<50)throw Error('Zen preview frame unavailable '+JSON.stringify(geometry));
+ const start={x:Math.round(geometry.x+geometry.w*.40),y:Math.round(geometry.y+geometry.h*.36)};
+ await send('WebDriver:PerformActions',{actions:[{type:'pointer',id:'zen-m0-pointer',parameters:{pointerType:'mouse'},actions:[{type:'pointerMove',duration:0,origin:'viewport',x:start.x,y:start.y},{type:'pointerDown',button:0},{type:'pointerMove',duration:270,origin:'viewport',x:start.x+90,y:start.y+65},{type:'pointerUp',button:0}]}]});
+ await sleep(700);
+ const drawn=await exec("return {selection:document.querySelector('#source-selection')?.textContent,status:document.querySelector('#source-status')?.textContent,layerCount:document.querySelectorAll('#dom-layers [data-dom-select]').length};");
+ if(drawn.layerCount<1||drawn.selection!=='形状')throw Error('Zen native pointer did not produce a selected shape '+JSON.stringify(drawn));
+ console.log('PASS Zen draws rectangle using native pointer events '+JSON.stringify(drawn));
+ await exec("document.querySelector('[data-dom-tool=cursor]').click();");
+ const dock=await exec("return {rightWidth:document.querySelector('.workspace-layout').getBoundingClientRect().width,inspector:document.querySelector('.ws-right').getBoundingClientRect().width,checkbox:document.querySelector('.ws-window-menu [data-panel-toggle=properties]')?.checked};");
+ if(!dock.checkbox)throw Error('Properties panel toggle unavailable '+JSON.stringify(dock));
+ await exec("const el=document.querySelector('.ws-window-menu [data-panel-toggle=properties]');el.checked=false;el.dispatchEvent(new Event('change',{bubbles:true}));");
+ await sleep(200);
+ const hidden=await exec("return {width:document.querySelector('.ws-right').getBoundingClientRect().width,checked:document.querySelector('.ws-window-menu [data-panel-toggle=properties]')?.checked};");
+ if(hidden.width>1||hidden.checked)throw Error('Zen failed to hide properties '+JSON.stringify(hidden));
+ console.log('PASS Zen hides inspector and releases dock space');
+ await exec("const el=document.querySelector('.ws-window-menu [data-panel-toggle=properties]');el.checked=true;el.dispatchEvent(new Event('change',{bubbles:true}));");
+ await sleep(200);
+ const restored=await exec("return {width:document.querySelector('.ws-right').getBoundingClientRect().width,checked:document.querySelector('.ws-window-menu [data-panel-toggle=properties]')?.checked};");
+ if(restored.width<100||!restored.checked)throw Error('Zen failed to restore properties '+JSON.stringify(restored));
+ console.log('PASS Zen restores inspector');
+ await exec("document.querySelector('#source-save')?.click();");
+ await until("return document.querySelector('#source-save-state')?.dataset?.state==='saved';",9000);
+ await exec("document.querySelector('#source-close').click();");
+ await until("return !document.querySelector('#studio-home')?.hidden;",9000);
+ await exec("document.querySelector('#home-resume').click();");
+ await until("return !!document.querySelector('#source-workbench')?.open;",12000);
+ await until("return document.querySelectorAll('#dom-layers [data-dom-select]').length>=1;",10000);
+ const persisted=await exec("return {layerCount:document.querySelectorAll('#dom-layers [data-dom-select]').length,tools:document.querySelectorAll('[data-dom-tool]').length,properties:document.querySelector('.ws-window-menu [data-panel-toggle=properties]')?.checked};");
+ if(persisted.layerCount<1||persisted.tools<2||!persisted.properties)throw Error('Zen project reopen lost editor state '+JSON.stringify(persisted));
+ console.log('PASS Zen saves, closes and resumes rectangle project '+JSON.stringify(persisted));
+ console.log('RESULT 5/5 PASS');
+}catch(error){console.error('FAIL',error.stack||error);process.exitCode=1;}finally{try{await send('WebDriver:DeleteSession',{});}catch{}socket.end();}
