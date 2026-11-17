@@ -259,6 +259,40 @@ try{
  await keyOn('.workspace-layout .splitter-left','ArrowUp');
  assert.equal(await storedWidth('left'),leftAxisBefore,'vertical arrow should not alter horizontal splitter');
  console.log('PASS unrelated arrow does not change horizontal divider');
- console.log('RESULT 30/30 PASS');
+ const positionChooserCount=()=>evaluate("document.querySelectorAll('.workspace-layout .dock-chooser').length");
+ await evaluate("document.querySelector('.ws-bottom .dock-group-position').click()");
+ assert.equal(await positionChooserCount(),1,'properties position chooser did not open');
+ await evaluate("document.querySelector('.ws-bottom .dock-group-position').focus()");
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+ await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+
+ assert.equal(await positionChooserCount(),0,'Escape must close dock position chooser');
+ const escapedMenu=await evaluate("({focused:document.activeElement===document.querySelector('.ws-bottom .dock-group-position'),expanded:document.querySelector('[data-panel=properties] .dock-position')?.getAttribute('aria-expanded')})");
+ assert(escapedMenu.focused&&!(['true'].includes(escapedMenu.expanded)),'Escape did not restore opener focus and ARIA state '+JSON.stringify(escapedMenu));
+ console.log('PASS Escape dismisses dock position chooser and restores focus');
+ await evaluate("document.querySelector('.ws-bottom .dock-group-position').click()");
+ assert.equal(await positionChooserCount(),1,'chooser failed to reopen');
+ const outsideRect=await evaluate("(()=>{const r=document.querySelector('#source-close').getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,width:r.width,height:r.height};})()");
+ assert(outsideRect.width>0&&outsideRect.height>0,'outside target not visible');
+ await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:outsideRect.x,y:outsideRect.y});
+ await send('Input.dispatchMouseEvent',{type:'mousePressed',x:outsideRect.x,y:outsideRect.y,button:'left',clickCount:1});
+ assert.equal(await positionChooserCount(),0,'outside pointer press should dismiss dock chooser');
+ await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:1,y:1,button:'left',clickCount:1});
+ console.log('PASS outside pointer dismisses dock chooser');
+ await evaluate("document.querySelector('.ws-bottom .dock-group-position').click()");
+ await evaluate("document.querySelector('[data-panel=layers] .dock-position').click()");
+ assert.equal(await positionChooserCount(),1,'opening a second chooser must close the first');
+ const switchingChooser=await evaluate("({owner:document.querySelector('.dock-chooser')?.closest('[data-panel]')?.dataset.panel,previousExpanded:document.querySelector('[data-panel=properties] .dock-position')?.getAttribute('aria-expanded')})");
+ assert.equal(switchingChooser.owner,'layers','second chooser should belong to layers');
+ assert.equal(switchingChooser.previousExpanded,'false','previous chooser trigger remains expanded');
+ console.log('PASS a second panel chooser dismisses the previous chooser');
+ await evaluate("([...document.querySelectorAll('[data-panel=layers] .dock-chooser button')].find(x=>x.textContent==='浮动窗口')).click()");
+ assert.equal(await positionChooserCount(),0,'action selection must dismiss chooser');
+ assert.equal(await evaluate("document.querySelector('[data-panel=layers]')?.parentElement?.dataset.dock"),'float','dock position selection failed after switching chooser');
+ await evaluate("(()=>{const p=document.querySelector('[data-panel=layers]');p.querySelector('.dock-position').click();[...p.querySelectorAll('.dock-chooser button')].find(x=>x.textContent==='停靠左侧').click();})()");
+ assert.equal(await positionChooserCount(),0,'chooser remained after moving floating layers back');
+ assert.equal(await evaluate("document.querySelector('[data-panel=layers]')?.parentElement?.dataset.dock"),'left','chooser cannot return floating layers to left');
+ console.log('PASS chooser action moves panels and cleans up popup state');
+ console.log('RESULT 34/34 PASS');
 }catch(e){console.error('FAIL '+(e.stack||e));process.exitCode=1;}
 finally{try{ws?.close();}catch{}try{browser?.kill();}catch{}await sleep(100);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});}
