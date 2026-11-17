@@ -33,8 +33,8 @@
 
 | 里程碑 | 当前状态 | 源码证据 | 验收证据 | 阻塞原因 |
 |---|---|---|---|---|
-| M0 | 工程事实基线 PASS；L3 体验签收待补 | [合并后复核](../audits/M0_POST_MERGE_ACCEPTANCE.md)、[人工体验清单](../audits/M0_HUMAN_UX_CHECKLIST.md)、[需求矩阵](../audits/M0_REQUIREMENTS_MATRIX.md) | `908f535`：BUG-M0-01 已合并；222/222 单测、构建、Chrome 15/15、Edge 15/15 通过；严格静态 ZIP 解压含编辑后标题 | TASK-M0-03 连续录屏/真实用户五步观察 NOT_RUN；Firefox BLOCKED；预览会话回收及架构 ADR 继续跟踪 |
-| M1 | 未验证 | 待实际仓库审计 | AT-10/18 待执行 | 单一模型方案需 ADR |
+| M0 | **用户 2026-11-17 已自测并签收；允许进入 M1**。工程事实基线 PASS；五项逐条 L3 证据未提交 | [用户签收](../audits/M0_USER_SIGNOFF_20261117.md)、[合并后复核](../audits/M0_POST_MERGE_ACCEPTANCE.md)、[人工体验清单](../audits/M0_HUMAN_UX_CHECKLIST.md)、[需求矩阵](../audits/M0_REQUIREMENTS_MATRIX.md) | M0 后续 Draft PR 持续通过 Chrome/Edge 编辑、备份、导出与预览回归；PR #20 Chrome/Edge 各 19/19、单测 223/223、构建 PASS。阶段签收不代表 PR 自动合并进 main | 五项逐条耗时/连续录像未提供，维持 NOT_RUN（证据标准）；Firefox/Zen 按用户决定不作为门槛；M1 继续处理统一模型和残留安全/资源风险 |
+| M1 | **进行中：TASK-M1-01a 只读统一文档投影**；整体阶段未签收 | [M1-01a 契约](../audits/M1_01A_DOCUMENT_CONTRACT.md)、`src/site-document-contract.js`、`tests/site-document-contract.test.mjs` | 首批模型投影测试覆盖自由画布/HTML 工程、三页样例、身份与完整回退；AT-10/18 仍 NOT_RUN | ADR-01 唯一权威模型、ADR-02 永久 DOM ID 尚未决定；当前适配层不可写入原生工程 |
 | M2 | 未验证 | 待实际仓库审计 | AT-04/05/06/17 待执行 | 完整 UI 验收未建立 |
 | M3 | 未验证 | 待实际仓库审计 | AT-03/12 待执行 | 布局语义覆盖待测试 |
 | M4 | 未验证 | 待实际仓库审计 | AT-07/13 待执行 | 外观和 SVG 范围待验证 |
