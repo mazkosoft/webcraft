@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 const url=process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:43145';
 const exe=process.env.WEBCRAFT_CHROME||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const profile=await mkdtemp(join(tmpdir(),'webcraft-dock-'));
+const scaledViewport=process.env.WEBCRAFT_SCALED_VIEWPORT==='1';
 let browser,ws,id=0;const pending=new Map();
 const send=(method,params={})=>new Promise((resolve,reject)=>{
  const key=++id;pending.set(key,{resolve,reject});ws.send(JSON.stringify({id:key,method,params}));
@@ -47,7 +48,7 @@ try{
  ws=new WebSocket(pages.find(p=>p.type==='page').webSocketDebuggerUrl);
  await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject;});
  ws.onmessage=e=>{const message=JSON.parse(e.data);if(!message.id)return;const promise=pending.get(message.id);if(!promise)return;pending.delete(message.id);message.error?promise.reject(Error(message.error.message)):promise.resolve(message.result);};
- await send('Runtime.enable');await send('Page.enable');await send('Page.navigate',{url});
+ await send('Runtime.enable');await send('Page.enable');if(scaledViewport)await send('Emulation.setDeviceMetricsOverride',{width:640,height:520,deviceScaleFactor:1.25,mobile:false});await send('Page.navigate',{url});
  await until("document.querySelector('#home-new')&&!document.querySelector('#studio-home').hidden");
  await evaluate("document.querySelector('#home-new').click()");
  await until("!!document.querySelector('#source-workbench .workspace-layout')");
@@ -161,6 +162,24 @@ try{
  const resetFocused=await evaluate(probe);check('reset exits focused canvas',resetFocused);
  assert(resetFocused.cells[0]>0,'reset left tools hidden after focus mode');
  assert(resetFocused.cells[1]>0&&resetFocused.cells[3]>0,'reset left panels hidden after focus mode');
- console.log('RESULT 16/16 PASS');
+ // Persist a hidden panel across document close/reopen, without corrupting the layout.
+ await evaluate("(()=>{const c=document.querySelector('#source-workbench .ws-window-menu [data-panel-toggle=properties]');c.checked=false;c.dispatchEvent(new Event('change',{bubbles:true}));})()");
+ await sleep(250);
+ assert((await evaluate(probe)).cells[3]<1,'inspector not hidden before reopening');
+ await evaluate("document.querySelector('#source-close').click()");
+ await until("!document.querySelector('#studio-home').hidden",15000);
+ await evaluate("document.querySelector('#home-resume').click()");
+ await until("!!document.querySelector('#source-workbench .ws-window-menu [data-panel-toggle=properties]')",15000);
+ await sleep(400);
+ const persisted=await evaluate(probe);check('reopen keeps hidden inspector',persisted);
+ assert(persisted.cells[3]<1,'reopened editor restored an intentionally hidden inspector');
+ assert(await evaluate("document.querySelector('#source-workbench .ws-window-menu [data-panel-toggle=properties]').checked")===false,'reopened menu checkbox does not reflect hidden inspector');
+ console.log('PASS reopen honors saved panel visibility');
+ await evaluate("(()=>{const c=document.querySelector('#source-workbench .ws-window-menu [data-panel-toggle=properties]');c.checked=true;c.dispatchEvent(new Event('change',{bubbles:true}));})()");
+ await sleep(250);
+ const restoredReopen=await evaluate(probe);check('restore after reopening editor',restoredReopen);
+ assert(restoredReopen.cells[3]>0,'restored inspector after reopening remains hidden');
+ console.log('PASS inspector reopened from saved hidden layout');
+ console.log('RESULT 18/18 PASS');
 }catch(e){console.error('FAIL '+(e.stack||e));process.exitCode=1;}
 finally{try{ws?.close();}catch{}try{browser?.kill();}catch{}await sleep(100);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});}

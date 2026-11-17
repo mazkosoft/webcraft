@@ -117,6 +117,13 @@ try{
   await screenshot('blank-click-ellipse');
   return {before,after:await frameEval("document.querySelectorAll('[data-studio-added]').length")};
  });
+ await run('ellipse exposes shape-specific inspector controls',async()=>{
+  await until("!!document.querySelector('#shape-properties')&&!document.querySelector('#shape-properties').hidden",6500);
+  const state=await evaluate("({visible:!document.querySelector('#shape-properties')?.hidden,selection:document.querySelector('#source-selection')?.textContent,sidesHidden:document.querySelector('#shape-sides')?.closest('label')?.hidden,linkedHidden:document.querySelector('#shape-linked')?.closest('label')?.hidden})");
+  if(!state.visible||state.sidesHidden!==true||state.linkedHidden!==true)throw Error('Ellipse inspector exposes wrong controls '+JSON.stringify(state));
+  await screenshot('blank-ellipse-inspector');
+  return state;
+ });
  await run('text tool single click creates an editable text object',async()=>{
   const count=await frameEval("document.querySelectorAll('[data-studio-added]').length");
   await click('[data-dom-tool="text"]');

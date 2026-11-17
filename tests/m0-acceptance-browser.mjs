@@ -106,6 +106,25 @@ try{
   throw Error('Static site ZIP was not downloaded');
  });
  await run('import FIX-B three-page directory',async()=>{await click('#source-close');await until("!document.querySelector('#studio-home').hidden",12000);await fileInput('#source-folder',[resolve('tests/fixtures/m0/site-b')]);await untilFrame("document.querySelector('h1')?.textContent?.includes('欢迎来到我的主页')",15000);await screenshot('08-import-b');const x=await evaluate("({pages:[...document.querySelectorAll('#source-entry option')].map(x=>x.value)})");x.brokenImages=await frameEval("[...document.images].filter(x=>!x.complete||!x.naturalWidth).length");if(x.pages.length!==3)throw Error('Expected 3 pages, got '+JSON.stringify(x));return x;});
+ await run('select imported image via layer tree and show image-specific inspector',async()=>{
+  const image=await frameEval("(()=>{const img=document.querySelector('img.logo');if(!img)return null;img.scrollIntoView({block:'center',inline:'center'});const r=img.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,w:r.width,h:r.height};})()");
+  const frame=await evaluate("(()=>{const r=document.querySelector('#source-frame')?.getBoundingClientRect();return r&&{x:r.x,y:r.y,w:r.width,h:r.height};})()");
+  if(!image||!frame||image.w<1||image.h<1)throw Error('FIX-B logo image not found '+JSON.stringify({image,frame}));
+  const x=frame.x+image.x,y=frame.y+image.y;
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});
+  await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});
+  const canvasSelection=await evaluate("document.querySelector('#source-selection')?.textContent");
+  const layerItems=await evaluate("[...document.querySelectorAll('#dom-layers [data-dom-select]')].map(e=>({key:e.dataset.domSelect,label:e.textContent.trim()}))");
+  const target=layerItems.find(e=>/img/.test(e.label)&&/站点标志/.test(e.label));
+  if(!target)throw Error('Image layer unavailable in FIX-B '+JSON.stringify(layerItems.slice(0,15)));
+  await click('#dom-layers [data-dom-select='+JSON.stringify(target.key)+']');
+  await until("!document.querySelector('#source-properties')?.hidden&&document.querySelector('#source-image-row')?.hidden===false",8000);
+  const inspector=await evaluate("({imageRowHidden:document.querySelector('#source-image-row')?.hidden,selection:document.querySelector('#source-selection')?.textContent,disabled:document.querySelector('#source-image')?.disabled})");
+  if(inspector.imageRowHidden!==false||inspector.disabled)throw Error('Image controls unavailable after selecting image via layer '+JSON.stringify(inspector));
+  await screenshot('08-image-inspector');
+  return {canvasSelection,viaLayer:inspector};
+ });
  await run('switch FIX-B to About page',async()=>{await evaluate("(()=>{const x=document.querySelector('#source-entry');x.value='about.html';x.dispatchEvent(new Event('change',{bubbles:true}));return true;})()");await sleep(650);console.log('ABOUT_DEBUG',JSON.stringify({editor:await evaluate("({page:document.querySelector('#source-entry')?.value,status:document.querySelector('#source-status')?.textContent,src:document.querySelector('#source-frame')?.src})"),preview:await frameEval("({title:document.title,h1:document.querySelector('h1')?.textContent})")}));await untilFrame("document.querySelector('h1')?.textContent?.includes('关于我')",13000);return true;});
  await run('import FIX-C remains script-disabled by default',async()=>{await click('#source-close');await until("!document.querySelector('#studio-home').hidden");await fileInput('#source-folder',[resolve('tests/fixtures/m0/site-c')]);await untilFrame("!!document.querySelector('#external-action')",15000);await screenshot('09-import-c');const v=await evaluate("({scriptsChecked:document.querySelector('#source-scripts').checked,jsFile:[...document.querySelectorAll('#source-file option')].some(x=>x.value==='site.js')})");if(v.scriptsChecked)throw Error('External scripts enabled unexpectedly');return v;});
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
