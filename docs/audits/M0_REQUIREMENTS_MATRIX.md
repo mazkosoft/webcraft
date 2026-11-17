@@ -15,7 +15,7 @@
 | R-008 | 复制样式、吸管与独立副本 | 部分 | `src/shared-styles.js`、`src/appearance-panel.js`；没有全链路通过证据 | AT-07 |
 | R-009 | 关联主组件、覆盖、解除关联 | 缺失（完整目标） | 存在局部共享样式代码，但未发现完整跨页面实例同步闭环 | AT-08 |
 | R-010 | 项目/个人两级资源库 | 部分 | `src/gradient-presets.js`、`src/css-library.js`；完整组件包导入分享待做 | AT-09 |
-| R-011 | 可解包原生 ZIP 工程 | 部分 | `src/native-project.js` 已有 `source/`、`site/`、清单；未统一旧自由画布数据 | AT-10/14 |
+| R-011 | 可解包原生 ZIP 工程 | 部分 | `src/native-project.js` 已有 `source/`、`site/`、清单；未统一旧自由画布数据。新版工作台目前的 JSON 项目备份与静态网站 ZIP 是两种产物；网站 ZIP 不能直接选取导入（须先解压为文件夹），详见 `M0_EDITOR_IMPORT_MENU_UX.md` | AT-10/14 |
 | R-012 | 站点/组件/图形导出 | 部分 | `src/export.js`、`src/native-export.js`，格式和依赖闭包需实测 | AT-09/14/15 |
 | R-013 | 自定义光标与脚本隔离 | 部分 | `src/source-ui.js` 的脚本开关、iframe；同源沙箱需审计 | AT-16 |
 | R-014 | 项目首页/可选引导 | 部分 | `src/source-ui.js` 定义首页，但 `src/app.js:init()` 默认直接进入工作区 | AT-01 |

@@ -243,5 +243,30 @@ try{
   return {switches:visited.length,oldPreviewsClosed:closed.length,last:visited.at(-1),freeSlots:7};
  });
  await run('import FIX-C remains script-disabled by default',async()=>{await click('#source-close');await until("!document.querySelector('#studio-home').hidden");await fileInput('#source-folder',[resolve('tests/fixtures/m0/site-c')]);await untilFrame("!!document.querySelector('#external-action')",15000);await screenshot('09-import-c');const v=await evaluate("({scriptsChecked:document.querySelector('#source-scripts').checked,jsFile:[...document.querySelectorAll('#source-file option')].some(x=>x.value==='site.js')})");if(v.scriptsChecked)throw Error('External scripts enabled unexpectedly');return v;});
+ if(process.env.WEBCRAFT_EDITOR_FOLDER_IMPORT==='1')await run('import another website folder from the in-editor File menu',async()=>{
+  // This checks the existing editor entry point without treating ZIP as a supported input.
+  // The native directory chooser itself is not automated here; CDP supplies FIX-B.
+  await click('.header-brand .ws-window-menu>summary');
+  await screenshot('10-in-editor-file-menu');
+  const before=await evaluate("(()=>{const b=document.querySelector('#source-new');const r=b?.getBoundingClientRect();return {project:document.querySelector('#source-project-name')?.textContent,entry:document.querySelector('#source-entry')?.value,frame:document.querySelector('#source-frame')?.src,folderMode:document.querySelector('#source-folder')?.webkitdirectory,accept:document.querySelector('#source-folder')?.accept,menuLabel:b?.textContent?.trim(),buttonHTML:b?.outerHTML.slice(0,600),buttonTitle:b?.title,buttonLabel:b?.getAttribute('aria-label'),buttonRect:r?{x:r.x,y:r.y,width:r.width,height:r.height}:null}})()");
+  if(before.folderMode!==true)throw Error('Editor File menu is not wired to the directory-only picker '+JSON.stringify(before));
+  if(before.menuLabel!=='导入网站文件夹…'||before.buttonLabel!=='导入网站文件夹'||!before.buttonTitle?.includes('ZIP'))throw Error('Editor folder-import menu item is unlabeled or does not disclose ZIP limitation '+JSON.stringify(before));
+  await evaluate("(()=>{const folder=document.querySelector('#source-folder');window.__m0EditorImportClicked=0;window.__m0EditorImportClick=folder.click.bind(folder);folder.click=()=>{window.__m0EditorImportClicked++};})()");
+  try{
+   await click('#source-new');
+   await until("window.__m0EditorImportClicked===1",7000);
+   const afterCancel=await evaluate("({project:document.querySelector('#source-project-name')?.textContent,entry:document.querySelector('#source-entry')?.value,frame:document.querySelector('#source-frame')?.src})");
+   if(afterCancel.project!==before.project||afterCancel.entry!==before.entry||afterCancel.frame!==before.frame)throw Error('Opening directory picker without a selection changed the current project '+JSON.stringify({before,afterCancel}));
+  }finally{
+   await evaluate("(()=>{const folder=document.querySelector('#source-folder');if(window.__m0EditorImportClick)folder.click=window.__m0EditorImportClick;delete window.__m0EditorImportClick;})()").catch(()=>{});
+  }
+  await fileInput('#source-folder',[resolve('tests/fixtures/m0/site-b')]);
+  await until("(()=>{const options=[...document.querySelectorAll('#source-entry option')].map(x=>x.value);return options.length===3&&options.includes('about.html')&&options.includes('works.html')})()",17000);
+  await untilFrame("document.querySelector('h1')?.textContent?.includes('欢迎来到我的主页')",17000);
+  const imported=await evaluate("({project:document.querySelector('#source-project-name')?.textContent,pages:[...document.querySelectorAll('#source-entry option')].map(x=>x.value),entry:document.querySelector('#source-entry')?.value})");
+  if(imported.project===before.project)throw Error('Editor folder entry did not replace site C');
+  await screenshot('10-editor-file-menu-folder-import');
+  return {entryPoint:before.menuLabel,folderOnly:before.folderMode,zipDirectImportSupported:false,previousDocumentPreservedOnCancel:true,imported};
+ });
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}
