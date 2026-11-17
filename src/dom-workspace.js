@@ -35,7 +35,7 @@ import {createGradientEditor} from './gradient-editor.js';
 import {readCSSGradient} from './css-gradient.js';
 import {createAnimationPanel} from './animation-panel.js';
 import {createInteractionStatePanel} from './interaction-panel.js';
-import {describeDesignerScope} from './designer-context.js';
+import {describeDesignerScope,selectionAncestors} from './designer-context.js';
 
 let layerClipboard=null;
 export function bindDOMWorkspace({root,send,getProject,commit,commitFiles=()=>{},commitPrecision=()=>{},save,toast}){
@@ -43,7 +43,7 @@ export function bindDOMWorkspace({root,send,getProject,commit,commitFiles=()=>{}
  const activePatch=()=>sharedStyles?.active?{css:sharedStyles.getCSS(),design:{}}:effectivePatch(getProject().patches[page]?.[selected[0]]||{},viewportControl?.size().width||1440);
  function currentEditTarget(){return describeEditContext({keys:selected,part:sharedStyles?.active?sharedStyles.report?.part:appearanceLayers?.target,scope:sharedStyles?.active?'shared':'local',matchedKeys:sharedStyles?.report?.keys||[],locked:selected.some(k=>nodes.find(n=>n.key===k)?.locked)||lastSelectionInfo?.selector===selected[0]&&lastSelectionInfo?.locked,readOnly:sharedStyles?.active&&sharedStyles?.rule?.readOnly,info:lastSelectionInfo?.selector===selected[0]?lastSelectionInfo:null});}
  let feedbackFrame=0,feedbackDestroyed=false;function renderEditFeedback(){if(!feedbackFrame&&!feedbackDestroyed)feedbackFrame=requestAnimationFrame(()=>{feedbackFrame=0;refreshEditFeedback();});}
- function publishCurrentTarget(){const target=selected.length===1?nodes.find(n=>n.key===selected[0]):null;const editing=currentEditTarget();const ancestors=lastSelectionInfo?.selector===selected[0]?lastSelectionInfo.ancestors||[]:[];designSession.publish({engine:'html',documentId:getProject().id,page,keys:selected,name:target?.name||lastSelectionInfo?.name, path:ancestors.map(item=>item.name).filter(Boolean),scope:sharedStyles?.active?'shared':editing.part?'appearance':selected.length>1?'multiple':selected.length?'instance':'empty',editable:editing.editable,reason:editing.reason,width:viewportControl?.size().width});}
+ function publishCurrentTarget(){const target=selected.length===1?nodes.find(n=>n.key===selected[0]):null;const editing=currentEditTarget();const ancestors=selectionAncestors(lastSelectionInfo,selected);designSession.publish({engine:'html',documentId:getProject().id,page,keys:selected,name:target?.name||lastSelectionInfo?.name, path:ancestors.map(item=>item.name).filter(Boolean),scope:sharedStyles?.active?'shared':editing.part?'appearance':selected.length>1?'multiple':selected.length?'instance':'empty',editable:editing.editable,reason:editing.reason,width:viewportControl?.size().width});}
 
  function refreshEditFeedback(){const context=currentEditTarget(),summary=root.querySelector('.edit-target-summary');
  const feedback=describeDesignerScope({keys:selected,shared:!!sharedStyles?.active,appearancePart:context.part,matchCount:sharedStyles?.report?.count,locked:selected.some(key=>nodes.find(node=>node.key===key)?.locked)||!!lastSelectionInfo?.locked,readOnly:!!sharedStyles?.rule?.readOnly,matched:!sharedStyles?.active||selected.length===0||context.editable});

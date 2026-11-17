@@ -10,6 +10,14 @@ export function describeDesignerScope({keys=[],shared=false,appearancePart=null,
  return {mode,scopeLabel,impactLabel,impactCount:impacted,editable:(count>0||shared)&&!locked&&!readOnly&&matched,reason};
 }
 
+/** Return a selection path only when an actual selected object has matching metadata.
+ * An empty selection can compare equal to the absent info selector (undefined).
+ * Never read ancestors from null while publishing empty edit context. */
+export function selectionAncestors(info,keys=[]){
+ if(!info||!Array.isArray(keys)||keys.length!==1||info.selector!==keys[0])return [];
+ return Array.isArray(info.ancestors)?info.ancestors:[];
+}
+
 /** The document status is separate from object and tool feedback. */
 export function describeDocumentStatus({phase='saved',pendingSource=false,conflict=false}={}){
  if(conflict)return {state:'warning',label:'源码与画布存在修改冲突',detail:'请确认要保留哪一份修改'};

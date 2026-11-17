@@ -33,7 +33,7 @@
 
 | 里程碑 | 当前状态 | 源码证据 | 验收证据 | 阻塞原因 |
 |---|---|---|---|---|
-| M0 | 进行中（GUI 验收未通过） | [源码审计](../audits/M0_SOURCE_BASELINE.md)、[需求矩阵](../audits/M0_REQUIREMENTS_MATRIX.md)、[独立复核报告](../audits/M0_ACCEPTANCE_REVIEW.md) | 单元测试 220/220、构建成功；Chrome/Edge 加载三套样例；Chrome 连续操作 10 PASS/3 FAIL（其中 2 项依赖上游失败） | BUG-M0-01：应用文字报 `null.ancestors`；录屏/五步真实观察不足；Firefox 缺失；架构 ADR 待决 |
+| M0 | 工程复核已通过，完整体验验收待补 | [原始验收](../audits/M0_ACCEPTANCE_REVIEW.md)、[修复复验](../audits/M0_FIX_VERIFICATION.md)、[需求矩阵](../audits/M0_REQUIREMENTS_MATRIX.md) | BUG-M0-01 在修复分支验证：单元测试 222/222、构建通过、Chrome 15/15、Edge 15/15、静态 ZIP 含修改后标题 | 修复待合并；录屏/五步真实观察不足；Firefox 未测；预览会话回收与架构 ADR 仍需处理 |
 | M1 | 未验证 | 待实际仓库审计 | AT-10/18 待执行 | 单一模型方案需 ADR |
 | M2 | 未验证 | 待实际仓库审计 | AT-04/05/06/17 待执行 | 完整 UI 验收未建立 |
 | M3 | 未验证 | 待实际仓库审计 | AT-03/12 待执行 | 布局语义覆盖待测试 |
