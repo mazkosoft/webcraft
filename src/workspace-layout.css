@@ -13,8 +13,8 @@
 /* M0 narrow-window safeguard: cap dock widths without changing stored user preferences. */
 @media (max-width:950px) {
   .workspace-layout {
-    --m0-left-width:max(140px,min(var(--dock-left,240px),22vw));
-    --m0-right-width:max(170px,min(var(--dock-right,300px),27vw));
+    --m0-left-width:min(var(--dock-left,240px),max(140px,22vw));
+    --m0-right-width:min(var(--dock-right,300px),max(170px,27vw));
     grid-template-columns:var(--dock-tools,44px) var(--m0-left-width) minmax(180px,1fr) var(--m0-right-width)!important;
   }
   .workspace-layout .splitter-left {left:calc(var(--dock-tools,44px) + var(--m0-left-width) - 3px)}
