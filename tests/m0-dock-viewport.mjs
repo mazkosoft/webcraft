@@ -228,6 +228,37 @@ try{
  assert.equal(await evaluate("document.querySelector('[data-panel=properties]')?.parentElement?.dataset.dock"),'right','reset did not restore inspector right');
  assert.equal(await evaluate("document.querySelector('[data-panel=layers]')?.parentElement?.dataset.dock"),'left','reset did not restore layers left');
  console.log('PASS reset recovers normal docks after multi-panel persistence');
- console.log('RESULT 23/23 PASS');
+ // Keyboard arrows move the visible splitter in the same direction as the arrow.
+ const keyOn=async(selector,key,code=key)=>{await evaluate("document.querySelector("+JSON.stringify(selector)+").focus()");const v=key.replace('Arrow','');const codeNum={Left:37,Up:38,Right:39,Down:40}[v];await send('Input.dispatchKeyEvent',{type:'keyDown',key,code,windowsVirtualKeyCode:codeNum});await send('Input.dispatchKeyEvent',{type:'keyUp',key,code,windowsVirtualKeyCode:codeNum});await sleep(150);};
+ const storedWidth=side=>evaluate("JSON.parse(localStorage.getItem('homepage-workspace:imported-036'))."+side);
+ const rightBefore=await storedWidth('right');
+ await keyOn('.workspace-layout .splitter-right','ArrowRight');
+ const rightAfter=await storedWidth('right');
+ assert.equal(rightAfter,rightBefore-10,'ArrowRight should move right splitter right, reducing right dock width');
+ console.log('PASS right separator ArrowRight moves divider right');
+ const leftBefore=await storedWidth('left');
+ await keyOn('.workspace-layout .splitter-left','ArrowRight');
+ assert.equal(await storedWidth('left'),leftBefore+10,'ArrowRight should move left splitter right, increasing left dock width');
+ console.log('PASS left separator ArrowRight moves divider right');
+ await evaluate("(()=>{const panel=document.querySelector('[data-panel=properties]');panel.querySelector('.dock-position').click();[...panel.querySelectorAll('.dock-chooser button')].find(x=>x.textContent==='停靠底部').click();})()");
+ await sleep(200);
+ const bottomBefore=await storedWidth('bottom');
+ await keyOn('.workspace-layout .splitter-bottom','ArrowUp');
+ assert.equal(await storedWidth('bottom'),bottomBefore+10,'ArrowUp should move bottom splitter up, increasing bottom dock height');
+ console.log('PASS bottom separator ArrowUp moves divider up');
+ await keyOn('.workspace-layout .splitter-right','ArrowLeft');
+ assert.equal(await storedWidth('right'),rightBefore,'ArrowLeft should reverse right splitter movement');
+ console.log('PASS right separator ArrowLeft reverses movement');
+ await keyOn('.workspace-layout .splitter-bottom','ArrowDown');
+ assert.equal(await storedWidth('bottom'),bottomBefore,'ArrowDown should reverse bottom splitter movement');
+ console.log('PASS bottom separator ArrowDown reverses movement');
+ await keyOn('.workspace-layout .splitter-left','ArrowLeft');
+ assert.equal(await storedWidth('left'),leftBefore,'ArrowLeft should reverse left splitter movement');
+ console.log('PASS left separator ArrowLeft reverses movement');
+ const leftAxisBefore=await storedWidth('left');
+ await keyOn('.workspace-layout .splitter-left','ArrowUp');
+ assert.equal(await storedWidth('left'),leftAxisBefore,'vertical arrow should not alter horizontal splitter');
+ console.log('PASS unrelated arrow does not change horizontal divider');
+ console.log('RESULT 30/30 PASS');
 }catch(e){console.error('FAIL '+(e.stack||e));process.exitCode=1;}
 finally{try{ws?.close();}catch{}try{browser?.kill();}catch{}await sleep(100);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});}
