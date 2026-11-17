@@ -1,0 +1,61 @@
+import {spawn} from 'node:child_process';
+import {mkdtemp,readFile,readdir,mkdir,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {setTimeout as sleep} from 'node:timers/promises';
+const url=process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:43118';
+const exe=process.env.WEBCRAFT_CHROME||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const out=resolve('test-results/m0-acceptance');await mkdir(out,{recursive:true});
+const profile=await mkdtemp(join(tmpdir(),'m0-accept-'));
+let child,ws,id=0;const pending=new Map(),steps=[],logs=[];
+const send=(method,params={})=>new Promise((resolve,reject)=>{const key=++id;pending.set(key,{resolve,reject});ws.send(JSON.stringify({id:key,method,params}));setTimeout(()=>{if(pending.has(key)){pending.delete(key);reject(Error('CDP timeout '+method));}},14000);});
+const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result?.value;};
+const frameEval=async expression=>{
+ const tree=(await send('Page.getFrameTree')).frameTree;
+ const frames=[];const visit=node=>{frames.push(node.frame);for(const x of node.childFrames||[])visit(x);};visit(tree);
+ const preview=frames.find(x=>x.url.includes('127.0.0.1:')&&!x.url.startsWith(url)&&/\.html?(?:[?#]|$)/.test(x.url)) || frames.find(x=>x.parentId&&x.url!=='about:blank');
+ if(!preview)throw Error('No preview frame: '+JSON.stringify(frames.map(x=>x.url)));
+ const world=await send('Page.createIsolatedWorld',{frameId:preview.id,worldName:'m0-acceptance'});
+ const r=await send('Runtime.evaluate',{expression,contextId:world.executionContextId,returnByValue:true,awaitPromise:true});
+ if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result?.value;
+};
+const untilFrame=async(expr,ms=12000)=>{for(let n=0;n<ms/250;n++){try{if(await frameEval(expr))return;}catch{}await sleep(250);}throw Error('Timed out preview condition '+expr);};
+const until=async(expr,ms=12000)=>{for(let n=0;n<ms/250;n++){try{if(await evaluate(expr))return;}catch{}await sleep(250);}throw Error('Timed out condition '+expr);};
+async function click(selector){const p=await evaluate("(()=>{const x=document.querySelector("+JSON.stringify(selector)+");if(!x)return null;const r=x.getBoundingClientRect();return r.width&&r.height?{x:r.left+r.width/2,y:r.top+r.height/2}:null})()");if(!p)throw Error('Not visible: '+selector);await send('Input.dispatchMouseEvent',{type:'mousePressed',x:p.x,y:p.y,button:'left',clickCount:1});await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:p.x,y:p.y,button:'left',clickCount:1});}
+async function fileInput(selector,paths){const d=await send('DOM.getDocument',{depth:1});const n=await send('DOM.querySelector',{nodeId:d.root.nodeId,selector});if(!n.nodeId)throw Error('Missing file input '+selector);await send('DOM.setFileInputFiles',{nodeId:n.nodeId,files:paths});}
+async function screenshot(name){const r=await send('Page.captureScreenshot',{format:'png'});await writeFile(join(out,name+'.png'),Buffer.from(r.data,'base64'));}
+async function run(name,task){try{const data=await task();steps.push({name,status:'PASS',data:data??null});console.log('PASS '+name);}catch(e){steps.push({name,status:'FAIL',error:String(e?.message||e)});console.error('FAIL '+name+': '+e.message);}}
+try{
+ child=spawn(exe,['--headless=new','--no-first-run','--disable-extensions','--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+profile,'--window-size=1440,900','about:blank'],{stdio:'ignore',windowsHide:true});
+ let port;
+ for(let n=0;n<75;n++){try{port=Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split(/\r?\n/)[0]);if(port)break;}catch{}await sleep(180);}
+ if(!port)throw Error('CDP port unavailable');
+ const list=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();
+ ws=new WebSocket(list.find(x=>x.type==='page').webSocketDebuggerUrl);
+ await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject;});
+ ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);}else if(['Log.entryAdded','Runtime.exceptionThrown'].includes(m.method))logs.push(m.params?.entry?.text||m.params?.exceptionDetails?.exception?.description||m.method);};
+ await send('Runtime.enable');await send('Page.enable');await send('Log.enable');await send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:out});
+ await send('Page.navigate',{url});await until("!!document.querySelector('#source-workbench[open]')",20000);
+ await run('fresh-start editor is open, project home hidden',async()=>{const state=await evaluate("({homeHidden:document.querySelector('#studio-home').hidden,appHidden:document.querySelector('#app').hidden})");await screenshot('01-startup');if(!state.homeHidden||!state.appHidden)throw Error('Unexpected startup '+JSON.stringify(state));return state;});
+ await run('close document shows project home',async()=>{await click('#source-close');await until("!document.querySelector('#studio-home').hidden");await screenshot('02-home');return true;});
+ await run('new blank document enters editable workspace',async()=>{await click('#home-new');await untilFrame('!!document.body',17000);await screenshot('03-new');return await evaluate("document.querySelector('#source-project-name').textContent");});
+ await run('return to project home',async()=>{await click('#source-close');await until("!document.querySelector('#studio-home').hidden");return true;});
+ await run('import local FIX-A using browser file picker API',async()=>{await fileInput('#source-file-input',[resolve('tests/fixtures/m0/site-a/index.html')]);await untilFrame("document.querySelector('#editable-area h1')?.textContent?.includes('我的个人主页')",18000);await screenshot('04-import-a');return true;});
+ await run('real pointer click selects H1 and exposes properties',async()=>{const b=await frameEval("(()=>{const h=document.querySelector('h1');if(!h)return null;const r=h.getBoundingClientRect();return {x:r.left+Math.min(r.width/2,40),y:r.top+r.height/2};})()");const a=await evaluate("(()=>{const r=document.querySelector('#source-frame').getBoundingClientRect();return {x:r.left,y:r.top};})()");const p=b?{x:a.x+b.x,y:a.y+b.y}:null;if(!p)throw Error('Heading coordinates unavailable');await send('Input.dispatchMouseEvent',{type:'mousePressed',x:p.x,y:p.y,button:'left',clickCount:1});await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:p.x,y:p.y,button:'left',clickCount:1});await until("!document.querySelector('#source-properties').hidden",8000);const state=await evaluate("({selection:document.querySelector('#source-selection').textContent,text:document.querySelector('#source-text').value,disabled:document.querySelector('#source-text').disabled})");await screenshot('05-selected');return state;});
+ await run('select nested heading using layer tree',async()=>{
+  const entries=await evaluate("([...document.querySelectorAll('#dom-layers [data-dom-select]')].map(x=>({key:x.dataset.domSelect,label:x.textContent.trim().slice(0,90)})))");
+  console.log('LAYER_CHOICES',JSON.stringify(entries?.slice(0,20)));
+  const found=entries?.find(x=>/h1/i.test(x.key)||/标题|我的个人主页/i.test(x.label));
+  if(!found)throw Error('Heading layer not found in panel');
+  await click('#dom-layers [data-dom-select='+JSON.stringify(found.key)+']');
+  await until("!document.querySelector('#source-text').disabled",6500);
+  return await evaluate("({selection:document.querySelector('#source-selection').textContent,text:document.querySelector('#source-text').value})");
+ });
+ await run('property edit, undo and redo are reflected in live canvas',async()=>{await evaluate("(()=>{const x=document.querySelector('#source-text');x.value='M0 验收测试标题';x.dispatchEvent(new Event('input',{bubbles:true}));return true;})()");await click('#source-apply-element');await sleep(650);console.log('EDIT_STATE',JSON.stringify(await evaluate("({selection:document.querySelector('#source-selection').textContent,input:document.querySelector('#source-text').value,disabled:document.querySelector('#source-text').disabled,status:document.querySelector('#source-status')?.textContent,undo:document.querySelector('#source-undo').disabled})")));console.log('FRAME_STATE',JSON.stringify(await frameEval("({h1:document.querySelector('h1')?.textContent,body:document.body.textContent.slice(0,120)})")));await untilFrame("document.querySelector('h1')?.textContent?.includes('M0 验收测试标题')",9000);await click('#source-undo');await untilFrame("document.querySelector('h1')?.textContent?.includes('我的个人主页')",9000);await click('#source-redo');await untilFrame("document.querySelector('h1')?.textContent?.includes('M0 验收测试标题')",9000);await screenshot('06-edited');return true;});
+ await run('save, close, then resume preserves edit',async()=>{await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset?.state==='saved'",10000);await click('#source-close');await until("!document.querySelector('#studio-home').hidden",12000);await click('#home-resume');await untilFrame("document.querySelector('h1')?.textContent?.includes('M0 验收测试标题')",14000);await screenshot('07-resume');return true;});
+ await run('download JSON backup contains edited patch',async()=>{await evaluate("document.querySelector('.header-brand .ws-window-menu').open=true");await click('#source-backup');for(let n=0;n<40;n++){const list=(await readdir(out)).filter(x=>x.endsWith('.hstudio.json'));if(list.length){const doc=JSON.parse(await readFile(join(out,list[0]),'utf8'));if(!JSON.stringify(doc.project).includes('M0 验收测试标题'))throw Error('Edited text absent from backup');return {file:list[0],format:doc.format};}await sleep(250);}throw Error('Backup was not downloaded');});
+ await run('import FIX-B three-page directory',async()=>{await click('#source-close');await until("!document.querySelector('#studio-home').hidden",12000);await fileInput('#source-folder',[resolve('tests/fixtures/m0/site-b')]);await untilFrame("document.querySelector('h1')?.textContent?.includes('欢迎来到我的主页')",15000);await screenshot('08-import-b');const x=await evaluate("({pages:[...document.querySelectorAll('#source-entry option')].map(x=>x.value)})");x.brokenImages=await frameEval("[...document.images].filter(x=>!x.complete||!x.naturalWidth).length");if(x.pages.length!==3)throw Error('Expected 3 pages, got '+JSON.stringify(x));return x;});
+ await run('switch FIX-B to About page',async()=>{await evaluate("(()=>{const x=document.querySelector('#source-entry');x.value='about.html';x.dispatchEvent(new Event('change',{bubbles:true}));return true;})()");await untilFrame("document.querySelector('h1')?.textContent?.includes('关于我')",10000);return true;});
+ await run('import FIX-C remains script-disabled by default',async()=>{await click('#source-close');await until("!document.querySelector('#studio-home').hidden");await fileInput('#source-folder',[resolve('tests/fixtures/m0/site-c')]);await untilFrame("!!document.querySelector('#external-action')",15000);await screenshot('09-import-c');const v=await evaluate("({scriptsChecked:document.querySelector('#source-scripts').checked,jsFile:[...document.querySelectorAll('#source-file option')].some(x=>x.value==='site.js')})");if(v.scriptsChecked)throw Error('External scripts enabled unexpectedly');return v;});
+}catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
+finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}
