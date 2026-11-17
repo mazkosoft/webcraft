@@ -26,7 +26,7 @@ const validatePair=(project,identityLedger)=>{
  const registry=validateSourceIdentityLedger(snapshot,identityLedger);
  return {project:snapshot,identityLedger:registry};
 };
-const checkRecord=entry=>{
+export const validateM1RevisionSnapshot=entry=>{
  if(!entry)return null;
  if(entry.format!=='webcraft-m1-atomic-snapshot'||entry.version!==1||
   !isRevision(entry.revision)||entry.id!==entry.project?.id||
@@ -81,7 +81,7 @@ export async function openM1AtomicRevisionStore({dbName=DATABASE_PREFIX}={}){
    request.onsuccess=()=>resolve(request.result??null);
    request.onerror=()=>fail(request.error||new Error('M1 read failed'));
   });
-  return checkRecord(entry);
+  return validateM1RevisionSnapshot(entry);
  };
  const initialize=async(project,identityLedger)=>{
   ensureOpen();
@@ -100,6 +100,24 @@ export async function openM1AtomicRevisionStore({dbName=DATABASE_PREFIX}={}){
    req.onerror=()=>fail(req.error||new Error('M1 initialize read failed'));
   });
  };
+ /**
+  * Explicit M1 archive import into a NEW slot only. Unlike initialize(),
+  * preserves a verified historical revision and receipt. Never overwrites
+  * an existing document or changes the production active project pointer.
+  */
+ const importValidatedSnapshot=async input=>{
+  ensureOpen();
+  const snapshot=validateM1RevisionSnapshot(input);
+  return txPromise(db,'readwrite',(store,resolve,fail)=>{
+   const req=store.get(snapshot.id);
+   req.onsuccess=()=>{
+    if(req.result){fail(new Error('M1 import would overwrite an existing project'));return;}
+    store.put(snapshot);
+    resolve(snapshot);
+   };
+   req.onerror=()=>fail(req.error||new Error('M1 import conflict check failed'));
+  });
+ };
  const commitPrepared=async(projectId,expectedRevision,prepared,{abortAfterPutForTest=false}={})=>{
   ensureOpen();
   if(typeof projectId!=='string'||!projectId||!isRevision(expectedRevision)||
@@ -110,7 +128,7 @@ export async function openM1AtomicRevisionStore({dbName=DATABASE_PREFIX}={}){
    const req=store.get(projectId);
    req.onsuccess=()=>{
     try{
-     const current=checkRecord(req.result);
+     const current=validateM1RevisionSnapshot(req.result);
      if(!current)throw new Error('M1 project not initialized');
      if(current.revision!==expectedRevision)throw new Error('M1 revision conflict');
      if(current.revision>=Number.MAX_SAFE_INTEGER)throw new Error('M1 revision exhausted');
@@ -146,7 +164,7 @@ export async function openM1AtomicRevisionStore({dbName=DATABASE_PREFIX}={}){
   });
  };
  const close=()=>{if(!closed){closed=true;db.close();}};
- return {dbName,read,initialize,commitPrepared,close};
+ return {dbName,read,initialize,importValidatedSnapshot,commitPrepared,close};
 }
 
 /** Explicit removal for isolated test databases ONLY. */
