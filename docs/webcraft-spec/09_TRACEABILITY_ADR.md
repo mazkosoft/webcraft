@@ -34,7 +34,7 @@
 | 里程碑 | 当前状态 | 源码证据 | 验收证据 | 阻塞原因 |
 |---|---|---|---|---|
 | M0 | **用户 2026-11-17 已自测并签收；允许进入 M1**。工程事实基线 PASS；五项逐条 L3 证据未提交 | [用户签收](../audits/M0_USER_SIGNOFF_20261117.md)、[合并后复核](../audits/M0_POST_MERGE_ACCEPTANCE.md)、[人工体验清单](../audits/M0_HUMAN_UX_CHECKLIST.md)、[需求矩阵](../audits/M0_REQUIREMENTS_MATRIX.md) | M0 后续 Draft PR 持续通过 Chrome/Edge 编辑、备份、导出与预览回归；PR #20 Chrome/Edge 各 19/19、单测 223/223、构建 PASS。阶段签收不代表 PR 自动合并进 main | 五项逐条耗时/连续录像未提供，维持 NOT_RUN（证据标准）；Firefox/Zen 按用户决定不作为门槛；M1 继续处理统一模型和残留安全/资源风险 |
-| M1 | **进行中：TASK-M1-01a 只读统一文档投影**；整体阶段未签收 | [M1-01a 契约](../audits/M1_01A_DOCUMENT_CONTRACT.md)、`src/site-document-contract.js`、`tests/site-document-contract.test.mjs` | 首批模型投影测试覆盖自由画布/HTML 工程、三页样例、身份与完整回退；AT-10/18 仍 NOT_RUN | ADR-01 唯一权威模型、ADR-02 永久 DOM ID 尚未决定；当前适配层不可写入原生工程 |
+| M1 | **进行中：M1-01a 只读契约 + M1-01b 保真试验与 ADR 提案**；整体阶段未签收 | [M1-01a 契约](../audits/M1_01A_DOCUMENT_CONTRACT.md)、[M1-01b 保真实证](../audits/M1_01B_AUTHORITY_FIDELITY.md)、[ADR-01 提案](ADR_01_AUTHORITY_PROPOSAL.md)、`src/site-document-contract.js` | 旧自由画布/HTML 工程无损只读映射、源站 ZIP 逐字节回读、发布副本外改检测、匿名节点/重命名身份边界测试；AT-10/18 全覆盖仍 NOT_RUN | ADR-01 唯一权威模型尚未获接受、ADR-02 永久 DOM ID 未完成；不得用只读投影写入真实工程 |
 | M2 | 未验证 | 待实际仓库审计 | AT-04/05/06/17 待执行 | 完整 UI 验收未建立 |
 | M3 | 未验证 | 待实际仓库审计 | AT-03/12 待执行 | 布局语义覆盖待测试 |
 | M4 | 未验证 | 待实际仓库审计 | AT-07/13 待执行 | 外观和 SVG 范围待验证 |
@@ -66,7 +66,7 @@
 
 | ID | 主题 | 不得擅自决定的点 | 决策所需证据 |
 |---|---|---|---|
-| ADR-01 | 唯一正式文档/渲染模型 | 结构化模型与 DOM 哪个是事实源 | 旧工程迁移、修改/静态导出保真试验 |
+| ADR-01 | 唯一正式文档/渲染模型（[候选 A/B/C 技术提案](ADR_01_AUTHORITY_PROPOSAL.md)，**尚未接受**） | 结构化模型与 DOM 哪个是事实源；不可单方面决定 | [M1-01b 原件和页面 ID 风险实证](../audits/M1_01B_AUTHORITY_FIDELITY.md)；复杂编辑往返和静态导出视觉比对仍缺 |
 | ADR-02 | 稳定 ID 与路径/SVG 映射 | 外部文件改动时怎样重绑对象 | 重复节点、改名、迁移性能与误绑定测试 |
 | ADR-03 | 组件覆盖范围 | 属性/内容/结构覆盖粒度、嵌套实例 | 三页面复杂共享导航实测 |
 | ADR-04 | 历史与检查点 | 项目包中保留多少操作日志 | 大项目体积、存储配额、恢复成本 |
