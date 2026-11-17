@@ -34,7 +34,7 @@
 | 里程碑 | 当前状态 | 源码证据 | 验收证据 | 阻塞原因 |
 |---|---|---|---|---|
 | M0 | **用户 2026-11-17 已自测并签收；允许进入 M1**。工程事实基线 PASS；五项逐条 L3 证据未提交 | [用户签收](../audits/M0_USER_SIGNOFF_20261117.md)、[合并后复核](../audits/M0_POST_MERGE_ACCEPTANCE.md)、[人工体验清单](../audits/M0_HUMAN_UX_CHECKLIST.md)、[需求矩阵](../audits/M0_REQUIREMENTS_MATRIX.md) | M0 后续 Draft PR 持续通过 Chrome/Edge 编辑、备份、导出与预览回归；PR #20 Chrome/Edge 各 19/19、单测 223/223、构建 PASS。阶段签收不代表 PR 自动合并进 main | 五项逐条耗时/连续录像未提供，维持 NOT_RUN（证据标准）；Firefox/Zen 按用户决定不作为门槛；M1 继续处理统一模型和残留安全/资源风险 |
-| M1 | **进行中：M1-01a 只读契约、M1-01b 保真验证、M1-01c 独立身份登记与保守迁移**；整体阶段未签收 | [M1-01a 契约](../audits/M1_01A_DOCUMENT_CONTRACT.md)、[M1-01b 保真实证](../audits/M1_01B_AUTHORITY_FIDELITY.md)、[M1-01c 身份迁移](../audits/M1_01C_IDENTITY_MIGRATION.md)、[ADR-01](ADR_01_AUTHORITY_PROPOSAL.md)、[ADR-02](ADR_02_STABLE_ID_PROPOSAL.md) | 旧工程只读映射、源站 ZIP 保真、页面明确改名时 ID 不变、外部 DOM 变动冲突报告；AT-10/18 全覆盖仍 NOT_RUN | ADR-01/02 均未获接受；身份登记尚未接入生产持久化，SVG 子节点与资源迁移未完成，不得强制升级旧工程 |
+| M1 | **进行中：M1-01a 只读契约、01b 保真验证、01c 独立身份登记、01d DOM/SVG 候选与冲突审查准备**；整体阶段未签收 | [M1-01a 契约](../audits/M1_01A_DOCUMENT_CONTRACT.md)、[M1-01b 保真实证](../audits/M1_01B_AUTHORITY_FIDELITY.md)、[M1-01c 身份迁移](../audits/M1_01C_IDENTITY_MIGRATION.md)、[M1-01d DOM 审查证据](../audits/M1_01D_DOM_REBINDING_EVIDENCE.md)、[ADR-01](ADR_01_AUTHORITY_PROPOSAL.md)、[ADR-02](ADR_02_STABLE_ID_PROPOSAL.md) | 源站 ZIP 保真、明确改名时页面 ID 不变、Chrome/Edge 原生 DOM 解析器各 17/17 验证 SVG path/use、重复元素与冲突；AT-10/18 全覆盖仍 NOT_RUN | ADR-01/02 均未获接受；候选不等于身份确认，身份登记未接入生产持久化，缺少原子事务/用户确认和资源引用迁移，不得强制升级旧工程 |
 | M2 | 未验证 | 待实际仓库审计 | AT-04/05/06/17 待执行 | 完整 UI 验收未建立 |
 | M3 | 未验证 | 待实际仓库审计 | AT-03/12 待执行 | 布局语义覆盖待测试 |
 | M4 | 未验证 | 待实际仓库审计 | AT-07/13 待执行 | 外观和 SVG 范围待验证 |
@@ -67,7 +67,7 @@
 | ID | 主题 | 不得擅自决定的点 | 决策所需证据 |
 |---|---|---|---|
 | ADR-01 | 唯一正式文档/渲染模型（[候选 A/B/C 技术提案](ADR_01_AUTHORITY_PROPOSAL.md)，**尚未接受**） | 结构化模型与 DOM 哪个是事实源；不可单方面决定 | [M1-01b 原件和页面 ID 风险实证](../audits/M1_01B_AUTHORITY_FIDELITY.md)；复杂编辑往返和静态导出视觉比对仍缺 |
-| ADR-02 | 稳定 ID 与路径/SVG 映射（[候选 A/B/C 提案](ADR_02_STABLE_ID_PROPOSAL.md)，**尚未接受**） | 不能仅凭文件名/选择器当作永久 ID；外部变动需明确冲突策略 | [M1-01c 页面/补丁身份实证](../audits/M1_01C_IDENTITY_MIGRATION.md)；SVG 子对象与复杂 DOM 迁移仍待验证 |
+| ADR-02 | 稳定 ID 与路径/SVG 映射（[候选 A/B/C 提案](ADR_02_STABLE_ID_PROPOSAL.md)，**尚未接受**） | 外部 ID 即使唯一也可能被复用；只读匹配候选不得自动转移永久身份 | [M1-01c 页面身份](../audits/M1_01C_IDENTITY_MIGRATION.md)、[M1-01d DOM/SVG 候选与冲突](../audits/M1_01D_DOM_REBINDING_EVIDENCE.md)；持久事务、匿名 SVG/资源路径仍待验证 |
 | ADR-03 | 组件覆盖范围 | 属性/内容/结构覆盖粒度、嵌套实例 | 三页面复杂共享导航实测 |
 | ADR-04 | 历史与检查点 | 项目包中保留多少操作日志 | 大项目体积、存储配额、恢复成本 |
 | ADR-05 | 文件夹同步 | 不同浏览器授权、写回与降级方案 | Chrome/Edge/Firefox 实测 |
