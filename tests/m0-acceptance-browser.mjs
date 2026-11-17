@@ -5,7 +5,7 @@ import {join,resolve} from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
 const url=process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:43118';
 const exe=process.env.WEBCRAFT_CHROME||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const out=resolve('test-results/m0-acceptance');await mkdir(out,{recursive:true});
+const out=resolve(process.env.WEBCRAFT_TEST_OUTPUT_DIR||'test-results/m0-acceptance');await mkdir(out,{recursive:true});
 const profile=await mkdtemp(join(tmpdir(),'m0-accept-'));
 let child,ws,id=0;const pending=new Map(),steps=[],logs=[];
 const send=(method,params={})=>new Promise((resolve,reject)=>{const key=++id;pending.set(key,{resolve,reject});ws.send(JSON.stringify({id:key,method,params}));setTimeout(()=>{if(pending.has(key)){pending.delete(key);reject(Error('CDP timeout '+method));}},14000);});
@@ -21,17 +21,17 @@ const frameEval=async expression=>{
 };
 const untilFrame=async(expr,ms=12000)=>{for(let n=0;n<ms/250;n++){try{if(await frameEval(expr))return;}catch{}await sleep(250);}throw Error('Timed out preview condition '+expr);};
 const until=async(expr,ms=12000)=>{for(let n=0;n<ms/250;n++){try{if(await evaluate(expr))return;}catch{}await sleep(250);}throw Error('Timed out condition '+expr);};
-async function click(selector){
+async function click(selector,{modifiers=0}={}){
  const result=await evaluate("(()=>{const el=document.querySelector("+JSON.stringify(selector)+");if(!el||el.disabled)return null;el.scrollIntoView({block:'center',inline:'center',behavior:'instant'});const rect=el.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;return {x,y,visible:rect.width>0&&rect.height>0&&y>=0&&y<innerHeight&&x>=0&&x<innerWidth,hit:el.contains(document.elementFromPoint(x,y))};})()");
  if(!result?.visible||!result.hit)throw Error('Not visible or covered: '+selector+' '+JSON.stringify(result));
- await send('Input.dispatchMouseEvent',{type:'mousePressed',x:result.x,y:result.y,button:'left',clickCount:1});
- await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:result.x,y:result.y,button:'left',clickCount:1});
+ await send('Input.dispatchMouseEvent',{type:'mousePressed',x:result.x,y:result.y,button:'left',clickCount:1,modifiers});
+ await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:result.x,y:result.y,button:'left',clickCount:1,modifiers});
 }
 async function fileInput(selector,paths){const d=await send('DOM.getDocument',{depth:1});const n=await send('DOM.querySelector',{nodeId:d.root.nodeId,selector});if(!n.nodeId)throw Error('Missing file input '+selector);await send('DOM.setFileInputFiles',{nodeId:n.nodeId,files:paths});}
 async function screenshot(name){const r=await send('Page.captureScreenshot',{format:'png'});await writeFile(join(out,name+'.png'),Buffer.from(r.data,'base64'));}
 async function run(name,task){try{const data=await task();steps.push({name,status:'PASS',data:data??null});console.log('PASS '+name);}catch(e){steps.push({name,status:'FAIL',error:String(e?.message||e)});console.error('FAIL '+name+': '+e.message);}}
 try{
- child=spawn(exe,['--headless=new','--no-first-run','--disable-extensions','--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+profile,'--window-size=1440,900','about:blank'],{stdio:'ignore',windowsHide:true});
+ child=spawn(exe,['--headless=new','--no-first-run','--disable-extensions','--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+profile,'--window-size='+(process.env.WEBCRAFT_VIEWPORT||'1440,900'),'about:blank'],{stdio:'ignore',windowsHide:true});
  let port;
  for(let n=0;n<75;n++){try{port=Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split(/\r?\n/)[0]);if(port)break;}catch{}await sleep(180);}
  if(!port)throw Error('CDP port unavailable');
@@ -51,7 +51,21 @@ try{
  await run('new blank document enters editable workspace',async()=>{await click('#home-new');await untilFrame('!!document.body',17000);await screenshot('03-new');return await evaluate("document.querySelector('#source-project-name').textContent");});
  await run('return to project home',async()=>{await click('#source-close');await until("!document.querySelector('#studio-home').hidden");return true;});
  await run('import local FIX-A using browser file picker API',async()=>{await fileInput('#source-file-input',[resolve('tests/fixtures/m0/site-a/index.html')]);await untilFrame("document.querySelector('#editable-area h1')?.textContent?.includes('我的个人主页')",18000);await screenshot('04-import-a');return true;});
- await run('real pointer click selects H1 and exposes properties',async()=>{const b=await frameEval("(()=>{const h=document.querySelector('h1');if(!h)return null;const r=h.getBoundingClientRect();return {x:r.left+Math.min(r.width/2,40),y:r.top+r.height/2};})()");const a=await evaluate("(()=>{const r=document.querySelector('#source-frame').getBoundingClientRect();return {x:r.left,y:r.top};})()");const p=b?{x:a.x+b.x,y:a.y+b.y}:null;if(!p)throw Error('Heading coordinates unavailable');await send('Input.dispatchMouseEvent',{type:'mousePressed',x:p.x,y:p.y,button:'left',clickCount:1});await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:p.x,y:p.y,button:'left',clickCount:1});await until("!document.querySelector('#source-properties').hidden",8000);const state=await evaluate("({selection:document.querySelector('#source-selection').textContent,text:document.querySelector('#source-text').value,disabled:document.querySelector('#source-text').disabled})");await screenshot('05-selected');return state;});
+ await run('real pointer click selects H1 and exposes properties',async()=>{
+  const target=await frameEval("(()=>{const h=document.querySelector('#editable-area h1');if(!h)return null;h.scrollIntoView({block:'center',inline:'center'});const r=h.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,w:r.width,h:r.height,viewportW:innerWidth,viewportH:innerHeight};})()");
+  const frame=await evaluate("(()=>{const r=document.querySelector('#source-frame').getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height};})()");
+  if(!target||!frame||target.w<=0||target.h<=0||frame.w<=0||frame.h<=0)throw Error('Heading geometry unavailable '+JSON.stringify({target,frame}));
+  const x=frame.x+target.x*(frame.w/target.viewportW),y=frame.y+target.y*(frame.h/target.viewportH);
+  if(x<frame.x||y<frame.y||x>frame.x+frame.w||y>frame.y+frame.h)throw Error('Heading projected outside preview '+JSON.stringify({target,frame,x,y}));
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});
+  await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});
+  await until("(()=>{const x=document.querySelector('#source-text');return document.querySelector('#source-properties')?.hidden===false&&x&&!x.disabled&&x.value.includes('我的个人主页')})()",8000);
+  const state=await evaluate("({selection:document.querySelector('#source-selection')?.textContent,text:document.querySelector('#source-text')?.value,disabled:document.querySelector('#source-text')?.disabled})");
+  if(state.disabled||!state.text.includes('我的个人主页'))throw Error('Pointer selected a parent instead of H1 '+JSON.stringify(state));
+  await screenshot('05-selected');
+  return {...state,frameScale:Math.round(frame.w/target.viewportW*1000)/1000,effectiveTarget:{w:target.w*frame.w/target.viewportW,h:target.h*frame.h/target.viewportH}};
+ });
  await run('select nested heading using layer tree',async()=>{
   const entries=await evaluate("([...document.querySelectorAll('#dom-layers [data-dom-select]')].map(x=>({key:x.dataset.domSelect,label:x.textContent.trim().slice(0,90)})))");
   console.log('LAYER_CHOICES',JSON.stringify(entries?.slice(0,20)));
@@ -63,14 +77,23 @@ try{
  });
  await run('property edit, undo and redo are reflected in live canvas',async()=>{await evaluate("(()=>{const x=document.querySelector('#source-text');x.value='M0 验收测试标题';x.dispatchEvent(new Event('input',{bubbles:true}));return true;})()");await click('#source-apply-element');await untilFrame("document.querySelector('h1')?.textContent?.includes('M0 验收测试标题')",9000);await click('#source-undo');await untilFrame("document.querySelector('h1')?.textContent?.includes('我的个人主页')",9000);await click('#source-redo');await untilFrame("document.querySelector('h1')?.textContent?.includes('M0 验收测试标题')",9000);await screenshot('06-edited');return true;});
  await run('inspector synchronizes empty and multi selection without stale element controls',async()=>{
-  await frameEval("window.parent.postMessage({type:'source-selection',selected:[]},'*')");
-  await until("document.querySelector('#source-properties')?.hidden===true",5000);
-  const empty=await evaluate("({label:document.querySelector('#source-selection')?.textContent,hint:document.querySelector('#inspector-multi')?.hidden})");
-  if(!['未选对象','请选择对象'].includes(empty.label))throw Error('Stale selected object label on empty selection: '+JSON.stringify(empty));
-  await frameEval("window.parent.postMessage({type:'source-selection',selected:['#editable-area h1','#editable-area p']},'*')");
-  await until("document.querySelector('#source-selection')?.textContent?.includes('2')",5000);
-  const multi=await evaluate("({label:document.querySelector('#source-selection')?.textContent,hint:document.querySelector('#inspector-multi')?.hidden,text:document.querySelector('#inspector-multi')?.textContent})");
-  if(!multi.label?.includes('2')||!await evaluate("document.querySelector('#source-properties')?.hidden"))throw Error('Multi-selection retains single-object inspector: '+JSON.stringify(multi));
+  const layers=await evaluate("[...document.querySelectorAll('#dom-layers [data-dom-select]')].map(e=>({key:e.dataset.domSelect,label:e.textContent.trim()}))");
+  const heading=layers.find(x=>/h1/i.test(x.label)),paragraph=layers.find(x=>/^p\b|段落/.test(x.label));
+  if(!heading||!paragraph)throw Error('Missing H1 or paragraph layer '+JSON.stringify(layers));
+  const button=key=>'#dom-layers [data-dom-select='+JSON.stringify(key)+']';
+  await click(button(heading.key));
+  await until("document.querySelector('#source-properties')?.hidden===false",4500);
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  await until("(()=>{const label=document.querySelector('#source-selection')?.textContent;return ['未选对象','请选择对象'].includes(label)&&document.querySelector('#source-properties')?.hidden===true})()",6000);
+  const empty=await evaluate("({label:document.querySelector('#source-selection')?.textContent,inspectorHidden:document.querySelector('#source-properties')?.hidden})");
+  await click(button(heading.key));
+  await until("document.querySelector('#source-selection')?.textContent==='h1'&&document.querySelector('#source-properties')?.hidden===false",6000);
+  await click(button(paragraph.key),{modifiers:2});
+  await until("document.querySelector('#source-selection')?.textContent?.includes('2')&&document.querySelector('#source-properties')?.hidden===true",6000);
+  const multi=await evaluate("({label:document.querySelector('#source-selection')?.textContent,inspectorHidden:document.querySelector('#source-properties')?.hidden,multiVisible:document.querySelector('#inspector-multi')?.hidden===false})");
+  await screenshot('06-real-layer-multi');
+  if(!multi.inspectorHidden||!multi.label?.includes('2'))throw Error('Real Ctrl+click multi-selection left stale inspector '+JSON.stringify(multi));
   return {empty,multi};
  });
  await run('save, close, then resume preserves edit',async()=>{await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset?.state==='saved'",10000);await click('#source-close');await until("!document.querySelector('#studio-home').hidden",12000);await click('#home-resume');await untilFrame("document.querySelector('h1')?.textContent?.includes('M0 验收测试标题')",14000);await screenshot('07-resume');return true;});
