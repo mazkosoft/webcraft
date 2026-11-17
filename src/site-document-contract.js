@@ -11,6 +11,7 @@
  */
 import {validateProject} from './model.js';
 import {sourcePages,validateSource} from './source-project.js';
+import {validateSourceIdentityLedger} from './source-identity-migration.js';
 
 export const SITE_DOCUMENT_FORMAT='webcraft-site-document';
 export const SITE_DOCUMENT_VERSION=1;
@@ -48,12 +49,13 @@ function freeformIndex(project){
    identity:'legacy-page-and-node-ids',componentCoverage:'not-migrated'}};
 }
 
-function sourceIndex(project){
+function sourceIndex(project,identities=null){
  const appearances=[];
+ const stableNode=(path,selector)=>identities?.pages[path]?.nodes[selector]??nodeId('source',project.id,path,selector);
  const pages=sourcePages(project).map(path=>{
   const patches=project.patches[path]||{};
   const nodes=Object.entries(patches).map(([selector,patch])=>{
-   const aid=appearanceId('source',project.id,path,selector);
+   const aid=identities?tuple('appearance','source',project.id,stableNode(path,selector)):appearanceId('source',project.id,path,selector);
    const properties={};
    for(const field of ['css','appearance','design','variants','color','background-color']){
     if(patch[field]!==undefined)properties[field]=patch[field];
@@ -61,14 +63,14 @@ function sourceIndex(project){
    if(Object.keys(properties).length)appearances.push(appearance(aid,properties));
    const parent=patch.element?.parent;
    const linkedParent=typeof parent==='string'&&Object.hasOwn(patches,parent);
-   return {id:nodeId('source',project.id,path,selector),
+   return {id:stableNode(path,selector),
     kind:patch.element?.kind==='group'?'group':'element',
     legacyType:patch.element?.kind||'dom-patch',name:patch.design?.name||selector,
-    parentId:linkedParent?nodeId('source',project.id,path,parent):null,
+    parentId:linkedParent?stableNode(path,parent):null,
     legacyRef:selector,externalParentRef:parent&&!linkedParent?parent:null,
     appearanceId:Object.keys(properties).length?aid:null};
   });
-  return {id:pageId('source',project.id,path),name:path.split('/').at(-1),
+  return {id:identities?.pages[path]?.id??pageId('source',project.id,path),name:path.split('/').at(-1),
    path,coverage:'patched-elements-only',nodes};
  });
  const assets=project.files.filter(file=>!/\.html?$/i.test(file.path))
@@ -77,7 +79,7 @@ function sourceIndex(project){
  return {site:{id:tuple('site','source',project.id),name:project.name,entry:project.entry},
   pages,assets,appearances,components:[],
   origin:{engine:'source',projectId:project.id,legacyVersion:null,
-   identity:'derived-from-file-path-and-selector;not-stable-across-renames',
+   identity:identities?'explicit-sidecar-ledger;source-changes-require-review':'derived-from-file-path-and-selector;not-stable-across-renames',
    componentCoverage:'not-migrated'}};
 }
 
@@ -85,14 +87,16 @@ function sourceIndex(project){
  * Validates and indexes an existing project without changing the authoritative
  * data source, assigning new IDs, running foreign scripts or writing storage.
  */
-export function projectLegacySite(input,engine){
+export function projectLegacySite(input,engine,{identityLedger=null}={}){
  if(engine!=='freeform'&&engine!=='source')throw new Error('未知的旧工程类型');
  let original;
  try{original=copy(input);}catch{throw new Error('旧工程无法复制为独立快照');}
  const valid=engine==='freeform'?validateProject(copy(original)):validateSource(copy(original));
- const view=engine==='freeform'?freeformIndex(valid):sourceIndex(valid);
+ if(identityLedger&&engine!=='source')throw new Error('自由画布工程不支持 HTML 身份登记');
+ const ledger=identityLedger?validateSourceIdentityLedger(valid,identityLedger):null;
+ const view=engine==='freeform'?freeformIndex(valid):sourceIndex(valid,ledger);
  return {format:SITE_DOCUMENT_FORMAT,version:SITE_DOCUMENT_VERSION,
-  mode:'read-only-projection',...view,legacySnapshot:original};
+  mode:'read-only-projection',...view,...(ledger?{identityLedger:ledger}:{}),legacySnapshot:original};
 }
 
 /**
@@ -103,7 +107,7 @@ export function validateProjectedSite(document){
  if(!document||document.format!==SITE_DOCUMENT_FORMAT||document.version!==SITE_DOCUMENT_VERSION||
   document.mode!=='read-only-projection'||!['freeform','source'].includes(document.origin?.engine))
   throw new Error('统一文档投影格式或版本不受支持');
- const expected=projectLegacySite(document.legacySnapshot,document.origin.engine);
+ const expected=projectLegacySite(document.legacySnapshot,document.origin.engine,{identityLedger:document.identityLedger??null});
  if(JSON.stringify(document)!==JSON.stringify(expected))
   throw new Error('只读投影已被修改；当前阶段不能直接保存为旧工程');
  return document;
