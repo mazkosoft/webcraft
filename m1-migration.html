@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="color-scheme" content="dark">
+ <title>Webcraft · 工程迁移实验室（M1）</title>
+ <link rel="stylesheet" href="/src/m1-migration-ui.css">
+</head>
+<body>
+ <main class="shell">
+  <nav class="top"><a href="/" aria-label="返回 Webcraft 首页">← 返回 Webcraft</a><span>WEBCRAFT / M1 EXPERIMENTAL</span></nav>
+  <header class="heading"><p class="eyebrow">M1-01h · 独立试验流程</p><h1>原生工程迁移实验室</h1>
+   <p>选择已有的 HTML 工作台工程 ZIP / JSON，先检查，再自愿迁入<strong>独立实验库</strong>，最后导出带修订号与身份登记的新版工程 ZIP。</p></header>
+  <section class="warning" aria-label="重要限制">
+   <strong>不会修改你正在编辑的作品。</strong> 本工具不连接正式工程数据库，不修改原 ZIP，也不改变现有自动保存或历史记录。
+   目前仅支持旧 HTML 工作台工程，不支持自由画布 v3；迁入实验库<strong>不等于</strong>在正式编辑器中打开。
+  </section>
+  <section class="panel" aria-labelledby="upload-title">
+   <div class="step"><span>01</span><h2 id="upload-title">选择工程文件</h2></div>
+   <p class="hint">支持旧版 Webcraft 可编辑 ZIP、HTML 工作台 JSON，以及已经导出的 M1 版本化原生 ZIP。普通网站发布 ZIP 无法恢复为可编辑工程。</p>
+   <div class="control-line"><label class="file-button" for="migration-file">选择 ZIP / JSON<input id="migration-file" type="file" accept=".zip,.json,application/json,application/zip"></label>
+    <button id="reset" type="button" class="secondary">取消 / 清空预览</button></div>
+   <p id="selection-name" class="filename">尚未选择文件</p>
+  </section>
+  <section class="panel" id="preview" aria-labelledby="preview-title" hidden>
+   <div class="step"><span>02</span><h2 id="preview-title">核验迁移预览（尚未保存）</h2></div>
+   <dl class="stats">
+    <div><dt>工程名称</dt><dd id="project-name"></dd></div>
+    <div><dt>工程 ID</dt><dd id="project-id"></dd></div>
+    <div><dt>来源格式</dt><dd id="project-type"></dd></div>
+    <div><dt>修订号</dt><dd id="project-revision"></dd></div>
+    <div><dt>页面 / 文件</dt><dd id="project-files"></dd></div>
+    <div><dt>已编辑对象</dt><dd id="project-patches"></dd></div>
+    <div><dt>撤销 / 重做</dt><dd id="project-history"></dd></div>
+    <div><dt>原始 ZIP 备份</dt><dd id="project-original"></dd></div>
+   </dl>
+   <p class="hint">迁移只检查文件结构、内容及内部一致性，不执行网页中的脚本。CRC32 仅检查意外损坏，并非安全签名。工程身份不通过名称猜测，也不会覆盖现有同 ID 工程。</p>
+   <label class="agree"><input id="confirm" type="checkbox"><span>我确认只将此工程存入独立的 M1 实验数据库，不替换当前作品。</span></label>
+   <label class="id-label" for="confirm-id">输入上面的工程 ID 以确认迁移</label>
+   <input id="confirm-id" type="text" autocomplete="off" spellcheck="false" placeholder="完整工程 ID">
+   <div class="control-line"><button type="button" id="migrate" disabled>明确确认并迁入实验库</button><button type="button" id="export" class="secondary" disabled>导出新版原生工程 ZIP</button></div>
+  </section>
+  <section class="panel" id="result-panel" aria-labelledby="result-title">
+   <div class="step"><span>03</span><h2 id="result-title">操作结果</h2></div>
+   <p id="status" role="status" aria-live="polite">等待选择工程文件。</p>
+   <p id="followup" class="hint">可以先检查内容，不会自动写入数据库；导出之后可重新选择该 ZIP 校验是否能打开。</p>
+  </section>
+  <footer>隔离数据库：<code>webcraft-m1-atomic-v1-migration-ui</code> · 实验功能，M1 尚未完成正式验收。</footer>
+ </main>
+ <script type="module" src="/src/m1-migration-ui.js"></script>
+</body>
+</html>
