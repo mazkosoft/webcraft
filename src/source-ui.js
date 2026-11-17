@@ -1,0 +1,326 @@
+import {readBoardMetadata} from './css-artboard-model.js';
+import {runtimeVersion} from './version.js';
+import {prepareProjectBindings} from './source-bindings.js';
+import {esc} from './render.js';
+import {sourcePath,sourcePages,validateSource,sourceFiles,compilePatches} from './source-project.js';
+import {bindDOMWorkspace} from './dom-workspace.js';
+import {zipBytes} from './zip.js';
+import {download} from './export.js';
+import {gradientPresetKey,normalizeGradientPresets,mergeGradientPresets,initialGradientPresets} from './gradient-presets.js';
+import {createCommandPalette} from './command-palette.js';
+import {installDesignWorkflow} from './design-workflow.js';
+import {packJournal,unpackJournal} from './history-journal.js';
+import {describeDocumentStatus} from './designer-context.js';
+import {designSession} from './design-session.js';
+import {coalesceAdjustment} from './history-intent.js';
+import {applySourceHistoryChange} from './source-history-operations.js';
+import {scanProjectAssets} from './project-preflight.js';
+import {listProjects} from './storage.js';
+import {freeformToSource} from './freeform-to-source.js';
+
+const textTypes=/\.(html?|css|[mc]?js|json|txt|svg|md)$/i;
+const encode=bytes=>{let s='';for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(s);};
+const decode=data=>new TextDecoder().decode(Uint8Array.from(atob(data),c=>c.charCodeAt(0)));
+let db;
+async function readRecord(key){return new Promise((resolve,reject)=>{const r=db.transaction('draft','readonly').objectStore('draft').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
+async function storage(mode,value,journal){
+ db??=await new Promise((resolve,reject)=>{const r=indexedDB.open('homepage-studio-source',1);r.onupgradeneeded=()=>r.result.createObjectStore('draft');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+ if(mode==='readonly'){const current=await readRecord('current');return typeof current==='string'?readRecord('project:'+current):current;}
+ return new Promise((resolve,reject)=>{const tx=db.transaction('draft','readwrite'),store=tx.objectStore('draft');store.put(value.id,'current');store.put(value,'project:'+value.id);if(journal)store.put(journal,'history:'+value.id);const meta=store.get('projects');meta.onsuccess=()=>{const projects=meta.result||{};projects[value.id]={name:value.name,updatedAt:Date.now()};store.put(projects,'projects');};tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
+}
+
+export function bindSourceEditor({saveCanvas,toast}){
+ const dialog=document.createElement('dialog');dialog.id='source-workbench';document.body.append(dialog);const home=document.createElement('main');home.id='studio-home';home.hidden=true;home.innerHTML=`<div><small>HOMEPAGE STUDIO / DESIGN WORKSPACE ${runtimeVersion}</small><h1>把网页当成设计稿来创作。</h1><p>导入现有网页并保留原始资源，或从空白页面开始。直接选择、排版、绘制、微调外观、添加交互。每一步都可以撤销、恢复和导出。</p><nav><button id="home-new">新建文档</button><button id="home-open">打开 HTML 文件夹</button><button id="home-open-file">导入单个 HTML</button><button id="home-open-paste">粘贴 HTML</button><button id="home-saved">已保存文档</button><button id="home-resume">恢复刚才的文档</button></nav></div>`;document.body.append(home);
+ const folder=document.createElement('input');folder.type='file';folder.webkitdirectory=true;folder.hidden=true;folder.id='source-folder';document.body.append(folder);
+ const singleFile=document.createElement('input');singleFile.type='file';singleFile.accept='.html,.htm,text/html';singleFile.hidden=true;singleFile.id='source-file-input';document.body.append(singleFile);
+ const pasteDialog=document.createElement('dialog');pasteDialog.id='source-paste';pasteDialog.innerHTML='<h2>粘贴 HTML</h2><p>把完整 HTML 源码粘贴进来，保存为 index.html。内联样式与脚本会保留；相对路径的外部资源需要之后用文件夹导入补齐。</p><textarea id="source-paste-text" spellcheck="false" placeholder="&lt;!doctype html&gt;…"></textarea><div class="source-paste-actions"><button id="source-paste-import">导入并编辑</button><button id="source-paste-cancel">取消</button></div>';document.body.append(pasteDialog);
+ const backupInput=document.createElement('input');backupInput.type='file';backupInput.accept='.json,application/json';backupInput.hidden=true;backupInput.id='source-backup-input';document.body.append(backupInput);
+ let stopTargetFeedback=null;let project=null,session=null,selected=null,history=[],redo=[],loadTicket=0,switching=false,dirty=false,documentPhase='saved',queue=Promise.resolve(),timer,revision=0,workspace=null,paletteKeyHandler=null,undoClickHandler=null,designFlow=null,commandPalette=null,codeBaseline=null,pendingSelection=null;
+ const $=s=>dialog.querySelector(s),status=message=>{if($('#source-status')){$('#source-status').textContent=message;$('#source-status').title=message;}};
+ const sourceHasDraft=()=>!!$('#source-code')?.closest('.source-code-panel')?.classList.contains('has-unapplied-code');
+ function updateDocumentBadge(){const element=$('#source-save-state');if(!element)return;
+  const context=describeDocumentStatus({phase:documentPhase,pendingSource:sourceHasDraft()});
+  element.dataset.state=context.state;element.textContent=context.label;element.title=context.detail;}
+ function documentState(phase){documentPhase=phase;updateDocumentBadge();}
+
+ const onError=error=>{status(error.message);toast(error.message);};
+ async function save(){if(!project)return true;clearTimeout(timer);documentState('saving');try{validateSource(project);}catch(e){documentState('failed');onError(e);return false;}status('正在保存…');const snapshot=structuredClone(project),journal=packJournal(history,redo),savedRevision=revision;const task=queue.catch(()=>{}).then(()=>storage('readwrite',snapshot,journal));queue=task;try{await task;if(savedRevision===revision){dirty=false;status('已保存到本地');documentState('saved');}else documentState('dirty');return true;}catch(e){documentState('failed');onError(new Error('本地保存失败，请先导出备份：'+e.message));return false;}}
+ async function restoreJournal(){try{await storage('readonly');const restored=unpackJournal(await readRecord('history:'+project.id));history=restored.undo;redo=restored.redo;}catch{history=[];redo=[];}}
+ async function checkpointStore(items){
+  await storage('readonly');return new Promise((resolve,reject)=>{const tx=db.transaction('draft','readwrite');tx.objectStore('draft').put(items,'checkpoints:'+project.id);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
+ }
+ async function createCheckpoint(label){
+  if(!safeFlushCodeEditor().ok)return false;await workspace?.flush();if(!await save())return false;
+  try{const entries=await readRecord('checkpoints:'+project.id)||[];
+   entries.unshift({id:crypto.randomUUID(),label:String(label||'未命名检查点').trim().slice(0,80),createdAt:Date.now(),project:structuredClone(project),history:packJournal(history,redo)});
+   await checkpointStore(entries.slice(0,6));toast('已保存检查点：'+entries[0].label);return true;
+  }catch(error){onError(new Error('检查点保存失败，请先下载项目备份：'+error.message));return false;}
+ }
+ async function browseCheckpoints(){
+  if(!safeFlushCodeEditor().ok)return;await workspace?.flush();if(!await save())return;
+  const entries=await readRecord('checkpoints:'+project.id)||[];
+  const picker=document.createElement('dialog');picker.id='source-checkpoint-picker';
+  const heading=document.createElement('h2');heading.textContent='文档检查点';picker.append(heading);
+  const note=document.createElement('p');note.textContent='每个检查点都保存完整源文件和设计记录；最多保留最近六份。恢复前会自动备份当前版本。';picker.append(note);
+  for(const checkpoint of entries){const row=document.createElement('div');row.className='checkpoint-row';
+   const text=document.createElement('span');text.textContent=checkpoint.label+' · '+new Date(checkpoint.createdAt).toLocaleString('zh-CN');row.append(text);
+   const button=document.createElement('button');button.textContent='恢复此版本';button.onclick=async()=>{
+    if(!confirm('恢复检查点「'+checkpoint.label+'」？当前文档会先自动保存为检查点。'))return;
+    if(!await createCheckpoint('恢复前 · '+new Date().toLocaleString('zh-CN')))return;
+    try{await release();project=validateSource(structuredClone(checkpoint.project));const state=unpackJournal(checkpoint.history);history=state.undo;redo=state.redo;revision++;await save();picker.close();picker.remove();workbench();toast('已恢复：'+checkpoint.label);}catch(error){onError(error);}
+   };row.append(button);picker.append(row);
+  }
+  if(!entries.length){const empty=document.createElement('p');empty.textContent='还没有检查点。点击历史菜单中的“创建检查点”保存当前版本。';picker.append(empty);}
+  const close=document.createElement('button');close.textContent='关闭';close.onclick=()=>{picker.close();picker.remove();};picker.append(close);
+  picker.addEventListener('cancel',()=>picker.remove());document.body.append(picker);picker.showModal();
+ }
+
+ function changed(){revision++;dirty=true;documentState('dirty');clearTimeout(timer);timer=setTimeout(save,600);status('有未保存的修改');updateHistory();$('#source-undo').disabled=!history.length;$('#source-redo').disabled=!redo.length;}
+ function record(change){change.label??=change.kind==='file'?'修改源文件 '+change.path:change.kind==='precision'?'调整参考线':'编辑网页对象';const at=Date.now(),merged=coalesceAdjustment(history.at(-1),change,{at,redoCount:redo.length});if(merged)history[history.length-1]=merged;else{history.push({...change,at});if(history.length>60)history.shift();}redo=[];changed();}
+ function updateHistory(){const undo=$('#source-undo'),next=$('#source-redo');if(undo)undo.title='撤销 · '+(history.at(-1)?.label||'没有可撤销修改');if(next)next.title='重做 · '+(redo.at(-1)?.label||'没有可重做修改');const list=$('#source-history ol');const summary=$('#source-history>summary');if(summary)summary.textContent='历史'+(history.length?' '+history.length:'');if(list){list.replaceChildren();const recent=[...history].reverse().slice(0,20);for(const [offset,item] of recent.entries()){const index=history.length-1-offset,li=document.createElement('li'),label=document.createElement('span');label.textContent=item.label||'编辑网页对象';li.append(label);if(index<history.length-1){const back=document.createElement('button');back.type='button';back.dataset.historyIndex=String(index);back.textContent='回到此处';back.title='撤销到这次修改之后';li.append(back);}list.append(li);}if(!history.length)list.textContent='尚无修改';}if(undo)undo.disabled=!history.length;if(next)next.disabled=!redo.length;}
+ async function release(){if(session){const old=session;session=null;await fetch('/api/source-project/'+old.id,{method:'DELETE'}).catch(()=>{});}}
+ async function refresh(){
+  if(!project)return;pendingSelection=selected?.page===project.entry?selected.selector:null;const ticket=++loadTicket,target=project,frame=$('#source-frame'),entry=project.entry,stale=()=>ticket!==loadTicket||project!==target||$('#source-frame')!==frame||!dialog.open;workspace?.loading();for(const el of dialog.querySelectorAll('button, #source-entry, #source-scripts'))el.disabled=true;status('正在加载原网页…');
+  try{
+   prepareProjectBindings(target,validateSource);validateSource(target);const response=await fetch('/api/source-project',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(target)});
+   if(!response.ok){let message='原网页预览需要使用“启动编辑器.bat”启动，请关闭旧服务后重新启动';try{message=(await response.json()).error||message;}catch{}throw new Error(message);}
+   const next=await response.json(),discard=()=>next.id?fetch('/api/source-project/'+next.id,{method:'DELETE'}).catch(()=>{}):Promise.resolve();if(stale()){await discard();return;}if(next.runtimeVersion!==runtimeVersion){await discard();throw new Error('预览服务版本过旧或不匹配，请关闭旧启动器，重新运行本目录的启动编辑器.bat');}await release();if(stale()){await discard();return;}session=next;selected=null;$('#source-selection').textContent='属性检查器';$('#source-properties').hidden=true;
+   frame.src=session.url+'/'+entry;status('原目录与样式已保留');
+  }catch(e){if(!stale())onError(e);}finally{if(!stale()){for(const el of dialog.querySelectorAll('button, #source-entry, #source-scripts'))el.disabled=false;$('#source-undo').disabled=!history.length;$('#source-redo').disabled=!redo.length;$('#source-apply-file').disabled=$('#source-code').disabled;}}
+ }
+ // Pending source code is a draft, not a silent replacement for visual design changes.
+ function flushCodeEditor(){
+  const code=$('#source-code'),path=code?.dataset.filePath;
+  if(!project||!path||code.disabled)return false;
+  const file=project.files.find(item=>item.path===path);if(!file)return false;
+  const after=encode(new TextEncoder().encode(code.value));
+  if(after===file.data){code.closest('.source-code-panel')?.classList.remove('has-unapplied-code');updateDocumentBadge();codeBaseline=file.data;return false;}
+  if(codeBaseline!==null&&file.data!==codeBaseline){
+   const proceed=confirm('该文件在源码尚未应用期间，又被画布设计工具修改。\n\n应用源码将覆盖该文件中最新的画布修改（可以撤销）。是否继续？');
+   if(!proceed)throw new Error('保留未应用源码。请先复制草稿或撤销画布修改，再继续操作。');
+  }
+  const before=file.data;file.data=after;record({label:'编辑源文件 · '+path,kind:'file',path,before,after});
+  codeBaseline=after;code.closest('.source-code-panel')?.classList.remove('has-unapplied-code');updateDocumentBadge();return true;
+ }
+ function safeFlushCodeEditor(){try{return{ok:true,changed:flushCodeEditor()};}catch(error){onError(error);return{ok:false,changed:false};}}
+ function fileEditor(path,{discard=false}={}){
+  const code=$('#source-code');
+  if(!discard&&code?.dataset.filePath!==path){const flushed=safeFlushCodeEditor();if(!flushed.ok)return false;}
+  const file=project.files.find(item=>item.path===path);if(!file)return false;
+  // A preview, shared-style commit or unrelated property edit must not wipe a live source draft.
+  if(!discard&&code.dataset.filePath===path&&code.closest('.source-code-panel')?.classList.contains('has-unapplied-code')){
+   if(codeBaseline!==file.data)status('源码与画布同时修改了这个文件 · 应用时将确认覆盖范围');
+   return true;
+  }
+  $('#source-file').value=path;const editable=textTypes.test(path)&&file.data.length<3e6;
+  code.value=editable?decode(file.data):'此文件为二进制资源或超过源码编辑大小限制。';
+  code.disabled=!editable;code.dataset.filePath=path;codeBaseline=file.data;
+  code.closest('.source-code-panel')?.classList.remove('has-unapplied-code');updateDocumentBadge();$('#source-apply-file').disabled=!editable;
+  return true;
+ }
+ async function chooseSaved(){if(!safeFlushCodeEditor().ok)return;await workspace?.flush();if(!await save())return;const picker=document.createElement('dialog');picker.id='source-project-picker';picker.innerHTML='<h2>已保存文档</h2><div class="saved-document-list"></div><button class="picker-close">关闭</button>';document.body.append(picker);picker.querySelector('.picker-close').onclick=()=>{picker.close();picker.remove();};picker.addEventListener('cancel',()=>picker.remove());const items=Object.entries(await readRecord('projects')||{}).sort((a,b)=>b[1].updatedAt-a[1].updatedAt);for(const [id,meta]of items){const button=document.createElement('button');button.textContent=meta.name+' · '+new Date(meta.updatedAt).toLocaleString('zh-CN');button.onclick=async()=>{try{const next=validateSource(await readRecord('project:'+id));await release();project=next;await restoreJournal();picker.close();picker.remove();workbench();}catch(error){onError(error);}};picker.querySelector('.saved-document-list').append(button);}if(!items.length)picker.querySelector('.saved-document-list').textContent='还没有保存的文档';picker.showModal();}
+ async function blank(){if(!safeFlushCodeEditor().ok)return;switching=true;dialog.inert=true;try{await workspace?.flush();if(project&&!await save())return;await release();project={id:crypto.randomUUID(),name:'未命名网页',entry:'index.html',runScripts:false,patches:{},files:[{path:'index.html',data:encode(new TextEncoder().encode('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>未命名网页</title><style>html{height:100%}html,body{margin:0;min-height:100%;font-family:Arial,sans-serif;background:#fff}*{box-sizing:border-box}</style></head><body></body></html>'))}]};history=[];redo=[];revision++;await save();if(!dialog.open)dialog.showModal();workbench();}finally{switching=false;dialog.inert=false;}}
+ function workbench(){
+  stopTargetFeedback?.();stopTargetFeedback=null;designFlow?.destroy();workspace?.destroy();home.hidden=true;if(!dialog.open)dialog.showModal();
+  dialog.classList.add('source-full');dialog.innerHTML=`<header class="source-header"><div class="header-brand"><strong>Homepage Studio <small class="workbench-version">${runtimeVersion} · 设计工作区</small></strong></div><div class="header-doc"><button id="source-project-name" title="重命名文档">${esc(project.name)}</button><span id="source-save-state" data-state="saved" aria-live="polite">已保存</span><span id="source-active-target" role="status" title="当前画布所选目标与编辑范围">未选对象</span><span id="source-status" role="status"></span></div><div class="header-actions"><button id="source-new">打开文件夹</button><button id="source-save" class="doc-primary">保存</button><button id="source-export">导出网站 ZIP</button><button id="source-close">关闭文档</button></div>
+  </header>
+  <div class="source-controls studio-modebar"><label>页面 <select id="source-entry">${sourcePages(project).map(p=>`<option ${p===project.entry?'selected':''}>${esc(p)}</option>`).join('')}</select></label><label><input id="source-scripts" type="checkbox" ${project.runScripts?'checked':''}> 原站交互</label><label class="design-mode-toggle"><input id="source-select-mode" type="checkbox" checked> 设计模式</label><button id="source-preview-mode" type="button" title="临时停用画布选择，测试页面行为；不会自动开启网站脚本">测试交互</button><span id="source-mode-feedback" role="status">选择和修改网页对象</span><button id="source-refresh">重新加载</button><button type="button" id="source-compare" title="按住查看当前源文件：临时隐藏画布修改；松开立即恢复，不改变文件和历史" aria-label="按住对比当前源文件">按住看原稿</button><span class="modebar-spacer"></span><button id="source-undo" disabled>撤销</button><button id="source-redo" disabled>重做</button></div>
+  <main class="source-layout"><aside class="source-files"><h3>项目文件</h3><input id="source-search" placeholder="搜索文件路径" aria-label="搜索文件路径"><select id="source-file" size="24" aria-label="项目文件">${project.files.map(f=>`<option value="${esc(f.path)}">${esc(f.path)}</option>`).join('')}</select><p>保留原目录；修改只保存到浏览器和导出的 ZIP。</p></aside><section class="source-center"><div class="source-preview"><iframe id="source-frame" title="网页编辑画布" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div><details class="source-code-panel"><summary>编辑选中文件的源代码</summary><textarea id="source-code" spellcheck="false" aria-label="文件源代码"></textarea><button id="source-apply-file">应用文件并重新加载</button><span>修改前可撤销；此处直接编辑原文件内容。</span></details></section><aside class="source-inspector"><h3>属性</h3><p id="source-selection">属性检查器</p><div id="inspector-empty" class="inspector-empty"><b>从画布开始</b><p>点击网页元素直接选择。或者选择工具，在画布上创建新内容。</p><div class="inspector-starters"><button type="button" data-inspector-tool="cursor">选择 V</button><button type="button" data-inspector-tool="text">文字 T</button><button type="button" data-inspector-tool="rect">矩形 U</button></div></div><div id="source-properties" hidden><label>文字内容<textarea id="source-text" rows="5"></textarea></label><p id="source-text-note"></p><button id="source-text-parent" hidden>选择父元素修改样式</button><label>文字颜色<input id="source-color" type="color"></label><label><span><input id="source-background-enabled" type="checkbox"> 覆盖背景颜色</span><input id="source-background" type="color"></label><label id="source-image-row">图片资源<select id="source-image"><option value="">保持原图</option>${project.files.filter(f=>/\.(png|jpe?g|gif|webp|svg|avif)$/i.test(f.path)).map(f=>`<option>${esc(f.path)}</option>`).join('')}</select></label><label>CSS 类<input id="source-class" type="text" placeholder="多个类名用空格分隔" aria-label="元素CSS类名"></label><button id="source-apply-element">应用元素修改</button></div><p>V 移动 · Shift 多选 · Ctrl T 变换 · 空格抓手。切换至“测试交互”可检验网页行为。</p></aside></main>`;
+  stopTargetFeedback=designSession.subscribe(target=>{const indicator=$('#source-active-target');if(!indicator)return;if(target.engine!=='html'||target.documentId!==project?.id){indicator.textContent='未选对象';return;}const scope={shared:'共享样式',appearance:'外观层',multiple:'多选',instance:'当前对象',empty:'未选择'}[target.scope];indicator.textContent=target.keys.length?`${target.name} · ${scope}`:'未选对象';indicator.title=[target.path.join(' / '),target.reason].filter(Boolean).join(' · ')||'画布、图层及属性检查器使用同一对象状态';},{immediate:true});
+  $('#source-project-name').onclick=()=>{const name=prompt('文档名称',project.name);if(name?.trim()){project.name=name.trim().slice(0,100);$('#source-project-name').textContent=project.name;changed();save();}};
+  $('#source-close').onclick=async()=>{if(!safeFlushCodeEditor().ok)return;await workspace?.flush();if(await save()){await release();workspace?.destroy();workspace=null;$('#source-frame').src='about:blank';stopTargetFeedback?.();stopTargetFeedback=null;designSession.clear('html');dialog.close();if(new URLSearchParams(location.search).get('legacy')!=='1'){document.querySelector('#app').hidden=true;home.hidden=false;}}};
+  $('#source-new').onclick=async()=>{if(!safeFlushCodeEditor().ok)return;await workspace?.flush();if(await save())folder.click();};
+  $('#source-save').onclick=async()=>{const flushed=safeFlushCodeEditor();if(!flushed.ok)return;const changedCode=flushed.changed;status('正在保存…');await workspace?.flush();if(await save()&&changedCode)await refresh();};$('#source-refresh').onclick=async()=>{if(!safeFlushCodeEditor().ok)return;await refresh();};
+  // Dedicated delivery step; the dense document header does not double as a form.
+  const exportDialog=document.createElement('dialog');exportDialog.id='source-export-dialog';exportDialog.className='source-export-modal';
+  exportDialog.innerHTML=`<form method="dialog" class="source-export-body"><h2>交付网站</h2>
+   <p>先把可以确定的编辑写回 HTML/CSS；对于动画、自由图层等复杂能力，明确保留运行时补丁，不会悄悄省略。</p>
+   <label>交付格式<select id="source-export-mode"><option value="hybrid" selected>推荐 · 静态优先 + 高级兼容</option><option value="static">严格 · 纯静态（无法转换则停止）</option><option value="runtime">兼容 · 全部使用原版编辑运行时</option></select></label>
+   <p class="export-mode-description" role="note">静态优先会直接写入可安全编译的文字、颜色、尺寸和部分状态；高级效果保留小型运行时。ZIP 会附带逐项导出报告。</p>
+   <p class="export-result" role="status" aria-live="polite"></p>
+   <div class="export-modal-buttons"><button type="button" data-export-cancel>关闭</button><button type="button" data-export-confirm>生成网站 ZIP</button></div></form>`;
+  dialog.append(exportDialog);
+  const exportDetails={hybrid:'静态优先：直接写入支持的 HTML/CSS 修改；高级效果以运行时兼容，附导出报告。',static:'纯静态：遇到无法直接编译的动画、行为和复杂图层时停止，而不是隐式丢弃。',runtime:'原版兼容：保留全部可逆补丁及运行时，适合复杂旧项目。'};
+  exportDialog.querySelector('#source-export-mode').onchange=event=>{exportDialog.querySelector('.export-mode-description').textContent=exportDetails[event.target.value];exportDialog.querySelector('.export-result').textContent='';};
+  exportDialog.querySelector('[data-export-cancel]').onclick=()=>exportDialog.close();
+  $('#source-export').onclick=()=>{const scan=scanProjectAssets(project);exportDialog.querySelector('.export-result').textContent=scan.warnings.length?`资源检查：发现 ${scan.warnings.length} 处未随项目导入的相对资源，例如 ${scan.warnings[0].resolved}。导出会附报告供你核对。`:'资源检查：未发现缺失的字面量本地资源（动态 JS 资源不在检查范围）。';exportDialog.showModal();};
+  exportDialog.querySelector('[data-export-confirm]').onclick=async()=>{
+   const confirm=exportDialog.querySelector('[data-export-confirm]'),result=exportDialog.querySelector('.export-result');
+   if(confirm.disabled)return;confirm.disabled=true;result.textContent='正在验证项目并准备导出…';
+   try{
+    if(!safeFlushCodeEditor().ok){result.textContent='源码草稿尚未应用，已取消导出。';return;}
+    await workspace?.flush();await workspace?.verifyBindings();if(!await save()){result.textContent='本地保存失败。请先下载项目备份。';return;}
+    const mode=exportDialog.querySelector('#source-export-mode').value,files=sourceFiles(project,{mode});
+    const preflight=scanProjectAssets(project);if(preflight.warnings.length){let filename='homepage-studio-assets-report.json',index=1;while(Object.hasOwn(files,filename))filename=`homepage-studio-assets-report-${index++}.json`;files[filename]=new TextEncoder().encode(JSON.stringify(preflight,null,2));}
+    download(new Blob([zipBytes(files)],{type:'application/zip'}),project.name+'-edited.zip');
+    let counts='兼容模式导出完成';
+    if(mode!=='runtime'){
+     const reportKey=Object.keys(files).find(k=>/^homepage-studio-export-report(?:-\d+)?\.json$/.test(k));
+     if(reportKey){const data=JSON.parse(typeof files[reportKey]==='string'?files[reportKey]:new TextDecoder().decode(files[reportKey]));
+      counts=`完成：${data.compiled.length} 项静态修改；${data.warnings.length} 处使用运行时兼容。ZIP 内有逐项报告。`;
+     }
+    }
+    result.textContent=counts+(preflight.warnings.length?` 另有 ${preflight.warnings.length} 处相对资源待核对，报告已附在 ZIP 内。`:'');toast('网站 ZIP 已生成');
+   }catch(error){result.textContent='导出已停止：'+error.message;onError(error);}
+   finally{confirm.disabled=false;}
+  };
+  $('#source-entry').onchange=async e=>{if(!safeFlushCodeEditor().ok){e.target.value=project.entry;return;}project.entry=e.target.value;changed();await refresh();};
+  $('#source-scripts').onchange=async e=>{project.runScripts=e.target.checked;changed();updateCanvasMode();await refresh();};
+  $('#source-background').oninput=()=>{$('#source-background-enabled').checked=true;};
+  function updateCanvasMode(){const designing=$('#source-select-mode').checked;dialog.dataset.canvasMode=designing?'design':'test';
+  $('#source-preview-mode').textContent=designing?'测试交互':'返回设计';
+  $('#source-preview-mode').setAttribute('aria-pressed',String(!designing));
+  $('#source-mode-feedback').textContent=designing?'选择和修改网页对象':project.runScripts?'测试网页交互 · 原站脚本已允许':'测试网页交互 · 原站脚本未启用';
+  $('#source-mode-feedback').title=designing?'画布工具已启用':'网站脚本必须单独授权，测试模式不会自动开启';}
+ $('#source-select-mode').onchange=()=>{send({type:'source-mode',selecting:$('#source-select-mode').checked});updateCanvasMode();};
+ $('#source-preview-mode').onclick=()=>{$('#source-select-mode').checked=!$('#source-select-mode').checked;$('#source-select-mode').dispatchEvent(new Event('change',{bubbles:true}));};
+ updateCanvasMode();
+
+  $('#source-file').onchange=e=>{const flushed=safeFlushCodeEditor();if(!flushed.ok){e.target.value=$('#source-code').dataset.filePath;return;}const changedCode=flushed.changed;fileEditor(e.target.value);workspace?.showPanel('source');if(changedCode)void refresh();};
+  $('#source-search').oninput=e=>{for(const option of $('#source-file').options)option.hidden=!option.value.toLowerCase().includes(e.target.value.toLowerCase());};
+  $('#source-code').addEventListener('input',()=>{const code=$('#source-code'),f=project?.files.find(f=>f.path===code.dataset.filePath);const edited=!!f&&encode(new TextEncoder().encode(code.value))!==f.data;code.closest('.source-code-panel')?.classList.toggle('has-unapplied-code',edited);status(edited?'源码已修改 · 应用后进入撤销历史':'源码草稿与文件一致');updateDocumentBadge();});
+  $('#source-apply-file').onclick=async()=>{const flushed=safeFlushCodeEditor();if(flushed.ok&&flushed.changed)await refresh();};
+  $('#source-text-parent').onclick=()=>{if(selected?.owner)send({type:'canvas-command',action:'select',key:selected.owner});};
+  $('#source-text').oninput=()=>{$('#source-text').dataset.dirty='true';};
+  $('#source-apply-element').onclick=()=>{
+   if(!selected)return;const patches=project.patches[selected.page]??={},before=structuredClone(patches),patch={...(patches[selected.selector]||{})};
+   if(!$('#source-text').disabled&&$('#source-text').value!==selected.text)patch.text=$('#source-text').value;
+   if($('#source-color').value!==$('#source-color').dataset.original)patch.color=$('#source-color').value;
+   if($('#source-background-enabled').checked)patch['background-color']=$('#source-background').value;
+   if(['img','image'].includes(selected.tag)&&$('#source-image').value)patch.src=$('#source-image').value;
+   if($('#source-class').value!==$('#source-class').dataset.original)(patch.attributes??={}).class=$('#source-class').value.trim();delete $('#source-text').dataset.dirty;workspace.editPatch(selected.selector,patch);
+  };
+  const undo=async forward=>{
+   if(!safeFlushCodeEditor().ok)return;
+   const from=forward?redo:history,to=forward?history:redo,change=from.at(-1);if(!change)return;
+   try{
+    const effect=applySourceHistoryChange(project,change,{forward});
+    from.pop();to.push(change);changed();fileEditor($('#source-file').value,{discard:true});
+    if(effect.refreshStyles){workspace.refreshStyles();if(effect.refreshPatches)send({type:'source-patches',patches:project.patches[project.entry]||{}});return;}
+    if(effect.refreshPrecision){workspace.refreshPrecision();return;}
+    if(effect.refresh){await refresh();return;}
+    if(effect.refreshPatches){if(workspace.currentPage()!==change.path){project.entry=change.path;$('#source-entry').value=change.path;await refresh();}
+     else send({type:'source-patches',patches:project.patches[change.path]||{}});}
+   }catch(error){onError(error);}
+  };
+  $('#source-undo').onclick=()=>undo(false);$('#source-redo').onclick=()=>undo(true);
+  if(undoClickHandler)document.removeEventListener('click',undoClickHandler,true);undoClickHandler=event=>{const button=event.target.closest?.('#source-undo,#source-redo');if(button){event.preventDefault();event.stopPropagation();undo(button.id==='source-redo');}};document.addEventListener('click',undoClickHandler,true);
+  workspace=bindDOMWorkspace({root:dialog,send,getProject:()=>project,save,toast,commitFiles:(before,after,label)=>{record({label,kind:'styles',path:project.entry,before,after});fileEditor($('#source-file').value);},commitPrecision:(page,before,after)=>record({kind:'precision',path:page,before,after}),commit:(page,before,after)=>record({kind:'patch',path:page,before,after})});
+  // The DOM workspace installs its own Save handler; keep one authoritative document save action.
+  $('#source-save').onclick=async()=>{const flushed=safeFlushCodeEditor();if(!flushed.ok)return;const changedCode=flushed.changed;status('正在保存…');await workspace.flush();if(await save()&&changedCode)await refresh();};
+  const compareButton=$('#source-compare');let comparisonPointer=null;const endCompare=()=>{if(comparisonPointer===null)return;comparisonPointer=null;workspace?.compareOriginal(false);compareButton.setAttribute('aria-pressed','false');compareButton.blur();};compareButton.addEventListener('pointerdown',event=>{if(event.button!==0||comparisonPointer!==null)return;if(!workspace?.compareOriginal(true)){toast('请等待画布完成加载或当前调整结束');return;}comparisonPointer=event.pointerId;compareButton.setPointerCapture(event.pointerId);compareButton.setAttribute('aria-pressed','true');event.preventDefault();});for(const name of ['pointerup','pointercancel','lostpointercapture'])compareButton.addEventListener(name,endCompare);compareButton.addEventListener('keydown',event=>{if((event.code==='Space'||event.code==='Enter')&&comparisonPointer===null){if(!workspace?.compareOriginal(true))return;comparisonPointer='keyboard';compareButton.setAttribute('aria-pressed','true');event.preventDefault();}});compareButton.addEventListener('keyup',event=>{if(comparisonPointer==='keyboard'&&(event.code==='Space'||event.code==='Enter')){endCompare();event.preventDefault();}});compareButton.addEventListener('blur',endCompare);
+  const fileMenu=document.createElement('details');fileMenu.className='ws-window-menu';fileMenu.innerHTML='<summary>文件</summary><div class="ws-window-list"><button id="source-blank">新建文档</button><button id="source-project-list">打开已保存文档</button><button id="source-backup-open">打开项目备份</button><button id="source-backup">下载项目备份</button><button id="source-from-freeform" title="把旧自由画布作品复制为可编辑 HTML/CSS 项目，不会覆盖旧作品">导入旧自由画布作品</button></div>';$('.header-brand').append(fileMenu);fileMenu.querySelector('.ws-window-list').insertBefore($('#source-new'),$('#source-project-list'));$('#source-from-freeform').onclick=async()=>{
+   fileMenu.open=false;
+   try{
+    const works=(await listProjects()).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));
+    if(!works.length){toast('尚未找到旧自由画布作品');return;}
+    const picker=document.createElement('dialog');picker.className='source-freeform-picker';
+    const title=document.createElement('h2');title.textContent='从自由画布复制为 HTML 项目';picker.append(title);
+    const help=document.createElement('p');help.textContent='选择要转换的已保存作品。会创建独立的网页项目，保留旧作品与其历史。转换后可编辑 HTML/CSS，但旧版参数化工具未必能够反向还原。';picker.append(help);
+    const list=document.createElement('div');list.className='source-freeform-list';picker.append(list);
+    for(const legacy of works){
+     const select=document.createElement('button');select.type='button';select.className='source-freeform-item';
+     const name=document.createElement('strong');name.textContent=legacy.name||'未命名作品';select.append(name);
+     const info=document.createElement('small');info.textContent=(legacy.pages?.length||0)+' 页 · '+new Date(legacy.updatedAt||Date.now()).toLocaleString('zh-CN');select.append(info);
+     select.onclick=async()=>{
+      if(!confirm('将「'+legacy.name+'」复制为独立的 HTML/CSS 网页项目？旧自由画布作品不会被修改。'))return;
+      if(!safeFlushCodeEditor().ok)return;
+      select.disabled=true;try{
+       await workspace?.flush();if(project&&!await save())return;
+       const next=freeformToSource(legacy);
+       // First persist the new copy in its own transaction. On quota failure
+       // the current page and the legacy source remain open and untouched.
+       await storage('readwrite',structuredClone(next),packJournal([],[]));
+       await release();project=next;history=[];redo=[];revision++;dirty=false;documentPhase='saved';
+       picker.close();workbench();toast('已转换为可编辑 HTML/CSS 网页副本，原作品未修改');
+      }catch(error){onError(new Error('旧作品转换失败：'+error.message));}
+      finally{select.disabled=false;}
+     };list.append(select);
+    }
+    const cancel=document.createElement('button');cancel.type='button';cancel.className='source-freeform-cancel';cancel.textContent='取消';cancel.onclick=()=>picker.close();picker.append(cancel);
+    picker.addEventListener('close',()=>picker.remove(),{once:true});document.body.append(picker);picker.showModal();
+   }catch(error){onError(new Error('无法读取旧自由画布作品：'+error.message));}
+  };$('#source-project-list').onclick=chooseSaved;$('#source-backup-open').onclick=()=>backupInput.click();$('#source-blank').onclick=blank;$('#source-backup').onclick=async()=>{if(!safeFlushCodeEditor().ok)return;await workspace.flush();await save();let presets=[];try{const stored=localStorage.getItem(gradientPresetKey);presets=stored===null?initialGradientPresets():normalizeGradientPresets(JSON.parse(stored));}catch{}const backup={format:'homepage-studio-backup',version:1,project,presets,history:packJournal(history,redo)};download(new Blob([JSON.stringify(backup)],{type:'application/json'}),project.name+'.hstudio.json');};
+  $('#inspector-empty').addEventListener('click',e=>{const tool=e.target.closest('[data-inspector-tool]')?.dataset.inspectorTool;if(!tool)return;const button=dialog.querySelector('[data-dom-tool="'+tool+'"]');if(button&&!button.disabled){button.click();$('#source-frame').focus();}});
+  updateDocumentBadge();
+  const historyMenu=document.createElement('details');historyMenu.id='source-history';historyMenu.className='source-history-menu';historyMenu.innerHTML='<summary>历史</summary><div class="history-checkpoint-actions"><button type="button" data-checkpoint-create>创建检查点</button><button type="button" data-checkpoint-list>查看检查点</button></div><ol></ol>';$('#source-redo').after(historyMenu);historyMenu.addEventListener('click',async event=>{if(event.target.closest('[data-checkpoint-create]')){historyMenu.open=false;const label=prompt('检查点名称，例如：布局完成、发布前','手动检查点');if(label?.trim())await createCheckpoint(label);return;}if(event.target.closest('[data-checkpoint-list]')){historyMenu.open=false;await browseCheckpoints();return;}const button=event.target.closest('[data-history-index]');if(!button)return;const index=Number(button.dataset.historyIndex),label=history[index]?.label||'这次修改';historyMenu.open=false;let steps=history.length-1-index;while(steps-->0)await undo(false);toast('已回到：'+label);});updateHistory();
+  const paletteCommands=[
+   {id:'save',label:'保存文档',group:'文件',hint:'Ctrl S',keywords:'保存 save',run:()=>$('#source-save').click()},
+   {id:'export',label:'导出网站 ZIP',group:'文件',keywords:'导出 下载 export',run:()=>$('#source-export').click()},
+   {id:'new-blank',label:'新建空白文档',group:'文件',keywords:'新建 blank',run:()=>blank()},
+   {id:'open-folder',label:'打开 HTML 文件夹',group:'文件',keywords:'导入 打开文件夹',run:()=>folder.click()},
+   {id:'open-file',label:'导入单个 HTML 文件',group:'文件',keywords:'导入 单文件 html',run:()=>singleFile.click()},
+   {id:'copy-freeform',label:'从自由画布作品创建 HTML 副本',group:'文件',keywords:'旧作品 转换 迁移 freeform',run:()=>$('#source-from-freeform')?.click()},
+   {id:'paste-html',label:'粘贴 HTML 源码',group:'文件',keywords:'导入 粘贴 paste',run:()=>{pasteDialog.querySelector('#source-paste-text').value='';pasteDialog.showModal();}},
+   {id:'close',label:'关闭文档',group:'文件',run:()=>$('#source-close').click()},
+   {id:'undo',label:'撤销',group:'编辑',hint:'Ctrl Z',enabled:()=>history.length>0,run:()=>undo(false)},
+   {id:'redo',label:'重做',group:'编辑',hint:'Ctrl Shift Z',enabled:()=>redo.length>0,run:()=>undo(true)},
+   {id:'layers',label:'显示图层面板',group:'视图',keywords:'图层 layer',run:()=>$('[data-source-mode="layers"]')?.click()},
+   {id:'styles',label:'显示样式库',group:'视图',keywords:'样式 css',run:()=>$('[data-source-mode="styles"]')?.click()},
+   {id:'structure',label:'显示页面结构',group:'视图',keywords:'结构 大纲 outline',run:()=>$('[data-source-mode="structure"]')?.click()},
+   {id:'code',label:'展开源代码面板',group:'视图',keywords:'源码 html',run:()=>{const panel=$('.source-code-panel');if(panel)panel.open=!panel.open;}},
+   {id:'fit',label:'画布适应窗口',group:'视图',keywords:'缩放 适应 zoom',run:()=>$('[data-dom-action="fit"]')?.click()},
+   {id:'site',label:'打开网站设计面板',group:'视图',keywords:'网站设计 风格',run:()=>$('.site-design-entry')?.click()},
+   ...Array.from(dialog.querySelectorAll('[data-dom-tool]')).map((button,index)=>{const title=button.getAttribute('title')||button.textContent.trim();return{id:'tool-'+index,label:'工具：'+title.split(' (')[0],group:'工具',keywords:'工具 tool '+title,run:()=>button.click()};})
+  ];
+  commandPalette?.destroy();commandPalette=createCommandPalette({root:dialog,commands:paletteCommands});
+  designFlow=installDesignWorkflow(dialog,{showPanel:id=>workspace.showPanel(id),openCommands:()=>commandPalette.open(),focusCanvas:enabled=>workspace.focus(enabled)});
+  if(paletteKeyHandler)window.removeEventListener('keydown',paletteKeyHandler);
+  paletteKeyHandler=event=>{if(!dialog.open)return;if((event.ctrlKey||event.metaKey)&&!event.shiftKey&&event.key.toLowerCase()==='k'){event.preventDefault();event.stopPropagation();commandPalette.isOpen?commandPalette.close():commandPalette.open();}};
+  window.addEventListener('keydown',paletteKeyHandler);
+  fileEditor(project.entry);refresh();
+ }
+ function send(data){if(switching&&data.type==='canvas-command'&&!['flush','save'].includes(data.action))return;if(data.type==='source-patches'&&!data.compiled)data={...data,patches:compilePatches(data.patches,project?.files,workspace?.viewportWidth()||1440)};if(session)$('#source-frame').contentWindow.postMessage(data,session.url);}
+ const hex=value=>{const rgb=value.match(/^rgba?\((\d+), (\d+), (\d+)/);return rgb?'#'+rgb.slice(1).map(v=>Number(v).toString(16).padStart(2,'0')).join(''):'#000000';};
+ window.addEventListener('message',e=>{
+  if(!dialog.open||!session||e.origin!==session.url||e.source!==$('#source-frame')?.contentWindow)return;const d=e.data;
+  if(!d||typeof d!=='object'||typeof d.type!=='string'||d.page&&!sourcePages(project).includes(d.page))return;
+  if(d.type==='source-command'&&d.action==='command-palette'){commandPalette?.open();return;}
+  try{workspace?.receive(d);}catch(error){onError(error);return;}
+  if(d?.type==='source-selection'){designFlow?.updateCount(d.selected?.length||0);}
+  if(d?.type==='source-selection'&&(d.selected.length!==1||d.selected[0].startsWith('@group:'))){selected=null;$('#source-properties').hidden=true;}
+  if(d?.type==='source-ready'){updateDocumentBadge();send({type:'source-mode',selecting:$('#source-select-mode').checked});if(pendingSelection){send({type:'canvas-command',action:'select',key:pendingSelection});pendingSelection=null;}const unresolved=project.bindingDiagnostics?.[project.entry]?.unresolved||[];status(unresolved.length?`⚠ ${unresolved.length} 个对象绑定需检查，未自动匹配`:dirty?'有未保存的修改':'已保存到本地 · 可继续编辑');$('#source-resources')?.remove();}
+  if(d?.type==='source-resources'&&Array.isArray(d.missing)){
+   let list=$('#source-resources');if(!list){list=document.createElement('details');list.id='source-resources';list.innerHTML='<summary>资源加载诊断</summary><ul></ul>';$('.source-inspector').append(list);}const ul=list.querySelector('ul');ul.replaceChildren();for(const path of d.missing.slice(0,50)){const li=document.createElement('li');li.textContent=String(path).slice(0,500);ul.append(li);}
+  }
+  if(d?.type!=='source-select'||!sourcePages(project).includes(d.page)||typeof d.selector!=='string'||d.selector.length>3000)return;
+  designFlow?.updateSelection(d);
+  if(selected?.selector!==d.selector||selected?.page!==d.page)delete $('#source-text').dataset.dirty;selected=d;if($('#source-class')!==document.activeElement)$('#source-class').value=d.attributes?.class||'';$('#source-class').dataset.original=d.attributes?.class||'';$('#source-class').disabled=d.nodeType===3||!!d.locked;$('#source-class').closest('label').hidden=d.nodeType===3;$('#source-selection').textContent=d.name||d.design?.name||d.tag;$('#source-properties').hidden=false;$('#source-text').disabled=d.text===null||!!d.runtimeOnly;if($('#source-text')!==document.activeElement&&!$('#source-text').dataset.dirty)$('#source-text').value=d.text===null?'':d.text;$('#source-text').placeholder=d.text===null?'请先选择具体文字图层':'输入文字内容';$('#source-text-note').textContent=d.runtimeOnly?'这是运行时替换的文本；请选择父对象或编辑源码。':d.nodeType===3?'这段文字与父元素共用样式。':d.text===null?'展开容器并选择具体文字节点后编辑。':'';$('#source-text-parent').hidden=!d.owner;
+  for(const [id,value]of [['source-color',d.color],['source-background',d.background]]){const el=$('#'+id);el.value=hex(String(value));el.dataset.original=el.value;}
+  $('#source-background-enabled').checked=false;
+  $('#source-image-row').hidden=!['img','image'].includes(d.tag);$('#source-image').value='';
+  if(project.patches[d.page]?.[d.selector]?.element?.kind==='vector'||d.namespace==='http://www.w3.org/2000/svg'&&!['text','tspan','textPath','image'].includes(d.tag))$('#source-properties').hidden=true;
+  for(const el of $('#source-properties').querySelectorAll('input,textarea,select,button'))el.disabled=!!d.locked||(el.id==='source-text'&&(d.text===null||d.runtimeOnly));
+ });
+ backupInput.onchange=async()=>{if(!safeFlushCodeEditor().ok)return;const file=backupInput.files[0];backupInput.value='';if(!file)return;try{if(file.size>145*1024*1024)throw new Error('备份文件超过大小限制');const data=JSON.parse(await file.text()),wrapped=data?.format==='homepage-studio-backup'&&data.version===1,restored=validateSource(wrapped?data.project:data);await workspace?.flush();if(project&&!await save())return;await release();project=restored;if(wrapped){let current=[];try{const stored=localStorage.getItem(gradientPresetKey);current=stored===null?initialGradientPresets():normalizeGradientPresets(JSON.parse(stored));}catch{}const merged=mergeGradientPresets(current,data.presets);try{localStorage.setItem(gradientPresetKey,JSON.stringify(merged));}catch{toast('项目继续恢复；渐变预设未能写入浏览器，请保留备份文件');}}const recovered=unpackJournal(wrapped?data.history:null);history=recovered.undo;redo=recovered.redo;revision++;await save();workbench();}catch(e){onError(e);}};
+ async function importProject(entries,name){
+  try{
+   if(!safeFlushCodeEditor().ok)return;
+   await workspace?.flush();
+   if(project&&!await save())return;
+   const allowed=entries.filter(f=>sourcePath(f.path));
+   if(!allowed.length)throw new Error('没有可编辑的 HTML 或资源文件');
+   if(allowed.length>5000||allowed.reduce((n,f)=>n+(f.file?.size??atob(f.data||'').length),0)>100*1024*1024)throw new Error('项目最多 5000 个文件、100 MB');
+   const next={id:crypto.randomUUID(),name,files:[],patches:{},runScripts:false};
+   for(const {file,path,data}of allowed)next.files.push({path,data:data??encode(new Uint8Array(await file.arrayBuffer()))});
+   next.entry=sourcePages(next)[0];
+   if(!next.entry)throw new Error('需要至少一个 .html 文件作为入口');
+   next.editorStyleBoard=readBoardMetadata(next.files);validateSource(next);
+   await release();project=next;revision++;history=[];redo=[];dirty=true;await save();workbench();
+  }catch(e){onError(e);}
+ }
+ folder.onchange=async e=>{const files=Array.from(e.target.files);e.target.value='';if(!files.length)return;status('正在读取文件夹…');await importProject(files.map(f=>({file:f,path:(f.webkitRelativePath||f.name).split('/').slice(f.webkitRelativePath?1:0).join('/')})),files[0].webkitRelativePath?.split('/')[0]||'网页项目');};
+ singleFile.onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;status('正在读取 HTML 文件…');await importProject([{file,path:file.name}],file.name.replace(/\.html?$/i,'')||'网页项目');};
+ pasteDialog.querySelector('#source-paste-import').onclick=async()=>{const text=pasteDialog.querySelector('#source-paste-text').value.trim();if(!text)return toast('请先粘贴 HTML 源码');pasteDialog.close();status('正在导入粘贴的 HTML…');await importProject([{path:'index.html',data:encode(new TextEncoder().encode(text))}],'粘贴的网页');};
+ pasteDialog.querySelector('#source-paste-cancel').onclick=()=>pasteDialog.close(); home.querySelector('#home-new').onclick=blank;home.querySelector('#home-open').onclick=()=>folder.click();home.querySelector('#home-open-file').onclick=()=>singleFile.click();home.querySelector('#home-open-paste').onclick=()=>{pasteDialog.querySelector('#source-paste-text').value='';pasteDialog.showModal();};home.querySelector('#home-saved').onclick=chooseSaved;home.querySelector('#home-resume').onclick=()=>workbench();
+ dialog.addEventListener('cancel',e=>e.preventDefault());
+ window.addEventListener('pagehide',()=>{if(session){fetch('/api/source-project/'+session.id,{method:'DELETE',keepalive:true}).catch(()=>{});session=null;}});window.addEventListener('pageshow',e=>{if(e.persisted&&project&&dialog.open)refresh();});
+ window.addEventListener('beforeunload',e=>{if(dirty||workspace?.pending()||$('#source-code')?.closest('.source-code-panel')?.classList.contains('has-unapplied-code')){e.preventDefault();e.returnValue='';}});
+ const open=async()=>{
+  if(!await saveCanvas())return;
+  if(project){dialog.showModal();workbench();return;}
+  let saved;try{saved=await storage('readonly');}catch(e){onError(e);}
+  dialog.classList.remove('source-full');dialog.innerHTML=`<h2>打开一个网页</h2><p>文件夹保留完整目录与资源；单个 HTML 适合自包含页面；粘贴适合从别处复制来的源码。</p><p>导入后直接拖动、缩放、旋转和编组网页对象，在同一画布添加文字、形状及 SVG。可信项目可开启原站脚本以生成动态内容。</p><button id="source-open-folder">选择网站文件夹</button><button id="source-open-file">导入单个 HTML 文件</button><button id="source-open-paste">粘贴 HTML 源码</button><button id="source-create-blank">新建空白文档</button><div id="source-saved-list"></div>${saved?'<button id="source-resume">恢复上次原网页项目</button>':''}<button id="source-close">取消</button><p>需要使用“启动编辑器.bat”运行本地服务。项目独立保存在此浏览器，可下载项目备份继续编辑。</p>`;
+  $('#source-open-folder').onclick=()=>folder.click();$('#source-open-file').onclick=()=>singleFile.click();$('#source-open-paste').onclick=()=>{pasteDialog.querySelector('#source-paste-text').value='';pasteDialog.showModal();};$('#source-create-blank').onclick=blank;try{const all=await readRecord('projects')||{};for(const [id,meta]of Object.entries(all)){const button=document.createElement('button');button.textContent=meta.name;button.onclick=async()=>{try{project=validateSource(await readRecord('project:'+id));await restoreJournal();workbench();}catch(e){onError(e);}};$('#source-saved-list').append(button);}}catch{}$('#source-close').onclick=()=>dialog.close();if(saved)$('#source-resume').onclick=async()=>{try{project=validateSource(saved);await restoreJournal();workbench();}catch(e){onError(e);}};dialog.showModal();
+ };open.start=async()=>{if(!await saveCanvas())return;let saved;try{saved=await storage('readonly');if(saved)project=validateSource(saved);}catch(error){onError(error);}if(project){await restoreJournal();if(!dialog.open)dialog.showModal();workbench();}else await blank();};open.newDocument=async()=>{if(await saveCanvas())await blank();};return open;
+}

@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {splitCSSList, editCSSList,backgroundImageValue} from '../src/css-paint-model.js';
+
+test('splits only top-level commas',()=>{
+ assert.deepEqual(splitCSSList('linear-gradient(red, blue), url("a,b.png"), rgb(1, 2, 3)'),['linear-gradient(red, blue)','url("a,b.png")','rgb(1, 2, 3)']);
+});
+test('handles quoted escapes and comments',()=>{
+ assert.deepEqual(splitCSSList('url("a\\",b"), /* comma, */ drop-shadow(0 0 2px red)'),['url("a\\",b")','/* comma, */ drop-shadow(0 0 2px red)']);
+});
+test('empty and none are empty lists',()=>{assert.deepEqual(splitCSSList(''),[]);assert.deepEqual(splitCSSList(' none '),[]);});
+test('rejects malformed syntax',()=>{for(const s of ['a,','(a','a)','"x','a /* x'])assert.throws(()=>splitCSSList(s));});
+test('replaces, appends, and deletes while retaining other entries',()=>{
+ const src='red, url("x,y"), blue';
+ assert.equal(editCSSList(src,1,'green'), 'red, green, blue');
+ assert.equal(editCSSList(src,3,'black'),'red, url("x,y"), blue, black');
+ assert.equal(editCSSList(src,1,null),'red, blue');
+ assert.equal(editCSSList('red',0,null),'none');
+});
+test('validates indices and single-entry replacement',()=>{
+ assert.throws(()=>editCSSList('red',-1,'blue'));
+ assert.throws(()=>editCSSList('red',2,'blue'));
+ assert.throws(()=>editCSSList('red',0,'blue, green'));
+});
+
+test('a disabled background layer keeps the remaining layer and slot order',()=>{assert.equal(editCSSList('linear-gradient(red,blue), url("x.png")',0,'none'),'none, url("x.png")');});
+
+test('background shorthand retains image layers when variables prevent CSSOM expansion',()=>{assert.equal(backgroundImageValue({background:'linear-gradient(180deg,var(--top),var(--bottom)) center / cover no-repeat'}),'linear-gradient(180deg,var(--top),var(--bottom))');assert.equal(backgroundImageValue({background:'url("a,b.png") left top, linear-gradient(red,blue) #fff'}),'url("a,b.png"), linear-gradient(red,blue)');assert.equal(backgroundImageValue({background:'var(--paint)'}),'var(--paint)');assert.equal(backgroundImageValue({background:'#fff'}),'none');assert.equal(backgroundImageValue({background:'red','background-image':'none'}),'none');});

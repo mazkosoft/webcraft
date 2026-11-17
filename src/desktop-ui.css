@@ -1,0 +1,223 @@
+/* Shared desktop density. CSS pixels are intentional; browser/OS scaling remains available. */
+#source-workbench{--ui-gap:6px;--ui-pad:8px;}
+#source-workbench:has(.workspace-layout[data-ui-density=comfortable]){--ui-font:13px;--ui-field:28px;--ui-row:32px;--ui-gap:8px;--ui-pad:10px}
+#source-workbench :is(button,input,select,textarea){font-variant-numeric:tabular-nums;}
+#source-workbench :is(button,input:not([type=checkbox]):not([type=range]):not([type=color]),select){min-height:var(--ui-field);border-radius:3px;padding:2px 6px;line-height:1.3}
+#source-workbench :is(input:not([type=checkbox]):not([type=range]):not([type=color]),select){height:var(--ui-field)}
+#source-workbench button{font-weight:400;letter-spacing:0}
+#source-workbench :is(button,label,summary,small){text-shadow:none}
+#source-workbench :is(.source-header,.source-controls,.context-toolbar){padding:4px 8px;gap:6px;min-height:34px;box-sizing:border-box}
+
+#source-workbench .source-header>strong{font-size:12px;font-weight:500}
+#source-workbench .source-header .workbench-version{font-size:11px;margin-left:3px}
+#source-workbench .source-header>#source-project-name{max-width:180px}
+#source-workbench .source-controls{font-size:var(--ui-font);flex-wrap:wrap;}
+
+#source-workbench :is(.source-controls,.viewport-controls) label{font-size:var(--ui-font)}
+#source-workbench .viewport-controls{gap:6px}
+#source-workbench .viewport-controls input[type=number]{width:58px;text-align:right}
+#source-workbench .context-hint{display:none}
+#source-workbench .context-toolbar :is(button,.alignment-buttons button){height:var(--ui-field);min-height:var(--ui-field);font-size:var(--ui-font);padding:2px 5px}
+
+#source-workbench .source-inspector{overflow-anchor:none;}
+#source-workbench .source-inspector>#source-selection{font-size:var(--ui-font);margin:7px 2px;color:#bfbfbf;max-height:34px;overflow:hidden}
+#source-workbench :is(.dom-fields,.appearance-fields-section .appearance-fields,.appearance-fields,.gradient-geometry){gap:7px 8px;margin:6px 0}
+#source-workbench :is(.dom-fields label,.appearance-fields label,.appearance-fields-section label,.gradient-geometry label,.gradient-stop-fields label){font-size:var(--ui-font);gap:3px;line-height:1.4}
+#source-workbench :is(.dom-fields input,.appearance-fields input,.appearance-fields-section input,.gradient-geometry input){height:var(--ui-field);font-size:var(--ui-font);padding-top:2px;padding-bottom:2px}
+#source-workbench .parameter-module{border-color:#3b3b3b}
+#source-workbench .parameter-module>summary{box-sizing:border-box;}
+#source-workbench .parameter-module>summary>button{height:20px;min-height:20px;width:18px;padding:0;border-radius:2px}
+
+#source-workbench .parameter-module :is(.field-unit,.gradient-geometry small){bottom:5px;font-size:11px;line-height:14px}
+#source-workbench .parameter-module input[type=number]{padding-right:25px}
+#source-workbench .scrub-mark{top:1px;right:0;}
+
+
+#source-workbench :is(.choice-buttons button,.context-object-actions button,.resize-options button,.alignment-reference button){font-size:var(--ui-font);min-height:var(--ui-field);padding:2px 5px;border-radius:2px}
+#source-workbench .choice-buttons{gap:1px}
+
+
+#source-workbench .color-chip{height:var(--ui-field);min-height:var(--ui-field);padding:2px 4px;gap:5px;border-radius:2px}
+#source-workbench .color-chip>span{width:25px;height:16px;border-radius:1px}
+#source-workbench .color-chip>small{font:11px/1.2 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+#source-workbench :is(#dom-vector-panel>label,#source-properties>label){font-size:var(--ui-font);gap:3px;margin:7px 0}
+#source-workbench :is(.background-modes,#shape-properties>label){margin:6px 0;font-size:var(--ui-font);gap:4px}
+#source-workbench .appearance-reset{font-size:11px!important;min-height:20px;padding:1px 4px;margin:4px 0 0}
+
+#source-workbench .dom-layer button{min-height:24px;height:24px}
+
+
+#source-workbench .layer-footer button{font-size:11px;min-height:24px;padding:2px}
+
+#source-workbench .smart-actions :is(button,label){font-size:11px!important;min-height:24px;padding:2px 4px!important}
+
+
+
+#source-workbench .ws-window-menu>summary{padding:4px 8px;border-radius:2px}
+#source-workbench .ws-window-list[popover]{border-radius:3px;padding:5px;gap:1px}
+#source-workbench .ws-window-list[popover] button{min-height:26px;font-size:var(--ui-font);padding:3px 8px!important}
+#source-workbench .workspace-density{display:flex;gap:3px;border-bottom:1px solid #4b4b4b;padding-bottom:5px;margin-bottom:4px}
+#source-workbench .workspace-density button[aria-pressed=true]{background:#505050;border-color:#999}
+#source-workbench .dock-header{font:var(--ui-font)/1.4 "Segoe UI","Microsoft YaHei",sans-serif;height:var(--ui-row);min-height:var(--ui-row);padding:0 5px;background:#2e2e2e}
+#source-workbench .dock-header button{height:22px;min-height:22px;width:20px}
+#source-workbench .dock-panel.is-floating{border-radius:3px;min-width:280px;min-height:140px}
+#source-workbench .dock-panel.is-tab-inactive{display:none!important}
+#source-workbench .dock-panel.is-tabbed>.dock-header{display:none}
+#source-workbench .dock-panel.is-tabbed>.panel-stack-grip{display:none}
+#source-workbench .ws-bottom[data-mode=tabs],#source-workbench .ws-bottom[data-mode=icons]{flex-direction:column}
+#source-workbench .dock-tabs-bar{display:flex;flex:none;align-items:stretch;user-select:none;}
+#source-workbench .dock-tabs-bar[hidden]{display:none!important}
+#source-workbench .dock-tabs{display:flex;flex:1;min-width:0;overflow:auto;scrollbar-width:thin;gap:0}
+#source-workbench .dock-tabs button{display:flex;align-items:center;gap:5px;flex:none;white-space:nowrap;border-right:1px solid #3a3a3a;cursor:default;}
+#source-workbench .dock-tabs button>svg{display:none}
+
+#source-workbench .dock-tab-actions{display:flex;align-items:center;flex:none;padding:0 2px;gap:0}
+#source-workbench .dock-tab-actions button{height:22px;min-height:22px;width:20px;padding:2px;border:0;background:transparent}
+#source-workbench .ws-dock[data-mode=icons]>.dock-tabs-bar .dock-tabs button>svg{display:block}
+#source-workbench .ws-dock[data-mode=icons]>.dock-tabs-bar .dock-tabs button>span{display:none}
+#source-workbench .ws-dock[data-mode=icons]>.dock-tabs-bar .dock-tabs button{width:34px;justify-content:center;padding:3px}
+#source-workbench .source-preview{overflow-anchor:none;scroll-behavior:auto}
+#source-workbench .gradient-container{padding:10px;overflow-anchor:none}
+#source-workbench .gradient-container>.choice-buttons{margin-bottom:8px}
+#source-workbench .gradient-geometry{gap:8px;margin:8px 0}
+#source-workbench .gradient-geometry small{bottom:4px}
+#source-workbench .gradient-stop-fields{gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#source-workbench .gradient-editor .gradient-stop-fields{grid-template-columns:repeat(3,minmax(0,1fr))}
+#source-workbench .gradient-buttons{margin:9px 0;gap:4px}
+#source-workbench .gradient-buttons button{font-size:var(--ui-font)!important;padding:3px 6px!important}
+#source-workbench .gradient-note{font-size:11px;line-height:1.5;margin:8px 0}
+#source-workbench .gradient-library{border-top:1px solid #484848;padding-top:8px;margin:10px 0}
+#source-workbench .gradient-library-heading{display:flex;justify-content:space-between;font-size:var(--ui-font);color:#c7c7c7}
+#source-workbench .gradient-library-heading>span:last-child{color:#999;font-size:11px}
+#source-workbench .gradient-presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:6px;margin:8px 0;max-height:160px;overflow:auto;padding:2px}
+#source-workbench .gradient-presets button{width:100%;height:48px;padding:3px;border:1px solid #555!important;background:transparent;min-width:0;display:flex;flex-direction:column;gap:3px}
+#source-workbench .gradient-presets button>span{display:block;width:100%;height:23px;flex:none;background:var(--preset-gradient),repeating-conic-gradient(#666 0% 25%,#aaa 0% 50%) 0 0 / 6px 6px}
+#source-workbench .gradient-presets button>small{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%;text-align:left}
+#source-workbench .gradient-presets button[aria-pressed=true]{outline:1px solid #b9c9dc;border-color:#ddd!important}
+#source-workbench .gradient-preset-actions{display:grid;grid-template-columns:minmax(70px,1fr) auto auto;gap:4px;align-items:center}
+#source-workbench .gradient-preset-actions button{font-size:11px;padding:2px 5px;white-space:nowrap}
+#source-workbench .gradient-library-status{font-size:11px;min-height:16px;color:#b8c6d6;margin:5px 0 0}
+#source-workbench #dom-apply-gradient{display:none}
+#source-workbench .gradient-pane.is-unavailable{opacity:.6}
+#source-workbench .is-floating .gradient-container{height:100%}
+@media(max-width:1100px){#source-workbench .source-header .workbench-version{display:none}#source-workbench .source-header{flex-wrap:wrap;gap:4px;min-height:34px}#source-workbench .source-controls{gap:5px}#source-workbench .source-controls>.viewport-controls{gap:4px}#source-workbench .source-header>#source-project-name{max-width:130px}}
+#source-workbench .choice-buttons button{flex:1 0 auto}
+#source-workbench .appearance-fields label.wide-choices{grid-column:1/-1}
+#source-workbench .dom-fields label:has(input[type=number]){display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:4px;min-height:var(--ui-field)}
+#source-workbench .dom-fields label:has(input[type=number])>.scrub-mark{left:17px;right:auto;top:7px;width:10px}
+#source-workbench .dom-fields label:has(input[type=number])>input{grid-column:2;grid-row:1;margin:0}
+#source-workbench .appearance-fields label:has(input[type=number]){display:grid;align-items:center;gap:4px;min-height:var(--ui-field);}
+#source-workbench .appearance-fields label:has(input[type=number])>input{grid-column:2;grid-row:1;margin:0}
+#source-workbench .appearance-fields label:has(input[type=number])>.scrub-mark{left:40px;right:auto;top:7px;width:10px}
+#source-workbench .source-inspector[data-has-selection=false]>.parameter-module,#source-workbench .source-inspector[data-has-selection=false]>.module-reset{display:none!important}
+#source-workbench .source-preview iframe{min-height:0}
+#source-workbench .dock-panel.is-floating.is-collapsed{min-height:28px;height:28px!important;resize:none}
+#source-workbench :is(.ws-left,.ws-right)[data-mode=icons]{overflow:visible;z-index:65;background:#292929}
+#source-workbench :is(.ws-left,.ws-right)[data-mode=icons]>.dock-tabs-bar{height:100%;flex-direction:column;align-items:stretch;border:0}
+#source-workbench :is(.ws-left,.ws-right)[data-mode=icons] .dock-tabs{flex-direction:column;flex:none;overflow:visible}
+#source-workbench :is(.ws-left,.ws-right)[data-mode=icons] .dock-tabs button{width:39px;height:36px;border-bottom:1px solid #444}
+#source-workbench :is(.ws-left,.ws-right)[data-mode=icons] .dock-tab-actions{flex-direction:column;margin-top:6px;gap:5px}
+#source-workbench :is(.ws-left,.ws-right)[data-mode=icons]>.dock-panel{position:absolute;top:0;bottom:0;z-index:66;box-shadow:0 6px 24px #0008;border:1px solid #555}
+#source-workbench .ws-right[data-mode=icons]>.dock-panel{right:40px;width:var(--flyout-right)}
+#source-workbench .ws-left[data-mode=icons]>.dock-panel{left:40px;width:var(--flyout-left)}
+#source-workbench .dom-fields label .field-unit{right:7px;bottom:5px}
+#source-workbench .dom-fields label{margin-bottom:0}
+#source-workbench .gradient-editor>label{display:block;margin-bottom:8px;font-size:var(--ui-font)}
+#source-workbench .gradient-editor>label>.choice-buttons{margin-top:4px}
+
+
+#source-workbench .source-header #source-export{color:#eee;}
+#source-workbench #shape-properties{border:0;padding:0;margin:0}
+
+
+#source-workbench .animation-pane label,#source-workbench .animation-pane button{font-size:var(--ui-font)!important}
+/* Precision overlays are editing chrome, separate from document layout. */
+#source-workbench .precision-quick{display:flex;gap:3px;align-items:center;margin-right:8px}
+#source-workbench .precision-quick button[aria-pressed=true]{background:#4b5260;border-color:#8e9cb0}
+#source-workbench .precision-panel{padding:12px;font-size:12px}
+#source-workbench .precision-panel p{font-size:11px;line-height:1.6;color:#bbb}
+#source-workbench .precision-switches{display:grid;gap:8px;padding:8px 0}
+#source-workbench .precision-panel label{display:flex;align-items:center;gap:6px;margin:6px 0}
+#source-workbench .precision-panel input[type=number]{width:80px}
+#source-workbench .guide-list{max-height:190px;overflow:auto;margin:10px 0}
+#source-workbench .guide-list>div{display:flex;gap:6px;align-items:center;margin:4px 0}
+#source-workbench .guide-list span{min-width:44px}
+#source-workbench .precision-ruler{position:absolute;background:#292929eF;color:#bcbcbc;z-index:8;overflow:hidden;user-select:none;touch-action:none;cursor:crosshair}
+#source-workbench .ruler-horizontal{left:18px;right:0;top:0;height:18px}
+#source-workbench .ruler-vertical{left:0;top:18px;bottom:0;width:18px}
+#source-workbench .precision-ruler svg{display:block;fill:#bdbdbd;font:10px "Segoe UI";stroke:none}
+#source-workbench .precision-ruler path{fill:none;stroke:#777;stroke-width:1}
+#source-workbench .precision-ruler[hidden]{display:none}
+#source-workbench .distribution-controls{display:flex;align-items:center;gap:4px;border-left:1px solid #484848;padding-left:8px}
+#source-workbench .distribution-controls label{display:flex;align-items:center;gap:3px;font-size:11px;white-space:nowrap}
+#source-workbench .distribution-controls input[type=number]{width:54px}
+#source-workbench .layer-thumbnail{width:28px;height:21px;object-fit:contain;flex:none;background:repeating-conic-gradient(#454545 0% 25%,#5a5a5a 0% 50%) 0 0/6px 6px;border:1px solid #666}
+#source-workbench .layer-label-palette{display:flex;gap:5px;padding:5px 8px;border-top:1px solid #3b3b3b;flex:none}
+#source-workbench .layer-label-palette button{width:18px;height:18px;min-height:18px;padding:0;border:1px solid #777;border-radius:2px;background:var(--label-color)}
+#source-workbench .layer-label-palette button:first-child{background:linear-gradient(135deg,transparent 45%,#d99 46%,#d99 54%,transparent 55%),#333}
+#source-workbench .object-layout-modes{display:flex;gap:3px;align-items:center;border-top:1px solid #3c3c3c;margin-top:7px;padding-top:7px;flex-wrap:wrap}
+#source-workbench .object-layout-modes>span{width:100%;font-size:11px;color:#bbb}
+#source-workbench .object-layout-modes button{flex:1;font-size:11px}
+#source-workbench .object-layout-modes button[aria-pressed=true]{background:#4b5260;border-color:#8e9cb0}
+#source-workbench .selection-path{display:flex;align-items:center;overflow:auto;scrollbar-width:thin;}
+#source-workbench .selection-path:empty{display:none}
+#source-workbench .selection-path button{min-height:22px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+#source-workbench .selection-path button+button:before{content:"/";margin-right:5px;color:#777}
+#source-workbench .selection-path button[aria-current=true]{border-color:#5b6678;}
+#source-workbench .layer-kind{flex:none;font-size:9px;line-height:16px;color:#abb4c4;border:1px solid #505967;padding:0 2px;border-radius:2px;margin-left:auto;white-space:nowrap}
+#source-workbench .guide-list label{position:relative;display:flex;align-items:center;gap:6px;margin:2px 0}
+#source-workbench .guide-list label>.scrub-mark{right:83px;top:8px;opacity:.65}
+#source-workbench .precision-status{min-height:16px;margin:0 0 6px;color:#d5c49b;font-size:11px}
+/* Quiet parameter chrome: grouping and alignment carry hierarchy. */
+#source-workbench .parameter-module>summary{background:transparent;border-bottom:1px solid #343434;}
+
+#source-workbench .module-grip{opacity:.25}
+#source-workbench .parameter-module>summary:hover .module-grip{opacity:.8}
+#source-workbench .scrub-mark{opacity:.35;color:#bbc1ca}
+#source-workbench .is-scrubbable:hover .scrub-mark{opacity:1;color:#dde2e9}
+#source-workbench .choice-buttons button{border-color:#414141;}
+
+#source-workbench .smart-actions{gap:3px}
+#source-workbench .smart-actions button{flex:1}
+#source-workbench .dom-fields input[type=number],#source-workbench .appearance-fields input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+/* Integrated properties: one quiet hierarchy, consistent fields and contextual categories. */
+#source-workbench .inspector-category-tabs{margin:0 -8px 5px;}
+#source-workbench .inspector-category-tabs button{border-bottom:2px solid transparent;}
+#source-workbench .inspector-category-tabs button[aria-selected=true]{border-bottom-color:#aebbcf;}
+#source-workbench .parameter-module.category-excluded{display:none!important}
+#source-workbench .source-inspector[data-has-selection=false] .inspector-category-tabs{display:none}
+#source-workbench .parameter-module{margin:0;border:0;border-bottom:1px solid #353535;border-radius:0;background:transparent}
+#source-workbench .parameter-module>summary{padding:5px 2px;color:#ddd;font-weight:500;border:0;gap:5px;}
+
+#source-workbench .parameter-module>summary>button{opacity:.18}
+#source-workbench .parameter-module>summary:is(:hover,:focus-within)>button{opacity:1}
+#source-workbench .dom-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+#source-workbench :is(.dom-fields,.appearance-fields) label:has(input[type=number]){position:relative;display:grid;gap:5px;align-items:center;min-height:24px;padding:0 0 0 0;}
+
+#source-workbench :is(.dom-fields,.appearance-fields) label:has(input[type=number])>.scrub-mark{position:static;grid-column:1;grid-row:1;justify-self:end;margin-right:0;width:10px;height:8px;pointer-events:none;}
+#source-workbench :is(.dom-fields,.appearance-fields) label:has(input[type=number])>input{grid-column:2;grid-row:1;width:100%;min-width:0;height:var(--ui-field);border:1px solid #484848;background:#1e1e1e;color:#eee;padding:2px 23px 2px 5px;text-align:right;font-size:var(--ui-font)}
+#source-workbench :is(.dom-fields,.appearance-fields) label:has(input[type=number])>.field-unit{position:absolute;line-height:14px;pointer-events:none;}
+#source-workbench input[type=number]::-webkit-inner-spin-button{appearance:none;margin:0}
+#source-workbench :is(input,textarea,select):focus-visible{outline:1px solid #a5b5cc;outline-offset:0;border-color:#a5b5cc}
+#source-workbench .common-opacity{grid-template-columns:1fr;}
+#source-workbench .resize-options{display:flex;align-items:center;gap:4px;border:0;margin:8px 0 0;padding:0;flex-wrap:wrap}
+#source-workbench .resize-options>span{color:#a5a5a5;margin-right:auto}
+#source-workbench .resize-options button{font-size:11px;padding:3px 7px}
+#source-workbench .context-toolbar{align-items:center;}
+#source-workbench .context-object-actions{margin-left:auto}
+#source-workbench .smart-actions{display:grid;grid-template-columns:1fr 1fr;padding:6px 8px;border:0;border-bottom:1px solid #373737}
+#source-workbench #dom-enter-contents{grid-column:1/-1;min-height:27px;background:#353535;border:1px solid #505050;color:#e7e7e7}
+#source-workbench #dom-enter-contents:disabled{color:#838383;background:#292929;border-color:#363636}
+#source-workbench .smart-actions>label{grid-column:1/-1;color:#aaa}
+#source-workbench .selection-path{border:0;gap:2px;}
+#source-workbench .selection-path button{max-width:120px;padding:2px 5px;font-size:11px;color:#aeb5c0;background:transparent;border-color:transparent}
+#source-workbench .selection-path button[aria-current=true]{color:#eee;background:#383838}
+#source-workbench .module-reset{color:#a0a0a0;margin:8px 0;}
+#source-workbench :is(.dom-fields,.appearance-fields) label:has(input[type=number]){grid-template-columns:42px minmax(0,1fr)}
+#source-workbench .appearance-fields label:has(input[type=number]){grid-template-columns:68px minmax(0,1fr)}
+#source-workbench :is(.dom-fields,.appearance-fields) .numeric-caption{grid-column:1;grid-row:1;white-space:nowrap;padding-right:11px;font-size:var(--ui-font);line-height:var(--ui-field);color:#bdbdbd}
+#source-workbench :is(.dom-fields,.appearance-fields) label:has(input[type=number])>.scrub-mark{transform:none;align-self:center;opacity:.6}
+#source-workbench :is(.dom-fields,.appearance-fields) label:has(input[type=number])>.scrub-mark svg{width:10px}
+#source-workbench .object-doc-tabs .scope-status{margin-left:auto;align-self:center;color:#aaa;font-size:11px;padding:0 8px}
+#source-workbench .object-doc-tabs .scope-back{border-color:#454545;background:#303030;color:#ddd;margin-left:0}
+#source-workbench :is(.dom-fields,.appearance-fields) label:has(input[type=number])>.field-unit{top:50%;bottom:auto;transform:translateY(-50%)}

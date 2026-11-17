@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {layoutEdit,layoutDescription,layoutProperties} from '../src/layout-model.js';
+import {mergeBreakpointEdit,effectivePatch} from '../src/document-model.js';
+
+test('layout modes express real flow and preserve unrelated appearance',()=>{
+ const next=layoutEdit({color:'red',gap:'12px'},'mode','row');
+ assert.deepEqual(next,{color:'red',gap:'12px',display:'flex','flex-direction':'row'});
+ assert.equal(layoutEdit(next,'mode','grid').display,'grid');
+ assert.equal(layoutEdit({display:'block'},'wrap',true)['flex-wrap'],'wrap');
+ assert.equal(layoutEdit({display:'grid'},'columns',3)['grid-template-columns'],'repeat(3, minmax(0, 1fr))');
+ assert.equal(layoutEdit({},'auto-columns',220)['grid-template-columns'],'repeat(auto-fit, minmax(min(100%, 220px), 1fr))');
+});
+test('sizes and independent row/column spacing validate without changing child transforms',()=>{
+ assert.deepEqual(layoutEdit({},'width-mode','fill'),{width:'100%','box-sizing':'border-box'});
+ assert.equal(layoutEdit({height:'100px'},'height-mode','content').height,'auto');
+ assert.equal(layoutEdit({display:'block'},'column-gap',18)['column-gap'],'18px');
+ assert.throws(()=>layoutEdit({},'columns',0));assert.throws(()=>layoutEdit({},'row-gap',-1));
+ assert.throws(()=>layoutEdit({},'mode','evil'));assert.throws(()=>layoutEdit({},'auto-columns',NaN));
+});
+test('layout descriptions show modes, preserve unknown grid expressions',()=>{
+ assert.equal(layoutDescription({display:'flex','flex-direction':'column'}).mode,'column');
+ assert.equal(layoutDescription({display:'grid','grid-template-columns':'repeat(3, minmax(0, 1fr))'}).columns,3);
+ assert.equal(layoutDescription({display:'grid','grid-template-columns':'180px 2fr auto'}).columns,3);
+ assert.ok(layoutProperties.includes('flex-wrap'));assert.ok(!layoutProperties.includes('transform'));
+});
+test('responsive layout changes and removing overrides preserve the base and other breakpoints',()=>{
+ const base={'#a':{css:{display:'flex','flex-direction':'row',gap:'24px'},variants:{tablet:{css:{gap:'16px'}}}}};
+ const mobile={'#a':effectivePatch(base['#a'],390)};
+ mobile['#a'].css=layoutEdit(mobile['#a'].css,'mode','column');
+ const next=mergeBreakpointEdit(base,mobile,390,true);
+ assert.equal(effectivePatch(next['#a'],1440).css['flex-direction'],'row');
+ assert.equal(effectivePatch(next['#a'],390).css['flex-direction'],'column');
+ assert.equal(effectivePatch(next['#a'],768).css.gap,'16px');
+});

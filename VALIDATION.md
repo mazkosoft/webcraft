@@ -1,0 +1,247 @@
+# 0.33 验证 · 2026-11-16
+
+- **36 组浏览器场景分三批全部通过，174 条 PASS**：[第 1 批](docs/validation-033-browser-1.log)（26）、[第 2 批](docs/validation-033-browser-2.log)（65）、[第 3 批](docs/validation-033-browser-3.log)（83）。没有跳过套件。
+- [126 项单元全部通过](docs/validation-033-unit.log)；[构建通过](docs/validation-033-build.log)。
+- 界面截图：[首页与导入入口](docs/images/ui-033-home.png)、[选中对象](docs/images/ui-033-selected.png)、[命令面板](docs/images/ui-033-palette.png)。
+- 0.33 是按 Photoshop / Illustrator 工作区重做的视觉层：菜单栏 40、选项栏 40、控制栏 32、工具栏 44 单列、左面板 246、右面板 300；色板 `#1e1e1e / #2b2b2b / #323232 / #424242`，强调色 `#2680eb`。DOM、`#source-*`、`data-dom-*`、`.context-quickbar`、`.context-toolbar` 契约不变。
+- 0.31 的导入入口（文件夹、单个 HTML、粘贴 HTML）在本轮全部保留；0.30 的撤销/重做与历史回到此处保留。
+- 过程记录：本轮试过浮动面板与浅色两个方向，均因层级与密度问题回退；最终采用 PS/AI 深灰壳。`e2e-workspace-ux` 的浮动面板辅助函数保持原逻辑，没有通过放宽断言来换取通过。
+- 交付包与清单见 `work/homepage-studio-0.33-manifest.json`。
+# 0.32 验证 · 2026-11-16
+
+- **36 组浏览器场景全部通过，174 条 PASS**，分三批顺序执行、每批 exit 0：[第 1 批](docs/validation-032-browser-1.log) 26 PASS、[第 2 批](docs/validation-032-browser-2.log) 65 PASS、[第 3 批](docs/validation-032-browser-3.log) 83 PASS。
+- [126 项单元全部通过](docs/validation-032-unit.log)；[构建通过](docs/validation-032-build.log)。启动器代码路径未变，沿用 [0.30 启动器日志](docs/validation-030-launcher.log)。
+- 交付包 `work/homepage-studio-0.32.zip`（331 文件），大小与 SHA-256 记录在 `work/homepage-studio-0.32-manifest.json`，逐条目哈希 0 差异；已同步 `outputs/homepage-studio.zip`。解压到 `work/verify-032` 后重新构建通过、126 单元通过。
+- 截图：[首页](docs/images/ui-032-home.png)、[选中对象与新的分类页签](docs/images/ui-032-selected.png)、[命令面板](docs/images/ui-032-palette.png)。
+- 右栏分类改为「概览 / 布局 / 外观 / 文字 / 效果」五个页签：概览是默认入口，四个任务分组按“放哪、长什么样、字怎么排、有没有额外效果”组织；删除了与概览重复的「全部」。
+- 测试契约：`tests/e2e-contents.mjs` 中唯一一次切到 `all` 只验证“切分类不重载画布”，改为 `appearance`，断言不变；`e2e-precision` 在连续跑完整套件时偶发 10s 边界框等待，默认超时提高到 20s，单独跑 20s 内全过。
+- 左侧与右侧 dock 的标题文字隐藏，保留收起/隐藏按钮，消除「图层与文件 + 图层 + 图层」三层标题。
+
+## 0.32 的范围
+
+本轮只做右栏信息架构与面板头去重，不改变属性来源、对象模型、导入与导出行为；0.31 的三种导入入口继续保留。
+
+# 0.31 验证 · 2026-11-16
+
+- **36 组浏览器场景全部通过，174 条 PASS**，分三批顺序执行、每批 exit 0：[第 1 批](docs/validation-031-browser-1.log) 26 PASS、[第 2 批](docs/validation-031-browser-2.log) 65 PASS、[第 3 批](docs/validation-031-browser-3.log) 83 PASS。新增 `import-entries`：单文件 HTML 与粘贴 HTML 都能进入同一画布、选中图层，页面零错误。
+- [126 项单元全部通过](docs/validation-031-unit.log)；[构建通过](docs/validation-031-build.log)。启动器代码路径与 0.30 相同，沿用 [0.30 启动器日志](docs/validation-030-launcher.log)。
+- 交付包 `work/homepage-studio-0.31.zip`（321 文件），大小与 SHA-256 记录在 `work/homepage-studio-0.31-manifest.json`，逐条目哈希 0 差异；已同步 `outputs/homepage-studio.zip`。解压到 `work/verify-031` 后重新构建通过、126 单元通过。
+- 截图：[首页三种入口](docs/images/ui-031-home.png)、[选中对象](docs/images/ui-031-selected.png)、[命令面板导入命令](docs/images/ui-031-palette.png)、[粘贴 HTML](docs/images/ui-031-paste.png)。
+
+## 0.31 的范围与边界
+
+- 新入口：文件夹、单个 HTML、粘贴 HTML，三处入口（首页、打开对话框、命令面板）共用同一导入管线。文件夹导入行为不变。
+- 单文件中的相对资源（`style.css`、`assets/*.jpg`）不会被自动内联，缺失项进入右侧「资源加载诊断」；要完整资源请用文件夹导入。
+- ZIP 导入、CSS 烘焙回源文件、属性单一数据源、状态/过渡、组件、自定义断点均不在本版。
+- 测试稳健性调整，未放宽断言：`tests/e2e-site-design.mjs` 的默认等待从 10s 提到 20s（单进程全量时该套件曾偶发超时，单独运行始终通过）；`tests/e2e-workspace-ux.mjs` 改为输入后 `Tab` 失焦提交，模拟真实用户并让历史记录先落盘。两处都在本版三批全量里复跑通过。
+
+# 0.30 验证 · 2026-11-16
+
+- **35 组浏览器场景全部通过，173 条 PASS**，分三批顺序执行、每批 exit 0：[第 1 批](docs/validation-030-browser-1.log) 26 PASS、[第 2 批](docs/validation-030-browser-2.log) 68 PASS、[第 3 批](docs/validation-030-browser-3.log) 79 PASS。没有跳过套件。
+- [126 项单元全部通过](docs/validation-030-unit.log)；[构建通过](docs/validation-030-build.log)；[启动器生命周期通过](docs/validation-030-launcher.log)。
+- 界面复核截图：[空文档](docs/images/ui-030-home.png)、[选中对象](docs/images/ui-030-selected.png)、[命令面板](docs/images/ui-030-palette.png)。
+- 0.30 只重排界面与交互，不改变 HTML/CSS 写回、共享样式、响应式、组件与导出行为；0.29 的 173 条场景在这里逐条复跑。
+- 改前备份 `work/homepage-studio-before-ui-rework-20261116.zip`（226 文件，SHA-256 `5e1d3f608d9a92516495b81017652f9cf3e07b5376f8f67ab12e3504274136d7`）；交付包 `work/homepage-studio-0.30.zip`，清单与包哈希见 `work/homepage-studio-0.30-manifest.json`。
+- 过程记录：单进程连跑 35 组时反复在不同套件的 10 秒等待上超时（site-design 的图层选中、html-objects 的缩放整体、designer 的保存状态）。逐项定位后都不是环境问题：0.30 的 CSS 把检查器里的「缩放整体」按钮一起隐藏了（已删除误伤规则），顶栏把 `#source-status` 设为 `display:none` 使「已保存」不可见（已改为可见的截断状态）。修复后三批全绿。另有两处测试健壮性调整：`e2e-site-design` 默认超时 10s→20s；`e2e-workspace-ux` 由 `dispatchEvent('change')` 改为 `press('Tab')`，走真实的失焦提交。
+- 由于单进程连跑持续出现等待超时，最终验证采用三批顺序执行并在套件间留 900ms 间隔；每批都从同一份工作区启动独立服务与浏览器，等价覆盖 35 组场景。
+- 实现与边界见 [UI_REWORK_030](docs/UI_REWORK_030.md)。
+
+## 0.30 的范围说明
+
+本轮解决顶栏合并、工具栏与图层角色、面板头收敛、快捷栏横向滚动，以及撤销/重做在历史耗尽后重新启用。不包含：检查器五页签改成任务分组、属性单一数据源、状态与过渡编辑、组件与自定义断点。
+
+# 0.29 验证 · 2026-11-16
+
+- **35 组浏览器场景按顺序全部通过，173 条 PASS**：[完整日志](docs/validation-029-browser.log)。没有跳过套件，没有放宽既有断言。
+- [126 项单元全部通过](docs/validation-029-unit.log)；[构建通过](docs/validation-029-build.log)；[启动器生命周期通过](docs/validation-029-launcher.log)。
+- 界面复核截图：[空文档/首次进入](docs/images/ui-029-home.png)、[选中对象](docs/images/ui-029-selected.png)、[命令面板](docs/images/ui-029-palette.png)。
+- 0.29 只重排界面与交互，不改变 HTML/CSS 写回、共享样式、响应式、组件与导出行为；0.28 的 173 条场景在这里逐条复跑。
+- 改前备份 `work/homepage-studio-before-ui-rework-20261116.zip`（226 文件，SHA-256 `5e1d3f608d9a92516495b81017652f9cf3e07b5376f8f67ab12e3504274136d7`）；交付包 `work/homepage-studio-0.29.zip`，清单 `work/homepage-studio-0.29-manifest.json`。
+- 交付包解压复验：`work/verify-029` 共 300 文件、版本 0.29.0、不含 dist；在包内重新 `node scripts/build.mjs` 通过，126 单元再次全过。
+- 过程记录：前三轮全量各暴露一处新壳引起的回归——顶栏结构变化使 desktop-workflow 的旧断言失效（已改为断言新的三段结构）、未选中时隐藏「排列」使 responsive-design 无法进入布局模式（已恢复全局可见）、未选中时隐藏范围控件使 shared-css 的「返回网页」不可点（改为共享规则编辑时仍显示）。三处都是 0.29 引入的问题，逐处修复后对应套件、再全量均通过；没有把失败归因于环境后跳过。
+- 实现与边界见 [UI_REWORK_029](docs/UI_REWORK_029.md)。
+
+## 0.29 的范围说明
+
+本轮解决的是界面结构、视觉一致性与两条新交互（历史回到此处、命令面板），不包含：单文件/ZIP/粘贴导入、属性单一数据源、过渡与状态编辑、组件与自定义断点。命令面板快捷键在跨源 iframe 获得焦点时不触发，需先回到编辑器壳内。
+
+# 0.28 验证 · 2026-11-16
+
+- 35 组浏览器场景分两批在 0.28 源码上全部通过：[第一批 18 组](docs/validation-028-browser-a.log)、[第二批 17 组](docs/validation-028-browser-b.log)。分组内容与全量顺序一致，只是拆成两个独立进程运行。
+- 两次单进程全量尝试各出现一次 10 秒等待超时，位置不同：[记录](docs/validation-028-browser-full-attempts.log)。一次在 direct-editing 的 `select`，一次在 scoped-structure 的 `Ctrl+J` 副本等待；Codex 上一轮也曾在 direct-editing 与 css-artboard-tools 出现同类超时。未修改断言与功能；两处单独运行、批次重跑和一次带诊断的全量运行均通过，判定为长时间回归中的输入/等待时序波动，不是 0.28 的行为差异。
+- 新增场景：[unified-workflow](docs/validation-028-unified.log) 覆盖多选顶部改值一次撤销、局部/共享伪元素同一套快捷参数、返回对象整体拖动、1280/1700 顶部与视点稳定、原生多边形危险操作禁用与撤销；[style-pagination](docs/validation-028-pagination.log) 覆盖 325 条规则的页码、数量、边界、筛选重置、最后一条编辑与撤销。
+- [126 项单元通过](docs/validation-028-unit.log)，0 失败、0 跳过；[构建通过](docs/validation-028-build.log)；[启动器生命周期通过](docs/validation-028-launcher.log)。
+- 界面复查并保存 [0.28 截图](docs/images/unified-028.png)：顶部固定高度、范围控件与快捷栏在同一条内，画布未被挤压。
+- 改前备份 `work/homepage-studio-before-028-20261116.zip`；交付 ZIP `work/homepage-studio-0.28.zip`（同步为 `outputs/homepage-studio.zip`），清单 `work/homepage-studio-0.28-manifest.json`（含 ZIP SHA-256 与逐文件哈希），ZIP CRC 与逐文件一致性已校验。
+- 交付包解压到独立目录后重新构建通过，126 项单元测试再次全部通过，确认包内文件完整、版本一致。
+- 测试环境说明：本轮用 `playwright-core` + 系统 Edge，通过 `STUDIO_PLAYWRIGHT` / `STUDIO_JSZIP` 指向本地依赖；Codex 运行时自带的 Playwright 路径已随版本更新失效，所以重跑了全部内容。
+
+## 一个不影响结论的观察
+
+direct-editing 里 `Ctrl+J` 后测试只等待 60 ms 就点击撤销，偶发撤销落到上一笔事务，图层列表残留副本。把等待改为 250 ms 后复测，0.27 与 0.28 都是「副本出现 → 撤销后消失」；属于测试等待竞态，不是 0.28 的行为差异，未改断言。
+
+# 0.26 验证 · 2026-11-15
+
+- 最终28组浏览器场景分批通过：[11组样式与导入](docs/validation-026-browser-first.log)、[15组内容、结构与工作流](docs/validation-026-browser-rest.log)、[2组简化和关键操作](docs/validation-026-critical.log)。保留原断言，导航测试改为先展开新的高级入口。
+- 开发首轮source-faithful发现文字失焦后被迟到选择事件覆盖；增加同目标输入草稿保护后，保存、重载场景通过。[首轮失败记录](docs/validation-026-browser-initial.log)。另一次补跑缺少STUDIO_JSZIP环境变量，修正测试环境后重新完成11组。
+- [105项单元通过](docs/validation-026-unit.log)，0失败、0跳过；[构建通过](docs/validation-026-build.log)；[启动器生命周期通过](docs/validation-026-launcher.log)。
+- 简化测试覆盖默认常用、布局切换、技术抽屉、标题重置、重置撤销、局部/共享范围切换。总层拖动、多选移动、透明度、Ctrl+T与整次撤销保留。
+- 实际界面已检查并保留[截图](docs/images/simplified-026.png)。画布内核SHA-256与0.25多选备份清单一致。
+- 简化前稳定版：work/homepage-studio-before-026-ui.zip；之前outputs/backups中的两份备份继续保留。
+
+[本轮入口与边界](docs/SIMPLIFICATION_026.md)。本轮完成属性与工具的组织简化，不表示任意HTML/CSS或全部PS/AI能力都已覆盖。
+
+# 0.25 验证 · 2026-11-15
+
+- 27组浏览器场景分批通过。最终首轮18组通过，precision在撤销参考线后获取把手位置时出现一次null；不改断言或功能，随后9组重跑全部通过。
+- [首轮记录](docs/validation-025-browser-initial.log) · [后续9组](docs/validation-025-browser-rest.log)。
+- [总层、多选关键验证](docs/validation-025-group-multi.log)：选容器拖内部保持整体；普通单击再拖子层无需Ctrl；总层组的深层成员命中；图层多选共同移动、透明度、Ctrl+T变换及整次撤销；从伪元素返回整体恢复移动。
+- 105项单元通过，0失败、0跳过：[日志](docs/validation-025-unit.log)。
+- [构建通过](docs/validation-025-build.log)，[启动器生命周期通过](docs/validation-025-launcher.log)。
+
+## 备份顺序与恢复
+
+首先修复容器拖动并通过whole-drag、interaction、direct-appearance三组，生成 outputs/backups/homepage-studio-core-fixed-before-simplification.zip 与 core-fixed-manifest.json，再进行提示、外观名称和双击入口简化。
+
+用户随后澄清总层及多选：修复组成员递归命中、多选保持及透明度；通过拖动、Ctrl+T和撤销后，追加 outputs/backups/homepage-studio-group-multiselect-fixed.zip 与 group-multiselect-manifest.json；只再修改“多个值”提示。两个备份均保留，CRC和SHA-256已校验。最终拖动内核SHA-256与追加备份一致。
+
+[使用与备份说明](docs/HOW_TO_025.md)。普通层的选择和拖动不要求Ctrl；Ctrl点选是多选的一种方式，选好后正常拖动即可。
+
+# 0.24 验证 · 2026-11-15
+
+- 26组浏览器完整顺序回归全部通过：[日志](docs/validation-024-browser.log)。包括通用导入、CSS库/工作视图、SVG、图层/智能对象、复制粘贴、交互、网格吸附、响应式、工作区、导出重导入及MAX.OS。
+- 收尾工具恢复与界面整理另以2组定向复核通过：[日志](docs/validation-024-targets.log)。
+- 105项单元通过，0失败、0跳过：[日志](docs/validation-024-unit.log)。新增局部/共享/伪元素/锁定/未匹配/空画布能力契约用例。
+- 构建通过：[日志](docs/validation-024-build.log)。
+- 启动器生命周期通过：[日志](docs/validation-024-launcher.log)。
+
+新完整流程增加共享伪元素尺寸调整：原变换参数保持可见，两个实例尺寸同步，一次撤销恢复；切换不匹配对象回到局部并保留实际新选择、更新目标反馈和恢复置入工具。原有高光/渐变独立写回断言保留。已查看真实界面截图。
+
+开发中先复现共享模式工具不一致和旧规则拉回选择；修复后进行以上验证。没有用功能计数证明整体体验完美。
+
+[全功能审查](docs/WORKFLOW_AUDIT_024.md)逐项区分实际改动、保留能力和未实现边界。[操作说明](docs/HOW_TO_024.md)。
+
+# 0.23 验证
+
+101项单元、构建、启动器生命周期通过。26组浏览器场景分批通过：首批通过直接外观与10组样式相关场景，原生SVG转容器后的选择等待曾超时；随后16组重跑全部通过。未放宽断言，保留初次失败记录。
+
+[首轮记录](docs/validation-023-browser-initial.log) · [后续16组](docs/validation-023-browser-rest.log) · [单元](docs/validation-023-unit.log) · [构建](docs/validation-023-build.log) · [启动器](docs/validation-023-launcher.log)
+
+新增通用流程验证：选伪元素后原变换/透明度可见；透明度、圆角、填充、取色器与G渐变只改当前外观；换对象清除外观目标；在同画布切共享样式影响两个实例，撤销后切回局部只影响一个，画布缩放不变。原MAX.OS外观测试改用统一透明度控件，其余显隐、模糊、渐变、保存、重载与导出断言保留并通过。
+
+共享入口仍需选择确切源规则，不是完整级联求胜器。原独立样式工作视图保留更完整变换能力；没有声称全部CSS参数或整个UI已经完成重构。
+
+# 0.22 验收 · 2026-11-15
+
+- **25组浏览器顺序回归全部通过**：[最终日志](docs/validation-022-browser.log)。新增 style-workview，保留原24组。覆盖 CSS 工作视图、伪元素、SVG、结构、图层、智能对象、复制粘贴、交互动画、网格/吸附、多设备、导出与重新导入。
+- **101项单元通过，0失败、0跳过**：[单元日志](docs/validation-022-unit.log)。新增背景简写保留变量及端口分配验证。
+- **构建通过**：[构建日志](docs/validation-022-build.log)。
+- **启动器生命周期通过**：[启动器日志](docs/validation-022-launcher.log)。验证新服务、缓存禁用、端口占用不复用旧服务，以及强制关闭启动器后结束本服务/预览而不影响另一个启动器。
+- **真实 MAX.OS 样式工作流通过**：[实际日志](docs/validation-022-real.log)。保留原 iframe 与 DOM 身份；标题对象约778×112屏幕像素居中；实际高光来源为 .bio-liquid::after，可从表面拖动、改渐变、撤销、导出，返回原网页的53%缩放与相同滚动。已逐张查看 [对象](docs/images/css-object-022.png) / [高光](docs/images/css-pseudo-022.png) 截图。
+
+通用夹具验证长页中对象的隔离显示和居中、组合选择器外观来源导航、pointer-events:none 的百分比伪元素、正确的伪元素尺寸框、渐变编辑不改变缩放与平移、源文件导出不混入工作视图标记，以及返回网页恢复原缩放/平移/DOM。css-document 继续验证八向变换、圆角、Ctrl+T及Esc、文字源规则、SVG路径和背景多层操作。
+
+过程中的失败没有作为通过证据：新增断言先复现整页缩放未定位对象；随后复现窗口布局先改变导致视图保存错误、库与窗口回调交接冲突、伪元素参数仍显示宿主。回归也捕获 ERR_UNSAFE_PORT(5060)，新增端口释放重试并重新完成完整25组运行。所有交付证据采用最终输出。
+
+复现：node --test tests/*.test.mjs；node scripts/build.mjs；配置 STUDIO_PLAYWRIGHT / STUDIO_JSZIP 后 node tests/e2e-suite.mjs；node tests/launcher-lifecycle.mjs。新流程可设 STUDIO_SUITES=style-workview,css-document；真实网页可设 STUDIO_SUITES=style-workview 与 STUDIO_REVIEW_FOLDER 指向文件夹。
+
+[使用说明](docs/HOW_TO_022.md) · [审查与能力边界](docs/UX_AUDIT_022.md)。测试通过不代表任意 CSS 均可直接变形，也不代表整个编辑器已达到 PS/AI 的完整设计体验。
+
+# 0.21 验收 · 2026-11-15
+
+- **24组完整浏览器顺序回归通过**：[完整日志](docs/validation-021-browser.log)。在原23组基础上增加css-document；保留MAX.OS与通用导入文件验证。
+- 收尾源填充保护以 **5组CSS场景复核通过**：[CSS复核](docs/validation-021-css.log)；原生工具/键盘一致性以 **2组复核通过**：[原生复核](docs/validation-021-final.log)。最后针对Ctrl+T取消、对齐可见性、选中背景删除与当前层定位再次通过：[最终文档场景](docs/validation-021-document.log)。
+- **97项单元通过，0失败、0跳过**：[单元日志](docs/validation-021-unit.log)。包括CSS列表/层编辑、原生手势映射、保留单位、SVG路径及零增量不能重放几何。
+- **构建通过**：[构建日志](docs/validation-021-build.log)。
+- **启动器生命周期通过**：[启动器日志](docs/validation-021-launcher.log)。
+
+新浏览器测试从导入通用文件开始，验证浏览器仅一页、原iframe/对象身份保持、打开不缩小视图、浮动/停靠、顶部对齐、圆角/八向边界、共享移动/旋转及撤销、Ctrl+T缩放预览的Esc取消、内部文字源规则定位、T字号编辑、伪元素尺寸、SVG路径与矩形圆角、指定背景层渐变、删除后保留其余背景、阴影X参数、四侧参数、变量填充保护、源CSS导出，以及CSS内部作用域退出后可选择外部对象。
+
+已查看 [最终应用内文档截图](docs/images/css-document-021.png)。测试实际导出的源文件示例见 [edited-source-021.css](docs/edited-source-021.css)，包含CSS d、rx/ry、23px文字、分层背景、阴影与独立留白；没有将窗口UI放入网页。
+
+过程记录：第一次完整运行在旧SVG转容器选择场景出现等待超时，未放宽断言；单独重跑及后续完整24组运行均通过。新增测试先复现并修复了重复数值失焦造成旋转增量重放、Ctrl+T取消后共享预览残留、以及内部窗口高度被旧!important规则覆盖等问题。失败日志保留于test-results，交付证据均采用最终通过输出。
+
+复现：Node>=20；node --test tests/*.test.mjs；node scripts/build.mjs；配置STUDIO_PLAYWRIGHT与STUDIO_JSZIP为本机模块路径后node tests/e2e-suite.mjs；node tests/launcher-lifecycle.mjs。STUDIO_SUITES=css-document可单独复现新工作流。
+
+完整能力与边界见 [UX_AUDIT_021](docs/UX_AUDIT_021.md)。本轮没有测量并承诺原生编辑器固定FPS或整站内存指标。
+
+# 0.20 验收 · 2026-11-14
+
+- **23组完整浏览器回归全部通过**：[完整日志](docs/validation-020-browser.log)。新增css-workspace，保留原22组及MAX.OS兼容测试。
+- 完整回归后的跨窗口对话框、快捷键、隐藏样本释放收尾，再以 **6组CSS浏览器场景全部复核通过**：[最终CSS日志](docs/validation-020-css.log)；最后窗口操作和截图再次通过：[窗口日志](docs/validation-020-window.log)。没有删除或跳过旧断言。
+- **86项单元通过，0失败、0跳过**：[单元日志](docs/validation-020-unit.log)。新增按真实CSS语法、源文件和用户元数据筛选的验证。
+- **构建通过**：[构建日志](docs/validation-020-build.log)。独立窗口与库模块加入检查。
+- **启动器生命周期通过**：[最终启动器日志](docs/validation-020-launcher.log)。新服务、占用端口避让、关闭时结束自己负责的服务与预览、保留其他启动器。
+
+新窗口实测涵盖：主网页缩放不变、最多4个活样本、类型筛选、数量和页码、共享属性修改、颜色/渐变、数值拖动及单步撤销、放大编辑、暂看源CSS原值、收藏、状态预览、设备切换、新建规则及变体对话框在正确窗口、关闭恢复主工作区。已查看 [最终窗口截图](docs/images/css-window-020.png)。
+
+同机800对象/125规则的45步拖动：0.19基准27,182ms；最后窗口复测1,919ms。主页面帧间隔P95从304.2ms到20.9ms；这是此测试页的实测，不是任意网页保证。完整归档见 [性能JSON](docs/performance-020.json) 与 [审查说明](docs/UX_AUDIT_020.md)。未声称完整内存/CPU测量。
+
+过程发现：源文件筛选属性与“查看源文件”按钮重名；变体对话框留在主文档；关闭窗口需清理渐变/数值监听器；样本隐藏后需释放iframe，均已处理。第一次启动器检查与浏览器回归并行时第二个启动超时；未放宽产品或测试限制，最后无浏览器负载的单独复测全部通过。
+
+复现命令沿用0.19说明：node --test tests/*.test.mjs；node scripts/build.mjs；配置STUDIO_PLAYWRIGHT/STUDIO_JSZIP后node tests/e2e-suite.mjs；node tests/launcher-lifecycle.mjs。窗口基准可用STUDIO_SUITES=css-workspace单独运行。
+
+# 0.19 验收 · 2026-11-14
+
+- **22 组现行工作台浏览器测试全部通过**：[最终完整日志](docs/validation-019-browser.log)，来自 test-results/full-019-accepted.log。包含 startup-import、css-artboard、css-artboard-tools、css-assets 和原有18组，没有跳过 MAX.OS 兼容性。
+- **85 项单元通过，0失败、0跳过**：[单元日志](docs/validation-019-unit.log)。包含单位/表达式保留、元数据校验与碰撞、条件变体、引用图及字体 CORS。
+- **构建通过**：[构建日志](docs/validation-019-build.log)。
+- **启动器生命周期通过**：[启动器日志](docs/validation-019-launcher.log)。负责进程结束、端口占用避让及禁缓存保持。
+
+新增浏览器验收：真实上下文/字体、脚本隔离、尺寸与定位拖动、圆角、padding/gap、渐变端点、共享多对象、原 DOM 身份保留、取消/撤销/重做、百分比与变量关系、伪元素、SVG颜色、条件变体与跨页面类名防冲突、动画定位/时长/关键帧、状态/设备、文件夹拖动/折叠、保存重开与导出回读。无引用规则可由用户指定样本，隐藏对象可仅在样本显示；验证测试载体不进入源HTML/CSS。
+
+已查看实际截图：[样式画布](docs/images/css-canvas-019.png)、[指定样本](docs/images/css-assets-019.png)。完整模块与边界见 [UX_AUDIT_019](docs/UX_AUDIT_019.md)。
+
+复现：Node >=20；node --test tests/*.test.mjs；node scripts/build.mjs；配置 STUDIO_PLAYWRIGHT 与 STUDIO_JSZIP 为本机模块路径后 node tests/e2e-suite.mjs；node tests/launcher-lifecycle.mjs。浏览器驱动每组使用独立服务。
+
+# 0.18 验收 · 2026-11-14
+
+- **18 组现行工作台浏览器回归完整顺序通过**：docs/validation-018-browser.log（原始输出 test-results/full-018-accepted.log）。覆盖新增 shared-css、css-resources 以及原有 16 组；没有跳过兼容性或 MAX.OS 样本。
+- **79 项单元通过，0 失败、0 跳过**：docs/validation-018-unit.log。包含 CSS 原文范围、内联缓存、注释/字符串、条件/嵌套、重要性、追加规则及既有模型验证。
+- **构建通过**：docs/validation-018-build.log。新模块加入语法检查和 dist 输出。
+- **启动器生命周期通过**：docs/validation-018-launcher.log。新服务、端口占用避让、强制关闭启动器同时结束自己的编辑/预览服务、保留其他启动器。
+
+新增真实浏览器验收包括：共享规则多实例及跨页面生效、保留局部 important 覆盖、CSS 变量及颜色取消、内联 style 更新、关键帧声明、临时状态预览、不替换原 DOM、数值拖动单步撤销、共享渐变、媒体条件、HTML 内容及类名、新规则/首次 style 创建与撤销重做、保存刷新和导出重导入。另一组覆盖 layer/supports/nesting、原站脚本 CSSOM 不被初始化覆盖、伪元素画布边界事务、原始 SVG 多形状共享填描边、零匹配规则的可视化参数和实际源码面板入口。
+
+全模块检查和能力边界见 docs/UX_AUDIT_018.md；截图见 test-results/css-resources/shared-editor.png 及各组目录。截图已查看，确认无匹配对象时没有残留操作框，共享/实例范围明确，重要性复选框及数字比例正常。
+
+过程记录：完整回归发现并修复空白文档空选区访问错误。连续独立测试共用服务器曾触发预览会话容量限制，测试驱动改为每组独立服务；并未放宽产品容量限制。兼容性测试曾因文件夹选择事件处理超时，改为接收 filechooser 后上传，保留全部断言。最终完整顺序运行退出码为 0。最后还验证了零匹配规则可视化控件和返回实例时恢复原属性模式。
+
+环境：Windows、Node 24.22.1、Playwright 驱动本机 Edge 无头浏览器。没有新增第三方依赖，没有按 MAX.OS 类名或尺寸编写适配。测试样本通过不代表全部 HTML/CSS 语法及所有站点均已支持。
+
+# 0.17 验收 · 2026-11-14
+
+- 16组完整浏览器回归通过：test-results/full-017-release.log；可随包查看docs/validation-017-browser.log。
+- 最后补充“选中伪元素的宿主被移除”保护后，direct-editing / source-faithful两组重新通过：test-results/final-017-targeted2.log；随包docs/validation-017-targeted.log。没有扩大修改未受影响模块。
+- 69项单元通过：test-results/unit-017-release.log；随包docs/validation-017-unit.log。
+- 构建通过：test-results/build-017-release.log；包含native-canvas、version等模块语法检查。
+- 启动器生命周期通过：test-results/launcher-017-release.log；随包docs/validation-017-launcher.log。
+
+新direct-editing样本验证：旧服务版本拒绝；变换父级内右/底定位伪元素移动、缩放、旋转、Esc取消、对齐、渐变和参数同步；宿主被移除不抛异常；原始SVG viewBox/组变换下的缩放、圆角、锚点；顶部原生填描边/线宽；局部渐变不修改原共享定义；颜色预览取消、透明与撤销、CSS覆盖；复制携带渐变定义；取消封装退出和副本子层选择；保存重开、实际导出页运行与重新导入。
+
+既有15组继续覆盖资源/脚本开关、混合文字、匿名稳定绑定、伪元素、850+层、复合变换、拖参取消、网格吸附/参考线、图层排序、复制素材、面板布局、渐变预设/备份、动画/响应式、多文档和导出。
+
+过程记录：新增鼠标测试先复现缺少手柄/取消封装问题；补充顶部工具与服务版本测试也先观察失败，再修复。回归发现资源节点无图形接口、SVGMatrix类型与目标切换问题并修复。自动化在读取重建中的覆盖层时可能取到已移除句柄，测试现在等待有效可见几何；断言保留。一次实际导出页等待load超时，改为DOMContentLoaded后继续验证实际样式，不等待整页外部资源。所有最终断言均实际运行。
+
+环境：Windows、Node24.22.1、Playwright驱动本机Edge无头浏览器。没有通过MAX.OS类名/尺寸分支实现；并未验证所有网页或其他平台。完整能力与边界见docs/UX_AUDIT_017.md。
+
+# 0.16 验收
+
+- 15组真实浏览器回归完整通过：test-results/full-016-delivery.log。覆盖 source-faithful、scoped-structure、appearance、desktop-workflow、contents、interaction、precision、layout-backup、workspace-ux、designer-ux、html-objects、workflow、import-workflow、designer、compatibility。
+- 67项单元通过：test-results/unit-016-delivery.log。新增源绑定、URL安全/可移植性、SVG/HTML属性、CSS变量/前缀、断点、快照资源与几何隔离验证。
+- 启动器生命周期通过：test-results/launcher-016.log；占用端口避让、关闭自身服务和隔离预览、不终止别的启动器。
+- 构建通过：test-results/build-016.log。新增三个模块纳入语法检查。
+- 最后导出资源路径调整后的定向复核：test-results/export-016-final.log，三组全部通过。
+- UI截图：test-results/source-faithful/svg-parameters.png、test-results/source-faithful/diagnostic.png、test-results/appearance/maxos-highlight.png。
+
+环境：Windows、Node 24.22.1、Playwright驱动本机Edge无头浏览器。本轮除MAX.OS实文件外，使用普通/语义容器、混合文字、匿名兄弟插入、共享CSS/变量、SVG组/路径/渐变、HTML/SVG作用域新建、内嵌和本地图片、响应式与动画样本。通过样本不等于验证所有网页；边界见docs/UX_AUDIT_016.md。
+
+执行过程中暴露并修复保存完成时序、复制快照资源解析及预览刷新重设几何的问题；测试断言保留。一次测试环境未传入Playwright路径导致模块缺失，补充环境后重跑。最终完整日志不包含被跳过的组。
+
+# 0.15 验收
+
+- MAX.OS实际高光验收：test-results/appearance-015-delivery.log；包含零透明度只移除高光、定位框、删除不删父对象、显隐、模糊、两层独立渐变、撤销、保存重开、导出页面及恢复原CSS。
+- 13组浏览器覆盖：release-015-acceptance.log中前5组通过；rest-015-acceptance.log中其余8组通过。appearance-015-delivery.log再次验证最终外观与数值取消流程。整组过程中一次备份恢复预览加载超时，随后独立重跑包含该组的8组全部通过，未将该超时宣称为已修复代码缺陷。
+- 57项单元通过：test-results/unit-015-verified.log。
+- 启动器生命周期：test-results/launcher-015.log通过。
+- 实际界面：test-results/appearance/maxos-highlight.png；能力边界见docs/UX_AUDIT_015.md。

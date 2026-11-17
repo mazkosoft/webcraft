@@ -1,0 +1,100 @@
+import {parseColor,cssColor} from './color-model.js';
+import {splitCSSList, editCSSList} from './css-paint-model.js';
+
+const PARALLEL_BACKGROUND = ['background-size','background-position','background-repeat','background-origin','background-clip','background-attachment'];
+
+export function createCSSPaintPanel(root, {get, set, getComputed = () => ({}), onGradient = () => {}, onSelect = () => {}}) {
+  if (!root || typeof get !== 'function' || typeof set !== 'function') throw new TypeError('root, get and set are required');
+  const doc = root.ownerDocument || document;
+  let destroyed = false,lastSignature=null;
+
+  function read(property) {
+    const value = get()?.[property];
+    return typeof value === 'string' ? value : (getComputed()?.[property]||'none');
+  }
+  function commit(property, value, index, action) {
+    const next = {...(get() || {}), [property]: value};
+    if (property === 'background-image' && action !== 'append') {
+      const before = splitCSSList(read(property));
+      const after = splitCSSList(value);
+      const computed = getComputed() || {};
+      for (const name of PARALLEL_BACKGROUND) {
+        const raw = next[name];
+        if (typeof raw !== 'string' || !raw.trim() || raw.trim().toLowerCase() === 'initial') continue;
+        let list; try { list = splitCSSList(raw); } catch { continue; }
+        if (list.length !== before.length) continue;
+        if (action === 'remove') list.splice(index, 1);
+
+        if (list.length === after.length) { if(list.length)next[name] = list.join(', ');else delete next[name]; }
+      }
+    }
+    set(next);
+  }
+  function mutate(property, index, replacement, mode) {
+    const source = read(property), list = splitCSSList(source);
+    let value;
+    if (mode === 'move') {
+      const target = index + replacement;
+      if (target < 0 || target >= list.length) return;
+      [list[index], list[target]] = [list[target], list[index]];
+      value = list.join(', ');
+      const next = {...(get() || {}), [property]: value};
+      if (property === 'background-image') {
+        for (const name of PARALLEL_BACKGROUND) {
+          const raw = next[name]; if (typeof raw !== 'string' || !raw.trim()) continue;
+          let peers; try { peers = splitCSSList(raw); } catch { continue; }
+          if (peers.length === list.length) [peers[index], peers[target]] = [peers[target], peers[index]], next[name] = peers.join(', ');
+        }
+      }
+      root.dataset.selectedPaint=property+':'+target;onSelect(property,target);set(next); return;
+    }
+    if(mode==='remove'){const target=Math.max(0,Math.min(index,list.length-2));root.dataset.selectedPaint=property+':'+target;onSelect(property,target);}value = editCSSList(source, index, replacement);
+    commit(property, value, index, mode);
+  }
+  function render() {
+    if (destroyed) return;
+    const signature=JSON.stringify([read('background-image'),read('box-shadow'),...(PARALLEL_BACKGROUND.map(key=>get()?.[key])),root.dataset.selectedPaint]);if(signature===lastSignature||root.querySelector('input:focus'))return;lastSignature=signature;root.replaceChildren();
+    for (const [property, label, addition] of [
+      ['background-image', '背景图层', 'linear-gradient(90deg,#336699,#99bbdd)'],
+      ['box-shadow', '阴影图层', '0px 4px 12px rgba(0,0,0,.25)']
+    ]) {
+      const group = doc.createElement('details'); group.open = true; group.dataset.cssPaintGroup = property;
+      const summary = doc.createElement('summary'); summary.textContent = label; group.append(summary);
+      let entries; try { entries = splitCSSList(read(property)); } catch { entries = []; }
+      entries.forEach((entry, index) => {
+        const row = doc.createElement('div'); row.dataset.cssPaintRow = String(index); row.className = 'css-paint-row';
+        const select = doc.createElement('button'); select.type = 'button'; const kind=property==='box-shadow'?(entry.includes('inset')?'内阴影':'阴影'):/linear-gradient\(/.test(entry)?'线性渐变':/radial-gradient\(/.test(entry)?'径向渐变':/conic-gradient\(/.test(entry)?'锥形渐变':/var\(/.test(entry)?'关联变量':/url\(/.test(entry)?'图像填充':entry==='none'?'无填充':'自定填充';select.textContent=kind+' '+(index+1);if(property==='background-image'&&/gradient\(/.test(entry)){const chip=doc.createElement('i');chip.className='css-paint-chip';chip.style.backgroundImage=entry;select.prepend(chip);}select.title = entry; select.dataset.cssPaintSelect = String(index);
+        select.setAttribute('aria-pressed', String(root.dataset.selectedPaint === `${property}:${index}`));
+        select.onclick = () => { root.dataset.selectedPaint = `${property}:${index}`; onSelect(property, index); render(); };
+        row.append(select);
+        if (property === 'background-image' && /(?:^|[^\w-])(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(/i.test(entry)) {
+          const edit = doc.createElement('button'); edit.type = 'button'; edit.textContent = '编辑渐变'; edit.dataset.cssPaintGradient = String(index);
+          edit.onclick = () => { root.dataset.selectedPaint=property+':'+index;onSelect(property, index);render();onGradient(index); }; row.append(edit);
+        }
+        for (const [direction, offset, title] of [['up', -1, '上移'], ['down', 1, '下移']]) {
+          const button = doc.createElement('button'); button.type = 'button'; button.textContent = direction==='up'?'↑':'↓';button.title=title;button.setAttribute('aria-label',title); button.dataset.cssPaintMove = direction; button.disabled = index + offset < 0 || index + offset >= entries.length;
+          button.onclick = () => mutate(property, index, offset, 'move'); row.append(button);
+        }
+        const remove = doc.createElement('button'); remove.type = 'button'; remove.textContent = '×';remove.title='删除这层外观';remove.setAttribute('aria-label','删除这层外观'); remove.dataset.cssPaintRemove = String(index);
+        remove.onclick = () => mutate(property, index, null, 'remove'); row.append(remove);
+        if(property==='box-shadow'){
+          const colorText=entry.match(/rgba?\([^)]*\)|#[a-f0-9]{3,8}\b|\b(?:black|white|transparent)\b/i)?.[0],color=parseColor(colorText||'#000000');
+          const rest=entry.replace(colorText||'__no_color__','').replace(/\binset\b/,'').trim(),numbers=rest.match(/[-+]?(?:\d*\.)?\d+(?:px)?/g)||[];
+          if(color&&numbers.length>=2&&numbers.length<=4&&!rest.replace(/[-+]?(?:\d*\.)?\d+(?:px)?/g,'').trim()){
+            const fields=doc.createElement('div');fields.className='css-shadow-fields';const values=numbers.map(parseFloat);while(values.length<4)values.push(0);
+            const update=()=>{const values=[...fields.querySelectorAll('[data-shadow-number]')].map(input=>Number(input.value));if(values.some(v=>!Number.isFinite(v)))return;values[2]=Math.max(0,values[2]);const hex=fields.querySelector('[data-shadow-color]').value,alpha=Math.max(0,Math.min(100,Number(fields.querySelector('[data-shadow-alpha]').value)))/100;mutate(property,index,(entry.includes('inset')?'inset ':'')+values.map(n=>n+'px').join(' ')+' '+cssColor(hex,alpha),'replace');};
+            for(const [i,name]of ['X','Y','模糊','扩展'].entries()){const label=doc.createElement('label');label.textContent=name;const input=doc.createElement('input');input.type='number';input.value=values[i];input.dataset.shadowNumber=i;if(i===2)input.min=0;label.append(input);fields.append(label);}
+            const colorLabel=doc.createElement('label');colorLabel.textContent='颜色';const input=doc.createElement('input');input.type='color';input.dataset.shadowColor='';input.value=color.hex;colorLabel.append(input);fields.append(colorLabel);
+            const alphaLabel=doc.createElement('label');alphaLabel.textContent='透明度 %';const alpha=doc.createElement('input');alpha.type='number';alpha.min=0;alpha.max=100;alpha.value=Math.round(color.a*100);alpha.dataset.shadowAlpha='';alphaLabel.append(alpha);fields.append(alphaLabel);
+            fields.onchange=update;fields.oninput=()=>{if(root.closest('.is-scrubbing'))update();};row.append(fields);
+          }
+        }
+        group.append(row);
+      });
+      const add = doc.createElement('button'); add.type = 'button'; add.textContent = '添加'; add.dataset.cssPaintAdd = property;
+      add.onclick = () => mutate(property, entries.length, addition, 'append'); group.append(add);
+      root.append(group);
+    }
+  }
+  return {render, destroy() { destroyed = true; root.replaceChildren(); }};
+}

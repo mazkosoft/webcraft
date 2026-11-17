@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';import{describeEditContext}from'../src/edit-context.js';
+test('local pseudo exposes geometry and paint but not structure tools',()=>{const c=describeEditContext({keys:['#a'],part:'after',info:{name:'Title',appearance:[{part:'after',geometry:{editable:true}}]}});assert.equal(c.geometry,true);assert.equal(c.tools.gradient,true);assert.equal(c.tools.rect,false);assert.equal(c.structure,false);assert.match(c.label,/Title/);assert.match(c.label,/after/);});
+test('shared target allows design but never document structure mutations',()=>{const c=describeEditContext({keys:['#a'],scope:'shared',matchedKeys:['#a','#b'],info:{name:'Button'}});assert.equal(c.geometry,true);assert.equal(c.structure,false);assert.equal(c.tools.rect,false);assert.equal(c.tools.cursor,true);});
+test('unmatched, locked and text-node targets cannot transform',()=>{for(const options of [{scope:'shared',matchedKeys:[]},{locked:true},{info:{nodeType:3}}])assert.equal(describeEditContext({keys:['#a'],...options}).geometry,false);});
+test('navigation remains available while empty canvas supports drawing',()=>{const c=describeEditContext({});assert.equal(c.tools.hand,true);assert.equal(c.tools.zoom,true);assert.equal(c.tools.rect,true);assert.equal(c.geometry,false);});
+
+test('multi selection retains collective geometry and opacity capability',()=>{const c=describeEditContext({keys:['#a','#b']});assert.equal(c.editable,true);assert.equal(c.geometry,true);assert.equal(c.tools.path,false);assert.equal(c.tools.gradient,false);});
+test('locked multi selection is not editable',()=>assert.equal(describeEditContext({keys:['#a','#b'],locked:true}).editable,false));

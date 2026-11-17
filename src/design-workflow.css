@@ -1,0 +1,512 @@
+/* Homepage Studio 0.42 — one workbench, one context toolbar, a neutral charcoal UI.
+   Legacy tool geometry is preserved; repeated global task navigation has been removed. */
+#source-workbench {
+  --s-bg:var(--ui-workspace);--s-surface:var(--ui-surface);--s-panel:var(--ui-panel);--s-raised:var(--ui-control);
+  --s-sunken:var(--ui-input);--s-line:var(--ui-separator);--s-line-soft:#393b3d;
+  --s-text:var(--ui-text);--s-muted:var(--ui-muted);--s-faint:var(--ui-subtle);
+  --s-accent:var(--ui-selected-border);--s-accent-strong:var(--ui-selected-text);--s-accent-dim:var(--ui-selected);
+  --s-primary:#4b5860;--s-primary-text:#edf0f1;
+  --s-radius:4px;--s-radius-sm:3px;--ui-font:12px;--ui-field:29px;--ui-row:31px;
+  background:var(--s-bg);color:var(--s-text);color-scheme:dark;
+  font:13px/1.45 var(--ui-font-family);
+}
+#source-workbench :is(button,input,select,textarea) {font-family:var(--ui-font-family);font-size:13px;box-sizing:border-box}
+#source-workbench button {background:var(--ui-control);color:var(--ui-text);border:1px solid var(--ui-control-border);transition:background-color .1s,border-color .1s,color .1s}
+#source-workbench button:hover:not(:disabled) {background:var(--ui-control-hover);border-color:#696e72;color:#f0f0f0}
+#source-workbench button:active:not(:disabled) {background:#454a4e}
+#source-workbench :is(button,input,select,textarea,summary):focus-visible {outline:2px solid var(--ui-focus);outline-offset:1px}
+#source-workbench button:disabled {opacity:.38;cursor:not-allowed}
+#source-workbench :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea) {background:var(--s-sunken);color:var(--s-text);border:1px solid var(--ui-control-border);border-radius:3px}
+#source-workbench :is(input:not([type=checkbox]):not([type=radio]):not([type=range]),select):focus-visible {border-color:var(--ui-focus)}
+#source-workbench input[type=checkbox] {accent-color:var(--s-accent)}
+#source-workbench [hidden] {display:none!important}
+
+/* Document chrome, not a second canvas toolbar. */
+#source-workbench .source-header {height:42px;min-height:42px;flex:0 0 42px;padding:0 10px;gap:8px;background:var(--ui-toolbar);border-bottom:1px solid #171717;flex-wrap:nowrap}
+#source-workbench .header-brand>strong {color:#f0f0f0;font-size:13px;font-weight:650}
+#source-workbench .header-brand .workbench-version {color:#aeb0b1;font-size:11px;font-weight:400}
+#source-workbench #source-project-name {font-size:13px;color:#e4e4e4}
+#source-workbench>.source-controls.studio-modebar {min-height:36px;height:36px;flex:0 0 36px;box-sizing:border-box;padding:0 11px;gap:10px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;background:#2a2b2c;border:0;border-bottom:1px solid #414345;scrollbar-width:thin}
+#source-workbench>.source-controls.studio-modebar label {color:#bcbcbc;font-size:12px}
+#source-workbench>.source-controls.studio-modebar select {height:27px;min-height:27px;max-width:160px;padding:0 7px;background:#202223;border-color:#505356;border-radius:3px;color:#e3e3e3;font-size:12px}
+#source-workbench .studio-modebar button {height:27px;min-height:27px;padding:0 7px;border:1px solid transparent;border-radius:3px;color:#c7c7c7}
+#source-workbench .studio-modebar button:hover {background:var(--ui-separator);color:#fff}
+#source-workbench .header-actions {gap:4px}
+#source-workbench .header-actions button {height:28px;min-height:28px;padding:0 9px;color:#d7d7d7;border-radius:3px;background:transparent;border:1px solid transparent}
+#source-workbench .header-actions button:hover {background:#444;color:#fff}
+#source-workbench .header-actions #source-save {color:var(--ui-selected-text);background:#46525a;border:1px solid #647580}
+#source-workbench .header-actions #source-save:hover {background:#54626a;border-color:#71838e}
+#source-workbench .header-actions #source-export {background:var(--ui-control);border:1px solid #555;color:#e7e7e7}
+#source-workbench #source-status {font-size:11px;color:#aeb1b3;max-width:24ch}
+
+/* No second five-step toolbar: selection + editing live in the contextual bar. */
+#source-workbench .studio-workflow-actions {display:flex;align-items:center;gap:5px;flex:0 0 auto;margin-left:auto;padding-left:9px;border-left:1px solid var(--s-line)}
+#source-workbench .studio-workflow-actions button {display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:30px;height:30px;padding:0 9px;font-size:12px;border:1px solid transparent;background:transparent;border-radius:4px;color:var(--s-muted);white-space:nowrap}
+#source-workbench .studio-workflow-actions button:hover {background:var(--s-raised);color:var(--s-text)}
+#source-workbench .studio-workflow-actions button[aria-pressed=true] {background:var(--s-accent-dim);color:var(--s-accent-strong);border-color:var(--s-accent)}
+#source-workbench #studio-command-trigger {background:var(--ui-toolbar);border-color:var(--s-line);color:var(--s-text)}
+#source-workbench #studio-command-trigger kbd {font-size:10px;color:var(--s-faint)}
+#source-workbench .context-quickbar {height:42px;min-height:42px;max-height:42px;flex:0 0 42px;overflow:hidden!important;color:var(--s-text);background:var(--ui-toolbar);border-bottom:1px solid #424242;padding:0 10px;gap:10px}
+#source-workbench .context-quickbar>.context-target {display:flex;flex:0 1 170px;min-width:115px;max-width:210px;align-items:flex-start;flex-direction:column;overflow:hidden;padding-right:6px;border-right:1px solid var(--s-line)}
+#source-workbench .context-target :is(strong,small) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;width:100%}
+#source-workbench .context-target strong {font-size:12px;font-weight:600;color:var(--s-text)}
+#source-workbench .context-target small {font-size:11px;color:var(--s-faint)}
+#source-workbench .context-quickbar>.context-scope {flex:0 0 auto;border-color:#515151;border-radius:3px}
+#source-workbench .context-scope button[aria-pressed=true] {background:var(--s-accent-dim);color:var(--ui-selected-text)}
+#source-workbench .context-quick-fields {gap:7px;flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:thin;overscroll-behavior-inline:contain}
+#source-workbench .context-quick-fields label {color:#bcbcbc;font-size:11px}
+#source-workbench .context-quick-fields :is(input,button) {height:27px;min-height:27px;border-radius:3px;background:#202020;border-color:#505050;color:#e1e1e1;font-size:11px}
+#source-workbench .context-toolbar {height:34px;min-height:34px;background:var(--ui-surface);border-bottom:1px solid var(--ui-separator)}
+#source-workbench:not(.design-show-advanced) .context-toolbar {display:none}
+
+/* Stable Photoshop-like frame. Canvas gets remaining space, not leftover tiny area. */
+#source-workbench .source-layout.workspace-layout {--dock-tools:44px;--dock-left:248px;--dock-right:326px;flex:1 1 auto!important;height:auto!important;min-height:0;background:var(--ui-workspace)}
+#source-workbench .ws-tools {background:var(--ui-panel);border-right:1px solid #3e3e3e;width:auto}
+#source-workbench .dom-tools {padding:7px 0;background:transparent;gap:3px}
+#source-workbench .dom-tools .tool-section {display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0}
+#source-workbench .dom-tools .tool-section:nth-of-type(2) {display:flex;flex-direction:column}
+#source-workbench .dom-tools button {width:34px;height:34px;min-height:34px;border-radius:3px;color:#c6c6c6}
+#source-workbench .dom-tools button:hover {background:var(--ui-separator);color:#fff}
+#source-workbench .dom-tools button.active {background:var(--ui-separator)!important;color:#fff!important}
+#source-workbench .dom-tools button.active::before {display:none}
+#source-workbench .ws-left,#source-workbench .ws-right,#source-workbench .ws-bottom {background:var(--ui-panel)}
+#source-workbench .ws-left {border-right:1px solid var(--ui-separator)}
+#source-workbench .ws-right {border-left:1px solid var(--ui-separator)}
+#source-workbench .dock-panel,#source-workbench .dock-content {background:var(--ui-panel)}
+#source-workbench .dock-tabs-bar {height:31px;min-height:31px;background:#2d2d2d;border-bottom:1px solid #3d3d3d}
+#source-workbench .dock-tabs button {height:31px;min-height:31px;background:transparent;border:0;border-radius:0;color:#bfc2c4;padding:0 11px;font-size:12px}
+#source-workbench .dock-tabs button[aria-selected=true] {background:var(--ui-panel);color:#f0f0f0;box-shadow:none}
+#source-workbench .dock-tab-actions button {color:#b3b3b3}
+#source-workbench .source-mode-tabs {height:31px;min-height:31px;padding:0 3px;background:#2d2d2d;border-bottom:1px solid #424242}
+#source-workbench .source-mode-tabs button {height:31px;border:0;border-radius:0;background:transparent;color:#bfc2c4;font-size:12px}
+#source-workbench .source-mode-tabs button[aria-selected=true] {background:var(--ui-panel);color:#f1f1f1;border-top:2px solid transparent;box-shadow:none}
+#source-workbench .source-files {background:var(--ui-panel)}
+#source-workbench .source-files>#dom-layer-search {height:29px;margin:7px 9px;width:calc(100% - 18px);background:var(--ui-workspace);color:#e3e3e3;border:1px solid #484848}
+#source-workbench .dom-layer {min-height:29px;height:29px;margin:0 3px;border:0;border-radius:2px;color:#d3d3d3}
+#source-workbench .dom-layer:hover {background:#343434}
+#source-workbench .dom-layer.selected {background:var(--ui-selected)}
+#source-workbench .dom-layer.selected [data-dom-select] {color:var(--ui-selected-text)}
+#source-workbench .layer-role {color:#a4a8aa;font-size:11px}
+#source-workbench .layer-footer {background:#2a2a2a;border-top:1px solid #434343}
+#source-workbench .layer-footer :is(button,.workflow-icon) {color:#c5c5c5}
+
+/* Inspector typography and editing rhythm. */
+#source-workbench .source-inspector {background:var(--ui-panel);padding:0 10px 16px;overflow-x:hidden}
+#source-workbench #source-selection {min-height:36px;margin:0 -8px 4px;padding:10px 12px;background:#2c2c2c;border-bottom:1px solid #3f3f3f;color:#e7e7e7;font-size:12px;font-weight:600}
+#source-workbench .selection-path {padding:4px 4px 8px}
+#source-workbench .inspector-category-tabs {display:flex;position:sticky;top:0;z-index:5;background:var(--ui-toolbar);border:0;border-bottom:1px solid #484848;gap:2px;padding:5px 6px;overflow-x:auto;scrollbar-width:thin;flex-wrap:nowrap}
+#source-workbench .inspector-category-tabs button {flex:1 0 auto;font-size:12px;min-height:31px;height:31px;padding:0 7px;border-radius:3px;border:1px solid transparent;background:transparent;color:var(--s-muted)}
+#source-workbench .inspector-category-tabs button[aria-selected=true] {border-color:#555;background:#404040;color:var(--s-text);box-shadow:none}
+#source-workbench .inspector-category-tabs button:hover {background:#3e3e3e;color:#fff}
+#source-workbench .source-inspector [data-module] {padding:0 7px;border-bottom:1px solid #3b3b3b;background:transparent}
+#source-workbench .source-inspector [data-module]>summary {min-height:40px;color:#e1e1e1;font-size:13px;font-weight:600}
+#source-workbench .parameter-module-content {padding:7px 1px 13px}
+#source-workbench .dom-fields label,#source-workbench [data-module] label {color:#c0c0c0;font-size:11px}
+#source-workbench :is(.dom-fields,.appearance-fields) input[type=number],#source-workbench [data-module] :is(input[type=number],input[type=text],select) {height:28px;min-height:28px;background:#1d1d1d;border:1px solid #4a4a4a;border-radius:3px;color:#eee;font-size:12px}
+#source-workbench .field-unit {color:#959595;font-size:10px}
+#source-workbench .choice-buttons button {min-height:28px;color:#d2d2d2;border:1px solid #505050;background:var(--ui-toolbar);border-radius:3px}
+#source-workbench .choice-buttons button[aria-pressed=true] {background:var(--ui-selected);border-color:#778994;color:var(--ui-selected-text)}
+#source-workbench .source-inspector:not([data-has-selection="true"]):not(:has(.style-edit-context[data-edit-scope="shared"])) .parameter-module {display:none}
+#source-workbench .inspector-empty {margin:12px;background:var(--ui-toolbar);border:1px dashed #555;border-radius:4px}
+#source-workbench .inspector-empty :is(b,p) {color:#ddd;line-height:1.65}
+#source-workbench .source-preview {background:var(--ui-workspace)}
+#source-workbench .dom-stage {box-shadow:0 0 0 1px #070707,0 14px 44px #0009}
+#source-workbench .dom-canvas-bar {min-height:30px;height:auto;background:var(--ui-surface);border-top:1px solid #424242;color:#bcbcbc}
+#source-workbench .dom-canvas-bar button {height:25px;min-height:25px;color:#d0d0d0;font-size:11px!important}
+#source-workbench .source-code-panel {background:#242424;color:#dedede;border-color:#434343}
+#source-workbench #source-code {background:#151515;border-color:#4d4d4d;color:#dedede;font:12px/1.6 Consolas,"Cascadia Code",monospace}
+#source-workbench .source-code-panel.has-unapplied-code>summary::after {content:"  • 未应用";color:#f5ba67}
+#source-workbench .source-code-panel.has-unapplied-code #source-apply-file {background:var(--ui-selected);color:white;border-color:#82929c}
+#source-workbench #source-history>ol {top:48px;background:#292929;border-color:#505050;color:#e6e6e6}
+#source-workbench .source-controls [hidden],#source-workbench .dock-content [hidden] {display:none!important}
+
+/* Visual layout editor: controls directly correspond to spatial actions. */
+#source-workbench .visual-layout-panel {font-size:12px;padding:0 0 12px;color:#d6d6d6}
+#source-workbench .visual-layout-panel p {margin:0;color:#aaa;font-size:11px;line-height:1.5}
+#source-workbench .layout-intro {display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 3px 12px}
+#source-workbench .layout-intro .layout-target-note {font-size:11px;color:#c3c3c3}
+#source-workbench .layout-parent-link {min-height:25px;padding:2px 6px!important;font-size:10px!important;white-space:nowrap;color:#bddff8!important;border-color:#778994!important}
+#source-workbench .layout-target-count {flex:none;font-size:10px;color:#9e9e9e;border:1px solid #484848;border-radius:3px;padding:2px 5px}
+#source-workbench .layout-block {border-top:1px solid #3b3b3b;padding:12px 2px 14px}
+#source-workbench .layout-block-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;border-color:var(--s-line-soft)}
+#source-workbench .layout-block-heading strong {font-size:12px;font-weight:650;color:#e3e3e3}
+#source-workbench .layout-block-heading small {font-size:10px;font-weight:400;color:#989898;text-align:right}
+#source-workbench .visual-layout-panel button {border:1px solid #4a4a4a;border-radius:3px;background:var(--ui-toolbar);color:#cdcdcd;font-size:11px;cursor:pointer}
+#source-workbench .visual-layout-panel button:hover:not(:disabled) {border-color:#818181;background:#3d3d3d;color:#fff}
+#source-workbench .visual-layout-panel button[aria-pressed=true] {background:var(--ui-selected);border-color:var(--ui-selected-border);color:var(--ui-selected-text)}
+#source-workbench .visual-layout-panel button:disabled {opacity:.36;cursor:default}
+#source-workbench .layout-mode-buttons {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#source-workbench .layout-mode-buttons button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;height:59px;min-height:59px;padding:6px 3px}
+#source-workbench .layout-mode-symbol {display:flex;gap:3px;align-items:center;justify-content:center;width:37px;height:20px;flex:none}
+#source-workbench .layout-mode-symbol i {display:block;flex:none;width:8px;height:12px;background:#a5a5a5;border-radius:1px}
+#source-workbench .layout-mode-symbol[data-mode=flow],#source-workbench .layout-mode-symbol[data-mode=column] {flex-direction:column;gap:2px}
+#source-workbench .layout-mode-symbol[data-mode=flow] i,#source-workbench .layout-mode-symbol[data-mode=column] i {height:3px;width:27px}
+#source-workbench .layout-mode-symbol[data-mode=column] i {width:17px;height:4px}
+#source-workbench .layout-mode-symbol[data-mode=grid] {display:grid;grid-template-columns:repeat(2,12px);grid-template-rows:repeat(2,7px);gap:2px;align-content:center}
+#source-workbench .layout-mode-symbol[data-mode=grid] i {width:12px;height:7px}
+#source-workbench .layout-mode-buttons button[aria-pressed=true] i {background:#b9c6cd}
+#source-workbench .layout-preview-card {margin-top:10px;border:1px solid #434343;border-radius:4px;border-color:var(--s-line);background:var(--s-sunken);padding:10px}
+#source-workbench .layout-preview-header {display:flex;align-items:center;justify-content:space-between;gap:4px;margin:0 0 8px;font-size:11px;letter-spacing:.01em;color:var(--s-text)}
+#source-workbench .layout-preview-caption {font-size:10px;color:#878787}
+#source-workbench .layout-diagram {display:flex;flex-wrap:wrap;align-items:flex-start;margin:0;padding:10px;border-radius:3px;color:#a9a9a9;align-content:start;border:1px dashed #5b5b5b;background:#242424;min-height:86px;gap:5px}
+#source-workbench .layout-diagram[data-mode=column],#source-workbench .layout-diagram[data-mode=flow] {flex-direction:column}
+#source-workbench .layout-diagram[data-mode=grid] {display:grid;grid-template-columns:repeat(var(--preview-columns,2),minmax(0,1fr))}
+#source-workbench .layout-diagram button {flex:1 1 34px;min-width:0;padding:8px 4px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;position:relative;min-height:36px;height:36px;border:1px solid #575757;background:var(--s-raised);color:var(--s-text);cursor:pointer;outline-offset:2px}
+#source-workbench .layout-diagram[data-mode=column] button,#source-workbench .layout-diagram[data-mode=flow] button {width:100%;flex:none}
+#source-workbench .layout-diagram button.out-of-flow {border-style:dashed;color:#b2b2b2;opacity:.7}
+#source-workbench .layout-preview-more {font-size:10px;color:#999;padding:5px}
+#source-workbench .layout-grid-options {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+#source-workbench .visual-layout-panel label {position:static;display:flex;align-items:center;gap:6px;color:#bdbdbd;font-size:11px;min-width:0}
+#source-workbench .visual-layout-panel input[type=number] {width:100%;min-width:0;min-height:28px;height:28px;padding:2px 6px;text-align:right;background:#1c1c1c;color:#eee;border:1px solid #515151;border-radius:3px}
+#source-workbench .visual-layout-panel label small {color:#9a9a9a;font-size:10px}
+#source-workbench .layout-grid-options label {display:grid;grid-template-columns:1fr;gap:5px;position:relative}
+#source-workbench .layout-grid-options label small {position:absolute;right:6px;bottom:4px;pointer-events:none}
+#source-workbench .layout-grid-options [data-layout-auto] {grid-column:1/-1;min-height:29px}
+#source-workbench .layout-align-workspace {display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px}
+#source-workbench .layout-align-matrix {display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:3px;width:112px;height:112px;box-sizing:border-box;border-radius:4px;padding:6px;background:#1c1c1c;border:1px solid #4a4a4a}
+#source-workbench .layout-align-matrix button {display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;height:auto;padding:0;background:var(--ui-toolbar);border:1px solid #3d3d3d}
+#source-workbench .layout-align-matrix button span {width:8px;height:8px;border-radius:1px;background:#999}
+#source-workbench .layout-align-matrix button[aria-pressed=true] {background:var(--ui-selected);border-color:#70818c}
+#source-workbench .layout-align-matrix button[aria-pressed=true] span {background:#cad6dc}
+#source-workbench .layout-align-help {min-width:0}
+#source-workbench .layout-align-help b {font-size:11px;font-weight:500;color:#d9d9d9}
+#source-workbench .layout-align-help p {font-size:10px;color:#999;line-height:1.5;margin:4px 0 8px}
+#source-workbench .layout-axis {display:block;margin:0}
+#source-workbench .layout-axis>span {display:block;color:#ababab;font-size:10px;margin:0 0 5px}
+#source-workbench .layout-axis>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#source-workbench .layout-axis button {height:27px;min-height:27px;padding:0 3px;font-size:10px}
+#source-workbench .layout-wrap {padding:10px 0 0}
+#source-workbench .layout-wrap label {font-size:11px}
+#source-workbench .layout-gap-presets {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-bottom:9px}
+#source-workbench .layout-gap-presets button {height:28px;min-height:28px;padding:0 2px;font-size:11px;font-variant-numeric:tabular-nums}
+#source-workbench .layout-fields {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+#source-workbench .layout-fields label {display:grid;grid-template-columns:1fr;gap:5px}
+#source-workbench .layout-value {display:flex;align-items:center;position:relative}
+
+#source-workbench .layout-value small {right:7px;top:7px;color:#909090;}
+#source-workbench .layout-padding-link {padding:4px 7px;min-height:25px;height:25px;font-size:10px!important}
+#source-workbench .layout-padding-box {display:grid;grid-template-columns:1fr minmax(83px,1.3fr) 1fr;grid-template-rows:31px 43px 31px;grid-template-areas:". top ." "left content right" ". bottom .";gap:5px;padding:12px 9px;border:1px solid #454545;border-radius:4px;background:#1d1d1d}
+#source-workbench .layout-padding-box label {display:flex;align-items:center;justify-content:center;gap:3px;position:static;font-size:10px;color:#999}
+#source-workbench .layout-padding-box .padding-top {grid-area:top}
+#source-workbench .layout-padding-box .padding-right {grid-area:right;flex-direction:column}
+#source-workbench .layout-padding-box .padding-bottom {grid-area:bottom}
+#source-workbench .layout-padding-box .padding-left {grid-area:left;flex-direction:column}
+#source-workbench .layout-padding-box input[type=number] {width:55px;min-width:0;height:26px;min-height:26px;padding:2px 4px;text-align:center;font-size:11px}
+#source-workbench .layout-padding-box .padding-right input,#source-workbench .layout-padding-box .padding-left input {width:55px}
+#source-workbench .padding-content {grid-area:content;display:flex;align-items:center;justify-content:center;text-align:center;font-size:10px;color:#b7bec2;background:#333;border:1px solid #57636d;border-radius:2px}
+#source-workbench .layout-padding-hint {font-size:10px;margin:7px 0 0;color:#989898}
+#source-workbench .layout-size-group {display:grid;grid-template-columns:35px 1fr;gap:7px;align-items:center;margin:6px 0;color:#bdbdbd;font-size:11px}
+#source-workbench .layout-size-group>div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#source-workbench .layout-size-group button {min-height:29px;padding:0 3px}
+#source-workbench .layout-child-warning {margin:8px 0 0!important;color:#cfb57e!important;font-size:10px!important}
+#source-workbench .layout-responsive p {padding:6px 8px;margin-bottom:9px;background:var(--ui-toolbar);border:1px solid var(--ui-separator);border-radius:3px;color:#d1d1d1;font-size:11px}
+#source-workbench .layout-responsive-options {display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#source-workbench .layout-responsive-options button {height:30px;min-height:30px;padding:0 5px}
+#source-workbench .layout-responsive [data-layout-reset] {display:block;margin-top:8px;width:100%;min-height:28px;font-size:11px}
+#source-workbench .layout-insert {border-top:1px solid #3b3b3b;padding-top:10px;margin-top:0}
+#source-workbench .layout-insert>summary {cursor:pointer;color:#c9c9c9;min-height:28px}
+#source-workbench .layout-insert p {margin:6px 0}
+#source-workbench .layout-insert>div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#source-workbench .layout-insert button {min-height:29px;padding:4px}
+#source-workbench .visual-layout-panel[data-layout-enabled="false"] .layout-block:not(.layout-responsive) {opacity:.83}
+
+/* Shared floating UI is not part of the imported website. */
+.studio-palette-dialog {background:#292929;border:1px solid #535353;border-radius:6px;color:#eee}
+.studio-palette-search {border-color:var(--ui-separator)}
+.studio-palette-search input {color:#eee}
+.studio-palette-item:hover,.studio-palette-item[aria-selected=true] {background:var(--ui-selected);color:#fff}
+#studio-home {background:var(--ui-workspace);color:#e3e3e3}
+#studio-home small {color:#9ca9b2;font-size:11px}
+#studio-home h1 {color:#f0f0f0}
+#studio-home p {color:#b8b8b8}
+#studio-home nav button {min-height:56px;border:1px solid #4e4e4e;background:var(--ui-toolbar);border-radius:4px;color:#e3e3e3}
+#studio-home nav button:first-child {background:#45525a;border-color:#71818b;color:#fff}
+#studio-home nav button:hover {background:#3c3c3c;border-color:#747474}
+
+@media(max-width:1500px){
+ #source-workbench .context-quickbar>.context-target{max-width:165px;flex-basis:130px}
+ #source-workbench .studio-workflow-actions kbd{display:none}
+}
+@media(max-width:1250px){
+ #source-workbench .source-header .workbench-version{display:none}
+ #source-workbench .studio-workflow-actions #studio-more-tools{font-size:0}
+ #source-workbench .studio-workflow-actions #studio-more-tools::after{content:"对齐";font-size:12px}
+}
+@media(max-width:1050px){
+ #source-workbench .context-quickbar>.context-target{display:none}
+ #source-workbench .studio-workflow-actions button{padding:0 7px}
+ #source-workbench #studio-command-trigger span{display:none}
+}
+@media(max-width:800px){
+ #source-workbench .context-quick-fields{overflow-x:auto;min-width:0}
+ #source-workbench .studio-workflow-actions #studio-more-tools{display:none}
+ #source-workbench #studio-focus-canvas{display:none}
+}
+
+/* Unit-preserving layout inputs; text fields hold %, rem and CSS expressions. */
+#source-workbench .visual-layout-panel input[data-layout-input^="padding-"],
+#source-workbench .visual-layout-panel input[data-layout-input$="-gap"]{font-variant-numeric:tabular-nums;text-align:center;min-width:0}
+#source-workbench .layout-value small{position:static;padding:0 6px;flex:0 0 auto;pointer-events:none;font-size:10px}
+#source-workbench .layout-value{border:1px solid var(--s-line);background:var(--s-sunken);border-radius:4px}
+#source-workbench .layout-value input{border:0!important;background:transparent!important;padding-right:2px!important}
+#source-workbench .layout-advanced{padding:0 8px 10px;border-bottom:1px solid var(--s-line)}
+#source-workbench .layout-advanced>summary{font-size:12px;cursor:pointer;min-height:38px;padding:8px 2px;color:var(--s-muted)}
+#source-workbench .layout-advanced>.layout-block{border:0;padding:7px 0}
+#source-workbench .layout-size-hint{font-size:11px;line-height:1.5;color:var(--s-faint);margin:8px 0}
+#source-workbench .layout-responsive{margin:0 0 8px;padding:10px 8px;border-bottom:1px solid var(--s-line);background:#292929}
+#source-workbench .layout-responsive .layout-block-heading{margin-bottom:4px}
+#source-workbench .visual-layout-panel .layout-padding-box input[data-layout-input]{font-size:11px;height:28px;min-height:28px;padding:2px}
+#source-workbench .visual-layout-panel .layout-padding-box input:focus-visible{box-shadow:0 0 0 2px var(--s-accent-dim)}
+#source-workbench .visual-layout-panel input:invalid{border-color:#c07859!important}
+
+#source-workbench .visual-layout-panel .layout-padding-box input[data-layout-input]{width:55px;max-width:100%;min-width:0;background:var(--s-sunken);border:1px solid var(--s-line);border-radius:3px;color:var(--s-text)}
+
+#source-workbench .inspector-interaction-intro{padding:8px 11px 16px;background:transparent;border-bottom:1px solid var(--s-line)}
+#source-workbench .inspector-interaction-intro>summary{cursor:pointer;min-height:34px;color:var(--s-text);font-weight:600;font-size:12px}
+#source-workbench .interaction-explainer{display:grid;gap:10px;padding:6px 0 12px}
+#source-workbench .interaction-explainer p{font-size:12px;line-height:1.6;color:var(--s-muted);margin:0}
+#source-workbench .interaction-explainer button{min-height:34px;background:#3a434c;border:1px solid #5a7184;color:#d7e0e5;border-radius:4px}
+#source-workbench .interaction-explainer button:hover{background:var(--ui-selected)}
+
+#source-workbench .context-scope button{min-height:28px;height:28px;font-size:11px}
+#source-workbench .context-quickbar .studio-workflow-actions{position:relative;z-index:2;background:var(--ui-toolbar);flex-shrink:0}
+/* 0.37: an explicit, readable export format in the document header. */
+.source-history-menu .history-checkpoint-actions{display:flex;gap:4px;padding:6px;border-bottom:1px solid #505050}
+.source-history-menu .history-checkpoint-actions button{padding:5px 7px;font-size:11px;min-height:27px}
+#source-checkpoint-picker{min-width:min(460px,90vw);max-height:75vh;overflow:auto;background:var(--ui-toolbar);color:#dedede;border:1px solid #575757;border-radius:6px;padding:20px}
+#source-checkpoint-picker::backdrop{background:#0009}
+#source-checkpoint-picker .checkpoint-row{display:flex;justify-content:space-between;align-items:center;gap:14px;border-bottom:1px solid #484848;padding:9px 0}
+#source-checkpoint-picker button{background:#454545;color:#eee;border:1px solid #606060;border-radius:3px;padding:6px 10px;cursor:pointer}
+/* Direct design of browser interaction states, using existing inspector architecture. */
+#source-workbench .visual-interaction-panel{display:grid;gap:9px;padding:3px 0 12px;font-size:11px}
+#source-workbench .visual-interaction-panel .interaction-note{margin:0;color:#b2b2b2;font-size:11px;line-height:1.5}
+#source-workbench .visual-interaction-panel label{display:grid;gap:4px;color:#c8c8c8}
+#source-workbench .visual-interaction-panel :is(input,select){width:100%;height:29px;box-sizing:border-box;background:#202020;border:1px solid #515151;color:#e8e8e8;border-radius:3px;padding:3px 8px}
+#source-workbench .visual-interaction-panel .interaction-property-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#source-workbench .visual-interaction-panel .interaction-property-fields label:nth-child(n+4){grid-column:1/-1}
+#source-workbench .visual-interaction-panel .interaction-actions{display:flex;gap:5px;flex-wrap:wrap}
+#source-workbench .visual-interaction-panel button{background:#383838;border:1px solid #555;color:#ddd;border-radius:3px;padding:5px 8px;cursor:pointer}
+#source-workbench .visual-interaction-panel button:disabled{opacity:.45;cursor:default}
+#source-workbench .visual-interaction-panel button:hover:not(:disabled){background:#484848}
+#source-workbench .visual-interaction-panel hr{border:0;border-top:1px solid #464646;width:100%}
+#source-workbench .visual-interaction-panel .interaction-context{color:#9aaec0;font-size:10px;margin:0}
+/* Visual state editing, part of the original inspector rather than another toolbar. */
+#source-workbench .visual-interaction-panel{display:grid;gap:9px;padding:3px 0 12px;font-size:11px}
+#source-workbench .visual-interaction-panel .interaction-note{margin:0;color:#b2b2b2;font-size:11px;line-height:1.5}
+#source-workbench .visual-interaction-panel label{display:grid;gap:4px;color:#c8c8c8}
+#source-workbench .visual-interaction-panel :is(input,select){width:100%;height:29px;box-sizing:border-box;background:#202020;border:1px solid #515151;color:#e8e8e8;border-radius:3px;padding:3px 8px}
+#source-workbench .visual-interaction-panel .interaction-property-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#source-workbench .visual-interaction-panel .interaction-property-fields label:nth-child(n+4){grid-column:1/-1}
+#source-workbench .visual-interaction-panel .interaction-actions{display:flex;gap:5px;flex-wrap:wrap}
+#source-workbench .visual-interaction-panel button{background:#383838;border:1px solid #555;color:#ddd;border-radius:3px;padding:5px 8px;cursor:pointer}
+#source-workbench .visual-interaction-panel button:disabled{opacity:.45;cursor:default}
+#source-workbench .visual-interaction-panel button:hover:not(:disabled){background:#484848}
+#source-workbench .visual-interaction-panel hr{border:0;border-top:1px solid #464646;width:100%}
+#source-workbench .visual-interaction-panel .interaction-context{color:#9aaec0;font-size:10px;margin:0}
+
+/* 0.37: a deliberate delivery dialog, not another full-width toolbar field. */
+#source-workbench .source-export-modal{max-width:min(480px,calc(100vw - 30px));width:480px;padding:0;border:1px solid #565656;border-radius:5px;color:#e2e2e2;background:#292929;box-shadow:0 20px 60px #000a}
+#source-workbench .source-export-modal::backdrop{background:rgba(0,0,0,.65)}
+#source-workbench .source-export-body{display:flex;flex-direction:column;gap:16px;margin:0;padding:23px;line-height:1.6}
+#source-workbench .source-export-body h2{font-size:16px;font-weight:600;letter-spacing:.01em;margin:0;color:#f4f4f4}
+#source-workbench .source-export-body p{font-size:12px;color:#bdbdbd;margin:0}
+#source-workbench .source-export-body label{display:flex;flex-direction:column;gap:7px;color:#ccc;font-size:12px}
+#source-workbench .source-export-body select{width:100%;height:34px;background:#202020;border:1px solid #555;color:#efefef}
+#source-workbench .source-export-body .export-result{min-height:20px;color:var(--ui-selected-text);overflow-wrap:anywhere}
+#source-workbench .export-modal-buttons{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding-top:6px;border-top:1px solid var(--ui-separator)}
+#source-workbench .export-modal-buttons button{min-height:30px;border-radius:3px;background:#343434;border:1px solid #555;color:#dedede;padding:5px 11px}
+#source-workbench .export-modal-buttons button[data-export-confirm]{background:#4b5860;border-color:#667983;color:#fff}
+#source-workbench .export-modal-buttons button:hover{filter:brightness(1.12)}
+
+/* 0.38 child-layout affordances, owned by the same charcoal workbench stylesheet. */
+#source-workbench .layout-diagram button[draggable="true"] {cursor:grab}
+#source-workbench .layout-diagram button[draggable="true"]:active {cursor:grabbing}
+#source-workbench .layout-diagram button:hover {border-color:#7c7c7c;background:#404040}
+#source-workbench .layout-diagram button:focus-visible {outline:2px solid var(--s-accent-strong)}
+#source-workbench .layout-diagram button.is-dragging {opacity:.4}
+#source-workbench .layout-diagram button.is-drop-before {box-shadow:inset 4px 0 var(--s-accent-strong);border-color:var(--s-accent)}
+#source-workbench .layout-diagram button.is-drop-after {box-shadow:inset -4px 0 var(--s-accent-strong);border-color:var(--s-accent)}
+#source-workbench .layout-diagram[data-mode="column"] button.is-drop-before {box-shadow:inset 0 4px var(--s-accent-strong)}
+#source-workbench .layout-diagram[data-mode="column"] button.is-drop-after {box-shadow:inset 0 -4px var(--s-accent-strong)}
+#source-workbench .layout-order-note {font-size:10px;line-height:1.6;color:var(--s-faint);margin:8px 0 0}
+#source-workbench .layout-order-note:empty {display:none}
+/* Inspector drag/reorder chrome is secondary; labels, inputs and canvas remain primary. */
+#source-workbench .parameter-module summary [data-module-up],
+#source-workbench .parameter-module summary [data-module-down],
+#source-workbench .parameter-module summary .module-grip {opacity:.25;transition:opacity .12s}
+#source-workbench .parameter-module summary:hover :is([data-module-up],[data-module-down],.module-grip),
+#source-workbench .parameter-module summary:focus-within :is([data-module-up],[data-module-down],.module-grip){opacity:1}
+#source-workbench :is(.visual-layout-panel,.context-quickbar,.source-inspector) button[aria-pressed="true"]{border-color:var(--s-accent);color:var(--s-accent-strong)}
+
+/* 0.39: grid tracks are part of the layout inspector, not another floating panel. */
+#source-workbench .layout-track-editor {margin-top:10px;padding:11px 10px 9px;border:1px solid #454545;border-radius:4px;background:#202020}
+#source-workbench .layout-track-editor .layout-preview-header {margin-bottom:11px;gap:8px;flex-wrap:wrap}
+#source-workbench .layout-track-editor .layout-preview-header span {font-weight:600;color:#e7e7e7}
+#source-workbench .layout-track-editor .layout-preview-header small {font-size:11px;color:#aaa}
+#source-workbench .layout-track-diagram {position:relative;display:flex;align-items:stretch;width:100%;height:52px;min-width:0;border:1px solid #626262;border-radius:3px;box-sizing:border-box;background:#161616;overflow:visible;touch-action:pan-y}
+#source-workbench .layout-track-bars {display:flex;flex:1;align-items:stretch;min-width:0;gap:0;overflow:hidden;border-radius:2px}
+#source-workbench .layout-track-bar {flex-basis:0;display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 1px;box-sizing:border-box;border-right:1px solid var(--ui-panel);background:#424f56;color:#d7e0e5;font:10px/1.25 Consolas,monospace}
+#source-workbench .layout-track-bar:nth-child(even) {background:#3b464d}
+#source-workbench .layout-track-bar:last-child {border-right:0}
+#source-workbench .layout-track-dividers {position:absolute;inset:0;pointer-events:none}
+#source-workbench .layout-track-divider {position:absolute;top:50%;height:38px;min-height:38px;width:10px;padding:0!important;transform:translate(-50%,-50%);border:1px solid #889aa5!important;border-radius:2px!important;background:#6b7e89!important;box-shadow:0 0 0 2px #101010aa;cursor:ew-resize!important;pointer-events:auto;touch-action:none}
+#source-workbench .layout-track-divider::after {content:"";display:block;position:absolute;inset:7px 3px;border-left:1px solid #303e45;border-right:1px solid #303e45}
+#source-workbench .layout-track-divider:hover {background:#bac7ce!important;border-color:#c5e9ff!important}
+#source-workbench .layout-track-divider:focus-visible {outline:2px solid #b7a28b;outline-offset:3px}
+#source-workbench .layout-track-divider:disabled {opacity:.22;cursor:not-allowed!important}
+#source-workbench .layout-track-note {margin-top:10px;min-height:2em;font-size:10px!important;line-height:1.5;color:#aeb9bf!important}
+/* 0.44: one consistent grid track inspector for both rows and columns. */
+#source-workbench .layout-track-axis {display:inline-flex;gap:2px;padding:2px;background:#282b2d;border:1px solid #44484a;border-radius:4px}
+#source-workbench .layout-track-axis button {min-height:24px;padding:3px 12px;background:transparent;border:0;color:#bfc3c5;border-radius:2px;font-size:12px}
+#source-workbench .layout-track-axis button[aria-pressed="true"] {background:#49545a;color:#f1f2f3}
+#source-workbench .layout-track-diagram[data-axis="row"] {height:135px;touch-action:pan-x}
+#source-workbench .layout-track-diagram[data-axis="row"] .layout-track-bars {flex-direction:column}
+#source-workbench .layout-track-diagram[data-axis="row"] .layout-track-bar {border-right:0;border-bottom:1px solid #252728;min-height:0}
+#source-workbench .layout-track-diagram[data-axis="row"] .layout-track-divider {top:auto;left:50%;height:10px;min-height:10px;width:calc(100% - 26px);transform:translate(-50%,-50%);cursor:ns-resize!important}
+#source-workbench .layout-track-diagram[data-axis="row"] .layout-track-divider::after {inset:3px 25%;border-left:0;border-right:0;border-top:1px solid #303e45;border-bottom:1px solid #303e45}
+
+#source-workbench .visual-layout-panel .layout-block-heading small {font-variant-numeric:tabular-nums}
+
+/* 0.39: no intrinsic-size overflow in two-column measurement fields. */
+#source-workbench .visual-layout-panel .layout-fields {grid-template-columns:repeat(2,minmax(0,1fr));min-width:0;width:100%}
+#source-workbench .visual-layout-panel .layout-fields label {min-width:0;width:100%;max-width:100%}
+#source-workbench .visual-layout-panel .layout-fields .layout-value {min-width:0;width:100%;overflow:hidden;box-sizing:border-box}
+#source-workbench .visual-layout-panel .layout-fields .layout-value input {display:block;width:100%;min-width:0;max-width:100%;flex:1 1 0;box-sizing:border-box}
+#source-workbench .visual-layout-panel .layout-fields .layout-value small {flex:0 0 auto;max-width:29px;overflow:hidden;white-space:nowrap}
+/* Layout scope should stay visible without dominating the entire right inspector. */
+#source-workbench .visual-layout-panel .layout-responsive {padding:8px;margin-bottom:8px;border:1px solid var(--ui-separator);border-radius:4px;background:#282828}
+#source-workbench .visual-layout-panel .layout-responsive [data-layout-range] {margin-bottom:6px;padding:5px 7px}
+#source-workbench .visual-layout-panel .layout-responsive [data-layout-reset] {margin-top:5px;min-height:25px}
+
+/* 0.40 — one task-oriented layout inspector.
+   The designer changes the canvas first. The inspector exposes common edits and
+   remembers which advanced groups they personally keep open; no DOM/CSS is changed
+   when a group is collapsed. All chrome stays in the existing charcoal system. */
+#source-workbench .visual-layout-panel {
+  --layout-fg:var(--s-text);--layout-muted:var(--s-muted);
+  --layout-line:var(--s-line);--layout-inset:var(--s-sunken);
+  --layout-blue:var(--s-accent);--layout-control:30px;
+  min-width:0;font-size:12px;
+}
+#source-workbench .visual-layout-panel .layout-intro {
+  display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;
+  gap:6px 8px;padding:9px 2px 10px;
+}
+#source-workbench .visual-layout-panel .layout-target-note {flex:1 1 136px;min-width:90px;line-height:1.35;color:#ddd}
+#source-workbench .visual-layout-panel .layout-target-count {font-variant-numeric:tabular-nums}
+#source-workbench .visual-layout-panel .layout-density-toggle {
+  margin-left:auto;flex:0 0 auto;min-height:26px;padding:2px 9px;
+  background:transparent;border:1px solid var(--layout-line);color:var(--layout-muted);
+  font-size:11px;
+}
+#source-workbench .visual-layout-panel .layout-density-toggle:hover {background:var(--s-raised);color:var(--layout-fg)}
+#source-workbench .visual-layout-panel .layout-density-toggle[aria-pressed=true] {background:var(--s-accent-dim);border-color:var(--s-accent);color:var(--s-accent-strong)}
+#source-workbench .visual-layout-panel .layout-block {padding:0 2px 11px;border-top:1px solid var(--layout-line)}
+#source-workbench .visual-layout-panel .layout-block-heading {min-height:40px;gap:5px;margin:0}
+#source-workbench .visual-layout-panel .layout-section-toggle {
+  display:inline-flex;align-items:center;gap:7px;text-align:left;flex:1 1 auto;
+  background:transparent;border:0!important;border-radius:2px;
+  min-width:0;min-height:34px;padding:3px 2px;color:var(--layout-fg);
+}
+#source-workbench .visual-layout-panel .layout-section-toggle:hover:not(:disabled) {background:#373737;border-color:transparent!important}
+#source-workbench .visual-layout-panel .layout-section-toggle:focus-visible {outline:2px solid var(--s-accent);outline-offset:1px}
+#source-workbench .visual-layout-panel .layout-section-arrow {display:inline-block;color:#b2b2b2;font-size:19px;line-height:1;transform-origin:center;transition:transform .14s ease;transform:rotate(0deg)}
+#source-workbench .visual-layout-panel .layout-section-toggle[aria-expanded=true] .layout-section-arrow {transform:rotate(90deg);color:var(--s-accent-strong)}
+#source-workbench .visual-layout-panel .layout-section-toggle strong {color:#e4e4e4;font-size:12px;font-weight:600}
+#source-workbench .visual-layout-panel .layout-section-content {min-width:0;padding:0 3px 5px}
+#source-workbench .visual-layout-panel .layout-block[data-folded=true] {padding-bottom:2px}
+#source-workbench .visual-layout-panel .layout-block[data-folded=true] .layout-block-heading {margin:0}
+#source-workbench .visual-layout-panel .layout-preview-card.layout-order-details {margin-top:9px;padding:0;background:var(--s-sunken);border-color:var(--layout-line)}
+#source-workbench .visual-layout-panel .layout-order-details>summary.layout-preview-header {
+  display:flex;align-items:center;justify-content:space-between;cursor:pointer;min-height:34px;
+  margin:0;padding:6px 10px;color:#d2d2d2;font-size:11px;list-style:none;
+}
+#source-workbench .visual-layout-panel .layout-order-details>summary::-webkit-details-marker {display:none}
+#source-workbench .visual-layout-panel .layout-order-details>summary::before {content:'›';color:#b6b6b6;font-size:17px;margin-right:4px}
+#source-workbench .visual-layout-panel .layout-order-details[open]>summary::before {content:'⌄';color:var(--s-accent-strong)}
+#source-workbench .visual-layout-panel .layout-order-details>summary>span {margin-right:auto;font-weight:600}
+#source-workbench .visual-layout-panel .layout-order-details>summary:hover {background:var(--ui-toolbar)}
+#source-workbench .visual-layout-panel .layout-order-details .layout-diagram {margin:0 9px 9px;min-height:70px}
+#source-workbench .visual-layout-panel .layout-order-details .layout-order-note {margin:0 9px 9px}
+#source-workbench .visual-layout-panel .layout-mode-buttons button {height:54px;min-height:54px;gap:5px}
+#source-workbench .visual-layout-panel .layout-responsive {margin:0 0 7px;padding:8px;background:var(--ui-surface);border:1px solid #484848;border-radius:4px}
+#source-workbench .visual-layout-panel .layout-responsive p {margin-bottom:6px;padding:5px 7px;border-color:var(--ui-separator);background:#242424}
+#source-workbench .visual-layout-panel .layout-responsive-options button {min-height:28px;height:28px}
+#source-workbench .visual-layout-panel .layout-responsive [data-layout-reset] {min-height:25px;margin-top:5px;background:transparent;color:#aaa}
+#source-workbench .visual-layout-panel .layout-responsive [data-layout-reset]:hover {color:#ddd;background:#353535}
+#source-workbench .visual-layout-panel .layout-grid-options {gap:6px}
+#source-workbench .visual-layout-panel .layout-track-editor {margin-top:8px;padding:10px 8px 8px}
+#source-workbench .visual-layout-panel .layout-track-diagram {height:46px}
+#source-workbench .visual-layout-panel .layout-track-note {margin-top:7px;min-height:0}
+#source-workbench .visual-layout-panel :is(input,button,select) {touch-action:manipulation}
+@media(max-width:1150px){
+ #source-workbench .source-layout.workspace-layout{--dock-left:212px;--dock-right:304px}
+ #source-workbench .context-quickbar{gap:5px;padding:0 6px}
+}
+@media(max-width:700px){
+ #source-workbench .visual-layout-panel .layout-target-note {flex-basis:100%}
+ #source-workbench .visual-layout-panel .layout-preview-caption {display:none}
+}
+@media(prefers-reduced-motion:reduce){
+ #source-workbench .visual-layout-panel .layout-section-arrow{transition:none}
+}
+
+#source-workbench .visual-layout-panel .layout-block[data-folded=true] .layout-padding-link {visibility:hidden;pointer-events:none}
+
+/* 0.42: Document controls are a dedicated row; preview vs edit is an explicit action.
+   This stylesheet owns only application chrome, never the user's imported page. */
+#source-workbench>.source-controls.studio-modebar .design-mode-toggle{display:inline-flex;align-items:center;gap:6px;flex:none;color:#e0e1e2}
+#source-workbench>.source-controls.studio-modebar #source-preview-mode{border:1px solid #585d61;background:#343638;color:#e1e3e4;min-width:82px;padding:0 11px;font-weight:600}
+#source-workbench>.source-controls.studio-modebar #source-preview-mode:hover{background:#42474a;border-color:#737b80}
+#source-workbench>.source-controls.studio-modebar #source-preview-mode[aria-pressed="true"]{background:#465259;border-color:#73828b;color:#f0f2f3}
+#source-workbench>.source-controls.studio-modebar #source-mode-feedback{font-size:11px;color:#aeb2b4;white-space:nowrap}
+#source-workbench[data-canvas-mode="test"] #source-mode-feedback{color:#d7c5a1}
+#source-workbench .header-doc #source-save-state{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none;font-size:11px;color:#c1c7c8}
+#source-workbench .header-doc #source-save-state::before{content:"";width:6px;height:6px;border-radius:50%;background:#81928b;flex:none}
+#source-workbench .header-doc #source-save-state[data-state="dirty"]::before{background:#b89d72}
+#source-workbench .header-doc #source-save-state[data-state="saving"]::before{background:#a2a8ad}
+#source-workbench .header-doc #source-save-state[data-state="warning"]::before,
+#source-workbench .header-doc #source-save-state[data-state="error"]::before{background:#bd9478}
+#source-workbench #source-status{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#source-workbench #source-selection{font-size:12px;font-weight:600;min-height:34px;max-height:64px;overflow-wrap:anywhere}
+#source-workbench .inspector-scope-feedback{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:5px 3px 8px;padding:8px 9px;border:1px solid #46494b;border-radius:4px;background:#2c2e30}
+#source-workbench .inspector-scope-feedback #inspector-scope-badge{display:inline-block;padding:2px 7px;flex:none;min-width:66px;text-align:center;background:#3a454c;color:#dbe3e7;border:1px solid #59666d;border-radius:3px;font-size:11px;font-weight:600}
+#source-workbench .inspector-scope-feedback small{font-size:11px;color:#bcc1c3;line-height:1.4;flex:1 1 125px}
+#source-workbench .inspector-scope-feedback[data-blocked="true"] #inspector-scope-badge{background:#51433b;color:#e3c8b3;border-color:#78645a}
+#source-workbench .inspector-empty{padding:15px 12px;background:#2a2c2e;border:1px solid #484b4d;border-radius:4px}
+#source-workbench .inspector-empty p{font-size:12px;line-height:1.6;color:#b7bbbd}
+#source-workbench .inspector-starters{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}
+#source-workbench .inspector-starters button{min-height:32px;flex:1 0 64px;border:1px solid #565b5e;border-radius:3px;background:#383b3d;color:#e1e3e4;font-size:12px}
+#source-workbench .inspector-starters button:hover{background:#464b4e}
+#source-workbench .source-inspector .selection-path:empty{display:none}
+#source-workbench .source-inspector[data-has-selection="true"] .inspector-empty{display:none}
+#source-workbench .source-inspector:not([data-has-selection="true"]):not(:has(.style-edit-context[data-edit-scope="shared"])) .inspector-category-tabs{display:none}
+@media(max-width:980px){
+ #source-workbench .header-doc #source-status{display:none}
+ #source-workbench>.source-controls.studio-modebar{gap:7px}
+ #source-workbench>.source-controls.studio-modebar #source-mode-feedback{display:none}
+}
+
+/* 0.43: current object and responsive edit scope are informative, not decorative. */
+#source-workbench .header-doc #source-active-target {display:inline-block;flex:0 1 175px;max-width:175px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#bac2c5;font-size:11px;border-left:1px solid #484b4d;padding-left:10px}
+#source-workbench .viewport-controls #canvas-scope-status {display:inline-flex;align-items:center;flex:none;max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:#c2c7c9;background:#2e3133;border:1px solid #484d50;padding:3px 7px;border-radius:3px}
+#source-workbench .viewport-controls #canvas-scope-status[data-local="true"] {background:#3a454b;border-color:#65747d;color:#dce4e7}
+@media(max-width:1280px){#source-workbench .header-doc #source-active-target{max-width:100px}}
+
+#source-workbench>.source-controls.studio-modebar #source-compare {background:#313437;border:1px solid #565b5e;color:#d0d4d5;padding-inline:10px}
+#source-workbench>.source-controls.studio-modebar #source-compare[aria-pressed="true"] {background:#414b50;border-color:#77858c;color:#f0f2f3}
+#source-workbench.is-comparing .source-layout {pointer-events:none;filter:saturate(.78)}
+#source-workbench.is-comparing .source-preview::after {content:"原始源文件预览 · 松开恢复设计";position:sticky;top:15px;left:15px;display:inline-block;pointer-events:none;z-index:20;padding:5px 9px;background:#303437;color:#e1e5e7;border:1px solid #666c70;border-radius:3px;font-size:12px}
+
+/* 0.44: choose a specific saved legacy project without hiding project identity. */
+.source-freeform-picker {width:min(520px,92vw);max-height:min(80vh,720px);overflow:auto;padding:22px;background:#262728;color:#e0e2e3;border:1px solid #51565a;border-radius:6px;box-shadow:0 16px 60px #0009;font:13px/1.5 "Segoe UI","Microsoft YaHei UI","Noto Sans CJK SC",sans-serif}
+.source-freeform-picker::backdrop {background:#060707b8}
+.source-freeform-picker h2 {font-size:16px;margin:0 0 12px;font-weight:600}
+.source-freeform-picker p {color:#afb4b8;margin:0 0 16px}
+.source-freeform-list {display:grid;gap:7px;margin-bottom:16px}
+.source-freeform-picker button {font:inherit;background:#343638;color:#e1e3e4;border:1px solid #555a5c;border-radius:4px;min-height:36px;padding:8px 12px;cursor:pointer}
+.source-freeform-picker button:hover {background:#40464a;border-color:#77858a}
+.source-freeform-picker button:focus-visible {outline:2px solid #819199;outline-offset:2px}
+.source-freeform-item {display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left}
+.source-freeform-item small {font-size:11px;color:#acb0b2}
+.source-freeform-picker .source-freeform-cancel {display:block;margin-left:auto}

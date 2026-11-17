@@ -1,0 +1,35 @@
+{
+  "name": "homepage-studio",
+  "version": "0.44.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/server.mjs",
+    "start": "node scripts/server.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:e2e": "node tests/e2e-suite.mjs",
+    "test:import": "node tests/e2e-import.mjs",
+    "test:freeform": "node tests/e2e-freeform.mjs",
+    "test:studio": "node tests/e2e-studio.mjs",
+    "test:source": "node tests/e2e-source.mjs",
+    "test:regressions": "node tests/e2e-regressions.mjs",
+    "test:designer": "node tests/e2e-designer.mjs",
+    "test:compatibility": "node tests/e2e-compatibility.mjs",
+    "test:launcher": "node tests/launcher-lifecycle.mjs",
+    "test:workflow": "node tests/e2e-workflow.mjs",
+    "test:import-workflow": "node tests/e2e-import-workflow.mjs",
+    "test:designer-ux": "node tests/e2e-designer-ux.mjs",
+    "test:html-objects": "node tests/e2e-html-objects.mjs",
+    "test:workspace-ux": "node tests/e2e-workspace-ux.mjs",
+    "test:precision": "node tests/e2e-precision.mjs",
+    "test:layout-backup": "node tests/e2e-layout-backup.mjs",
+    "test:interaction": "node tests/e2e-interaction.mjs",
+    "test:designer-workflow": "node tests/e2e-design-workflow-036.mjs",
+    "test:critical": "node tests/e2e-037-critical-workflow.mjs",
+    "test:layout-preview": "node tests/e2e-038-layout-preview.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
