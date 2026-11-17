@@ -1,19 +1,31 @@
-# M0 compact viewport follow-up — 2026-11-17
+# Webcraft M0 narrow-viewport engineering follow-up — 2026-11-17
 
+## Scope and branch
 - Base: `fix/blank-canvas-ui-refresh` (`5b8454f`).
-- Branch: `fix/m0-viewport-dock-20261117`.
-- Scope: `src/workspace-layout.css`; only browser widths up to 950px.
-- Change: limit the two dock columns to viewport-relative widths, retain minimum usable widths, and align splitter hit targets with the effective widths. Saved dock settings and all editor/document models are unchanged.
-- Rollback: revert commit `37bd593` or delete this scoped media rule.
+- Development branch: `fix/m0-viewport-dock-20261117`; draft PR #4.
+- Modified: `src/workspace-layout.css`; added `tests/m0-dock-viewport.mjs`.
+- No M1 model, document data, serialization, or export changes; `main` untouched.
 
-## Independent rerun on Windows / Node.js v24.22.3
-- Before change: unit tests 222/222 PASS; build PASS; Chromium 1440x900 blank-canvas 11/11 PASS; Chromium M0 acceptance 15/15 PASS; Chromium 800x650 blank-canvas 11/11 PASS.
-- After change: build PASS; Chromium 800x650 blank-canvas 11/11 PASS.
-- These browser checks verify interactions and save/reopen, **not** quantitative screenshot comparison or human usability.
-- Firefox: BLOCKED (not found in standard installation locations).
-- Five human UX tasks and continuous video: NOT_RUN.
-- Full floating/docking workflow and all inspector states: NOT_RUN.
+## Fix and review correction
+- At browser viewport widths <=950px, cap dock columns relative to the viewport, retaining layout and splitter alignment.
+- Independent review found the original `max(140px,min(...))` and `max(170px,min(...))` expressions **incorrectly reserved space for zero-width hidden docks and 40px icon strips**.
+- Corrected to `min(var(--dock-left),max(140px,22vw))` and `min(var(--dock-right),max(170px,27vw))`; zero and icon-mode widths remain respected.
+- No stored user width values are rewritten. CSS-only rollback: revert commits `37bd593` and `f8c1bf1`.
+
+## Reproduced browser evidence (Windows, Node 24.22.3)
+- `node --test tests/*.test.mjs`: 222/222 PASS.
+- `node scripts/build.mjs`: PASS.
+- Chrome at 800x650, `node tests/m0-dock-viewport.mjs`: 6/6 PASS; computed columns check default, focus canvas, restore, icon strip, return to tabs, and compact preset.
+- Edge at 800x650: initial four dock assertions 4/4 PASS; expanded 6-item Edge test still to run.
+- Chrome at 800x650, `node tests/blank-canvas-ui.mjs`: 11/11 PASS.
+- Chrome, `node tests/m0-acceptance-browser.mjs`: 15/15 PASS; covers import, edit, undo/redo, save/reopen, backup, static export, multi-page and script-disabled fixture.
+
+## Outstanding gates
+- Firefox: BLOCKED (not found at known installation locations).
+- Human 5-task evaluation, focus tracking and continuous screen recording: NOT_RUN.
+- Full floating/docking drag paths, six inspector object states, subjective UI quality and all tool types: NOT_RUN.
 - M1: NOT_STARTED.
+- At very small browser widths, the minimum 180px canvas column may still create horizontal overflow; no mobile UX claim is made.
 
-## Local checkout caveat
-Remote Windows PowerShell cannot locate `git.exe`, so the local working directory contains the same CSS edit while its `.git/HEAD` still names `fix/blank-canvas-ui-refresh`. The authoritative reviewed commit is on the separate GitHub branch. Do not switch local branches or reset changes until Git is available and local status has been inspected. No changes were made to main.
+## Local Git caveat
+The Windows PowerShell agent cannot find `git.exe`; local changed files were written directly, but the local HEAD still references `fix/blank-canvas-ui-refresh`. GitHub's branch/commits/PR are authoritative and reviewable. Do not reset the local checkout before restoring Git and checking the worktree.
