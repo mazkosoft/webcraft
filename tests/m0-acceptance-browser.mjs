@@ -169,6 +169,56 @@ try{
    await evaluate("(async()=>{await Promise.allSettled((window.__m0CapacityIds||[]).map(id=>fetch('/api/source-project/'+id,{method:'DELETE'})));window.__m0CapacityIds=[];return true;})()").catch(()=>{});
   }
  });
+ if(process.env.WEBCRAFT_PREVIEW_ENDURANCE==='1')await run('FIX-B sustained page switches release superseded previews',async()=>{
+  const pages=[
+   {path:'index.html',heading:'欢迎来到我的主页'},
+   {path:'about.html',heading:'关于我'},
+   {path:'works.html',heading:'我的作品'}
+  ];
+  const iterations=Number(process.env.WEBCRAFT_PREVIEW_ENDURANCE_COUNT||18);
+  if(!Number.isInteger(iterations)||iterations<1||iterations>80)throw Error('Endurance count must be 1..80');
+  const visited=[],closed=[];
+  for(let n=0;n<iterations;n++){
+   const target=pages[n%pages.length],before=await evaluate("document.querySelector('#source-frame')?.src");
+   await evaluate("(()=>{const x=document.querySelector('#source-entry');x.value="+JSON.stringify(target.path)+";x.dispatchEvent(new Event('change',{bubbles:true}));})()");
+   await until("(()=>{const el=document.querySelector('#source-entry'),frame=document.querySelector('#source-frame');return el?.value==="+JSON.stringify(target.path)+"&&!el.disabled&&frame?.src.endsWith("+JSON.stringify('/'+target.path)+")&&frame.src!=="+JSON.stringify(before)+";})()",14000);
+   await untilFrame("document.querySelector('h1')?.textContent?.includes("+JSON.stringify(target.heading)+")",14000);
+   const now=await evaluate("document.querySelector('#source-frame')?.src");
+   if(now===before)throw Error('Page change failed to rotate preview origin at step '+n);
+   const prior=before?.match(/^http:\/\/127\.0\.0\.1:\d+\//)?.[0];
+   if(prior){
+    let alive=false;
+    for(let attempt=0;attempt<7;attempt++){
+     try{await fetch(prior,{signal:AbortSignal.timeout(900),cache:'no-store'});alive=true;}catch{alive=false;}
+     if(!alive)break;
+     await sleep(140);
+    }
+    if(alive)throw Error('Superseded preview still listening after switch '+n+' '+prior);
+    closed.push(prior);
+   }
+   visited.push({step:n+1,path:target.path,origin:new URL(now).origin});
+  }
+  // After repeated navigation no preview slots should be leaked: 7 new placeholders plus
+  // this editor's one active preview must reach exactly 8/8, then a ninth is rejected.
+  let fillerIds=[];
+  try{
+   const check=await evaluate(`(async()=>{
+    const ids=[];
+    for(let i=0;i<9;i++){
+     const p={id:'m0-endurance-capacity-'+i,name:'M0',entry:'index.html',runScripts:false,patches:{},files:[{path:'index.html',data:btoa('<html><body><h1>filler</h1></body></html>')}]};
+     const r=await fetch('/api/source-project',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)});
+     if(!r.ok)return {filled:ids.length,status:r.status,ids};
+     ids.push((await r.json()).id);
+    }
+    return {filled:ids.length,status:200,ids};
+   })()`);
+   fillerIds=check?.ids||[];
+   if(check?.filled!==7||check.status!==400)throw Error('Preview leak/capacity issue after '+iterations+' switches '+JSON.stringify({filled:check?.filled,status:check?.status}));
+  }finally{
+   await evaluate("(async ids=>{await Promise.allSettled(ids.map(id=>fetch('/api/source-project/'+id,{method:'DELETE'})));return true;} )("+JSON.stringify(fillerIds)+")").catch(()=>{});
+  }
+  return {switches:visited.length,oldPreviewsClosed:closed.length,last:visited.at(-1),freeSlots:7};
+ });
  await run('import FIX-C remains script-disabled by default',async()=>{await click('#source-close');await until("!document.querySelector('#studio-home').hidden");await fileInput('#source-folder',[resolve('tests/fixtures/m0/site-c')]);await untilFrame("!!document.querySelector('#external-action')",15000);await screenshot('09-import-c');const v=await evaluate("({scriptsChecked:document.querySelector('#source-scripts').checked,jsFile:[...document.querySelectorAll('#source-file option')].some(x=>x.value==='site.js')})");if(v.scriptsChecked)throw Error('External scripts enabled unexpectedly');return v;});
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}
