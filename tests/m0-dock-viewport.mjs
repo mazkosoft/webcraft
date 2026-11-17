@@ -135,6 +135,32 @@ try{
  await sleep(350);
  const compact=await evaluate(probe);check('compact workspace preset',compact);
  assert(compact.cells[1]<1&&compact.cells[3]<1,'compact preset retains unused dock widths');
- console.log('RESULT 12/12 PASS');
+ // Reset after compact preset, then verify the property dock's hidden/restored state.
+ await evaluate("document.querySelector('#source-workbench [data-workspace-reset=true]').click()");
+ await sleep(250);
+ const initialRight=await evaluate(probe);check('reset shows right inspector',initialRight);
+ assert(initialRight.cells[3]>0,'inspector should be visible after reset');
+ const propCheckbox=await evaluate("(()=>{const x=document.querySelector('#source-workbench .ws-window-menu [data-panel-toggle=properties]');return !!x&&x.checked;})()");
+ assert(propCheckbox,'property toggle missing or not checked');
+ await evaluate("(()=>{const x=document.querySelector('#source-workbench .ws-window-menu [data-panel-toggle=properties]');x.checked=false;x.dispatchEvent(new Event('change',{bubbles:true}));})()");
+ await sleep(200);
+ const hiddenRight=await evaluate(probe);check('inspector hidden via menu',hiddenRight);
+ assert(hiddenRight.cells[3]<1,'right dock still reserves width after hiding properties '+JSON.stringify(hiddenRight));
+ assert(await evaluate("JSON.parse(localStorage.getItem('homepage-workspace:imported-036')||'{}').panels?.properties?.hidden")===true,'hidden inspector state not persisted');
+ await evaluate("(()=>{const x=document.querySelector('#source-workbench .ws-window-menu [data-panel-toggle=properties]');x.checked=true;x.dispatchEvent(new Event('change',{bubbles:true}));})()");
+ await sleep(200);
+ const restoredRight=await evaluate(probe);check('inspector restored via menu',restoredRight);
+ assert(restoredRight.cells[3]>0,'restored inspector width is zero');
+ assert(await evaluate("JSON.parse(localStorage.getItem('homepage-workspace:imported-036')||'{}').panels?.properties?.hidden")===false,'restored inspector state not persisted');
+ // A reset during focused-canvas mode must also restore tools and focus mode.
+ await evaluate("document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'F',altKey:true,shiftKey:true,bubbles:true}))");
+ await sleep(200);
+ assert((await evaluate(probe)).cells[0]<1,'tools not hidden in focus mode');
+ await evaluate("document.querySelector('#source-workbench [data-workspace-reset=true]').click()");
+ await sleep(250);
+ const resetFocused=await evaluate(probe);check('reset exits focused canvas',resetFocused);
+ assert(resetFocused.cells[0]>0,'reset left tools hidden after focus mode');
+ assert(resetFocused.cells[1]>0&&resetFocused.cells[3]>0,'reset left panels hidden after focus mode');
+ console.log('RESULT 16/16 PASS');
 }catch(e){console.error('FAIL '+(e.stack||e));process.exitCode=1;}
 finally{try{ws?.close();}catch{}try{browser?.kill();}catch{}await sleep(100);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});}

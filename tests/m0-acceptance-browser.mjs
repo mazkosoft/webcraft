@@ -62,6 +62,17 @@ try{
   return await evaluate("({selection:document.querySelector('#source-selection').textContent,text:document.querySelector('#source-text').value})");
  });
  await run('property edit, undo and redo are reflected in live canvas',async()=>{await evaluate("(()=>{const x=document.querySelector('#source-text');x.value='M0 验收测试标题';x.dispatchEvent(new Event('input',{bubbles:true}));return true;})()");await click('#source-apply-element');await untilFrame("document.querySelector('h1')?.textContent?.includes('M0 验收测试标题')",9000);await click('#source-undo');await untilFrame("document.querySelector('h1')?.textContent?.includes('我的个人主页')",9000);await click('#source-redo');await untilFrame("document.querySelector('h1')?.textContent?.includes('M0 验收测试标题')",9000);await screenshot('06-edited');return true;});
+ await run('inspector synchronizes empty and multi selection without stale element controls',async()=>{
+  await frameEval("window.parent.postMessage({type:'source-selection',selected:[]},'*')");
+  await until("document.querySelector('#source-properties')?.hidden===true",5000);
+  const empty=await evaluate("({label:document.querySelector('#source-selection')?.textContent,hint:document.querySelector('#inspector-multi')?.hidden})");
+  if(!['未选对象','请选择对象'].includes(empty.label))throw Error('Stale selected object label on empty selection: '+JSON.stringify(empty));
+  await frameEval("window.parent.postMessage({type:'source-selection',selected:['#editable-area h1','#editable-area p']},'*')");
+  await until("document.querySelector('#source-selection')?.textContent?.includes('2')",5000);
+  const multi=await evaluate("({label:document.querySelector('#source-selection')?.textContent,hint:document.querySelector('#inspector-multi')?.hidden,text:document.querySelector('#inspector-multi')?.textContent})");
+  if(!multi.label?.includes('2')||!await evaluate("document.querySelector('#source-properties')?.hidden"))throw Error('Multi-selection retains single-object inspector: '+JSON.stringify(multi));
+  return {empty,multi};
+ });
  await run('save, close, then resume preserves edit',async()=>{await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset?.state==='saved'",10000);await click('#source-close');await until("!document.querySelector('#studio-home').hidden",12000);await click('#home-resume');await untilFrame("document.querySelector('h1')?.textContent?.includes('M0 验收测试标题')",14000);await screenshot('07-resume');return true;});
  await run('download JSON backup contains edited patch',async()=>{await evaluate("document.querySelector('.header-brand .ws-window-menu').open=true");await click('#source-backup');for(let n=0;n<40;n++){const list=(await readdir(out)).filter(x=>x.endsWith('.hstudio.json'));if(list.length){const doc=JSON.parse(await readFile(join(out,list[0]),'utf8'));if(!JSON.stringify(doc.project).includes('M0 验收测试标题'))throw Error('Edited text absent from backup');return {file:list[0],format:doc.format};}await sleep(250);}throw Error('Backup was not downloaded');});
  await run('re-import JSON backup and preserve edited title',async()=>{
