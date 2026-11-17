@@ -63,6 +63,18 @@ try{
  await sleep(350);
  const restored=await evaluate(probe);check('restore panels',restored);
  assert(restored.cells[1]>0&&restored.cells[3]>0,'dock widths did not restore');
+ const modeButton=await evaluate("!!document.querySelector('#source-workbench .ws-left .dock-mode')");
+ assert(modeButton,'left dock mode button missing');
+ await evaluate("document.querySelector('#source-workbench .ws-left .dock-mode').click()");
+ await sleep(350);
+ const icons=await evaluate(probe);check('left icon strip',icons);
+ assert(icons.cells[1]>0&&icons.cells[1]<=41,'icon mode consumes full panel width '+JSON.stringify(icons));
+ await evaluate("document.querySelector('#source-workbench .ws-left .dock-mode').click()");
+ await sleep(350);
+ await evaluate("document.querySelector('#source-workbench .ws-left .dock-mode').click()");
+ await sleep(350);
+ const tabs=await evaluate(probe);check('return to left tabs',tabs);
+ assert(tabs.cells[1]>41,'left dock did not restore from icons');
  await evaluate("document.querySelector('#source-workbench .ws-window-menu summary')?.click()");
  const compactAvailable=await evaluate("!!document.querySelector('#source-workbench .ws-window-menu select option[value=compact]')");
  assert(compactAvailable,'compact workspace preset missing');
@@ -70,6 +82,6 @@ try{
  await sleep(350);
  const compact=await evaluate(probe);check('compact workspace preset',compact);
  assert(compact.cells[1]<1&&compact.cells[3]<1,'compact preset retains unused dock widths');
- console.log('RESULT 4/4 PASS');
+ console.log('RESULT 6/6 PASS');
 }catch(e){console.error('FAIL '+(e.stack||e));process.exitCode=1;}
 finally{try{ws?.close();}catch{}try{browser?.kill();}catch{}await sleep(100);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});}
