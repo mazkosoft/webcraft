@@ -33,7 +33,7 @@
 
 | 里程碑 | 当前状态 | 源码证据 | 验收证据 | 阻塞原因 |
 |---|---|---|---|---|
-| M0 | 工程复核已通过，完整体验验收待补 | [原始验收](../audits/M0_ACCEPTANCE_REVIEW.md)、[修复复验](../audits/M0_FIX_VERIFICATION.md)、[需求矩阵](../audits/M0_REQUIREMENTS_MATRIX.md) | BUG-M0-01 在修复分支验证：单元测试 222/222、构建通过、Chrome 15/15、Edge 15/15、静态 ZIP 含修改后标题 | 修复待合并；录屏/五步真实观察不足；Firefox 未测；预览会话回收与架构 ADR 仍需处理 |
+| M0 | 工程事实基线 PASS；L3 体验签收待补 | [合并后复核](../audits/M0_POST_MERGE_ACCEPTANCE.md)、[人工体验清单](../audits/M0_HUMAN_UX_CHECKLIST.md)、[需求矩阵](../audits/M0_REQUIREMENTS_MATRIX.md) | `908f535`：BUG-M0-01 已合并；222/222 单测、构建、Chrome 15/15、Edge 15/15 通过；严格静态 ZIP 解压含编辑后标题 | TASK-M0-03 连续录屏/真实用户五步观察 NOT_RUN；Firefox BLOCKED；预览会话回收及架构 ADR 继续跟踪 |
 | M1 | 未验证 | 待实际仓库审计 | AT-10/18 待执行 | 单一模型方案需 ADR |
 | M2 | 未验证 | 待实际仓库审计 | AT-04/05/06/17 待执行 | 完整 UI 验收未建立 |
 | M3 | 未验证 | 待实际仓库审计 | AT-03/12 待执行 | 布局语义覆盖待测试 |
