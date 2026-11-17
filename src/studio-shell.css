@@ -44,7 +44,11 @@
 #source-workbench .source-history-menu{font-size:var(--s-font-sm)}
 #source-workbench .source-history-menu>summary{height:26px;display:inline-flex;align-items:center;padding:0 9px;border-radius:var(--s-radius-sm);color:var(--s-muted);cursor:pointer;list-style:none}
 #source-workbench .source-history-menu>summary:hover{background:var(--s-raised);color:var(--s-text)}
-#source-workbench .source-history-menu>ol{position:fixed;right:14px;top:92px;z-index:100000;width:330px;max-height:55vh;overflow:auto;margin:0;padding:8px;border:1px solid var(--s-line);border-radius:8px;box-shadow:0 18px 60px #000a;list-style:none;}
+#source-workbench .source-history-menu>.history-popover{position:fixed;right:14px;top:92px;z-index:100000;width:min(330px,calc(100vw - 28px));max-height:min(65vh,calc(100dvh - 110px));overflow:auto;border:1px solid var(--s-line);border-radius:8px;box-shadow:0 18px 60px #000a;background:var(--s-panel,#2b2b2b);color:var(--s-text,#ddd)}
+#source-workbench .source-history-menu:not([open])>.history-popover{display:none}
+#source-workbench .history-popover-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid var(--s-line)}
+#source-workbench .history-popover-header button{padding:4px 8px;min-height:28px;cursor:pointer;border:1px solid var(--s-line);border-radius:4px;background:var(--s-raised,#383838);color:var(--s-text,#ddd)}
+#source-workbench .source-history-menu>.history-popover>ol{max-height:45vh;overflow:auto;margin:0;padding:8px;list-style:none;}
 #source-workbench .source-history-menu li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:5px;font-size:var(--s-font-sm);overflow-wrap:anywhere;}
 
 #source-workbench .source-history-menu li button{margin-left:auto;flex:none;height:22px;padding:0 7px;font-size:10px;border:1px solid var(--s-line);}
@@ -358,7 +362,7 @@
 #source-workbench .style-rule-row:hover{background:#3a3a3a;border-color:#4a4a4a}
 #source-workbench .style-rule-row[aria-pressed=true]{background:var(--ui-selected);border-color:var(--ui-selected-border)}
 #source-workbench .style-list-summary,#source-workbench .style-source-note{color:#8a8a8a}
-#source-workbench .source-history-menu>ol{background:#2b2b2b;border-color:#4a4a4a}
+#source-workbench .source-history-menu>.history-popover{background:#2b2b2b;border-color:#4a4a4a}
 #source-workbench .source-history-menu li{color:#c8c8c8}
 #source-workbench .source-history-menu li:hover{background:#3a3a3a;color:#fff}
 #source-workbench .source-history-menu li button{background:#262626;border-color:#4a4a4a;color:#c8c8c8}

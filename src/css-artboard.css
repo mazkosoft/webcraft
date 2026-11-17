@@ -49,7 +49,7 @@
 @media(max-width:1200px){#source-workbench .source-center{--css-web-preview:190px}#source-workbench .css-board-options{gap:3px}#source-workbench .css-board-help{font-size:10px}}
 #source-workbench .source-history-menu{position:relative;flex:none;}
 
-#source-workbench .source-history-menu>ol{max-width:85vw;color:#cbd0d6;}
+#source-workbench .source-history-menu>.history-popover>ol{max-width:85vw;color:#cbd0d6;}
 
 #source-workbench .style-impact{font-size:10px;margin:5px 0;color:#aeb8c6}
 #source-workbench .style-impact summary{padding:3px 0;cursor:pointer}

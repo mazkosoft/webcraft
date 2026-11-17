@@ -53,6 +53,42 @@ try{
  await until("!!document.querySelector('#source-workbench .workspace-layout')");
  await sleep(600);
  const defaultLayout=await evaluate(probe);check('default compact viewport',defaultLayout);
+ const historyOpen=async()=>evaluate("document.querySelector('#source-history')?.open");
+ await evaluate("document.querySelector('#source-history>summary').click()");
+ assert(await historyOpen(),'history summary did not open');
+ const historyClose=await evaluate("(()=>{const b=document.querySelector('[data-history-close]');const r=b?.getBoundingClientRect();return !!r&&r.width>0&&r.height>0;})()");
+ assert(historyClose,'visible close action missing from history');
+ await evaluate("document.querySelector('[data-history-close]').click()");
+ assert(!(await historyOpen()),'close button failed to dismiss history');
+ console.log('PASS history close button');
+ await evaluate("document.querySelector('#source-history>summary').click()");
+ assert(await historyOpen(),'history did not reopen');
+ await evaluate("document.querySelector('#source-history>summary').dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+ assert(!(await historyOpen()),'Escape failed to dismiss history');
+ console.log('PASS Escape closes history without closing editor');
+ await evaluate("document.querySelector('#source-history>summary').click()");
+ assert(await historyOpen(),'history did not reopen after Escape');
+ await evaluate("document.querySelector('#source-project-name').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))");
+ assert(!(await historyOpen()),'outside pointer press failed to dismiss history');
+ console.log('PASS outside pointer closes history');
+
+ const dragTarget=await evaluate("(()=>{const el=document.querySelector('#source-workbench .ws-left [data-panel-tab]');if(!el)return null;const r=el.getBoundingClientRect();return {id:el.dataset.panelTab,x:r.left+r.width/2,y:r.top+r.height/2}})()");
+ assert(dragTarget,'no left dock tab to drag');
+ const originalSide=await evaluate(`document.querySelector('[data-panel="${dragTarget.id}"]')?.parentElement?.dataset.dock`);
+ assert.equal(originalSide,'left','expected left panel');
+ await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:dragTarget.x,y:dragTarget.y});
+ await send('Input.dispatchMouseEvent',{type:'mousePressed',x:dragTarget.x,y:dragTarget.y,button:'left',clickCount:1});
+ await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:420,y:300,button:'left',buttons:1});
+ await sleep(280);
+ const during=await evaluate(`document.querySelector('[data-panel="${dragTarget.id}"]')?.parentElement?.dataset.dock`);
+ assert.equal(during,'float','drag did not start');
+ await evaluate("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+ await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:420,y:300,button:'left',clickCount:1});
+ await sleep(300);
+ const afterCancel=await evaluate(`document.querySelector('[data-panel="${dragTarget.id}"]')?.parentElement?.dataset.dock`);
+ assert.equal(afterCancel,'left','Escape failed to restore original dock: '+afterCancel);
+ console.log('PASS drag escape restores original dock');
+
  const [tools,left,right]=defaultLayout.values.map(parseFloat);
  assert(left>=0&&right>=0&&defaultLayout.cells[1]<=left+1&&defaultLayout.cells[3]<=right+1,'dock widths exceed chosen preferences');
  await evaluate("document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'F',altKey:true,shiftKey:true,bubbles:true}))");
@@ -82,6 +118,6 @@ try{
  await sleep(350);
  const compact=await evaluate(probe);check('compact workspace preset',compact);
  assert(compact.cells[1]<1&&compact.cells[3]<1,'compact preset retains unused dock widths');
- console.log('RESULT 6/6 PASS');
+ console.log('RESULT 10/10 PASS');
 }catch(e){console.error('FAIL '+(e.stack||e));process.exitCode=1;}
 finally{try{ws?.close();}catch{}try{browser?.kill();}catch{}await sleep(100);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});}
