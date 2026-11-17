@@ -1,0 +1,75 @@
+import {spawn} from 'node:child_process';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {setTimeout as sleep} from 'node:timers/promises';
+import assert from 'node:assert/strict';
+
+const url=process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:43145';
+const exe=process.env.WEBCRAFT_CHROME||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const profile=await mkdtemp(join(tmpdir(),'webcraft-dock-'));
+let browser,ws,id=0;const pending=new Map();
+const send=(method,params={})=>new Promise((resolve,reject)=>{
+ const key=++id;pending.set(key,{resolve,reject});ws.send(JSON.stringify({id:key,method,params}));
+ setTimeout(()=>{if(pending.has(key)){pending.delete(key);reject(Error('CDP timeout '+method));}},15000).unref();
+});
+const evaluate=async expression=>{
+ const result=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
+ if(result.exceptionDetails)throw Error(result.exceptionDetails.text);
+ return result.result.value;
+};
+async function until(expression,timeout=20000){
+ for(let elapsed=0;elapsed<timeout;elapsed+=250){
+  try{if(await evaluate(expression))return;}catch{}await sleep(250);
+ }
+ throw Error('Timeout: '+expression);
+}
+const probe=`(()=>{
+ const root=document.querySelector('#source-workbench .workspace-layout');
+ if(!root)return null;
+ const style=getComputedStyle(root);
+ const cells=style.gridTemplateColumns.split(' ').map(parseFloat);
+ const values=['--dock-tools','--dock-left','--dock-right'].map(x=>style.getPropertyValue(x).trim());
+ return {width:root.getBoundingClientRect().width,cells,values};
+})()`;
+function check(name,value){
+ assert(value&&value.cells?.length===4,name+' no 4-column layout: '+JSON.stringify(value));
+ assert(value.cells.every(Number.isFinite),name+' invalid columns: '+JSON.stringify(value));
+ assert(value.cells[2]>=179,name+' canvas under min width: '+JSON.stringify(value));
+ console.log('PASS '+name+' '+JSON.stringify(value));
+}
+try{
+ browser=spawn(exe,['--headless=new','--no-first-run','--disable-extensions','--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+profile,'--window-size=800,650','about:blank'],{stdio:'ignore',windowsHide:true});
+ let port=0;
+ for(let n=0;n<85;n++){try{port=Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split(/\r?\n/)[0]);if(port)break;}catch{}await sleep(180);}
+ assert(port,'CDP port unavailable');
+ const pages=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();
+ ws=new WebSocket(pages.find(p=>p.type==='page').webSocketDebuggerUrl);
+ await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject;});
+ ws.onmessage=e=>{const message=JSON.parse(e.data);if(!message.id)return;const promise=pending.get(message.id);if(!promise)return;pending.delete(message.id);message.error?promise.reject(Error(message.error.message)):promise.resolve(message.result);};
+ await send('Runtime.enable');await send('Page.enable');await send('Page.navigate',{url});
+ await until("document.querySelector('#home-new')&&!document.querySelector('#studio-home').hidden");
+ await evaluate("document.querySelector('#home-new').click()");
+ await until("!!document.querySelector('#source-workbench .workspace-layout')");
+ await sleep(600);
+ const defaultLayout=await evaluate(probe);check('default compact viewport',defaultLayout);
+ const [tools,left,right]=defaultLayout.values.map(parseFloat);
+ assert(left>=0&&right>=0&&defaultLayout.cells[1]<=left+1&&defaultLayout.cells[3]<=right+1,'dock widths exceed chosen preferences');
+ await evaluate("document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'F',altKey:true,shiftKey:true,bubbles:true}))");
+ await sleep(350);
+ const focused=await evaluate(probe);check('focus canvas',focused);
+ assert(focused.cells[1]<1&&focused.cells[3]<1,'focus retains hidden dock width '+JSON.stringify(focused));
+ await evaluate("document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'F',altKey:true,shiftKey:true,bubbles:true}))");
+ await sleep(350);
+ const restored=await evaluate(probe);check('restore panels',restored);
+ assert(restored.cells[1]>0&&restored.cells[3]>0,'dock widths did not restore');
+ await evaluate("document.querySelector('#source-workbench .ws-window-menu summary')?.click()");
+ const compactAvailable=await evaluate("!!document.querySelector('#source-workbench .ws-window-menu select option[value=compact]')");
+ assert(compactAvailable,'compact workspace preset missing');
+ await evaluate("(()=>{const s=document.querySelector('#source-workbench .ws-window-menu select');s.value='compact';s.dispatchEvent(new Event('change',{bubbles:true}));})()");
+ await sleep(350);
+ const compact=await evaluate(probe);check('compact workspace preset',compact);
+ assert(compact.cells[1]<1&&compact.cells[3]<1,'compact preset retains unused dock widths');
+ console.log('RESULT 4/4 PASS');
+}catch(e){console.error('FAIL '+(e.stack||e));process.exitCode=1;}
+finally{try{ws?.close();}catch{}try{browser?.kill();}catch{}await sleep(100);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});}
