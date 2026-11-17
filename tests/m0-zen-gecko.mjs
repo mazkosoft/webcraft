@@ -1,6 +1,7 @@
 import net from 'node:net';
-import {readFile} from 'node:fs/promises';
-import {resolve} from 'node:path';
+import {readFile,readdir,stat} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {resolve,join} from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
 const host=process.env.WEBCRAFT_ZEN_HOST||'127.0.0.1';
 const port=Number(process.env.WEBCRAFT_ZEN_PORT||29300);
@@ -194,13 +195,63 @@ try{
  if(!about.title.includes('关于')||!about.h1?.includes('关于'))throw Error('Zen multi-page switch failed '+JSON.stringify(about));
  console.log('PASS Zen switches FIX-B multi-page document '+JSON.stringify(about));
  // Capture the actual application-generated ZIP Blob without replacing Webcraft export logic.
+ const downloadDir=process.env.WEBCRAFT_ZEN_DOWNLOAD_DIR;
+ const oldDownloads=new Map();
+ if(downloadDir){for(const name of await readdir(downloadDir)){if(name.endsWith('.zip')){const f=await stat(join(downloadDir,name));oldDownloads.set(name,{mtimeMs:f.mtimeMs,size:f.size});}}}
+ const startedDownloadAt=Date.now();
  await exec("window.__zenExportZip=null;const original=URL.createObjectURL.bind(URL);URL.createObjectURL=function(blob){if(blob instanceof Blob&&blob.type==='application/zip')window.__zenExportZip=blob;return original(blob)};");
  await exec("document.querySelector('#source-export').click();");
  await until("return document.querySelector('#source-export-dialog')?.open===true;",6000);
  await exec("const el=document.querySelector('#source-export-mode');el.value='static';el.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#source-export-dialog [data-export-confirm]').click();");
  await until("return !!window.__zenExportZip&&document.querySelector('#source-export-dialog [data-export-confirm]')?.disabled===false;",16000);
- const zipInfo=await exec("return window.__zenExportZip.arrayBuffer().then(ab=>{const bytes=new Uint8Array(ab),text=new TextDecoder('latin1').decode(bytes);return {size:bytes.length,signature:Array.from(bytes.slice(0,4)),files:['index.html','about.html','works.html','assets/logo.svg','assets/preview.svg'].map(name=>({name,present:text.includes(name)}))}});");
+ const zipInfo=await exec("return window.__zenExportZip.arrayBuffer().then(async ab=>{const bytes=new Uint8Array(ab),text=new TextDecoder('latin1').decode(bytes);const sha=await crypto.subtle.digest('SHA-256',ab);return {size:bytes.length,sha256:[...new Uint8Array(sha)].map(x=>x.toString(16).padStart(2,'0')).join(''),signature:Array.from(bytes.slice(0,4)),files:['index.html','about.html','works.html','assets/logo.svg','assets/preview.svg'].map(name=>({name,present:text.includes(name)}))}});");
  if(zipInfo.size<500||JSON.stringify(zipInfo.signature)!==JSON.stringify([80,75,3,4])||zipInfo.files.some(file=>!file.present))throw Error('Zen static ZIP payload failed validation '+JSON.stringify(zipInfo));
  console.log('PASS Zen creates valid static ZIP Blob with all pages and SVG assets '+JSON.stringify(zipInfo));
- console.log('RESULT 20/20 PASS');
+ if(downloadDir){
+  let file=null;
+  for(let attempt=0;attempt<65&&!file;attempt++){
+   for(const name of await readdir(downloadDir)){
+    if(!/^site-b-edited(?:\s*\(\d+\))?\.zip$/.test(name))continue;
+    const path=join(downloadDir,name),info=await stat(path),previous=oldDownloads.get(name);
+    if(info.size!==zipInfo.size||info.mtimeMs<startedDownloadAt-1500||(previous&&previous.mtimeMs===info.mtimeMs&&previous.size===info.size))continue;
+    const bytes=await readFile(path),sha=createHash('sha256').update(bytes).digest('hex');
+    if(sha!==zipInfo.sha256)continue;
+    file={name,size:bytes.length,sha256:sha,path};
+    break;
+   }
+   if(!file)await sleep(200);
+  }
+  if(!file)throw Error('Zen browser generated ZIP but no matching downloaded file appeared in '+downloadDir);
+  console.log('PASS Zen ZIP downloaded to real Windows filesystem and SHA-256 matches browser Blob '+JSON.stringify(file));
+ }
+ if(process.env.WEBCRAFT_ZEN_COMPACT_VIEWPORT==='1'){
+  await exec("document.querySelector('#source-export-dialog [data-export-cancel]')?.click()");
+  await send('WebDriver:SetWindowRect',{width:1280,height:800});
+  await sleep(260);
+  const before=await exec("return {width:innerWidth,height:innerHeight,dpr:devicePixelRatio};");
+  if(before.width<900||before.height<650)throw Error('Zen reference viewport is not large '+JSON.stringify(before));
+  try{
+   await send('WebDriver:SetWindowRect',{width:832,height:537});
+   await sleep(350);
+   const compact=await exec("return {width:innerWidth,height:innerHeight,dpr:devicePixelRatio,canvasWidth:document.querySelector('#source-frame')?.getBoundingClientRect().width,tools:document.querySelectorAll('[data-dom-tool]').length,windowMenu:!!document.querySelector('.ws-window-menu')};");
+   console.log('ZEN_COMPACT_VIEWPORT',JSON.stringify({before,compact}));
+   if(compact.width>690||compact.width<500||compact.height>570||compact.height<380||before.width-compact.width<250||compact.canvasWidth<100||compact.tools<2||!compact.windowMenu)throw Error('Zen compact viewport editor layout is not usable '+JSON.stringify(compact));
+   console.log('PASS Zen constrained CSS viewport preserves canvas and tools');
+   const rightBefore=(await exec("return JSON.parse(localStorage.getItem('homepage-workspace:imported-036')||'{}').right;"));
+   await exec("document.querySelector('.workspace-layout .splitter-right').focus();");
+   const arrow=String.fromCharCode(0xE014);
+   await send('WebDriver:PerformActions',{actions:[{type:'key',id:'zen-compact-divider',actions:[{type:'keyDown',value:arrow},{type:'keyUp',value:arrow}]}]});
+   await sleep(220);
+   const rightAfter=(await exec("return JSON.parse(localStorage.getItem('homepage-workspace:imported-036')||'{}').right;"));
+   if(rightAfter!==rightBefore-10)throw Error('Zen divider keyboard failed in compact viewport '+JSON.stringify({rightBefore,rightAfter}));
+   console.log('PASS Zen compact viewport right divider remains keyboard-operable');
+  }finally{
+   await send('WebDriver:SetWindowRect',{width:1280,height:800});
+   await sleep(280);
+  }
+  const restored=await exec("return {width:innerWidth,height:innerHeight};");
+  if(Math.abs(restored.width-before.width)>8||Math.abs(restored.height-before.height)>8)throw Error('Zen original viewport did not restore '+JSON.stringify({before,restored}));
+ }
+ const total=20+Number(!!downloadDir)+2*Number(process.env.WEBCRAFT_ZEN_COMPACT_VIEWPORT==='1');
+ console.log('RESULT '+total+'/'+total+' PASS');
 }catch(error){console.error('FAIL',error.stack||error);process.exitCode=1;}finally{try{await send('WebDriver:DeleteSession',{});}catch{}socket.end();}
