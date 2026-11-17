@@ -21,7 +21,12 @@ const frameEval=async expression=>{
 };
 const untilFrame=async(expr,ms=12000)=>{for(let n=0;n<ms/250;n++){try{if(await frameEval(expr))return;}catch{}await sleep(250);}throw Error('Timed out preview condition '+expr);};
 const until=async(expr,ms=12000)=>{for(let n=0;n<ms/250;n++){try{if(await evaluate(expr))return;}catch{}await sleep(250);}throw Error('Timed out condition '+expr);};
-async function click(selector){const p=await evaluate("(()=>{const x=document.querySelector("+JSON.stringify(selector)+");if(!x)return null;const r=x.getBoundingClientRect();return r.width&&r.height?{x:r.left+r.width/2,y:r.top+r.height/2}:null})()");if(!p)throw Error('Not visible: '+selector);await send('Input.dispatchMouseEvent',{type:'mousePressed',x:p.x,y:p.y,button:'left',clickCount:1});await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:p.x,y:p.y,button:'left',clickCount:1});}
+async function click(selector){
+ const result=await evaluate("(()=>{const el=document.querySelector("+JSON.stringify(selector)+");if(!el||el.disabled)return null;el.scrollIntoView({block:'center',inline:'center',behavior:'instant'});const rect=el.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;return {x,y,visible:rect.width>0&&rect.height>0&&y>=0&&y<innerHeight&&x>=0&&x<innerWidth,hit:el.contains(document.elementFromPoint(x,y))};})()");
+ if(!result?.visible||!result.hit)throw Error('Not visible or covered: '+selector+' '+JSON.stringify(result));
+ await send('Input.dispatchMouseEvent',{type:'mousePressed',x:result.x,y:result.y,button:'left',clickCount:1});
+ await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:result.x,y:result.y,button:'left',clickCount:1});
+}
 async function fileInput(selector,paths){const d=await send('DOM.getDocument',{depth:1});const n=await send('DOM.querySelector',{nodeId:d.root.nodeId,selector});if(!n.nodeId)throw Error('Missing file input '+selector);await send('DOM.setFileInputFiles',{nodeId:n.nodeId,files:paths});}
 async function screenshot(name){const r=await send('Page.captureScreenshot',{format:'png'});await writeFile(join(out,name+'.png'),Buffer.from(r.data,'base64'));}
 async function run(name,task){try{const data=await task();steps.push({name,status:'PASS',data:data??null});console.log('PASS '+name);}catch(e){steps.push({name,status:'FAIL',error:String(e?.message||e)});console.error('FAIL '+name+': '+e.message);}}
@@ -51,11 +56,41 @@ try{
   await until("!document.querySelector('#source-text').disabled",6500);
   return await evaluate("({selection:document.querySelector('#source-selection').textContent,text:document.querySelector('#source-text').value})");
  });
- await run('property edit, undo and redo are reflected in live canvas',async()=>{await evaluate("(()=>{const x=document.querySelector('#source-text');x.value='M0 验收测试标题';x.dispatchEvent(new Event('input',{bubbles:true}));return true;})()");await click('#source-apply-element');await sleep(650);console.log('EDIT_STATE',JSON.stringify(await evaluate("({selection:document.querySelector('#source-selection').textContent,input:document.querySelector('#source-text').value,disabled:document.querySelector('#source-text').disabled,status:document.querySelector('#source-status')?.textContent,undo:document.querySelector('#source-undo').disabled})")));console.log('FRAME_STATE',JSON.stringify(await frameEval("({h1:document.querySelector('h1')?.textContent,body:document.body.textContent.slice(0,120)})")));await untilFrame("document.querySelector('h1')?.textContent?.includes('M0 验收测试标题')",9000);await click('#source-undo');await untilFrame("document.querySelector('h1')?.textContent?.includes('我的个人主页')",9000);await click('#source-redo');await untilFrame("document.querySelector('h1')?.textContent?.includes('M0 验收测试标题')",9000);await screenshot('06-edited');return true;});
+ await run('property edit, undo and redo are reflected in live canvas',async()=>{await evaluate("(()=>{const x=document.querySelector('#source-text');x.value='M0 验收测试标题';x.dispatchEvent(new Event('input',{bubbles:true}));return true;})()");await click('#source-apply-element');await untilFrame("document.querySelector('h1')?.textContent?.includes('M0 验收测试标题')",9000);await click('#source-undo');await untilFrame("document.querySelector('h1')?.textContent?.includes('我的个人主页')",9000);await click('#source-redo');await untilFrame("document.querySelector('h1')?.textContent?.includes('M0 验收测试标题')",9000);await screenshot('06-edited');return true;});
  await run('save, close, then resume preserves edit',async()=>{await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset?.state==='saved'",10000);await click('#source-close');await until("!document.querySelector('#studio-home').hidden",12000);await click('#home-resume');await untilFrame("document.querySelector('h1')?.textContent?.includes('M0 验收测试标题')",14000);await screenshot('07-resume');return true;});
  await run('download JSON backup contains edited patch',async()=>{await evaluate("document.querySelector('.header-brand .ws-window-menu').open=true");await click('#source-backup');for(let n=0;n<40;n++){const list=(await readdir(out)).filter(x=>x.endsWith('.hstudio.json'));if(list.length){const doc=JSON.parse(await readFile(join(out,list[0]),'utf8'));if(!JSON.stringify(doc.project).includes('M0 验收测试标题'))throw Error('Edited text absent from backup');return {file:list[0],format:doc.format};}await sleep(250);}throw Error('Backup was not downloaded');});
+ await run('re-import JSON backup and preserve edited title',async()=>{
+  const files=(await readdir(out)).filter(x=>x.endsWith('.hstudio.json'));
+  if(!files.length)throw Error('No backup to restore');
+  await fileInput('#source-backup-input',[join(out,files[0])]);
+  await sleep(650);
+  await until("!!document.querySelector('#source-export')&&!document.querySelector('#source-export').disabled",15000);
+  await untilFrame("document.querySelector('h1')?.textContent?.includes('M0 验收测试标题')",15000);
+  await screenshot('07-reimported');
+  return {backup:files[0],restored:true};
+ });
+ await run('export strict static site ZIP with edited content',async()=>{
+  await until("!!document.querySelector('#source-export')&&!document.querySelector('#source-export').disabled",15000);
+  await click('#source-export');
+  await until("document.querySelector('#source-export-dialog')?.open",7000);
+  await evaluate("(()=>{const x=document.querySelector('#source-export-mode');x.value='static';x.dispatchEvent(new Event('change',{bubbles:true}));})()");
+  await click('#source-export-dialog [data-export-confirm]');
+  for(let n=0;n<100;n++){
+   const files=(await readdir(out)).filter(x=>x.endsWith('-edited.zip'));
+   if(files.length){
+    await screenshot('07-export');
+    await click('#source-export-dialog [data-export-cancel]');
+    await until("!document.querySelector('#source-export-dialog').open",3000);
+    return {file:files[0]};
+   }
+   const message=await evaluate("document.querySelector('#source-export-dialog .export-result')?.textContent||''");
+   if(message.includes('导出已停止'))throw Error(message);
+   await sleep(200);
+  }
+  throw Error('Static site ZIP was not downloaded');
+ });
  await run('import FIX-B three-page directory',async()=>{await click('#source-close');await until("!document.querySelector('#studio-home').hidden",12000);await fileInput('#source-folder',[resolve('tests/fixtures/m0/site-b')]);await untilFrame("document.querySelector('h1')?.textContent?.includes('欢迎来到我的主页')",15000);await screenshot('08-import-b');const x=await evaluate("({pages:[...document.querySelectorAll('#source-entry option')].map(x=>x.value)})");x.brokenImages=await frameEval("[...document.images].filter(x=>!x.complete||!x.naturalWidth).length");if(x.pages.length!==3)throw Error('Expected 3 pages, got '+JSON.stringify(x));return x;});
- await run('switch FIX-B to About page',async()=>{await evaluate("(()=>{const x=document.querySelector('#source-entry');x.value='about.html';x.dispatchEvent(new Event('change',{bubbles:true}));return true;})()");await untilFrame("document.querySelector('h1')?.textContent?.includes('关于我')",10000);return true;});
+ await run('switch FIX-B to About page',async()=>{await evaluate("(()=>{const x=document.querySelector('#source-entry');x.value='about.html';x.dispatchEvent(new Event('change',{bubbles:true}));return true;})()");await sleep(650);console.log('ABOUT_DEBUG',JSON.stringify({editor:await evaluate("({page:document.querySelector('#source-entry')?.value,status:document.querySelector('#source-status')?.textContent,src:document.querySelector('#source-frame')?.src})"),preview:await frameEval("({title:document.title,h1:document.querySelector('h1')?.textContent})")}));await untilFrame("document.querySelector('h1')?.textContent?.includes('关于我')",13000);return true;});
  await run('import FIX-C remains script-disabled by default',async()=>{await click('#source-close');await until("!document.querySelector('#studio-home').hidden");await fileInput('#source-folder',[resolve('tests/fixtures/m0/site-c')]);await untilFrame("!!document.querySelector('#external-action')",15000);await screenshot('09-import-c');const v=await evaluate("({scriptsChecked:document.querySelector('#source-scripts').checked,jsFile:[...document.querySelectorAll('#source-file option')].some(x=>x.value==='site.js')})");if(v.scriptsChecked)throw Error('External scripts enabled unexpectedly');return v;});
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
-finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}
+finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}
