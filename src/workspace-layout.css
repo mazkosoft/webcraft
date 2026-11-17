@@ -9,3 +9,14 @@
 .panel-stack-grip{position:absolute;left:0;right:0;bottom:0;height:5px;cursor:row-resize;z-index:4}.panel-stack-grip:hover{background:#77849c55}.is-floating>.panel-stack-grip,.is-collapsed>.panel-stack-grip,.ws-bottom .panel-stack-grip{display:none}.dock-content .dom-geometry label,.dock-content .smart-actions label{display:flex;flex-direction:row;align-items:center;text-align:left;gap:6px}.dock-content .dom-geometry label>input{min-width:0}.dock-content #shape-properties label{flex-direction:row;justify-content:flex-start}.dock-content #shape-properties input[type=checkbox]{width:auto}.dock-content .dom-geometry .field-grid{gap:8px}
 
 .workbench-version{font-size:10px;font-weight:400;color:#aaa;margin-left:10px;white-space:nowrap}
+
+/* M0 narrow-window safeguard: cap dock widths without changing stored user preferences. */
+@media (max-width:950px) {
+  .workspace-layout {
+    --m0-left-width:max(140px,min(var(--dock-left,240px),22vw));
+    --m0-right-width:max(170px,min(var(--dock-right,300px),27vw));
+    grid-template-columns:var(--dock-tools,44px) var(--m0-left-width) minmax(180px,1fr) var(--m0-right-width)!important;
+  }
+  .workspace-layout .splitter-left {left:calc(var(--dock-tools,44px) + var(--m0-left-width) - 3px)}
+  .workspace-layout .splitter-right {right:calc(var(--m0-right-width) - 3px)}
+}
