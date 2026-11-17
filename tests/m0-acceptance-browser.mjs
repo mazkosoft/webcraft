@@ -35,14 +35,19 @@ try{
  let port;
  for(let n=0;n<75;n++){try{port=Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split(/\r?\n/)[0]);if(port)break;}catch{}await sleep(180);}
  if(!port)throw Error('CDP port unavailable');
- const list=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();
+ let list;
+ for(let attempt=0;attempt<40;attempt++){
+  try{const response=await fetch('http://127.0.0.1:'+port+'/json/list');if(response.ok){const pages=await response.json();if(pages.some(x=>x.type==='page')){list=pages;break;}}}catch{}
+  await sleep(150);
+ }
+ if(!list)throw Error('Browser debugger endpoint unavailable');
  ws=new WebSocket(list.find(x=>x.type==='page').webSocketDebuggerUrl);
  await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject;});
  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);}else if(['Log.entryAdded','Runtime.exceptionThrown'].includes(m.method))logs.push(m.params?.entry?.text||m.params?.exceptionDetails?.exception?.description||m.method);};
  await send('Runtime.enable');await send('Page.enable');await send('Log.enable');await send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:out});
- await send('Page.navigate',{url});await until("!!document.querySelector('#source-workbench[open]')",20000);
- await run('fresh-start editor is open, project home hidden',async()=>{const state=await evaluate("({homeHidden:document.querySelector('#studio-home').hidden,appHidden:document.querySelector('#app').hidden})");await screenshot('01-startup');if(!state.homeHidden||!state.appHidden)throw Error('Unexpected startup '+JSON.stringify(state));return state;});
- await run('close document shows project home',async()=>{await click('#source-close');await until("!document.querySelector('#studio-home').hidden");await screenshot('02-home');return true;});
+ await send('Page.navigate',{url});await until("!!document.querySelector('#studio-home')&&!document.querySelector('#studio-home').hidden",20000);
+ await run('fresh visit opens project home before entering editor',async()=>{const state=await evaluate("({homeVisible:!document.querySelector('#studio-home').hidden,appHidden:document.querySelector('#app').hidden,editorOpen:!!document.querySelector('#source-workbench')?.open})");await screenshot('01-startup');if(!state.homeVisible||!state.appHidden||state.editorOpen)throw Error('Unexpected startup '+JSON.stringify(state));return state;});
+ await run('project home offers new and open actions',async()=>{const state=await evaluate("({new:!!document.querySelector('#home-new'),open:!!document.querySelector('#home-open'),saved:!!document.querySelector('#home-saved')})");await screenshot('02-home');if(!state.new||!state.open||!state.saved)throw Error('Project home actions missing');return state;});
  await run('new blank document enters editable workspace',async()=>{await click('#home-new');await untilFrame('!!document.body',17000);await screenshot('03-new');return await evaluate("document.querySelector('#source-project-name').textContent");});
  await run('return to project home',async()=>{await click('#source-close');await until("!document.querySelector('#studio-home').hidden");return true;});
  await run('import local FIX-A using browser file picker API',async()=>{await fileInput('#source-file-input',[resolve('tests/fixtures/m0/site-a/index.html')]);await untilFrame("document.querySelector('#editable-area h1')?.textContent?.includes('我的个人主页')",18000);await screenshot('04-import-a');return true;});

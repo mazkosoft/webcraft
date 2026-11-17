@@ -41,7 +41,7 @@ test('document badge and selected object feedback use the shared target model',(
 
 test('release version comes from runtime, not a stale hardcoded version',()=>{
  const ui=source('source-ui.js');
- assert.match(ui,/HOMEPAGE STUDIO \/ DESIGN WORKSPACE \$\{runtimeVersion\}/);
+ assert.match(ui,/home-logo[\s\S]*?<strong>Webcraft<\/strong>/);
  assert.match(ui,/workbench-version">\$\{runtimeVersion\}/);
  assert.doesNotMatch(ui,/0\.40 · 设计工作区/);
 });
