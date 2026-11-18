@@ -323,6 +323,85 @@ try{
    markerRetained:guard?.id===id,
    mirrorUnmodified:mirror?.name==='Legacy unsynchronized writer'};`,
   r=>assert.ok(Object.values(r).every(Boolean)));
+ await check('Legacy HTML checkpoint restore atomically preserves the pre-restore source and history',`
+  const x=globalThis.__authority,m=x.module,db=x.db;
+  const b64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+  const project={id:'checkpoint-legacy-fork',name:'Saved legacy',entry:'index.html',
+   files:[{path:'index.html',data:b64('<html><body>first</body></html>')},
+    {path:'style.css',data:b64('body{color:blue}') }],patches:{},runScripts:false};
+  const history={format:'homepage-studio-history',version:1,undo:[],redo:[]};
+  await m.saveLegacySourceWithoutM1Authority(db,project,history);
+  const created=await m.createSourceCheckpoint(db,project,history,null,'Before editing');
+  const changed=structuredClone(project);changed.files[1].data=b64('body{color:red}');
+  const changedHistory={...history,undo:[{kind:'file',path:'style.css',before:project.files[1].data,
+   after:changed.files[1].data}]};
+  await m.saveLegacySourceWithoutM1Authority(db,changed,changedHistory);
+  const restored=await m.restoreSourceCheckpoint(db,changed,changedHistory,null,created.checkpoint.id);
+  const get=k=>new Promise(resolve=>{const q=db.transaction('draft','readonly').objectStore('draft').get(k);
+   q.onsuccess=()=>resolve(q.result)});
+  const before=await get('checkpoints:'+project.id),stored=await get('project:'+project.id);
+  const journal=await get('history:'+project.id),current=await get('current');
+  globalThis.__legacyCheck={project,history,changed,changedHistory,restored,first:created,db,m};
+  return {saved:stored.files[1].data===project.files[1].data,
+   restored:restored.project.files[1].data===project.files[1].data,
+   history:journal.undo.length,backup:before[0].project.files[1].data===changed.files[1].data,
+   backupHistory:before[0].history.undo.length,current,authority:restored.authority};
+ `,r=>{assert.ok(r.saved&&r.restored&&r.backup);assert.equal(r.history,0);
+  assert.equal(r.backupHistory,1);assert.equal(r.current,'checkpoint-legacy-fork');
+  assert.equal(r.authority,null);});
+ await check('Legacy checkpoint restoration after simulated IndexedDB abort changes nothing',`
+  const x=globalThis.__legacyCheck,{db,m,project,history,changed,changedHistory}=x;
+  await m.saveLegacySourceWithoutM1Authority(db,changed,changedHistory);
+  const get=k=>new Promise(resolve=>{const q=db.transaction('draft','readonly').objectStore('draft').get(k);
+   q.onsuccess=()=>resolve(q.result)});
+  const keys=['project:'+project.id,'history:'+project.id,'current','checkpoints:'+project.id,'projects'];
+  const before=await Promise.all(keys.map(get));
+  let refused=false;
+  try{await m.restoreSourceCheckpoint(db,changed,changedHistory,null,x.first.checkpoint.id,
+   {abortAfterPutForTest:true});}catch{refused=true;}
+  const after=await Promise.all(keys.map(get));
+  return {refused,noChanges:JSON.stringify(before)===JSON.stringify(after)};
+ `,r=>assert.ok(r.refused&&r.noChanges));
+ await check('Checkpoint retention keeps at most six snapshots and never overwrites a newer revision',`
+  const x=globalThis.__legacyCheck,{db,m,changed,changedHistory}=x;
+  const ids=[];
+  for(let n=0;n<7;n++){
+   const entry=await m.createSourceCheckpoint(db,changed,changedHistory,null,'Checkpoint '+n);
+   ids.push(entry.checkpoint.id);
+  }
+  const get=key=>new Promise(resolve=>{const r=db.transaction('draft','readonly').objectStore('draft').get(key);
+   r.onsuccess=()=>resolve(r.result)});
+  const list=await get('checkpoints:'+changed.id);
+  const current=await get('project:'+changed.id);
+  return {count:list.length,latest:list[0].id===ids.at(-1),
+   removedOldest:!list.some(entry=>entry.id===ids[0]),
+   noProjectChange:current.files[1].data===changed.files[1].data};
+ `,r=>{assert.equal(r.count,6);assert.ok(r.latest&&r.removedOldest&&r.noProjectChange);});
+ await check('M1 checkpoint CAS rejects stale tabs and retains the live revision and checkpoint list',`
+  const x=globalThis.__legacyCheck,{db,m}=x;
+  const b64=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+  const p={id:'checkpoint-protected-fork',name:'Protected source',entry:'index.html',
+   files:[{path:'index.html',data:b64('<html><body>old</body></html>')}],
+   runScripts:false,patches:{},m1ImportedFrom:{format:'webcraft-m1-native-revision',
+   sourceProjectId:'separate-source-project',sourceRevision:3}};
+  const history={format:'homepage-studio-history',version:1,undo:[],redo:[]};
+  const a=await m.createM1SourceAuthorityCopy(db,p,history);
+  const saved=await m.createSourceCheckpoint(db,p,history,a.token,'Original source');
+  const later=structuredClone(p);later.name='Concurrent writer';
+  const newer=await m.saveM1SourceAuthorityCopy(db,later,history,a.token);
+  let staleRestoreRejected=false,staleCreateRejected=false;
+  try{await m.restoreSourceCheckpoint(db,p,history,a.token,saved.checkpoint.id);}
+  catch{staleRestoreRejected=true;}
+  try{await m.createSourceCheckpoint(db,p,history,a.token,'Stale snapshot');}
+  catch{staleCreateRejected=true;}
+  const record=await m.readM1SourceAuthorityCopy(db,p.id);
+  const entries=await new Promise(resolve=>{const q=db.transaction('draft','readonly').objectStore('draft')
+   .get('checkpoints:'+p.id);q.onsuccess=()=>resolve(q.result)});
+  return {staleRestoreRejected,staleCreateRejected,
+   savedRevision:record.revision,expected:newer.revision,
+   name:record.project.name,entryCount:entries.length};
+ `,r=>{assert.ok(r.staleRestoreRejected&&r.staleCreateRejected);
+  assert.equal(r.savedRevision,r.expected);assert.equal(r.name,'Concurrent writer');assert.equal(r.entryCount,1);});
  await check('Production and separate v2 M1 databases were never opened during isolated authority tests',`
   const dbs=await indexedDB.databases();
   return {onlyTest:dbs.map(d=>d.name),legacy:dbs.some(d=>d.name==='homepage-studio-source'),

@@ -10,7 +10,7 @@ import {gradientPresetKey,normalizeGradientPresets,initialGradientPresets} from 
 import {createCommandPalette} from './command-palette.js';
 import {installDesignWorkflow} from './design-workflow.js';
 import {packJournal,unpackJournal} from './history-journal.js';
-import {createM1SourceAuthorityCopy,readM1SourceAuthorityCopy,readM1SourceExportSnapshot,saveLegacySourceWithoutM1Authority,sourceAuthorityGuardKey,readM1SourceAuthorityForRecovery,saveM1SourceAuthorityCopy} from './source-authority-cas.js';
+import {createM1SourceAuthorityCopy,readM1SourceAuthorityCopy,readM1SourceExportSnapshot,saveLegacySourceWithoutM1Authority,sourceAuthorityGuardKey,readM1SourceAuthorityForRecovery,saveM1SourceAuthorityCopy,createSourceCheckpoint,restoreSourceCheckpoint} from './source-authority-cas.js';
 import {previewLegacySourceMigration} from './m1-native-revision-archive.js';
 import {openM1CompleteRevisionStore,makeM1CompleteSnapshot} from './m1-complete-revision-store.js';
 import {stageM1NativeWorkbenchCopy,mergeM1PresetsSafely} from './m1-native-workbench-copy.js';
@@ -141,33 +141,103 @@ export function bindSourceEditor({saveCanvas,toast}){
   return decoded;
  }
 
- async function checkpointStore(items){
-  await storage('readonly');return new Promise((resolve,reject)=>{const tx=db.transaction('draft','readwrite');tx.objectStore('draft').put(items,'checkpoints:'+project.id);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
+
+ function exactCheckpointJournal(){
+  const snapshot=packJournal(history,redo);
+  if(JSON.stringify(snapshot.undo)!==JSON.stringify(history)||
+   JSON.stringify(snapshot.redo)!==JSON.stringify(redo))
+   throw Error('撤销历史超过检查点容量上限，已停止创建或恢复，避免隐式丢失历史记录');
+  return snapshot;
  }
  async function createCheckpoint(label){
-  if(!safeFlushCodeEditor().ok)return false;await workspace?.flush();if(!await save())return false;
-  try{const entries=await readRecord('checkpoints:'+project.id)||[];
-   entries.unshift({id:crypto.randomUUID(),label:String(label||'未命名检查点').trim().slice(0,80),createdAt:Date.now(),project:structuredClone(project),history:packJournal(history,redo)});
-   await checkpointStore(entries.slice(0,6));toast('已保存检查点：'+entries[0].label);return true;
-  }catch(error){onError(new Error('检查点保存失败，请先下载项目备份：'+error.message));return false;}
+  try{
+   if(!safeFlushCodeEditor().ok)return false;
+   await workspace?.flush();
+   exactCheckpointJournal();
+   if((dirty||documentPhase!=='saved')&&!await save())return false;
+   const current=structuredClone(project),journal=exactCheckpointJournal();
+   const token=authorityToken?.id===current.id&&!authorityToken.invalid?authorityToken.token:null;
+   const output=await createSourceCheckpoint(db,current,journal,token,label);
+   toast('已创建检查点：'+output.checkpoint.label);
+   return true;
+  }catch(error){
+   onError(new Error('检查点创建失败，现有工程未修改：'+error.message));
+   return false;
+  }
  }
  async function browseCheckpoints(){
-  if(!safeFlushCodeEditor().ok)return;await workspace?.flush();if(!await save())return;
-  const entries=await readRecord('checkpoints:'+project.id)||[];
-  const picker=document.createElement('dialog');picker.id='source-checkpoint-picker';
-  const heading=document.createElement('h2');heading.textContent='文档检查点';picker.append(heading);
-  const note=document.createElement('p');note.textContent='每个检查点都保存完整源文件和设计记录；最多保留最近六份。恢复前会自动备份当前版本。';picker.append(note);
-  for(const checkpoint of entries){const row=document.createElement('div');row.className='checkpoint-row';
-   const text=document.createElement('span');text.textContent=checkpoint.label+' · '+new Date(checkpoint.createdAt).toLocaleString('zh-CN');row.append(text);
-   const button=document.createElement('button');button.textContent='恢复此版本';button.onclick=async()=>{
-    if(!confirm('恢复检查点「'+checkpoint.label+'」？当前文档会先自动保存为检查点。'))return;
-    if(!await createCheckpoint('恢复前 · '+new Date().toLocaleString('zh-CN')))return;
-    try{await release();project=validateSource(structuredClone(checkpoint.project));const state=unpackJournal(checkpoint.history);history=state.undo;redo=state.redo;revision++;await save();picker.close();picker.remove();workbench();toast('已恢复：'+checkpoint.label);}catch(error){onError(error);}
-   };row.append(button);picker.append(row);
+  try{
+   if(!safeFlushCodeEditor().ok)return;
+   await workspace?.flush();
+   exactCheckpointJournal();
+   if((dirty||documentPhase!=='saved')&&!await save())return;
+  }catch(error){onError(new Error('检查点读取已停止：'+error.message));return;}
+  let entries;
+  try{entries=await readRecord('checkpoints:'+project.id)||[];
+   if(!Array.isArray(entries)||entries.length>6)throw Error('检查点列表损坏');
+  }catch(error){onError(new Error('无法读取检查点：'+error.message));return;}
+  const picker=document.createElement('dialog');
+  picker.id='source-checkpoint-picker';
+  picker.className='source-m1-native-preview';
+  const heading=document.createElement('h2');
+  heading.textContent='文档检查点';picker.append(heading);
+  const note=document.createElement('p');
+  note.textContent='检查点保存源文件、视觉设计和撤销历史。恢复前将自动保存当前版本为新检查点；两项操作在同一原子事务中完成，失败不覆盖当前工程。最多保留六个检查点。';
+  picker.append(note);
+  let restoring=false;
+  const buttons=[];
+  for(const checkpoint of entries){
+   const row=document.createElement('div');row.className='checkpoint-row';
+   const label=document.createElement('span');
+   label.textContent=(checkpoint.label||'未命名')+' · '+new Date(checkpoint.createdAt).toLocaleString('zh-CN');
+   row.append(label);
+   const small=document.createElement('small');
+   const pages=checkpoint.project?.files?.filter(f=>/\.html?$/i.test(f.path)).length||0;
+   small.textContent=pages+' 页 / '+(checkpoint.project?.files?.length||0)+' 文件 · 撤销 '+(checkpoint.history?.undo?.length||0);
+   row.append(small);
+   const button=document.createElement('button');button.type='button';
+   button.textContent='恢复此版本';button.dataset.checkpointRestore=checkpoint.id;
+   buttons.push(button);
+   button.onclick=async()=>{
+    if(restoring)return;
+    if(!confirm('恢复「'+checkpoint.label+'」？当前版本会被自动创建为「恢复前备份」，恢复失败不会覆盖当前工程。'))return;
+    restoring=true;buttons.forEach(item=>item.disabled=true);
+    try{
+     if(!safeFlushCodeEditor().ok)return;
+     await workspace?.flush();
+     exactCheckpointJournal();
+     if((dirty||documentPhase!=='saved')&&!await save())return;
+     // Validate live state and active CAS authority inside the transaction.
+     const active=structuredClone(project),journal=exactCheckpointJournal();
+     const token=authorityToken?.id===active.id&&!authorityToken.invalid?authorityToken.token:null;
+     const committed=await restoreSourceCheckpoint(db,active,journal,token,checkpoint.id);
+     // Only switch the live document AFTER the atomic transaction commits.
+     project=validateSource(structuredClone(committed.project));
+     const restored=unpackJournal(committed.journal);
+     history=restored.undo;redo=restored.redo;
+     authorityToken=committed.authority?{id:committed.authority.id,token:committed.authority.token}:null;
+     selected=null;revision++;dirty=false;documentPhase='saved';
+     clearTimeout(timer);
+     picker.close();picker.remove();
+     await release();
+     workbench();
+     toast('检查点恢复成功；恢复前的版本已自动备份，可再次恢复');
+    }catch(error){
+     onError(new Error('检查点恢复失败，原工程保持不变：'+(error?.message||String(error))));
+    }finally{restoring=false;buttons.forEach(item=>item.disabled=false);}
+   };
+   row.append(button);picker.append(row);
   }
-  if(!entries.length){const empty=document.createElement('p');empty.textContent='还没有检查点。点击历史菜单中的“创建检查点”保存当前版本。';picker.append(empty);}
-  const close=document.createElement('button');close.textContent='关闭';close.onclick=()=>{picker.close();picker.remove();};picker.append(close);
-  picker.addEventListener('cancel',()=>picker.remove());document.body.append(picker);picker.showModal();
+  if(!entries.length){
+   const empty=document.createElement('p');
+   empty.textContent='还没有检查点。请在历史菜单中选择「创建检查点」。';
+   picker.append(empty);
+  }
+  const close=document.createElement('button');
+  close.type='button';close.textContent='关闭';close.onclick=()=>{picker.close();picker.remove();};
+  picker.append(close);
+  picker.addEventListener('cancel',event=>{if(restoring)event.preventDefault();else picker.remove();});
+  document.body.append(picker);picker.showModal();
  }
 
  function changed(){revision++;dirty=true;documentState('dirty');clearTimeout(timer);timer=setTimeout(save,600);status('有未保存的修改');updateHistory();$('#source-undo').disabled=!history.length;$('#source-redo').disabled=!redo.length;}
@@ -926,6 +996,8 @@ export function bindSourceEditor({saveCanvas,toast}){
    {id:'export',label:'导出网站 ZIP',group:'文件',keywords:'导出 下载 export',run:()=>$('#source-export').click()},
    {id:'export-m1-native',label:'导出 M1 原生工程 ZIP（新身份）',group:'文件',keywords:'工程 ZIP 原生 备份 M1 native export',run:()=>m1NativeExport.click()},
    {id:'audit-m1-history',label:'只读检查工程与撤销历史',group:'文件',keywords:'工程 一致性 检查 历史 诊断 M1 audit',run:()=>m1AuditButton.click()},
+   {id:'checkpoint-create',label:'创建文档检查点',group:'文件',keywords:'备份 版本 snapshot checkpoint',run:()=>{const name=prompt('检查点名称','手动检查点');if(name?.trim())void createCheckpoint(name);}},
+   {id:'checkpoint-restore',label:'恢复文档检查点',group:'文件',keywords:'恢复 备份 版本 restore checkpoint',run:()=>void browseCheckpoints()},
    {id:'new-blank',label:'新建空白文档',group:'文件',keywords:'新建 blank',run:()=>blank()},
    {id:'open-folder',label:'打开 HTML 文件夹',group:'文件',keywords:'导入 打开文件夹',run:()=>folder.click()},
    {id:'open-file',label:'导入单个 HTML 文件',group:'文件',keywords:'导入 单文件 html',run:()=>singleFile.click()},

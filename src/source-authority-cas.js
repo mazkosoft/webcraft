@@ -226,3 +226,102 @@ export async function saveM1SourceAuthorityCopy(db,project,journal,expectedToken
   },fail);
  });
 }
+
+/**
+ * Validate an already-saved checkpoint. Never silently drop malformed undo
+ * records or convert a damaged project into a partially restorable document.
+ */
+function checkedCheckpoint(entry,id){
+ if(!object(entry)||typeof entry.id!=='string'||!entry.id||
+  typeof entry.label!=='string'||!Number.isFinite(entry.createdAt)||
+  entry.project?.id!==id)throw Error('检查点记录无效，拒绝恢复');
+ const project=validateSource(clone(entry.project));
+ const history=journalSnapshot(entry.history);
+ return {id:entry.id,label:entry.label,createdAt:entry.createdAt,project,history};
+}
+function checkpointRows(rows,id,strict=true){
+ const raw=rows['checkpoints:'+id];
+ if(raw===undefined)return [];
+ if(!Array.isArray(raw)||raw.length>6)throw Error('检查点列表格式已损坏');
+ return strict?raw.map(item=>checkedCheckpoint(item,id)):raw;
+}
+/** Compare live tab and all authoritative mirrors before checkpoint writes. */
+function inspectCheckpointCurrent(rows,project,journal,expectedToken){
+ const id=project.id,authority=rows[sourceAuthorityKey(id)];
+ if(rows.current!==id||!same(rows['project:'+id],project)||
+  !same(rows['history:'+id],journal))
+  throw Error('当前工程已经变化，请重新打开后再操作检查点');
+ if(authority!==undefined){
+  if(!valid(authority)||authority.id!==id||
+   !same(authority.project,project)||!same(authority.journal,journal))
+   throw Error('M1 工程权威记录不一致，检查点操作已停止');
+  if(typeof expectedToken!=='string'||authority.token!==expectedToken)
+   throw Error('另一窗口已保存新的工程修订，拒绝覆盖');
+ }else if(rows[sourceAuthorityGuardKey(id)]!==undefined||expectedToken)
+  throw Error('M1 工程权威记录缺失，检查点操作已停止');
+ return authority;
+}
+function snapshotForCheckpoint(project,journal){
+ const validated=validateSource(clone(project)),history=journalSnapshot(journal);
+ return {project:validated,journal:history};
+}
+/** Explicit checkpoint creation; the current project, history and authority
+ * must match the requesting tab inside this very same IDB transaction. */
+export async function createSourceCheckpoint(db,project,journal,expectedToken,label){
+ const snapshot=snapshotForCheckpoint(project,journal),id=snapshot.project.id;
+ const name=String(label||'手动检查点').trim().slice(0,80)||'手动检查点';
+ return transaction(db,'readwrite',(store,finish,fail)=>{
+  const keys=['current','project:'+id,'history:'+id,sourceAuthorityKey(id),
+   sourceAuthorityGuardKey(id),'checkpoints:'+id];
+  getAll(store,keys,rows=>{
+   inspectCheckpointCurrent(rows,snapshot.project,snapshot.journal,expectedToken);
+   const existing=checkpointRows(rows,id);
+   const checkpoint={id:crypto.randomUUID(),label:name,createdAt:Date.now(),
+    project:snapshot.project,history:snapshot.journal};
+   const updated=[checkpoint,...existing].slice(0,6);
+   store.put(updated,'checkpoints:'+id);
+   finish({checkpoint:{id:checkpoint.id,label:name,createdAt:checkpoint.createdAt},count:updated.length});
+  },fail);
+ });
+}
+/** Restore the selected checkpoint and create a before-restore checkpoint
+ * in one transaction with project/history/current pointer and M1 CAS revision.
+ * On any error or quota failure NONE of these writes may survive. */
+export async function restoreSourceCheckpoint(db,project,journal,expectedToken,checkpointId,
+ {abortAfterPutForTest=false}={}){
+ const current=snapshotForCheckpoint(project,journal),id=current.project.id;
+ if(typeof checkpointId!=='string'||!checkpointId)throw Error('请选择有效检查点');
+ return transaction(db,'readwrite',(store,finish,fail,tx)=>{
+  const keys=['current','project:'+id,'history:'+id,'projects',sourceAuthorityKey(id),
+   sourceAuthorityGuardKey(id),'checkpoints:'+id];
+  getAll(store,keys,rows=>{
+   const authority=inspectCheckpointCurrent(rows,current.project,current.journal,expectedToken);
+   const entries=checkpointRows(rows,id);
+   const target=entries.find(item=>item.id===checkpointId);
+   if(!target)throw Error('目标检查点已不存在，请重新打开列表');
+   const checkpoint={id:crypto.randomUUID(),label:'恢复前备份 · '+new Date().toLocaleString('zh-CN'),
+    createdAt:Date.now(),project:current.project,history:current.journal};
+   // Validate the entire target before recording even the before-restore checkpoint.
+   const restored=snapshotForCheckpoint(target.project,target.history);
+   if(restored.project.id!==id)throw Error('检查点所属工程不匹配');
+   const updated=[checkpoint,...entries].slice(0,6);
+   store.put(updated,'checkpoints:'+id);
+   let nextToken=null,revision=null;
+   if(authority){
+    if(authority.revision>=Number.MAX_SAFE_INTEGER-1)throw Error('M1 修订号已达上限');
+    const next=stage(restored.project,restored.journal,authority.revision+1);
+    writeMirrors(store,next,rows.projects||{});
+    nextToken=next.token;revision=next.revision;
+   }else{
+    store.put(restored.project,'project:'+id);
+    store.put(restored.journal,'history:'+id);
+    store.put({...rows.projects,[id]:{name:restored.project.name,updatedAt:Date.now()}},'projects');
+    store.put(id,'current');
+   }
+   if(abortAfterPutForTest){tx.abort();return;}
+   finish({project:restored.project,journal:restored.journal,
+    authority:nextToken?{id,token:nextToken,revision}:null,
+    beforeRestoreId:checkpoint.id,restoredCheckpointId:target.id});
+  },fail);
+ });
+}

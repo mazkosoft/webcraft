@@ -336,6 +336,100 @@ try{
   assert.equal(r.id,nativeReopened.id);assert.ok(r.revision>=2);
   assert.notEqual(r.css,nativeReopened.project.files.find(f=>f.path==='style.css').data);
  });
+ // User-facing checkpoints: baseline -> modify -> atomic rollback -> restore,
+ // then restore the automatically retained pre-restore version.
+ const readCheckpoints=`(async()=>{const db=await new Promise((resolve,reject)=>{
+  const r=indexedDB.open('homepage-studio-source');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+  const get=key=>new Promise((resolve,reject)=>{const r=db.transaction('draft').objectStore('draft').get(key);
+   r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+  const id=await get('current'),items=await get('checkpoints:'+id)||[];
+  db.close();return {id,items};})()`;
+ await evaluate("(()=>{window.prompt=()=> 'M1 第三代基线';document.querySelector('[data-checkpoint-create]').click();return true;})()");
+ let baselineCheckpoints;
+ for(let i=0;i<80;i++){baselineCheckpoints=await evaluate(readCheckpoints);
+  if(baselineCheckpoints.items.length===1)break;await sleep(100);}
+ await check('manual checkpoint saves actual editable project and complete undo journal',async()=>({
+  id:baselineCheckpoints.id,count:baselineCheckpoints.items.length,
+  files:baselineCheckpoints.items[0]?.project.files.length,
+  undo:baselineCheckpoints.items[0]?.history.undo.length,
+  label:baselineCheckpoints.items[0]?.label
+ }),r=>{assert.equal(r.id,thirdEdited.id);assert.equal(r.count,1);assert.equal(r.files,6);
+  assert.ok(r.undo>=3);assert.equal(r.label,'M1 第三代基线');});
+ const baselineCSS=baselineCheckpoints.items[0].project.files.find(f=>f.path==='style.css').data;
+ await evaluate(`(()=>{const el=document.querySelector('#source-code');el.value+='\\n/* CHECKPOINT-CHANGE */';
+  el.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#source-apply-file').click();return true;})()`);
+ await until("document.querySelector('#source-code')?.value.includes('CHECKPOINT-CHANGE')",100);
+ await evaluate("document.querySelector('#source-save').click();true");
+ await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",100);
+ const modifiedCheckpointState=await evaluate(backupState);
+ assert.notEqual(modifiedCheckpointState.project.files.find(f=>f.path==='style.css').data,baselineCSS);
+ await evaluate("document.querySelector('[data-checkpoint-list]').click();true");
+ await until("document.querySelector('#source-checkpoint-picker')?.open===true");
+ await check('checkpoint browser shows a restore action and page/file/history preview',async()=>evaluate(`({
+  label:document.querySelector('#source-checkpoint-picker .checkpoint-row')?.textContent,
+  restore:!!document.querySelector('[data-checkpoint-restore]')})`),r=>{
+  assert.ok(r.restore);assert.ok(r.label.includes('M1 第三代基线')&&r.label.includes('6 文件'));
+ });
+ await evaluate(`(()=>{window.confirm=()=>true;globalThis.__oldCheckpointPut=IDBObjectStore.prototype.put;
+   globalThis.__restoreTx=null;
+   IDBObjectStore.prototype.put=function(value,key,...rest){
+    if(String(key).startsWith('checkpoints:')&&Array.isArray(value)&&value[0]?.label.startsWith('恢复前备份'))
+     globalThis.__restoreTx=this.transaction;
+    if(key==='current'&&this.transaction===globalThis.__restoreTx)
+     throw new DOMException('Simulated rollback on final checkpoint write','QuotaExceededError');
+    return globalThis.__oldCheckpointPut.call(this,value,key,...rest);
+   };return true;})()`);
+ await evaluate("document.querySelector('[data-checkpoint-restore]').click();true");
+ await until("document.querySelector('#source-status')?.textContent.includes('检查点恢复失败')",100);
+ await evaluate("IDBObjectStore.prototype.put=globalThis.__oldCheckpointPut;true");
+ const rejectedCheckpointState=await evaluate(backupState),rejectedCheckpoints=await evaluate(readCheckpoints);
+ await check('checkpoint quota failure rolls back version, journal and before-restore backup',async()=>({
+  sameProject:JSON.stringify(rejectedCheckpointState.project)===JSON.stringify(modifiedCheckpointState.project),
+  sameJournal:JSON.stringify(rejectedCheckpointState.history)===JSON.stringify(modifiedCheckpointState.history),
+  sameToken:rejectedCheckpointState.authority?.token===modifiedCheckpointState.authority?.token,
+  sameCheckpoints:JSON.stringify(rejectedCheckpoints.items)===JSON.stringify(baselineCheckpoints.items)
+ }),r=>{assert.ok(r.sameProject&&r.sameJournal&&r.sameToken&&r.sameCheckpoints);});
+ await evaluate("document.querySelector('[data-checkpoint-restore]').click();true");
+ await until("!document.querySelector('#source-checkpoint-picker') && document.querySelector('#source-code')?.dataset.filePath",100);
+ const restoredCheckpointState=await evaluate(backupState),afterRestoreCheckpoints=await evaluate(readCheckpoints);
+ await check('restoring baseline atomically restores CSS and journal and creates a reversible safety checkpoint',async()=>({
+  baselineCSS,actualCSS:restoredCheckpointState.project.files.find(f=>f.path==='style.css').data,
+  undo:restoredCheckpointState.history.undo.length,
+  baselineUndo:baselineCheckpoints.items[0].history.undo.length,
+  version:restoredCheckpointState.authority?.revision,
+  previousVersion:modifiedCheckpointState.authority?.revision,
+  backupCSS:afterRestoreCheckpoints.items[0]?.project.files.find(f=>f.path==='style.css')?.data,
+  beforeLabel:afterRestoreCheckpoints.items[0]?.label,
+  count:afterRestoreCheckpoints.items.length
+ }),r=>{
+  assert.equal(r.actualCSS,r.baselineCSS);assert.equal(r.undo,r.baselineUndo);
+  assert.equal(r.version,r.previousVersion+1);assert.equal(r.count,2);
+  assert.ok(r.beforeLabel.startsWith('恢复前备份'));
+  assert.equal(r.backupCSS,modifiedCheckpointState.project.files.find(f=>f.path==='style.css').data);
+ });
+ await evaluate("document.querySelector('#source-close').click();true");
+ await until("document.querySelector('#studio-home')?.hidden===false",110);
+ await evaluate("document.querySelector('#home-resume').click();true");
+ await until("document.querySelector('#source-save-state')?.dataset.state==='saved'&&!document.querySelector('#source-entry')?.disabled",120);
+ const resumedCheckpointState=await evaluate(backupState),resumedCheckpointList=await evaluate(readCheckpoints);
+ await check('checkpoint recovery survives closing and reopening the entire workbench',async()=>({
+  project:resumedCheckpointState.id,
+  restored:restoredCheckpointState.id,
+  canonicalStillProtected:!!resumedCheckpointState.authority &&
+   resumedCheckpointState.authority.revision>=restoredCheckpointState.authority.revision,
+  cssSame:resumedCheckpointState.project.files.find(f=>f.path==='style.css')?.data===baselineCSS,
+  backups:resumedCheckpointList.items.length
+ }),r=>{assert.equal(r.project,r.restored);assert.ok(r.canonicalStillProtected&&r.cssSame);assert.equal(r.backups,2);});
+ await evaluate("document.querySelector('[data-checkpoint-list]').click();true");
+ await until("document.querySelector('#source-checkpoint-picker')?.open===true");
+ await evaluate("document.querySelector('#source-checkpoint-picker [data-checkpoint-restore]').click();true");
+ await until("!document.querySelector('#source-checkpoint-picker')&&document.querySelector('#source-code')?.dataset.filePath",100);
+ const undoRestoreState=await evaluate(backupState);
+ await check('one-click recovery of the pre-restore version reverses the checkpoint restoration',async()=>({
+  actual:undoRestoreState.project.files.find(f=>f.path==='style.css').data,
+  previous:modifiedCheckpointState.project.files.find(f=>f.path==='style.css').data,
+  revision:undoRestoreState.authority?.revision
+ }),r=>{assert.equal(r.actual,r.previous);assert.equal(r.revision,resumedCheckpointState.authority.revision+1);});
  console.log('RESULT '+JSON.stringify({passed,failed:0,browser:exe}));
 }finally{
  // A successful browser test must release its preview session. Killing the
