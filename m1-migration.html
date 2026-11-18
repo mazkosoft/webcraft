@@ -77,8 +77,23 @@
    <input id="html-review-id" type="text" spellcheck="false" autocomplete="off" placeholder="完整工程 ID">
    <div class="control-line"><button id="html-review-commit" type="button" disabled>按审核结果原子保存 HTML 新修订</button></div>
   </section>
+  <section class="panel" id="rename-panel" aria-labelledby="rename-title" hidden>
+   <div class="step"><span>06</span><h2 id="rename-title">安全重命名页面 / 资源并导出独立副本</h2></div>
+   <p class="hint">分析并同步修改 HTML、CSS 与 SVG 中能够明确识别的相对引用；不运行脚本，不覆盖已保存 M1 项目。当前仅支持同目录、同扩展名更名，动态 JavaScript 和未知引用会被拒绝。</p>
+   <label class="id-label" for="rename-from">选择已有页面或资源</label>
+   <select id="rename-from" aria-label="原工程文件路径"><option value="">请选择文件</option></select>
+   <label class="id-label" for="rename-to">新的完整文件路径</label>
+   <input id="rename-to" type="text" autocomplete="off" spellcheck="false" placeholder="例如 images/brand.svg">
+   <div class="control-line"><button id="rename-analyze" type="button" class="secondary" disabled>只读分析全部引用</button></div>
+   <p class="hint" id="rename-summary" role="status" aria-live="polite">尚未分析。</p>
+   <div id="rename-references" class="rename-ref-list" aria-label="将被重写的引用列表"></div>
+   <label class="agree"><input type="checkbox" id="rename-agree"><span>我已核对所有列出的路径变更，并同意生成<strong>新的工程 ID、全新身份登记及清空的新撤销历史</strong>。原工程、原历史、原始 ZIP 备份仍保留在原 M1 存档中，不会被覆盖。</span></label>
+   <label class="id-label" for="rename-id">输入原工程完整 ID 以确认</label>
+   <input id="rename-id" type="text" spellcheck="false" autocomplete="off" placeholder="原工程 ID">
+   <div class="control-line"><button id="rename-download" type="button" disabled>审核通过，下载独立 M1 原生 ZIP</button></div>
+  </section>
   <section class="panel" id="result-panel" aria-labelledby="result-title">
-   <div class="step"><span>06</span><h2 id="result-title">操作结果</h2></div>
+   <div class="step"><span>07</span><h2 id="result-title">操作结果</h2></div>
    <p id="status" role="status" aria-live="polite">等待选择工程文件。</p>
    <p id="followup" class="hint">可以先检查内容，不会自动写入数据库；导出之后可重新选择该 ZIP 校验是否能打开。</p>
   </section>

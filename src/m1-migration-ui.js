@@ -7,6 +7,7 @@ import {previewLegacySourceMigration,openM1NativeRevisionArchive,buildM1NativeRe
 import {openM1CompleteRevisionStore,makeM1CompleteSnapshot,COMPLETE_DB_PREFIX} from './m1-complete-revision-store.js';
 import {readStoredZip} from './zip.js';
 import {bindM1ReviewedHTMLUI} from './m1-reviewed-html-ui.js';
+import {bindM1SafePathRenameUI} from './m1-safe-path-rename-ui.js';
 
 const DB_NAME=COMPLETE_DB_PREFIX+'-migration-ui';
 const MAX_ZIP=220*1024*1024,MAX_JSON=12*1024*1024;
@@ -14,7 +15,7 @@ const $=id=>document.getElementById(id);
 const fileControl=$('migration-file'),confirmControl=$('confirm'),idControl=$('confirm-id');
 const migrateButton=$('migrate'),exportButton=$('export');
 const savedSelect=$('saved-projects'),restoreButton=$('restore');
-let selected=null,busy=false,htmlReview=null;
+let selected=null,busy=false,htmlReview=null,renameUI=null;
 const MAX_EDITOR_BYTES=512*1024;
 const utf8=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
 const cssSelect=$('editor-file'),cssCode=$('editor-code');
@@ -86,7 +87,7 @@ function clearPreview(message='已清空当前预览。此前明确迁入的实�
  fileControl.value='';
  $('selection-name').textContent='尚未选择文件';
  $('followup').textContent='旧 ZIP / JSON 原件不会被修改。可在下方查看已迁移工程。';
- status(message);showCSSEditor();htmlReview?.show();refreshActions();
+ status(message);showCSSEditor();htmlReview?.show();renameUI?.show();refreshActions();
 }
 function displayPreview(item){
  const {project,revision,journal,presets,sourceType,originalArchive}=item;
@@ -108,7 +109,7 @@ function displayPreview(item){
  $('followup').textContent=item.committed?
   '现在可从数据库完整修订记录重新导出。恢复操作没有修改正式编辑器。':
   '如需迁入，勾选并输入完整工程 ID。工程、历史、预设和原 ZIP 将一起原子保存，不会覆盖同 ID 工程。';
- showCSSEditor();htmlReview?.show();refreshActions();
+ showCSSEditor();htmlReview?.show();renameUI?.show();refreshActions();
 }
 async function inspect(file){
  if(busy)return;
@@ -171,7 +172,7 @@ async function persist(){
   const saved=await store.importSnapshot(complete);
   if(saved.record.revision!==working.revision)throw new Error('迁入修订号与预览不一致');
   working.committed=true;
-  showCSSEditor();htmlReview?.show();
+  showCSSEditor();htmlReview?.show();renameUI?.show();
   status('已原子保存完整工程修订 '+saved.record.revision+'：身份、历史、预设与原件均在同一记录内。','ok');
   $('followup').textContent='可以立即导出，或者关闭网页再到「从实验库恢复」中恢复并重新导出。正式工程不受影响。';
  }catch(error){
@@ -350,6 +351,15 @@ htmlReview=bindM1ReviewedHTMLUI({
   $('followup').textContent='HTML 审核后的工程修订已持久化，可以关闭页面恢复或导出 M1 ZIP。';
  }
 });
+renameUI=bindM1SafePathRenameUI({
+ getSelected:()=>selected,
+ isBusy:()=>busy,
+ setBusy:value=>{busy=value;refreshActions();},
+ isCSSDirty:cssDirty,
+ isHTMLDirty:()=>!!htmlReview?.isDirty(),
+ status,refreshActions
+});
+renameUI.show();
 refreshActions();
 // Only touch the v2 database automatically if it was already created by
 // explicit user action; on a fresh visit, even inspecting an import does not
