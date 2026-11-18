@@ -13,6 +13,7 @@ import {packJournal,unpackJournal} from './history-journal.js';
 import {previewLegacySourceMigration} from './m1-native-revision-archive.js';
 import {openM1CompleteRevisionStore,makeM1CompleteSnapshot} from './m1-complete-revision-store.js';
 import {stageM1NativeWorkbenchCopy,mergeM1PresetsSafely} from './m1-native-workbench-copy.js';
+import {stageM1NativeWorkbenchExport,buildM1WorkbenchExportZip} from './m1-native-workbench-export.js';
 import {describeDocumentStatus} from './designer-context.js';
 import {designSession} from './design-session.js';
 import {coalesceAdjustment} from './history-intent.js';
@@ -91,6 +92,41 @@ export function bindSourceEditor({saveCanvas,toast}){
  const onError=error=>{status(error.message);toast(error.message);};
  async function save(){if(!project)return true;clearTimeout(timer);documentState('saving');try{validateSource(project);}catch(e){documentState('failed');onError(e);return false;}status('正在保存…');const snapshot=structuredClone(project),journal=packJournal(history,redo),savedRevision=revision;const task=queue.catch(()=>{}).then(()=>storage('readwrite',snapshot,journal));queue=task;try{await task;if(savedRevision===revision){dirty=false;status('已保存到本地');documentState('saved');}else documentState('dirty');return true;}catch(e){documentState('failed');onError(new Error('本地保存失败，请先导出备份：'+e.message));return false;}}
  async function restoreJournal(){try{await storage('readonly');const restored=unpackJournal(await readRecord('history:'+project.id));history=restored.undo;redo=restored.redo;}catch{history=[];redo=[];}}
+ /**
+  * Read the exact current production project and history from one IDB
+  * readonly transaction. This is a snapshot for an opt-in ZIP only.
+  */
+ async function readM1ExportSource(){
+  if(!project?.id)throw new Error('请先打开一个已保存的网页项目');
+  await storage('readonly');
+  const id=project.id;
+  return new Promise((resolve,reject)=>{
+   const tx=db.transaction('draft','readonly'),store=tx.objectStore('draft');
+   let current,source,journal;
+   tx.oncomplete=()=>{
+    if(current!==id||!source||source.id!==id){
+     reject(new Error('当前工程在导出预览期间切换；已停止导出'));return;
+    }
+    resolve({project:structuredClone(source),journal:journal??{undo:[],redo:[]}});
+   };
+   tx.onabort=()=>reject(tx.error||new Error('无法获取原网页工程一致性快照'));
+   tx.onerror=()=>reject(tx.error||new Error('读取工程快照失败'));
+   const pointer=store.get('current'),record=store.get('project:'+id),
+    historyRecord=store.get('history:'+id);
+   pointer.onsuccess=()=>{current=pointer.result;};
+   record.onsuccess=()=>{source=record.result;};
+   historyRecord.onsuccess=()=>{journal=historyRecord.result;};
+  });
+ }
+ function currentM1Presets(){
+  const saved=localStorage.getItem(gradientPresetKey);
+  if(saved===null)return initialGradientPresets();
+  let decoded;
+  try{decoded=JSON.parse(saved);}catch{throw new Error('浏览器渐变预设无法解析，请先备份并修复预设');}
+  if(!Array.isArray(decoded))throw new Error('浏览器渐变预设格式不正确');
+  return decoded;
+ }
+
  async function checkpointStore(items){
   await storage('readonly');return new Promise((resolve,reject)=>{const tx=db.transaction('draft','readwrite');tx.objectStore('draft').put(items,'checkpoints:'+project.id);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
  }
@@ -303,6 +339,72 @@ export function bindSourceEditor({saveCanvas,toast}){
   m1NativeOpen.title='校验 M1 ZIP、预览版本与历史后，作为新项目打开；原文件和当前文档不被覆盖';
   m1NativeOpen.onclick=()=>{fileMenu.open=false;m1ZipInput.click();};
   fileMenu.querySelector('.ws-window-list').append(m1NativeOpen);
+  // M1-01l: an EXPLICIT export of the currently saved source-workbench
+  // document into an independent native M1 project ZIP. No production
+  // pointer, auto-save callback or experimental IDB record is replaced.
+  const m1NativeExport=document.createElement('button');
+  m1NativeExport.type='button';m1NativeExport.id='source-m1-native-export';
+  m1NativeExport.textContent='导出 M1 原生工程 ZIP（新身份）…';
+  m1NativeExport.title='先保存当前文档，再只读预览并明确确认导出全新 M1 项目 ZIP；保留编辑历史，不覆盖当前项目或实验库';
+  let m1ExportBusy=false;
+  m1NativeExport.onclick=async()=>{
+   fileMenu.open=false;
+   if(!project||m1ExportBusy)return;
+   if(!safeFlushCodeEditor().ok)return;
+   m1ExportBusy=true;m1NativeExport.disabled=true;
+   try{
+    await workspace?.flush();
+    if(!await save())return;
+    const source=await readM1ExportSource(),presets=currentM1Presets();
+    // An older editor journal could have been trimmed during save; stop
+    // rather than claiming the M1 ZIP includes every live undo/redo action.
+    if(JSON.stringify(source.journal.undo)!==JSON.stringify(history)||
+     JSON.stringify(source.journal.redo)!==JSON.stringify(redo))
+     throw new Error('工作台历史与本地存档不完全一致；已停止 M1 导出，请先备份当前文档');
+    const staged=stageM1NativeWorkbenchExport(source.project,source.journal,presets);
+    const picker=document.createElement('dialog');
+    picker.id='source-m1-export-preview';picker.className='source-m1-native-preview';
+    const title=document.createElement('h2');title.textContent='导出独立 M1 原生工程 ZIP';picker.append(title);
+    const info=document.createElement('p');info.id='source-m1-export-details';
+    info.textContent='来源：'+staged.source.name+' · '+staged.source.pages+' 页 / '+staged.source.files+
+     ' 文件 · 撤销 '+staged.source.undo+' / 重做 '+staged.source.redo+
+     ' · 预设 '+staged.source.presets+
+     ' · 新工程 ID：'+staged.record.id+' · 新 M1 修订 1';
+    picker.append(info);
+    const note=document.createElement('p');note.className='source-m1-native-note';
+    note.textContent='导出仅使用已保存的源文件、补丁和撤销/重做历史；为 ZIP 中的新工程生成独立 ID 与身份登记，脚本默认关闭。当前工作台工程及其自动保存、M1 实验库和已有 ZIP 均不会被改写。此新身份不代表自动继承以前 M1 工程的对象 ID；来源原始 ZIP 备份没有保存在本工作台，不能自动嵌入新包。请另存 ZIP 并留好原件。';
+    picker.append(note);
+    const controls=document.createElement('div');controls.className='source-m1-native-actions';
+    const yes=document.createElement('button');yes.type='button';yes.id='source-m1-export-confirm';yes.textContent='确认导出新的 M1 ZIP';
+    const no=document.createElement('button');no.type='button';no.id='source-m1-export-cancel';no.textContent='取消';no.className='secondary';
+    controls.append(yes,no);picker.append(controls);
+    const close=()=>{if(picker.open)picker.close();picker.remove();};
+    no.onclick=close;
+    picker.addEventListener('cancel',event=>{if(yes.disabled){event.preventDefault();return;}picker.remove();});
+    yes.onclick=async()=>{
+     if(yes.disabled)return;
+     yes.disabled=true;no.disabled=true;
+     try{
+      // The preview is not authoritative after further changes. Re-read
+      // project + journal in one transaction before any download.
+      const latest=await readM1ExportSource(),recentPresets=currentM1Presets();
+      if(JSON.stringify(latest)!==JSON.stringify(source)||
+       JSON.stringify(recentPresets)!==JSON.stringify(presets))
+       throw new Error('工程或预设自预览后已变化；请重新打开导出窗口以获取最新版本');
+      const bytes=buildM1WorkbenchExportZip(staged);
+      const name=(staged.source.name||'webcraft').replace(/[<>:"\\/|?*]+/g,'_').trim().slice(0,80)||'webcraft';
+      download(new Blob([bytes],{type:'application/zip'}),name+'-m1-'+staged.record.id.slice(0,8)+'.zip');
+      close();
+      toast('新的 M1 原生 ZIP 已生成下载请求（'+bytes.length+' 字节）；工程 ID 为 '+staged.record.id+'，请保存下载文件。');
+     }catch(error){
+      onError(new Error('M1 导出失败（当前工程未被修改）：'+(error?.message||String(error))));
+     }finally{yes.disabled=false;no.disabled=false;}
+    };
+    document.body.append(picker);picker.showModal();
+   }catch(error){onError(new Error('无法准备 M1 原生 ZIP 导出：'+(error?.message||String(error))));}
+   finally{m1ExportBusy=false;m1NativeExport.disabled=false;}
+  };
+  fileMenu.querySelector('.ws-window-list').append(m1NativeExport);
   const importFolderMenuItem=$('#source-new');
   // Desktop workflow iconifies header buttons. Restore visible text after moving this button into a menu.
   importFolderMenuItem.textContent='导入网站文件夹…';
@@ -347,6 +449,7 @@ export function bindSourceEditor({saveCanvas,toast}){
   const paletteCommands=[
    {id:'save',label:'保存文档',group:'文件',hint:'Ctrl S',keywords:'保存 save',run:()=>$('#source-save').click()},
    {id:'export',label:'导出网站 ZIP',group:'文件',keywords:'导出 下载 export',run:()=>$('#source-export').click()},
+   {id:'export-m1-native',label:'导出 M1 原生工程 ZIP（新身份）',group:'文件',keywords:'工程 ZIP 原生 备份 M1 native export',run:()=>m1NativeExport.click()},
    {id:'new-blank',label:'新建空白文档',group:'文件',keywords:'新建 blank',run:()=>blank()},
    {id:'open-folder',label:'打开 HTML 文件夹',group:'文件',keywords:'导入 打开文件夹',run:()=>folder.click()},
    {id:'open-file',label:'导入单个 HTML 文件',group:'文件',keywords:'导入 单文件 html',run:()=>singleFile.click()},

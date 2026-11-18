@@ -637,6 +637,177 @@ try{
   r=>{assert.ok(r.open&&r.distinct&&r.bothOlderRetained&&r.scriptsOff);
    assert.equal(r.source,'m1k-native-original');assert.equal(r.undo,1);});
 
+ await check('M1-01l native source export action is available in formal workbench File menu',`
+  const item=document.querySelector('#source-m1-native-export');
+  return {exists:!!item,label:item?.textContent,title:item?.title,
+   underFile:!!item?.closest('details.ws-window-menu')};`,
+  r=>{assert.ok(r.exists&&r.underFile);assert.match(r.label,/导出 M1 原生工程 ZIP/);
+   assert.match(r.title,/不覆盖/);});
+
+ await evaluate(`(()=>{
+  const input=document.querySelector('#source-file');input.value='theme.css';
+  input.dispatchEvent(new Event('change'));
+  const code=document.querySelector('#source-code');code.value='body{color:darkorange}';
+  code.dispatchEvent(new Event('input',{bubbles:true}));
+  document.querySelector('#source-apply-file').click();return true;
+ })()`);
+ await waitFor(`(async()=>{
+  const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('homepage-studio-source');r.onsuccess=()=>resolve(r.result);r.onerror=reject;});
+  const req=db.transaction('draft').objectStore('draft').get('current');
+  const id=await new Promise(resolve=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>resolve(null);});
+  const q=db.transaction('draft').objectStore('draft').get('project:'+id);
+  const project=await new Promise(resolve=>{q.onsuccess=()=>resolve(q.result);q.onerror=()=>resolve(null);});db.close();
+  const css=project?.files?.find(f=>f.path==='theme.css')?.data;
+  return !!css&&new TextDecoder().decode(Uint8Array.from(atob(css),c=>c.charCodeAt(0)))==='body{color:darkorange}';
+ })()`);
+ await check('M1-01l source editor new CSS change is saved before native export',`
+  const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('homepage-studio-source');r.onsuccess=()=>resolve(r.result);r.onerror=reject;});
+  const get=key=>new Promise((resolve,reject)=>{const r=db.transaction('draft').objectStore('draft').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=reject;});
+  const id=await get('current'),stored=await get('project:'+id),history=await get('history:'+id);db.close();
+  globalThis.__m1l={originID:id,latestFile:stored.files.find(f=>f.path==='theme.css').data,initialHistory:history.undo.length};
+  return {id,preservedSource:stored.m1ImportedFrom.sourceProjectId,undo:history.undo.length,
+   lastKind:history.undo.at(-1).kind};`,
+  r=>{assert.equal(r.preservedSource,'m1k-native-original');assert.equal(r.lastKind,'file');assert.equal(r.undo,2);});
+
+ await evaluate('document.querySelector("#source-m1-native-export").click();true');
+ await waitFor('document.querySelector("#source-m1-export-preview")?.open===true');
+ await check('M1-01l export previews new identity, undo history and explicit no-overwrite notice',`
+  const dialog=document.querySelector('#source-m1-export-preview');
+  return {opened:dialog.open,summary:document.querySelector('#source-m1-export-details').textContent,
+   noOverwrite:dialog.textContent.includes('不会被改写'),
+   lostBackupNotice:dialog.textContent.includes('不能自动嵌入')};`,
+  r=>{assert.ok(r.opened&&r.noOverwrite&&r.lostBackupNotice);
+   assert.match(r.summary,/撤销 2 \/ 重做 0/);assert.match(r.summary,/修订 1/);});
+ const exportShot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true});
+ await writeFile(join('test-results',exe.toLowerCase().includes('edge')?'m1l-preview-edge.png':'m1l-preview-chrome.png'),Buffer.from(exportShot.data,'base64'));
+ await evaluate('document.querySelector("#source-m1-export-cancel").click();true');
+ await check('Cancelling M1 export leaves current saved workbench unchanged',`
+  const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('homepage-studio-source');r.onsuccess=()=>resolve(r.result);r.onerror=reject;});
+  const q=db.transaction('draft').objectStore('draft').get('current');
+  const id=await new Promise(resolve=>{q.onsuccess=()=>resolve(q.result);q.onerror=()=>resolve(null);});db.close();
+  return {unchanged:id===globalThis.__m1l.originID,closed:!document.querySelector('#source-m1-export-preview'),
+   editorOpen:document.querySelector('#source-workbench').open};`,
+  r=>{assert.ok(r.unchanged&&r.closed&&r.editorOpen);});
+
+ await evaluate('document.querySelector("#source-m1-native-export").click();true');
+ await waitFor('document.querySelector("#source-m1-export-preview")?.open===true');
+ await evaluate(`(()=>{
+  const key='studio-gradient-presets-v1';
+  globalThis.__m1lPresetOriginal=localStorage.getItem(key);
+  localStorage.setItem(key,'[]');
+  globalThis.__m1lNativeBlob=null;
+  const create=URL.createObjectURL.bind(URL);
+  URL.createObjectURL=blob=>{globalThis.__m1lNativeBlob=blob;return create(blob);};
+  document.querySelector('#source-m1-export-confirm').click();return true;
+ })()`);
+ await waitFor('document.querySelector("#source-status")?.textContent.includes("工程或预设自预览后已变化")');
+ await check('Stale preset data blocks M1 export without any ZIP download',`
+  return {blocked:document.querySelector('#source-status').textContent.includes('预览后已变化'),
+   noDownload:globalThis.__m1lNativeBlob===null,
+   previewStillOpen:document.querySelector('#source-m1-export-preview').open};`,
+  r=>{assert.ok(r.blocked&&r.noDownload&&r.previewStillOpen);});
+ await evaluate(`(()=>{
+  const key='studio-gradient-presets-v1';
+  if(globalThis.__m1lPresetOriginal===null)localStorage.removeItem(key);
+  else localStorage.setItem(key,globalThis.__m1lPresetOriginal);
+  document.querySelector('#source-m1-export-cancel').click();
+  document.querySelector('#source-m1-native-export').click();
+  return true;
+ })()`);
+ await waitFor('document.querySelector("#source-m1-export-preview")?.open===true');
+ await evaluate('document.querySelector("#source-m1-export-confirm").click();true');
+ await waitFor('!!globalThis.__m1lNativeBlob');
+ await check('Formal editor exports a validated new M1 ZIP containing fresh identity, CSS, assets, undo and presets',`
+  const archive=await import('/src/m1-native-revision-archive.js');
+  const opened=archive.openM1NativeRevisionArchive(new Uint8Array(await globalThis.__m1lNativeBlob.arrayBuffer()));
+  const source=globalThis.__m1l;
+  source.exportID=opened.record.id;
+  source.exportBytes=new Uint8Array(await globalThis.__m1lNativeBlob.arrayBuffer());
+  const theme=opened.record.project.files.find(f=>f.path==='theme.css').data;
+  const css=new TextDecoder().decode(Uint8Array.from(atob(theme),c=>c.charCodeAt(0)));
+  return {nativeID:opened.record.id,fromID:opened.record.project.m1ExportedFrom.sourceProjectId,
+   oldID:source.originID,distinct:opened.record.id!==source.originID,
+   CSS:css,files:opened.record.project.files.length,undo:opened.journal.undo.length,
+   scriptsOff:!opened.record.project.runScripts,backup:opened.originalArchive,
+   sourceM1:opened.record.project.m1ExportedFrom.importedFromM1.sourceProjectId,
+   ledgerProject:opened.record.identityLedger.projectId,
+   sourceFileEqual:theme===source.latestFile,presets:opened.presets.length};`,
+  r=>{assert.ok(r.distinct&&r.scriptsOff&&r.sourceFileEqual);
+   assert.equal(r.fromID,r.oldID);assert.equal(r.ledgerProject,r.nativeID);
+   assert.equal(r.CSS,'body{color:darkorange}');assert.equal(r.files,3);
+   assert.equal(r.undo,2);assert.ok(r.presets>0);assert.equal(r.backup,null);
+   assert.equal(r.sourceM1,'m1k-native-original');});
+
+ await evaluate(`(()=>{
+  const source=globalThis.__m1l,dt=new DataTransfer(),input=document.querySelector('#source-m1-zip-input');
+  dt.items.add(new File([source.exportBytes],'native-m1l-export.zip',{type:'application/zip'}));
+  input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));return true;
+ })()`);
+ await waitFor('document.querySelector("#source-m1-native-preview")?.open===true');
+ await check('Freshly exported M1 ZIP reopens through normal native import preview with its new project identity',`
+  const detail=document.querySelector('#source-m1-native-details').textContent;
+  return {preview:document.querySelector('#source-m1-native-preview').open,
+   revision:detail.includes('M1 修订 1'),history:detail.includes('撤销 2 / 重做 0'),
+   files:detail.includes('3 文件')};`,
+  r=>{assert.ok(r.preview&&r.revision&&r.history&&r.files);});
+ await evaluate('document.querySelector("#source-m1-native-confirm").click();true');
+ await waitFor('!document.querySelector("#source-m1-native-preview") && document.querySelector("#source-project-name")?.textContent.includes("M1 导入副本")');
+ await check('Exported native M1 ZIP is imported as a third editable copy; previous projects stay saved',`
+  const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('homepage-studio-source');r.onsuccess=()=>resolve(r.result);r.onerror=reject;});
+  const get=key=>new Promise((resolve,reject)=>{const r=db.transaction('draft').objectStore('draft').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=reject;});
+  const id=await get('current'),newCopy=await get('project:'+id),journal=await get('history:'+id);
+  const previous=await get('project:'+globalThis.__m1l.originID);db.close();
+  sessionStorage.setItem('m1l-last-import-id',id);
+  return {id,newID:id!==globalThis.__m1l.exportID&&id!==globalThis.__m1l.originID,
+   previousSaved:!!previous,
+   originMatchesNewM1:newCopy.m1ImportedFrom.sourceProjectId===globalThis.__m1l.exportID,
+   originRev:newCopy.m1ImportedFrom.sourceRevision,
+   CSS:newCopy.files.find(f=>f.path==='theme.css').data===globalThis.__m1l.latestFile,
+   history:journal.undo.length,scriptOff:!newCopy.runScripts,
+   unchangedSource:previous.files.find(f=>f.path==='theme.css').data===globalThis.__m1l.latestFile};`,
+  r=>{assert.ok(r.newID&&r.previousSaved&&r.CSS&&r.scriptOff&&r.unchangedSource&&r.originMatchesNewM1);
+   assert.equal(r.originRev,1);
+   assert.equal(r.history,2);});
+
+ await evaluate('document.querySelector("#source-undo").click();true');
+ await waitFor(`(async()=>{
+  const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('homepage-studio-source');r.onsuccess=()=>resolve(r.result);r.onerror=reject;});
+  const q=db.transaction('draft').objectStore('draft').get('project:'+sessionStorage.getItem('m1l-last-import-id'));
+  const row=await new Promise(resolve=>{q.onsuccess=()=>resolve(q.result);q.onerror=()=>resolve(null);});db.close();
+  const css=row?.files.find(f=>f.path==='theme.css')?.data;
+  return !!css&&new TextDecoder().decode(Uint8Array.from(atob(css),c=>c.charCodeAt(0)))==='body{color:navy}';
+ })()`);
+ await check('M1 exported-and-reimported history still truly undoes the latest source edit',`
+  const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('homepage-studio-source');r.onsuccess=()=>resolve(r.result);r.onerror=reject;});
+  const q=db.transaction('draft').objectStore('draft').get('history:'+sessionStorage.getItem('m1l-last-import-id'));
+  const journal=await new Promise(resolve=>{q.onsuccess=()=>resolve(q.result);q.onerror=()=>resolve(null);});db.close();
+  return {undo:journal.undo.length,redo:journal.redo.length,latest:journal.redo.at(-1).kind};`,
+  r=>{assert.equal(r.undo,1);assert.equal(r.redo,1);assert.equal(r.latest,'file');});
+ await evaluate('document.querySelector("#source-redo").click();true');
+ await waitFor(`(async()=>{
+  const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('homepage-studio-source');r.onsuccess=()=>resolve(r.result);r.onerror=reject;});
+  const q=db.transaction('draft').objectStore('draft').get('history:'+sessionStorage.getItem('m1l-last-import-id'));
+  const journal=await new Promise(resolve=>{q.onsuccess=()=>resolve(q.result);q.onerror=()=>resolve(null);});db.close();
+  return journal?.undo?.length===2&&journal?.redo?.length===0;
+ })()`);
+ await evaluate('document.querySelector("#source-close").click();true');
+ await waitFor('document.querySelector("#studio-home")?.hidden===false');
+ await send('Page.navigate',{url:base});
+ await waitFor('document.querySelector("#studio-home")?.hidden===false');
+ await evaluate('document.querySelector("#home-resume").click();true');
+ await waitFor('document.querySelector("#source-project-name")?.textContent.includes("M1 导入副本")');
+ await check('Full navigation after native export and reimport restores new copy and undo/redo state',`
+  const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('homepage-studio-source');r.onsuccess=()=>resolve(r.result);r.onerror=reject;});
+  const get=key=>new Promise((resolve,reject)=>{const r=db.transaction('draft').objectStore('draft').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=reject;});
+  const current=await get('current'),row=await get('project:'+current),history=await get('history:'+current);db.close();
+  const css=new TextDecoder().decode(Uint8Array.from(atob(row.files.find(f=>f.path==='theme.css').data),c=>c.charCodeAt(0)));
+  return {sameID:current===sessionStorage.getItem('m1l-last-import-id'),
+   fromNewM1:row.m1ImportedFrom.sourceRevision===1&&row.m1ImportedFrom.format==='webcraft-m1-native-revision',
+   CSS:css,undo:history.undo.length,redo:history.redo.length,
+   workspaceOpen:document.querySelector('#source-workbench').open};`,
+  r=>{assert.ok(r.sameID&&r.fromNewM1&&r.workspaceOpen);
+   assert.equal(r.CSS,'body{color:darkorange}');assert.equal(r.undo,2);assert.equal(r.redo,0);});
+
  console.log('RESULT '+JSON.stringify({passed,failed:0,browser:exe}));
 }finally{
  // Release the loopback preview session after the file-menu integration test.

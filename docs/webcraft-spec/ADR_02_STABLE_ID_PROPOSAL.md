@@ -84,6 +84,12 @@ DOM 节点位置、CSS 选择器、相同兄弟图片和其他可复用标签不
 
 [M1-01k 审计](../audits/M1_01K_NATIVE_WORKBENCH_REOPEN.md) 中，新副本强制生成新的工程 UUID，保留 HTML/CSS/SVG 源字节与现有补丁选择器作为可编辑内容，但来源 M1 `identityLedger` **只做 ZIP 导入验证，不直接复制为新工程权威登记**；新工程仅记 `m1ImportedFrom.sourceProjectId` 与 `sourceRevision` 供溯源。浏览器旧项目无覆盖，撤销/重做正确。匿名 DOM/SVG 跨文档永久身份和批量重绑定 GUI 仍未满足，ADR-02 仍是提案。
 
+## M1-01l：重新导出必须另建身份，不能误继承原 DOM/SVG ID（2026-11-18）
+
+[M1-01l 导出/再导入实证](../audits/M1_01L_NATIVE_WORKBENCH_EXPORT.md)：正式 HTML 工作台编辑后的文件、补丁选择器和历史随新 M1 ZIP 往返，但每次导出为**独立项目 UUID 和独立 identityLedger**。既有 `m1ImportedFrom` 被保存为只读来源信息；不把先前原生 ZIP 的 DOM/SVG 登记冒充为再次导出后仍成立的永久身份。Chrome/Edge 各 48/48 验证新 ZIP 在正式工作台撤销/重做与跨重载恢复，旧副本保留。
+
+**尚无跨页对象/匿名 SVG 节点跨源变更的逐项人工确认、重绑定及多次导出稳定 ID 迁移规范；ADR-02 继续保持提案。**
+
 ## 决策状态和回滚
 
 **ADR-02 尚未接受。** 当前身份登记模块不在生产用户保存路径上运行；未升级原有项目格式，旧工程与其数据原样保存。如果正式方案失败，可撤销新登记适配层，保持原有 `source-bindings.js` 和旧工程原件不变。M1 完整签收仍未到达。
