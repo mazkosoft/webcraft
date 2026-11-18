@@ -23,6 +23,16 @@ dt{font-size:12px;color:#9aaabd}dd{margin:2px 0 0;word-break:break-all;font-size
 #editor-code{display:block;width:100%;min-height:230px;margin:0 0 16px;background:#11151c;color:#e8ecf1;border:1px solid #55647a;border-radius:7px;padding:14px;font:13px/1.55 ui-monospace,Consolas,monospace;resize:vertical;tab-size:2}
 #editor-code:focus,#editor-file:focus{outline:2px solid #85acfa;outline-offset:2px}
 #editor-note{word-break:break-word}.editor-actions{margin:14px 0}
+
+#html-review-file{display:block;width:100%;max-width:460px;min-height:42px;border:1px solid #55647a;border-radius:7px;color:#e8ecf1;background:#11151c;padding:8px 10px}
+#html-review-code{display:block;width:100%;min-height:240px;resize:vertical;border:1px solid #55647a;background:#11151c;border-radius:7px;padding:14px;color:#e8ecf1;font:13px/1.5 ui-monospace,Consolas,monospace;margin:0 0 14px}
+#html-review-file:focus,#html-review-code:focus,#html-review-id:focus{outline:2px solid #85acfa;outline-offset:2px}
+#html-review-id{display:block;width:100%;max-width:450px;padding:11px;background:#11151c;color:#e8ecf1;border:1px solid #55647a;border-radius:7px;margin:0 0 15px}
+.html-review-list{display:grid;gap:8px;margin:12px 0 20px}
+.html-review-candidate{display:flex;align-items:flex-start;gap:12px;border:1px solid #415373;border-radius:8px;background:#192636;padding:12px;overflow-wrap:anywhere}
+.html-review-candidate input{width:18px;height:18px;accent-color:#8db4f1;flex-shrink:0;margin-top:3px}
+.html-review-candidate strong{display:block;font-size:13px}.html-review-candidate small{display:block;font-size:12px;color:#b1c1d7}
+.html-review-conflict{margin:0;border-left:3px solid #e7a788;padding:9px 12px;color:#ffd8cc;background:#31252a;border-radius:4px;overflow-wrap:anywhere}
 #saved-projects{max-width:min(100%,370px);min-height:44px;border:1px solid #55647a;border-radius:7px;color:#e8ecf1;background:#11151c;padding:8px 10px;flex:1}
 .sr-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #confirm-id{display:block;width:100%;max-width:420px;padding:12px;background:#11151c;border:1px solid #55647a;color:#f2f6fc;border-radius:7px;margin-bottom:16px}

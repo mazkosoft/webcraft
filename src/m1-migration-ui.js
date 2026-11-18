@@ -6,6 +6,7 @@
 import {previewLegacySourceMigration,openM1NativeRevisionArchive,buildM1NativeRevisionArchive} from './m1-native-revision-archive.js';
 import {openM1CompleteRevisionStore,makeM1CompleteSnapshot,COMPLETE_DB_PREFIX} from './m1-complete-revision-store.js';
 import {readStoredZip} from './zip.js';
+import {bindM1ReviewedHTMLUI} from './m1-reviewed-html-ui.js';
 
 const DB_NAME=COMPLETE_DB_PREFIX+'-migration-ui';
 const MAX_ZIP=220*1024*1024,MAX_JSON=12*1024*1024;
@@ -13,7 +14,7 @@ const $=id=>document.getElementById(id);
 const fileControl=$('migration-file'),confirmControl=$('confirm'),idControl=$('confirm-id');
 const migrateButton=$('migrate'),exportButton=$('export');
 const savedSelect=$('saved-projects'),restoreButton=$('restore');
-let selected=null,busy=false;
+let selected=null,busy=false,htmlReview=null;
 const MAX_EDITOR_BYTES=512*1024;
 const utf8=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
 const cssSelect=$('editor-file'),cssCode=$('editor-code');
@@ -61,7 +62,7 @@ function refreshActions(){
  const authorized=!!selected&&!busy&&!selected.committed&&
   confirmControl.checked&&idControl.value===selected.project.id;
  migrateButton.disabled=!authorized;
- exportButton.disabled=!selected||!selected.committed||busy||cssDirty();
+ exportButton.disabled=!selected||!selected.committed||busy||cssDirty()||!!htmlReview?.isDirty();
  restoreButton.disabled=busy||!savedSelect.value;
  fileControl.disabled=busy;
  $('reset').disabled=busy;
@@ -72,8 +73,8 @@ function refreshActions(){
  const allow=!!selected?.committed&&!busy;
  cssSelect.disabled=!allow||!cssSelect.options.length;
  cssCode.readOnly=busy;
- const clean=allow&&!cssDirty();
- $('editor-apply').disabled=!allow||cssCode.disabled||!cssFile()||!cssDirty();
+ const clean=allow&&!cssDirty()&&!htmlReview?.isDirty();
+ $('editor-apply').disabled=!allow||cssCode.disabled||!cssFile()||!cssDirty()||!!htmlReview?.isDirty();
  $('editor-undo').disabled=!clean||!['file','styles'].includes(selected.journal.undo.at(-1)?.kind)||
   !/\.css$/i.test(selected.journal.undo.at(-1)?.path||'');
  $('editor-redo').disabled=!clean||!['file','styles'].includes(selected.journal.redo.at(-1)?.kind)||
@@ -85,7 +86,7 @@ function clearPreview(message='已清空当前预览。此前明确迁入的实�
  fileControl.value='';
  $('selection-name').textContent='尚未选择文件';
  $('followup').textContent='旧 ZIP / JSON 原件不会被修改。可在下方查看已迁移工程。';
- status(message);showCSSEditor();refreshActions();
+ status(message);showCSSEditor();htmlReview?.show();refreshActions();
 }
 function displayPreview(item){
  const {project,revision,journal,presets,sourceType,originalArchive}=item;
@@ -107,7 +108,7 @@ function displayPreview(item){
  $('followup').textContent=item.committed?
   '现在可从数据库完整修订记录重新导出。恢复操作没有修改正式编辑器。':
   '如需迁入，勾选并输入完整工程 ID。工程、历史、预设和原 ZIP 将一起原子保存，不会覆盖同 ID 工程。';
- showCSSEditor();refreshActions();
+ showCSSEditor();htmlReview?.show();refreshActions();
 }
 async function inspect(file){
  if(busy)return;
@@ -170,7 +171,7 @@ async function persist(){
   const saved=await store.importSnapshot(complete);
   if(saved.record.revision!==working.revision)throw new Error('迁入修订号与预览不一致');
   working.committed=true;
-  showCSSEditor();
+  showCSSEditor();htmlReview?.show();
   status('已原子保存完整工程修订 '+saved.record.revision+'：身份、历史、预设与原件均在同一记录内。','ok');
   $('followup').textContent='可以立即导出，或者关闭网页再到「从实验库恢复」中恢复并重新导出。正式工程不受影响。';
  }catch(error){
@@ -185,7 +186,7 @@ function downloadBytes(bytes,name){
  try{a.click();}finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),12000);}
 }
 async function exportNative(){
- if(!selected||!selected.committed||busy)return;
+ if(!selected||!selected.committed||busy||cssDirty()||htmlReview?.isDirty())return;
  busy=true;refreshActions();
  let store;
  try{
@@ -224,7 +225,7 @@ async function refreshSaved(){
 }
 async function restoreSaved(){
  if(busy||!savedSelect.value)return;
- if(cssDirty()&&!confirm('恢复工程会放弃尚未保存的 CSS 草稿。继续？'))return;
+ if((cssDirty()||htmlReview?.isDirty())&&!confirm('恢复工程会放弃尚未保存的 CSS 或 HTML 草稿。继续？'))return;
  busy=true;refreshActions();
  let store;
  try{
@@ -247,7 +248,7 @@ async function restoreSaved(){
  finally{store?.close();busy=false;refreshActions();}
 }
 async function applyEditorAction(type){
- if(!selected?.committed||busy)return;
+ if(!selected?.committed||busy||htmlReview?.isDirty())return;
  const chosenPath=cssSelect.value;
  if(type==='apply'&&(!cssFile()||cssCode.disabled||!cssDirty()))return;
  if(type!=='apply'&&cssDirty()){
@@ -312,11 +313,11 @@ $('editor-apply').addEventListener('click',()=>applyEditorAction('apply'));
 $('editor-undo').addEventListener('click',()=>applyEditorAction('undo'));
 $('editor-redo').addEventListener('click',()=>applyEditorAction('redo'));
 fileControl.addEventListener('change',()=>{
- if(cssDirty()&&!confirm('切换工程会放弃未保存 CSS 草稿。继续？')){fileControl.value='';return;}
+ if((cssDirty()||htmlReview?.isDirty())&&!confirm('切换工程会放弃未保存 CSS 或 HTML 草稿。继续？')){fileControl.value='';return;}
  inspect(fileControl.files?.[0]);
 });
 $('reset').addEventListener('click',()=>{
- if(cssDirty()&&!confirm('放弃尚未保存的 CSS 草稿并清空当前预览？'))return;
+ if((cssDirty()||htmlReview?.isDirty())&&!confirm('放弃尚未保存的 CSS 或 HTML 草稿并清空当前预览？'))return;
  clearPreview();
 });
 confirmControl.addEventListener('change',refreshActions);
@@ -326,6 +327,29 @@ exportButton.addEventListener('click',exportNative);
 $('refresh-saved').addEventListener('click',refreshSaved);
 savedSelect.addEventListener('change',refreshActions);
 restoreButton.addEventListener('click',restoreSaved);
+htmlReview=bindM1ReviewedHTMLUI({
+ getSelected:()=>selected,
+ openStore,
+ isBusy:()=>busy,
+ setBusy:value=>{busy=value;refreshActions();},
+ isCSSDirty:cssDirty,
+ status,
+ refreshActions,
+ onCommitted:(saved,preferred)=>{
+  if(!selected||selected.project.id!==saved.id)throw new Error('M1 HTML selection changed');
+  Object.assign(selected,{
+   project:structuredClone(saved.record.project),
+   identityLedger:structuredClone(saved.record.identityLedger),
+   journal:structuredClone(saved.journal),
+   revision:saved.record.revision,
+   presets:structuredClone(saved.presets),
+   originalArchive:saved.originalArchive?new Uint8Array(saved.originalArchive):null
+  });
+  displayPreview(selected);
+  htmlReview.show(preferred);
+  $('followup').textContent='HTML 审核后的工程修订已持久化，可以关闭页面恢复或导出 M1 ZIP。';
+ }
+});
 refreshActions();
 // Only touch the v2 database automatically if it was already created by
 // explicit user action; on a fresh visit, even inspecting an import does not

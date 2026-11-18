@@ -62,8 +62,23 @@
     <button type="button" id="editor-redo" class="secondary" disabled>重做</button></div>
    <p id="editor-note" class="hint">仅在已明确导入或恢复的完整修订存档上启用。</p>
   </section>
+  <section class="panel" id="html-review-panel" aria-labelledby="html-review-title" hidden>
+   <div class="step"><span>05</span><h2 id="html-review-title">DOM / SVG 身份逐项审核（实验）</h2></div>
+   <p class="hint">修改已有页面的原始 HTML，先只读比较稳定 ID、元素类型与父级范围；每个候选需要独立确认。重复 ID、缺失对象、父级变化、无法确认的匿名对象或过期修订会阻止整次提交。HTML 将作为源码保存，不会在此执行；这不是网页安全性或视觉保真的自动认证。</p>
+   <label class="id-label" for="html-review-file">选择现有 HTML 页面</label>
+   <select id="html-review-file" aria-label="选择审核 HTML 页面"><option value="">暂无页面</option></select>
+   <label class="id-label" for="html-review-code">提交审核的 HTML 源代码</label>
+   <textarea id="html-review-code" rows="11" spellcheck="false" placeholder="选择已保存的 M1 HTML 页面后编辑"></textarea>
+   <div class="control-line"><button id="html-review-analyze" type="button" class="secondary" disabled>只读分析变更与身份候选</button></div>
+   <p id="html-review-summary" class="hint" role="status" aria-live="polite">尚未分析。</p>
+   <div id="html-review-list" class="html-review-list" aria-label="需要人工确认的对象身份"></div>
+   <label class="agree"><input type="checkbox" id="html-review-agree"><span>我已核对修改后的完整 HTML 与上述逐项对象证据，同意将此更改提交为独立 M1 修订。</span></label>
+   <label class="id-label" for="html-review-id">输入工程 ID 再确认提交</label>
+   <input id="html-review-id" type="text" spellcheck="false" autocomplete="off" placeholder="完整工程 ID">
+   <div class="control-line"><button id="html-review-commit" type="button" disabled>按审核结果原子保存 HTML 新修订</button></div>
+  </section>
   <section class="panel" id="result-panel" aria-labelledby="result-title">
-   <div class="step"><span>05</span><h2 id="result-title">操作结果</h2></div>
+   <div class="step"><span>06</span><h2 id="result-title">操作结果</h2></div>
    <p id="status" role="status" aria-live="polite">等待选择工程文件。</p>
    <p id="followup" class="hint">可以先检查内容，不会自动写入数据库；导出之后可重新选择该 ZIP 校验是否能打开。</p>
   </section>
