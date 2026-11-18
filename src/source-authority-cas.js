@@ -13,6 +13,7 @@ import {packJournal,unpackJournal,JOURNAL_LIMIT,JOURNAL_BUDGET} from './history-
 
 export const SOURCE_AUTHORITY_FORMAT='webcraft-source-m1-authority';
 export const sourceAuthorityKey=id=>'m1-source-authority:'+id;
+export const sourceAuthorityGuardKey=id=>'m1-source-authority-guard:'+id;
 const clone=x=>structuredClone(x),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 function journalSnapshot(input){
@@ -72,6 +73,8 @@ function writeMirrors(store,record,projects){
  store.put(record.project,'project:'+record.id);
  store.put(record.journal,'history:'+record.id);
  store.put(record,sourceAuthorityKey(record.id));
+ // Persistent claim survives accidental deletion of the canonical row.
+ store.put({format:'webcraft-source-m1-authority-required',id:record.id},sourceAuthorityGuardKey(record.id));
  store.put({...projects,[record.id]:{name:record.project.name,updatedAt:Date.now()}},'projects');
  store.put(record.id,'current');
 }
@@ -79,9 +82,10 @@ function writeMirrors(store,record,projects){
 export async function createM1SourceAuthorityCopy(db,project,journal,{abortAfterPutForTest=false}={}){
  const staged=stage(project,journal,1),id=staged.id;
  return transaction(db,'readwrite',(store,finish,fail,tx)=>{
-  const keys=['project:'+id,sourceAuthorityKey(id),'projects'];
+  const keys=['project:'+id,sourceAuthorityKey(id),sourceAuthorityGuardKey(id),'projects'];
   getAll(store,keys,rows=>{
    if(rows['project:'+id]!==undefined||rows[sourceAuthorityKey(id)]!==undefined||
+    rows[sourceAuthorityGuardKey(id)]!==undefined||
     Object.hasOwn(rows.projects||{},id))
     throw Error('M1 工程 ID 已存在：禁止覆盖用户已有文件');
    writeMirrors(store,staged,rows.projects||{});
@@ -90,14 +94,40 @@ export async function createM1SourceAuthorityCopy(db,project,journal,{abortAfter
   },fail);
  });
 }
+/** Legacy workbench writes must check BOTH authority keys in the same
+ * readwrite transaction as their mirrors. A separate preflight read races
+ * with another tab's CAS creation or a lost authority row.
+ * No migration, repair or deletion is attempted here.
+ */
+export async function saveLegacySourceWithoutM1Authority(db,project,journal){
+ if(!object(project)||typeof project.id!=='string'||!project.id)
+  throw Error('旧工作台保存缺少有效工程 ID');
+ const id=project.id;
+ return transaction(db,'readwrite',(store,finish,fail)=>{
+  getAll(store,[sourceAuthorityKey(id),sourceAuthorityGuardKey(id),'projects'],rows=>{
+   if(rows[sourceAuthorityKey(id)]!==undefined||
+    rows[sourceAuthorityGuardKey(id)]!==undefined)
+    throw Error('M1 权威工程已存在或其保护标记仍在；禁止旧版保存路径覆盖');
+   store.put(id,'current');
+   store.put(project,'project:'+id);
+   if(journal)store.put(journal,'history:'+id);
+   store.put({...rows.projects,[id]:{name:project.name,updatedAt:Date.now()}},'projects');
+   finish(true);
+  },fail);
+ });
+}
 /** Read canonical record and mirrored source/history in a single snapshot. */
 export async function readM1SourceAuthorityCopy(db,id){
  if(typeof id!=='string'||!id)throw Error('需要工程 ID');
  return transaction(db,'readonly',(store,finish,fail)=>{
-  const keys=[sourceAuthorityKey(id),'project:'+id,'history:'+id];
+  const keys=[sourceAuthorityKey(id),sourceAuthorityGuardKey(id),'project:'+id,'history:'+id];
   getAll(store,keys,rows=>{
    const row=rows[sourceAuthorityKey(id)];
-   if(row===undefined){finish(null);return;}
+   if(row===undefined){
+    if(rows[sourceAuthorityGuardKey(id)]!==undefined)
+     throw Error('M1 工作台权威记录丢失，保留身份保护标记并拒绝旧版保存路径');
+    finish(null);return;
+   }
    if(!valid(row))throw Error('M1 正式工作台权威记录损坏');
    if(!same(row.project,rows['project:'+id])||
     !same(row.journal,rows['history:'+id]))
@@ -115,12 +145,14 @@ export async function readM1SourceAuthorityCopy(db,id){
 export async function readM1SourceExportSnapshot(db,id){
  if(typeof id!=='string'||!id)throw Error('导出必须指定当前工程 ID');
  return transaction(db,'readonly',(store,finish,fail)=>{
-  const keys=['current','project:'+id,'history:'+id,sourceAuthorityKey(id)];
+  const keys=['current','project:'+id,'history:'+id,sourceAuthorityKey(id),sourceAuthorityGuardKey(id)];
   getAll(store,keys,rows=>{
    const project=rows['project:'+id];
    if(rows.current!==id||!project||project.id!==id)
     throw Error('当前工程在导出/同步审核期间切换，拒绝读取过期工程');
    const authority=rows[sourceAuthorityKey(id)];
+   if(authority===undefined&&rows[sourceAuthorityGuardKey(id)]!==undefined)
+    throw Error('M1 工作台权威记录丢失，拒绝从兼容镜像导出或同步');
    const journal=rows['history:'+id];
    if(authority!==undefined){
     if(!valid(authority)||authority.id!==id)
@@ -144,9 +176,13 @@ export async function readM1SourceExportSnapshot(db,id){
 export async function readM1SourceAuthorityForRecovery(db,id){
  if(typeof id!=='string'||!id)throw Error('M1 恢复必须指定正式工程 ID');
  return transaction(db,'readonly',(store,finish,fail)=>{
-  getAll(store,[sourceAuthorityKey(id),'project:'+id,'history:'+id],rows=>{
+  getAll(store,[sourceAuthorityKey(id),sourceAuthorityGuardKey(id),'project:'+id,'history:'+id],rows=>{
    const authority=rows[sourceAuthorityKey(id)];
-   if(authority===undefined){finish(null);return;}
+   if(authority===undefined){
+    if(rows[sourceAuthorityGuardKey(id)]!==undefined)
+     throw Error('M1 权威记录丢失且仍有保护标记，不能自动降级恢复');
+    finish(null);return;
+   }
    if(!valid(authority)||authority.id!==id)
     throw Error('M1 权威快照本身无效，不能将其作为可信恢复来源');
    const mirrorProject=rows['project:'+id],mirrorJournal=rows['history:'+id];

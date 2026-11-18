@@ -80,6 +80,35 @@ try{
   r=>{assert.equal(r.id,'m1-authority-browser-fork');assert.equal(r.revision,1);
    assert.equal(r.token,36);assert.ok(r.same&&r.source&&r.history);
    assert.equal(r.current,r.id);assert.equal(r.preserved,'m1-origin-project');});
+ await check('D4 new M1 source copy writes durable protection marker and rejects legacy writers',`
+  const x=globalThis.__authority;
+  const key=x.module.sourceAuthorityGuardKey(x.project.id);
+  const req=x.db.transaction('draft','readonly').objectStore('draft').get(key);
+  const guard=await new Promise(resolve=>{req.onsuccess=()=>resolve(req.result);});
+  let legacyBlocked=false;
+  try{await x.module.saveLegacySourceWithoutM1Authority(x.db,
+   {...x.project,name:'Must not overwrite'},x.initial);}
+  catch{legacyBlocked=true;}
+  const current=await x.module.readM1SourceAuthorityCopy(x.db,x.project.id);
+  return {marker:guard?.format,guardID:guard?.id,legacyBlocked,
+   protectedName:current.project.name};`,
+  r=>{assert.equal(r.marker,'webcraft-source-m1-authority-required');
+   assert.equal(r.guardID,'m1-authority-browser-fork');
+   assert.ok(r.legacyBlocked);assert.equal(r.protectedName,'M1 source authority test');});
+ await check('D4 aborted M1 import leaves neither authority nor durable protection marker',`
+  const x=globalThis.__authority,id='m1-d4-aborted-copy';
+  let aborted=false;
+  try{await x.module.createM1SourceAuthorityCopy(x.db,
+   {...x.project,id},x.initial,{abortAfterPutForTest:true});}
+  catch{aborted=true;}
+  const get=key=>new Promise(resolve=>{
+   const q=x.db.transaction('draft','readonly').objectStore('draft').get(key);
+   q.onsuccess=()=>resolve(q.result);
+  });
+  return {aborted,noAuthority:await get(x.module.sourceAuthorityKey(id))===undefined,
+   noGuard:await get(x.module.sourceAuthorityGuardKey(id))===undefined,
+   noProject:await get('project:'+id)===undefined};`,
+  r=>assert.ok(Object.values(r).every(Boolean)));
  await check('An existing project ID cannot be created over again or reused without approval',`
   const x=globalThis.__authority;let rejected=false;
   try{await x.module.createM1SourceAuthorityCopy(x.db,x.project,x.initial);}catch{rejected=true;}
@@ -114,6 +143,26 @@ try{
   });
   return {id:got.project.id,noAuthority:got.authority===null,stale};`,
   r=>{assert.equal(r.id,'legacy-standalone-d3');assert.ok(r.noAuthority&&r.stale);});
+ await check('D4 unchanged legacy source projects can still save through gated legacy transaction',`
+  const x=globalThis.__authority,id='legacy-standalone-d3';
+  const current=await new Promise(resolve=>{
+   const q=x.db.transaction('draft','readonly').objectStore('draft').get('project:'+id);
+   q.onsuccess=()=>resolve(q.result);
+  });
+  await x.module.saveLegacySourceWithoutM1Authority(x.db,
+   {...current,name:'Legacy still editable'},{undo:[],redo:[]});
+  const saved=await new Promise(resolve=>{
+   const q=x.db.transaction('draft','readonly').objectStore('draft').get('project:'+id);
+   q.onsuccess=()=>resolve(q.result);
+  });
+  await new Promise((resolve,reject)=>{
+   const tx=x.db.transaction('draft','readwrite');
+   tx.objectStore('draft').put(x.project.id,'current');
+   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+  });
+  return {name:saved.name,id:saved.id};`,
+  r=>{assert.equal(r.name,'Legacy still editable');
+   assert.equal(r.id,'legacy-standalone-d3');});
  await check('Incomplete provenance and destructive history truncation are rejected',`
   const x=globalThis.__authority;let provenance=false,journal=false;
   try{await x.module.createM1SourceAuthorityCopy(x.db,{...x.project,id:'m1-wrong-provenance',m1ImportedFrom:null},x.initial);}catch{provenance=true;}
@@ -247,6 +296,33 @@ try{
   catch{refused=true;}
   return {refused};`,
   r=>assert.ok(r.refused));
+ await check('D4 after canonical row deletion, reopen still blocks export and old autosave without writing',`
+  const x=globalThis.__authority,id=x.project.id,key=x.module.sourceAuthorityKey(id);
+  await new Promise((resolve,reject)=>{
+   const tx=x.db.transaction('draft','readwrite');
+   tx.objectStore('draft').delete(key);
+   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+  });
+  x.db.close();
+  x.db=await new Promise((resolve,reject)=>{
+   const q=indexedDB.open(x.name,1);
+   q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error);
+  });
+  let blockedRead=false,blockedExport=false,blockedLegacy=false;
+  try{await x.module.readM1SourceAuthorityCopy(x.db,id);}catch{blockedRead=true;}
+  try{await x.module.readM1SourceExportSnapshot(x.db,id);}catch{blockedExport=true;}
+  try{await x.module.saveLegacySourceWithoutM1Authority(x.db,x.project,x.initial);}
+  catch{blockedLegacy=true;}
+  const get=key=>new Promise(resolve=>{
+   const q=x.db.transaction('draft','readonly').objectStore('draft').get(key);
+   q.onsuccess=()=>resolve(q.result);
+  });
+  const guard=await get(x.module.sourceAuthorityGuardKey(id));
+  const mirror=await get('project:'+id);
+  return {blockedRead,blockedExport,blockedLegacy,
+   markerRetained:guard?.id===id,
+   mirrorUnmodified:mirror?.name==='Legacy unsynchronized writer'};`,
+  r=>assert.ok(Object.values(r).every(Boolean)));
  await check('Production and separate v2 M1 databases were never opened during isolated authority tests',`
   const dbs=await indexedDB.databases();
   return {onlyTest:dbs.map(d=>d.name),legacy:dbs.some(d=>d.name==='homepage-studio-source'),

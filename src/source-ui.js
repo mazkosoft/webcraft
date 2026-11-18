@@ -10,7 +10,7 @@ import {gradientPresetKey,normalizeGradientPresets,mergeGradientPresets,initialG
 import {createCommandPalette} from './command-palette.js';
 import {installDesignWorkflow} from './design-workflow.js';
 import {packJournal,unpackJournal} from './history-journal.js';
-import {createM1SourceAuthorityCopy,readM1SourceAuthorityCopy,readM1SourceExportSnapshot,readM1SourceAuthorityForRecovery,saveM1SourceAuthorityCopy} from './source-authority-cas.js';
+import {createM1SourceAuthorityCopy,readM1SourceAuthorityCopy,readM1SourceExportSnapshot,saveLegacySourceWithoutM1Authority,sourceAuthorityGuardKey,readM1SourceAuthorityForRecovery,saveM1SourceAuthorityCopy} from './source-authority-cas.js';
 import {previewLegacySourceMigration} from './m1-native-revision-archive.js';
 import {openM1CompleteRevisionStore,makeM1CompleteSnapshot} from './m1-complete-revision-store.js';
 import {stageM1NativeWorkbenchCopy,mergeM1PresetsSafely} from './m1-native-workbench-copy.js';
@@ -37,7 +37,7 @@ async function readRecord(key){return new Promise((resolve,reject)=>{const r=db.
 async function storage(mode,value,journal){
  db??=await new Promise((resolve,reject)=>{const r=indexedDB.open('homepage-studio-source',1);r.onupgradeneeded=()=>r.result.createObjectStore('draft');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
  if(mode==='readonly'){const current=await readRecord('current');return typeof current==='string'?readRecord('project:'+current):current;}
- return new Promise((resolve,reject)=>{const tx=db.transaction('draft','readwrite'),store=tx.objectStore('draft');store.put(value.id,'current');store.put(value,'project:'+value.id);if(journal)store.put(journal,'history:'+value.id);const meta=store.get('projects');meta.onsuccess=()=>{const projects=meta.result||{};projects[value.id]={name:value.name,updatedAt:Date.now()};store.put(projects,'projects');};tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
+ return saveLegacySourceWithoutM1Authority(db,value,journal);
 }
 
 /**
@@ -79,7 +79,8 @@ export function bindSourceEditor({saveCanvas,toast}){
  async function save(){if(!project)return true;clearTimeout(timer);documentState('saving');try{validateSource(project);}catch(e){documentState('failed');onError(e);return false;}status('正在保存…');const snapshot=structuredClone(project),journal=packJournal(history,redo),savedRevision=revision;const task=queue.catch(()=>{}).then(async()=>{
   if(snapshot.m1ImportedFrom&&authorityToken?.id!==snapshot.id){
    const existing=await readRecord('m1-source-authority:'+snapshot.id);
-   if(existing)throw Error('M1 工作台权威修订尚未在当前窗口确认；请重新打开工程');
+   const guard=await readRecord(sourceAuthorityGuardKey(snapshot.id));
+   if(existing||guard)throw Error('M1 权威记录或保护标记存在；请重新打开工程，禁止旧版覆盖');
   }
   if(authorityToken?.id===snapshot.id){
    if(authorityToken.invalid)throw Error('此 M1 副本的权威快照已失去一致性，拒绝保存覆盖');
@@ -103,7 +104,8 @@ export function bindSourceEditor({saveCanvas,toast}){
    history=[];redo=[];
    // A broken/stale authority must not silently fall through to legacy writes.
    const marker=await readRecord('m1-source-authority:'+id).catch(()=>null);
-   if(marker){authorityToken={id,invalid:true};onError(new Error('M1 保存冲突：'+error.message+'；请先备份并重新打开工程'));}
+   const guard=await readRecord(sourceAuthorityGuardKey(id)).catch(()=>null);
+   if(marker||guard){authorityToken={id,invalid:true};onError(new Error('M1 保存冲突：'+error.message+'；请先备份并重新打开工程'));}
   }
  }
  /**
