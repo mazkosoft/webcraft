@@ -1,5 +1,5 @@
 /**
- * M1 production-source authority bridge (opt-in on NEW imported M1 copies).
+ * M1 production-source authority bridge (opt-in on confirmed new M1/JSON backup forks).
  *
  * One record in the EXISTING source IndexedDB object store is canonical.
  * Legacy project/history rows and the current pointer are updated in exactly
@@ -30,10 +30,14 @@ function journalSnapshot(input){
 }
 function stage(project,journal,revision=1){
  const validated=validateSource(clone(project));
- if(!validated?.m1ImportedFrom||typeof validated.m1ImportedFrom.sourceProjectId!=='string'||
-  validated.m1ImportedFrom.format!=='webcraft-m1-native-revision'||
-  !Number.isSafeInteger(validated.m1ImportedFrom.sourceRevision))
-  throw Error('仅支持有明确来源的 M1 正式工作台副本');
+ const origin=validated.m1ImportedFrom,backup=validated.restoredFromBackup;
+ const nativeOrigin=origin?.format==='webcraft-m1-native-revision'&&
+  typeof origin.sourceProjectId==='string'&&origin.sourceProjectId.length>0&&
+  Number.isSafeInteger(origin.sourceRevision);
+ const jsonBackup=backup&&['homepage-studio-backup','raw-source-project'].includes(backup.format)&&
+  typeof backup.sourceProjectId==='string'&&backup.sourceProjectId.length>0;
+ if(!nativeOrigin&&!jsonBackup)
+  throw Error('仅支持有明确来源的 M1 正式工程副本或安全恢复的 JSON 备份副本');
  if(!Number.isSafeInteger(revision)||revision<1||revision>=Number.MAX_SAFE_INTEGER)
   throw Error('M1 工作台修订号无效');
  return {format:SOURCE_AUTHORITY_FORMAT,version:1,id:validated.id,revision,
@@ -78,7 +82,7 @@ function writeMirrors(store,record,projects){
  store.put({...projects,[record.id]:{name:record.project.name,updatedAt:Date.now()}},'projects');
  store.put(record.id,'current');
 }
-/** Only used on a newly forked, explicitly confirmed M1 source copy. */
+/** Atomic admission of a newly confirmed M1 native or JSON-backup source copy. */
 export async function createM1SourceAuthorityCopy(db,project,journal,{abortAfterPutForTest=false}={}){
  const staged=stage(project,journal,1),id=staged.id;
  return transaction(db,'readwrite',(store,finish,fail,tx)=>{

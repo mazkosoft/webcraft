@@ -102,7 +102,10 @@ try{
   const files=(await readdir(out)).filter(x=>x.endsWith('.hstudio.json'));
   if(!files.length)throw Error('No backup to restore');
   await fileInput('#source-backup-input',[join(out,files[0])]);
-  await sleep(650);
+  // JSON backups now require explicit, safe creation of an independent copy.
+  await until("document.querySelector('#source-backup-restore-preview')?.open===true",15000);
+  await click('#source-backup-restore-confirm');
+  await until("!document.querySelector('#source-backup-restore-preview')",15000);
   await until("!!document.querySelector('#source-export')&&!document.querySelector('#source-export').disabled",15000);
   await untilFrame("document.querySelector('h1')?.textContent?.includes('M0 验收测试标题')",15000);
   await screenshot('07-reimported');

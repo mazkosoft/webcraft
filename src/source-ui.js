@@ -6,7 +6,7 @@ import {sourcePath,sourcePages,validateSource,sourceFiles,compilePatches} from '
 import {bindDOMWorkspace} from './dom-workspace.js';
 import {zipBytes} from './zip.js';
 import {download} from './export.js';
-import {gradientPresetKey,normalizeGradientPresets,mergeGradientPresets,initialGradientPresets} from './gradient-presets.js';
+import {gradientPresetKey,normalizeGradientPresets,initialGradientPresets} from './gradient-presets.js';
 import {createCommandPalette} from './command-palette.js';
 import {installDesignWorkflow} from './design-workflow.js';
 import {packJournal,unpackJournal} from './history-journal.js';
@@ -22,6 +22,7 @@ import {openM1NativeRevisionArchive} from './m1-native-revision-archive.js';
 import {stageM1NativeWorkbenchExport,buildM1WorkbenchExportZip} from './m1-native-workbench-export.js';
 import {auditM1SourceCommandSnapshot,compareM1LiveAndPersisted} from './m1-command-snapshot-audit.js';
 import {planSourcePageSelection,planSourceFileSelection} from './source-page-navigation.js';
+import {stageLegacyBackupRestore} from './source-backup-restore.js';
 import {describeDocumentStatus} from './designer-context.js';
 import {designSession} from './design-session.js';
 import {coalesceAdjustment} from './history-intent.js';
@@ -42,7 +43,7 @@ async function storage(mode,value,journal){
 }
 
 /**
- * Create the M1 import fork in one exclusive production-source transaction.
+ * Create a confirmed M1 native or JSON-backup fork in one source transaction.
  * Never overwrite an existing project ID or partially update current/history.
  * Only the explicitly confirmed new copy is written; original rows survive.
  */
@@ -62,13 +63,16 @@ export function bindSourceEditor({saveCanvas,toast}){
  const singleFile=document.createElement('input');singleFile.type='file';singleFile.accept='.html,.htm,text/html';singleFile.hidden=true;singleFile.id='source-file-input';document.body.append(singleFile);
  const pasteDialog=document.createElement('dialog');pasteDialog.id='source-paste';pasteDialog.innerHTML='<h2>粘贴 HTML</h2><p>把完整 HTML 源码粘贴进来，保存为 index.html。内联样式与脚本会保留；相对路径的外部资源需要之后用文件夹导入补齐。</p><textarea id="source-paste-text" spellcheck="false" placeholder="&lt;!doctype html&gt;…"></textarea><div class="source-paste-actions"><button id="source-paste-import">导入并编辑</button><button id="source-paste-cancel">取消</button></div>';document.body.append(pasteDialog);
  const backupInput=document.createElement('input');backupInput.type='file';backupInput.accept='.json,application/json';backupInput.hidden=true;backupInput.id='source-backup-input';document.body.append(backupInput);
+ const backupHome=document.createElement('button');backupHome.type='button';backupHome.id='home-open-backup';
+ backupHome.textContent='恢复 JSON 工程备份';backupHome.title='预览验证后创建独立恢复副本，不覆盖原工程';
+ home.querySelector('.home-import-actions').append(backupHome);backupHome.onclick=()=>backupInput.click();
  const m1ZipInput=document.createElement('input');m1ZipInput.type='file';m1ZipInput.accept='.zip,application/zip';m1ZipInput.hidden=true;m1ZipInput.id='source-m1-zip-input';document.body.append(m1ZipInput);
  const m1Home=document.createElement('button');m1Home.type='button';m1Home.id='home-open-m1';m1Home.textContent='打开 M1 原生工程 ZIP';m1Home.title='先预览校验，再选择作为独立新副本打开；不会覆盖原工程';home.querySelector('.home-import-actions').append(m1Home);m1Home.onclick=()=>m1ZipInput.click();
  const m1SavedHome=document.createElement('button');m1SavedHome.type='button';m1SavedHome.id='home-open-m1-saved';
  m1SavedHome.textContent='从本机 M1 存档继续编辑';m1SavedHome.title='直接查看本浏览器已迁入的 M1 完整修订，确认后另建独立可编辑副本；无需先导出再上传 ZIP';
  home.querySelector('.home-import-actions').append(m1SavedHome);
  let stopTargetFeedback=null;let project=null,session=null,selected=null,history=[],redo=[],loadTicket=0,switching=false,dirty=false,documentPhase='saved',queue=Promise.resolve(),timer,revision=0,workspace=null,paletteKeyHandler=null,undoClickHandler=null,designFlow=null,commandPalette=null,codeBaseline=null,pendingSelection=null;
- let authorityToken=null; // Only newly confirmed M1 forks use single-DB CAS authority.
+ let authorityToken=null; // Confirmed M1 and JSON-backup forks use one CAS source authority.
  const $=s=>dialog.querySelector(s),status=message=>{if($('#source-status')){$('#source-status').textContent=message;$('#source-status').title=message;}};
  const sourceHasDraft=()=>!!$('#source-code')?.closest('.source-code-panel')?.classList.contains('has-unapplied-code');
  function updateDocumentBadge(){const element=$('#source-save-state');if(!element)return;
@@ -1139,7 +1143,71 @@ export function bindSourceEditor({saveCanvas,toast}){
    await presentM1NativeCopy(new Uint8Array(await file.arrayBuffer()));
   }catch(error){onError(new Error('M1 ZIP 读取失败：'+(error?.message||String(error))));}
  };
- backupInput.onchange=async()=>{if(!safeFlushCodeEditor().ok)return;const file=backupInput.files[0];backupInput.value='';if(!file)return;try{if(file.size>145*1024*1024)throw new Error('备份文件超过大小限制');const data=JSON.parse(await file.text()),wrapped=data?.format==='homepage-studio-backup'&&data.version===1,restored=validateSource(wrapped?data.project:data);await workspace?.flush();if(project&&!await save())return;await release();project=restored;if(wrapped){let current=[];try{const stored=localStorage.getItem(gradientPresetKey);current=stored===null?initialGradientPresets():normalizeGradientPresets(JSON.parse(stored));}catch{}const merged=mergeGradientPresets(current,data.presets);try{localStorage.setItem(gradientPresetKey,JSON.stringify(merged));}catch{toast('项目继续恢复；渐变预设未能写入浏览器，请保留备份文件');}}const recovered=unpackJournal(wrapped?data.history:null);history=recovered.undo;redo=recovered.redo;revision++;await save();workbench();}catch(e){onError(e);}};
+ // Legacy JSON backups now restore as explicitly confirmed, separately
+  // identified, atomic copies. A failed validation or write leaves the open
+  // project and its previous current pointer intact.
+  let backupRestoreBusy=false;
+  backupInput.onchange=async()=>{
+   const file=backupInput.files?.[0];backupInput.value='';
+   if(!file||backupRestoreBusy)return;
+   backupRestoreBusy=true;
+   try{
+    if(!file.name.toLowerCase().endsWith('.json')||!file.size||file.size>145*1024*1024)
+     throw Error('请选择不超过 145 MB 的 Webcraft JSON 工程备份');
+    const staged=stageLegacyBackupRestore(JSON.parse(await file.text()));
+    const picker=document.createElement('dialog');picker.id='source-backup-restore-preview';
+    picker.className='source-m1-native-preview';
+    const heading=document.createElement('h2');heading.textContent='安全恢复 JSON 工程备份';picker.append(heading);
+    const details=document.createElement('p');details.id='source-backup-restore-details';
+    details.textContent='原工程：'+staged.source.name+' · '+staged.source.pages+' 页 / '+staged.source.files+
+     ' 文件 · 撤销 '+staged.source.undo+' / 重做 '+staged.source.redo+
+     ' · 预设 '+staged.source.presets;picker.append(details);
+    const note=document.createElement('p');note.className='source-m1-native-note';
+    note.textContent='将创建独立工程副本，保留 HTML/CSS/SVG、设计修改和完整撤销历史；原文档和原备份不会被覆盖，脚本默认禁用。只有确认后才进行原子保存，保存失败时不会切换工作台。';
+    picker.append(note);
+    const controls=document.createElement('div');controls.className='source-m1-native-actions';
+    const yes=document.createElement('button');yes.type='button';yes.id='source-backup-restore-confirm';yes.textContent='创建恢复副本并打开';
+    const no=document.createElement('button');no.type='button';no.id='source-backup-restore-cancel';no.textContent='取消';no.className='secondary';
+    controls.append(yes,no);picker.append(controls);
+    const close=()=>{if(picker.open)picker.close();picker.remove();};
+    no.onclick=close;
+    picker.addEventListener('cancel',event=>{if(yes.disabled){event.preventDefault();return;}picker.remove();});
+    yes.onclick=async()=>{
+     if(yes.disabled)return;
+     yes.disabled=true;no.disabled=true;switching=true;dialog.inert=true;
+     try{
+      if(!safeFlushCodeEditor().ok)return;
+      await workspace?.flush();
+      if(project&&!await save())return;
+      const admitted=await storeSourceNewCopy(staged.project,staged.journal);
+      await release();
+      project=validateSource(structuredClone(staged.project));
+      authorityToken={id:admitted.id,token:admitted.token};
+      const recovered=unpackJournal(staged.journal);
+      history=recovered.undo;redo=recovered.redo;
+      selected=null;revision++;dirty=false;documentPhase='saved';
+      try{
+       const stored=localStorage.getItem(gradientPresetKey);
+       const current=stored===null?initialGradientPresets():normalizeGradientPresets(JSON.parse(stored));
+       const merged=mergeM1PresetsSafely(current,staged.presets);
+       localStorage.setItem(gradientPresetKey,JSON.stringify(merged.presets));
+       if(merged.skipped)toast('部分渐变预设因容量限制未恢复，请保留原 JSON 备份');
+       else if(merged.renamed)toast('渐变预设 ID 冲突已自动安全重命名');
+      }catch{toast('工程已保存；部分渐变预设无法保存，请保留 JSON 备份');}
+      close();workbench();toast('已安全恢复独立副本，历史可撤销，原工程未覆盖');
+     }catch(error){
+      let committed=false;
+      try{committed=!!await readRecord('m1-source-authority:'+staged.project.id);}catch{}
+      onError(new Error((committed?
+       '恢复副本已保存，但打开失败；可从已保存项目重新进入：':
+       '恢复未完成，原工程仍然可用：')+(error?.message||String(error))));
+     }
+     finally{yes.disabled=false;no.disabled=false;switching=false;dialog.inert=false;}
+    };
+    document.body.append(picker);picker.showModal();
+   }catch(error){onError(new Error('备份验证失败：'+(error?.message||String(error))));}
+   finally{backupRestoreBusy=false;}
+  };
  async function importProject(entries,name){
   try{
    if(!safeFlushCodeEditor().ok)return;
