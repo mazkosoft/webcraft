@@ -14,6 +14,46 @@ const fileControl=$('migration-file'),confirmControl=$('confirm'),idControl=$('c
 const migrateButton=$('migrate'),exportButton=$('export');
 const savedSelect=$('saved-projects'),restoreButton=$('restore');
 let selected=null,busy=false;
+const MAX_EDITOR_BYTES=512*1024;
+const utf8=new TextEncoder(),decoder=new TextDecoder('utf-8',{fatal:true});
+const cssSelect=$('editor-file'),cssCode=$('editor-code');
+function cssFile(){return selected?.project.files.find(file=>file.path===cssSelect.value&&/\.css$/i.test(file.path));}
+function decodeCSS(data){return decoder.decode(Uint8Array.from(atob(data),c=>c.charCodeAt(0)));}
+function encodeCSS(value){
+ const bytes=utf8.encode(value);
+ if(bytes.length>MAX_EDITOR_BYTES)throw new Error('M1 CSS 编辑器单文件最大 512 KiB');
+ let raw='';
+ for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384));
+ return btoa(raw);
+}
+function cssDirty(){
+ const file=cssFile();
+ if(!file)return false;
+ try{return encodeCSS(cssCode.value)!==file.data;}catch{return true;}
+}
+function showCSSEditor(preferred=''){
+ const available=selected?.committed?selected.project.files.filter(f=>/\.css$/i.test(f.path)):[];
+ $('editor-panel').hidden=!selected?.committed;
+ cssSelect.replaceChildren();
+ for(const file of available){
+  const option=document.createElement('option');option.value=file.path;option.textContent=file.path;
+  cssSelect.append(option);
+ }
+ cssSelect.value=available.some(f=>f.path===preferred)?preferred:available[0]?.path||'';
+ cssSelect.dataset.path=cssSelect.value;
+ const file=cssFile();
+ try{
+  if(file&&file.data.length*3/4<=MAX_EDITOR_BYTES){
+   cssCode.value=decodeCSS(file.data);
+   cssCode.disabled=false;
+   $('editor-note').textContent='已加载 '+file.path+'。保存只改 CSS 文件，新的修订会与历史一起原子保存。';
+  }else{
+   cssCode.value='';cssCode.disabled=true;
+   $('editor-note').textContent=file?'此 CSS 文件超出 512 KiB 实验编辑上限；仍可作为原件导出。':'此工程没有现有 CSS 文件；实验命令编辑器不可用。';
+  }
+ }catch(error){cssCode.value='';cssCode.disabled=true;$('editor-note').textContent='CSS 不是有效 UTF-8：'+error.message;}
+ refreshActions();
+}
 function status(message,kind=''){
  const el=$('status');el.textContent=message;el.className=kind;
 }
@@ -21,7 +61,7 @@ function refreshActions(){
  const authorized=!!selected&&!busy&&!selected.committed&&
   confirmControl.checked&&idControl.value===selected.project.id;
  migrateButton.disabled=!authorized;
- exportButton.disabled=!selected||!selected.committed||busy;
+ exportButton.disabled=!selected||!selected.committed||busy||cssDirty();
  restoreButton.disabled=busy||!savedSelect.value;
  fileControl.disabled=busy;
  $('reset').disabled=busy;
@@ -29,6 +69,15 @@ function refreshActions(){
  savedSelect.disabled=busy;
  confirmControl.disabled=busy;
  idControl.disabled=busy;
+ const allow=!!selected?.committed&&!busy;
+ cssSelect.disabled=!allow||!cssSelect.options.length;
+ cssCode.readOnly=busy;
+ const clean=allow&&!cssDirty();
+ $('editor-apply').disabled=!allow||cssCode.disabled||!cssFile()||!cssDirty();
+ $('editor-undo').disabled=!clean||!['file','styles'].includes(selected.journal.undo.at(-1)?.kind)||
+  !/\.css$/i.test(selected.journal.undo.at(-1)?.path||'');
+ $('editor-redo').disabled=!clean||!['file','styles'].includes(selected.journal.redo.at(-1)?.kind)||
+  !/\.css$/i.test(selected.journal.redo.at(-1)?.path||'');
 }
 function clearPreview(message='已清空当前预览。此前明确迁入的实验库记录不会被删除。'){
  selected=null;confirmControl.checked=false;idControl.value='';
@@ -36,7 +85,7 @@ function clearPreview(message='已清空当前预览。此前明确迁入的实�
  fileControl.value='';
  $('selection-name').textContent='尚未选择文件';
  $('followup').textContent='旧 ZIP / JSON 原件不会被修改。可在下方查看已迁移工程。';
- status(message);refreshActions();
+ status(message);showCSSEditor();refreshActions();
 }
 function displayPreview(item){
  const {project,revision,journal,presets,sourceType,originalArchive}=item;
@@ -58,7 +107,7 @@ function displayPreview(item){
  $('followup').textContent=item.committed?
   '现在可从数据库完整修订记录重新导出。恢复操作没有修改正式编辑器。':
   '如需迁入，勾选并输入完整工程 ID。工程、历史、预设和原 ZIP 将一起原子保存，不会覆盖同 ID 工程。';
- refreshActions();
+ showCSSEditor();refreshActions();
 }
 async function inspect(file){
  if(busy)return;
@@ -121,6 +170,7 @@ async function persist(){
   const saved=await store.importSnapshot(complete);
   if(saved.record.revision!==working.revision)throw new Error('迁入修订号与预览不一致');
   working.committed=true;
+  showCSSEditor();
   status('已原子保存完整工程修订 '+saved.record.revision+'：身份、历史、预设与原件均在同一记录内。','ok');
   $('followup').textContent='可以立即导出，或者关闭网页再到「从实验库恢复」中恢复并重新导出。正式工程不受影响。';
  }catch(error){
@@ -174,6 +224,7 @@ async function refreshSaved(){
 }
 async function restoreSaved(){
  if(busy||!savedSelect.value)return;
+ if(cssDirty()&&!confirm('恢复工程会放弃尚未保存的 CSS 草稿。继续？'))return;
  busy=true;refreshActions();
  let store;
  try{
@@ -195,8 +246,79 @@ async function restoreSaved(){
  }catch(error){status('恢复失败：'+(error?.message||String(error)),'error');}
  finally{store?.close();busy=false;refreshActions();}
 }
-fileControl.addEventListener('change',()=>inspect(fileControl.files?.[0]));
-$('reset').addEventListener('click',()=>clearPreview());
+async function applyEditorAction(type){
+ if(!selected?.committed||busy)return;
+ const chosenPath=cssSelect.value;
+ if(type==='apply'&&(!cssFile()||cssCode.disabled||!cssDirty()))return;
+ if(type!=='apply'&&cssDirty()){
+  $('editor-note').textContent='CSS 修改尚未保存；先保存或恢复原文，才能撤销或重做。';
+  return;
+ }
+ const working=selected;
+ let action={type};
+ try{
+  if(type==='apply'){
+   action={type,change:{kind:'file',path:chosenPath,
+    before:cssFile().data,after:encodeCSS(cssCode.value),
+    label:'M1 CSS 源文件修改：'+chosenPath,at:Date.now()}};
+  }
+ }catch(error){$('editor-note').textContent='CSS 编码失败：'+error.message;return;}
+ busy=true;refreshActions();
+ let store;
+ try{
+  store=await openStore();
+  const saved=await store.commitEditorAction(working.project.id,working.revision,action);
+  Object.assign(working,{
+   project:structuredClone(saved.record.project),
+   identityLedger:structuredClone(saved.record.identityLedger),
+   journal:structuredClone(saved.journal),
+   revision:saved.record.revision,
+   presets:structuredClone(saved.presets),
+   originalArchive:saved.originalArchive?new Uint8Array(saved.originalArchive):null
+  });
+  displayPreview(working);
+  showCSSEditor(type==='apply'?chosenPath:saved.record.receipt.path);
+  const phrase=type==='apply'?'CSS 已保存':type==='undo'?'撤销已保存':'重做已保存';
+  status(phrase+'，现为修订 '+saved.record.revision+'。工程与历史在同一事务中更新。','ok');
+  $('editor-note').textContent=phrase+'；可以关闭页面重新恢复，或直接导出 ZIP。';
+ }catch(error){
+  status('M1 实验编辑失败：'+(error?.message||String(error)),'error');
+  $('editor-note').textContent='没有提交任何新修订。若另一窗口修改了工程，请先恢复最新修订，再重新执行操作。';
+ }finally{store?.close();busy=false;refreshActions();}
+}
+cssSelect.addEventListener('change',event=>{
+ if(!selected?.committed)return;
+ const old=cssSelect.dataset.path;
+ if(old&&old!==cssSelect.value){
+  const file=selected.project.files.find(f=>f.path===old);
+  let dirty=false;
+  try{dirty=!!file&&!cssCode.disabled&&encodeCSS(cssCode.value)!==file.data;}catch{dirty=true;}
+  if(dirty&&!confirm('未保存的 CSS 修改会被放弃。继续切换文件？')){
+   cssSelect.value=old;return;
+  }
+ }
+ const file=cssFile();
+ cssSelect.dataset.path=cssSelect.value;
+ try{cssCode.value=file?decodeCSS(file.data):'';cssCode.disabled=!file||file.data.length*3/4>MAX_EDITOR_BYTES;}
+ catch{cssCode.value='';cssCode.disabled=true;}
+ refreshActions();
+});
+cssCode.addEventListener('input',()=>{
+ if(cssDirty())$('editor-note').textContent='CSS 有未保存更改；必须先保存为新修订，才能导出 ZIP 或撤销。';
+ else if(cssFile())$('editor-note').textContent='当前 CSS 与已保存修订相同。';
+ refreshActions();
+});
+$('editor-apply').addEventListener('click',()=>applyEditorAction('apply'));
+$('editor-undo').addEventListener('click',()=>applyEditorAction('undo'));
+$('editor-redo').addEventListener('click',()=>applyEditorAction('redo'));
+fileControl.addEventListener('change',()=>{
+ if(cssDirty()&&!confirm('切换工程会放弃未保存 CSS 草稿。继续？')){fileControl.value='';return;}
+ inspect(fileControl.files?.[0]);
+});
+$('reset').addEventListener('click',()=>{
+ if(cssDirty()&&!confirm('放弃尚未保存的 CSS 草稿并清空当前预览？'))return;
+ clearPreview();
+});
 confirmControl.addEventListener('change',refreshActions);
 idControl.addEventListener('input',refreshActions);
 migrateButton.addEventListener('click',persist);

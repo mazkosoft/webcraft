@@ -10,6 +10,7 @@ import {validateM1RevisionSnapshot} from './m1-atomic-revision-store.js';
 import {executeTrustedReviewedHandoff} from './source-reviewed-transaction.js';
 import {openPortableProject} from './native-project.js';
 import {packJournal,unpackJournal,JOURNAL_LIMIT,JOURNAL_BUDGET} from './history-journal.js';
+import {stageM1EditorHistoryAction} from './m1-source-command-bridge.js';
 
 export const COMPLETE_FORMAT='webcraft-m1-complete-snapshot';
 export const COMPLETE_VERSION=2;
@@ -192,8 +193,43 @@ export async function openM1CompleteRevisionStore({dbName=COMPLETE_DB_PREFIX+'-m
    req.onerror=()=>fail(req.error||new Error('M1 complete revision lookup failed'));
   });
  };
+ /**
+  * M1-01j explicit editor action bridge. Uses the same reversible change
+  * semantics as source-ui.js, but only in the isolated M1 experiment DB.
+  * HTML source rebinding and structural/asset mutations remain review-gated.
+  */
+ const commitEditorAction=async(id,expectedRevision,action,{abortAfterPutForTest=false}={})=>{
+  ready();
+  if(typeof id!=='string'||!id||!Number.isSafeInteger(expectedRevision)||expectedRevision<1||
+   !action||typeof abortAfterPutForTest!=='boolean')
+   throw new Error('M1 editor command input invalid');
+  return transact(db,'readwrite',(store,finish,fail,tx)=>{
+   const req=store.get(id);
+   req.onsuccess=()=>{
+    try{
+     const current=req.result?validateM1CompleteSnapshot(req.result):null;
+     if(!current)throw new Error('M1 editor document not found');
+     if(current.record.revision!==expectedRevision)throw new Error('M1 editor revision conflict');
+     if(expectedRevision>=Number.MAX_SAFE_INTEGER)throw new Error('M1 editor revision exhausted');
+     const staged=stageM1EditorHistoryAction(
+      current.record.project,current.record.identityLedger,current.journal,action);
+     const revision=expectedRevision+1;
+     const receipt={mode:'editor-command',persisted:true,revision,fromRevision:expectedRevision,
+      kind:staged.receipt.kind,path:staged.receipt.path,direction:staged.receipt.direction};
+     const record={format:'webcraft-m1-atomic-snapshot',version:1,id,revision,
+      project:staged.project,identityLedger:staged.identityLedger,receipt};
+     const next=makeM1CompleteSnapshot(record,{journal:staged.journal,
+      presets:current.presets,originalArchive:current.originalArchive});
+     store.put(next);
+     if(abortAfterPutForTest){tx.abort();return;}
+     finish(next);
+    }catch(error){fail(error);}
+   };
+   req.onerror=()=>fail(req.error||new Error('M1 editor revision lookup failed'));
+  });
+ };
  const close=()=>{if(!closed){closed=true;db.close();}};
- return {dbName,read,listIds,importSnapshot,commitReviewed,close};
+ return {dbName,read,listIds,importSnapshot,commitReviewed,commitEditorAction,close};
 }
 export function deleteM1CompleteTestDatabase(dbName){
  if(!/^webcraft-m1-complete-v2-test-[a-zA-Z0-9_-]{1,80}$/.test(dbName))

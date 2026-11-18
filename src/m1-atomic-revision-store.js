@@ -26,14 +26,23 @@ const validatePair=(project,identityLedger)=>{
  const registry=validateSourceIdentityLedger(snapshot,identityLedger);
  return {project:snapshot,identityLedger:registry};
 };
+const allowedEditorKinds=new Set(['file','patch','precision','styles']);
 export const validateM1RevisionSnapshot=entry=>{
  if(!entry)return null;
+ const receipt=entry.receipt;
+ const editorReceipt=receipt?.mode==='editor-command'&&
+  Object.keys(receipt).sort().join('|')==='direction|fromRevision|kind|mode|path|persisted|revision'&&
+  ['apply','undo','redo'].includes(receipt.direction)&&
+  allowedEditorKinds.has(receipt.kind)&&typeof receipt.path==='string'&&receipt.path.length>0&&
+  entry.project?.files?.some(file=>file.path===receipt.path&&
+   (receipt.kind==='file'?/\.css$/i.test(file.path):/\.html?$/i.test(file.path)));
  if(entry.format!=='webcraft-m1-atomic-snapshot'||entry.version!==1||
   !isRevision(entry.revision)||entry.id!==entry.project?.id||
   entry.identityLedger?.projectId!==entry.id||
-  entry.receipt?.persisted!==true||entry.receipt.revision!==entry.revision||
-  (entry.revision===1?entry.receipt.mode!=='initialized':
-   entry.receipt.mode!=='reviewed-html-update'||entry.receipt.fromRevision!==entry.revision-1))
+  receipt?.persisted!==true||receipt.revision!==entry.revision||
+  (entry.revision===1?receipt.mode!=='initialized':
+   receipt.fromRevision!==entry.revision-1||
+   (receipt.mode!=='reviewed-html-update'&&!editorReceipt)))
   throw new Error('M1 stored document record is corrupt');
  validatePair(entry.project,entry.identityLedger);
  return clone(entry);

@@ -19,6 +19,10 @@ dt{font-size:12px;color:#9aaabd}dd{margin:2px 0 0;word-break:break-all;font-size
 .agree{display:flex;align-items:flex-start;gap:11px;background:#222b37;padding:14px;border:1px solid #3d4d61;border-radius:8px;cursor:pointer}
 .agree input{accent-color:#8db4f1;width:18px;height:18px;margin:3px 0 0;flex-shrink:0}
 .id-label{display:block;font-size:13px;color:#b9c6d8;margin:16px 0 7px}
+#editor-file{display:block;width:100%;max-width:460px;min-height:42px;border:1px solid #55647a;border-radius:7px;color:#e8ecf1;background:#11151c;padding:8px 10px}
+#editor-code{display:block;width:100%;min-height:230px;margin:0 0 16px;background:#11151c;color:#e8ecf1;border:1px solid #55647a;border-radius:7px;padding:14px;font:13px/1.55 ui-monospace,Consolas,monospace;resize:vertical;tab-size:2}
+#editor-code:focus,#editor-file:focus{outline:2px solid #85acfa;outline-offset:2px}
+#editor-note{word-break:break-word}.editor-actions{margin:14px 0}
 #saved-projects{max-width:min(100%,370px);min-height:44px;border:1px solid #55647a;border-radius:7px;color:#e8ecf1;background:#11151c;padding:8px 10px;flex:1}
 .sr-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #confirm-id{display:block;width:100%;max-width:420px;padding:12px;background:#11151c;border:1px solid #55647a;color:#f2f6fc;border-radius:7px;margin-bottom:16px}

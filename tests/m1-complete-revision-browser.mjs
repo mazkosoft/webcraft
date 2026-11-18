@@ -179,6 +179,99 @@ try{
   r=>{assert.equal(r.version,2);assert.equal(r.revision,3);assert.equal(r.history,3);
    assert.equal(r.presets,1);assert.equal(r.id,'m1i-persistent-project');assert.ok(r.backup);});
 
+ await check('Real CSS editor file command creates revision 4 with a reversible history entry',`
+  const x=globalThis.__m1i,base=await x.store.read(x.source.id);
+  const old=base.record.project.files.find(f=>f.path==='style.css').data;
+  const command={kind:'file',path:'style.css',before:old,after:x.encode('body{color:purple}'),
+   label:'M1 source editor CSS'};
+  const saved=await x.store.commitEditorAction(base.id,base.record.revision,{type:'apply',change:command});
+  return {revision:saved.record.revision,mode:saved.record.receipt.mode,
+   kind:saved.record.receipt.kind,history:saved.journal.undo.length,
+   old:saved.journal.undo.at(-1).before===old,
+   new:saved.journal.undo.at(-1).after===x.encode('body{color:purple}'),
+   identity:JSON.stringify(saved.record.identityLedger)===JSON.stringify(base.record.identityLedger)};`,
+  r=>{assert.equal(r.revision,4);assert.equal(r.mode,'editor-command');assert.equal(r.kind,'file');
+   assert.equal(r.history,4);assert.ok(r.old&&r.new&&r.identity);});
+
+ await check('CSS undo and redo are independent atomic revisions with exact source bytes',`
+  const x=globalThis.__m1i,undone=await x.store.commitEditorAction(x.source.id,4,{type:'undo'});
+  const redone=await x.store.commitEditorAction(x.source.id,5,{type:'redo'});
+  const css=redone.record.project.files.find(f=>f.path==='style.css').data;
+  return {undoRev:undone.record.revision,redoRev:redone.record.revision,
+   undoHistory:undone.journal.undo.length,undoRedo:undone.journal.redo.length,
+   restoredCSS:undone.record.project.files.find(f=>f.path==='style.css').data===x.source.files[1].data,
+   reapply:css===x.encode('body{color:purple}'),history:redone.journal.undo.length};`,
+  r=>{assert.equal(r.undoRev,5);assert.equal(r.redoRev,6);assert.equal(r.undoHistory,3);
+   assert.equal(r.undoRedo,1);assert.ok(r.restoredCSS&&r.reapply);assert.equal(r.history,4);});
+
+ await check('Previously registered DOM selector patch can be edited as a source workbench history action',`
+  const x=globalThis.__m1i,current=await x.store.read(x.source.id);
+  const before=structuredClone(current.record.project.patches['index.html']);
+  const after=structuredClone(before);after['#hero'].text='Revised existing patch';
+  const next=await x.store.commitEditorAction(current.id,current.record.revision,
+   {type:'apply',change:{kind:'patch',path:'index.html',before,after,label:'Modify H1 patch'}});
+  return {revision:next.record.revision,mode:next.record.receipt.mode,
+   text:next.record.project.patches['index.html']['#hero'].text,
+   history:next.journal.undo.length,
+   identitySame:JSON.stringify(next.record.identityLedger)===JSON.stringify(current.record.identityLedger)};`,
+  r=>{assert.equal(r.revision,7);assert.equal(r.mode,'editor-command');
+   assert.equal(r.text,'Revised existing patch');assert.equal(r.history,5);assert.ok(r.identitySame);});
+
+ await check('Unreviewed HTML and new DOM selector cannot use the fast editor command path',`
+  const x=globalThis.__m1i,base=await x.store.read(x.source.id);
+  const html=base.record.project.files.find(f=>f.path==='index.html').data;
+  const files=[{kind:'file',path:'index.html',before:html,after:x.encode('<body>unsafe</body>')},
+   {kind:'patch',path:'index.html',before:base.record.project.patches['index.html'],
+    after:{...base.record.project.patches['index.html'],'#new':{text:'new'}}}];
+  let rejected=0;
+  for(const command of files){
+   try{await x.store.commitEditorAction(base.id,base.record.revision,{type:'apply',change:command});}
+   catch{rejected++;}
+  }
+  return {rejected,revision:(await x.store.read(base.id)).record.revision};`,
+  r=>{assert.equal(r.rejected,2);assert.equal(r.revision,7);});
+
+ await check('Two concurrent CSS commands with the same expected revision permit only one commit',`
+  const x=globalThis.__m1i,base=await x.store.read(x.source.id);
+  const before=base.record.project.files.find(f=>f.path==='style.css').data;
+  const action=v=>({type:'apply',change:{kind:'file',path:'style.css',before,after:x.encode(v)}});
+  const result=await Promise.allSettled([
+   x.store.commitEditorAction(base.id,base.record.revision,action('body{color:red}')),
+   x.store.commitEditorAction(base.id,base.record.revision,action('body{color:blue}'))]);
+  const last=await x.store.read(base.id);
+  return {passed:result.filter(r=>r.status==='fulfilled').length,
+   rejected:result.filter(r=>r.status==='rejected').length,
+   revision:last.record.revision,history:last.journal.undo.length,
+   final:last.journal.undo.at(-1).after===last.record.project.files.find(f=>f.path==='style.css').data};`,
+  r=>{assert.equal(r.passed,1);assert.equal(r.rejected,1);assert.equal(r.revision,8);
+   assert.equal(r.history,6);assert.ok(r.final);});
+
+ await check('Fault injection after editor command put rolls back project and history together',`
+  const x=globalThis.__m1i,current=await x.store.read(x.source.id);
+  const before=current.record.project.files.find(f=>f.path==='style.css').data;
+  let rejected=false;
+  try{
+   await x.store.commitEditorAction(current.id,current.record.revision,
+    {type:'apply',change:{kind:'file',path:'style.css',before,after:x.encode('body{color:gold}')}},{abortAfterPutForTest:true});
+  }catch{rejected=true;}
+  const recovered=await x.store.read(x.source.id);
+  return {rejected,unchanged:JSON.stringify(recovered.record)===JSON.stringify(current.record),
+   history:recovered.journal.undo.length,revision:recovered.record.revision,
+   backup:recovered.originalArchive.every((v,i)=>v===x.oldZip[i])};`,
+  r=>{assert.ok(r.rejected&&r.unchanged&&r.backup);assert.equal(r.revision,8);assert.equal(r.history,6);});
+
+ await check('Revision 8 native ZIP roundtrip preserves editor commands, presets and legacy original',`
+  const x=globalThis.__m1i,stored=await x.store.read(x.source.id);
+  const zip=x.native.buildM1NativeRevisionArchive(stored.record,{
+   journal:stored.journal,presets:stored.presets,legacyOriginalArchive:stored.originalArchive});
+  const loaded=x.native.openM1NativeRevisionArchive(zip);
+  return {revision:loaded.record.revision,mode:loaded.record.receipt.mode,
+   history:loaded.journal.undo.length,presets:loaded.presets.length,
+   text:loaded.record.project.patches['index.html']['#hero'].text,
+   original:loaded.originalArchive.every((v,i)=>v===x.oldZip[i])};`,
+  r=>{assert.equal(r.revision,8);assert.equal(r.mode,'editor-command');assert.equal(r.history,6);
+   assert.equal(r.presets,1);assert.equal(r.text,'Revised existing patch');assert.ok(r.original);});
+
  await check('Temporary v2 storage can be removed without touching production or v1 experimental databases',`
   const x=globalThis.__m1i;x.store.close();
   await x.complete.deleteM1CompleteTestDatabase(x.dbName);

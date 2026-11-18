@@ -260,6 +260,82 @@ try{
   r=>{assert.equal(r.rev,1);assert.equal(r.history,1);assert.equal(r.preset,'Old preset');
    assert.equal(r.oldId,'m1h-browser-project');assert.equal(r.patches,'Changed by designer');assert.ok(r.validBackup);});
 
+ await check('Isolated CSS editor exposes an existing source file without editing the formal workbench',`
+  const editor=document.querySelector('#editor-panel');
+  const select=document.querySelector('#editor-file'),code=document.querySelector('#editor-code');
+  return {visible:!editor.hidden,source:select.value,text:code.value,
+   saveDisabled:document.querySelector('#editor-apply').disabled,
+   undoDisabled:document.querySelector('#editor-undo').disabled};`,
+  r=>{assert.ok(r.visible);assert.equal(r.source,'site.css');assert.equal(r.text,'body{color:green}');
+   assert.ok(r.saveDisabled);assert.ok(r.undoDisabled);});
+ await evaluate(`(()=>{
+  const code=document.querySelector('#editor-code');
+  code.value='body{color:blue}';code.dispatchEvent(new Event('input'));
+  return true;
+ })()`);
+ await check('Unsaved CSS draft prevents stale M1 native ZIP export and undo',`
+  return {exportDisabled:document.querySelector('#export').disabled,
+   undoDisabled:document.querySelector('#editor-undo').disabled,
+   applyEnabled:!document.querySelector('#editor-apply').disabled};`,
+  r=>{assert.equal(r.exportDisabled,true);assert.equal(r.undoDisabled,true);assert.equal(r.applyEnabled,true);});
+ await evaluate('document.querySelector("#editor-apply").click();true');
+ await waitFor('document.querySelector("#status").textContent.includes("CSS 已保存")');
+ await check('CSS edit commits revision 2 and appends one exact file undo command',`
+  const mod=await import('/src/m1-complete-revision-store.js');
+  const db=await mod.openM1CompleteRevisionStore();
+  const value=await db.read('m1h-browser-project');db.close();
+  return {revision:value.record.revision,receipt:value.record.receipt.mode,
+   kind:value.record.receipt.kind,undo:value.journal.undo.length,redo:value.journal.redo.length,
+   text:document.querySelector('#editor-code').value,
+   css:value.record.project.files.find(x=>x.path==='site.css').data};`,
+  r=>{assert.equal(r.revision,2);assert.equal(r.receipt,'editor-command');assert.equal(r.kind,'file');
+   assert.equal(r.undo,2);assert.equal(r.redo,0);assert.equal(r.text,'body{color:blue}');});
+ await evaluate('document.querySelector("#editor-undo").click();true');
+ await waitFor('document.querySelector("#status").textContent.includes("撤销已保存")');
+ await check('Undo restores original CSS in a new atomic revision',`
+  return {rev:document.querySelector('#project-revision').textContent,
+   css:document.querySelector('#editor-code').value,redoEnabled:!document.querySelector('#editor-redo').disabled};`,
+  r=>{assert.equal(r.rev,'3');assert.equal(r.css,'body{color:green}');assert.ok(r.redoEnabled);});
+ await evaluate('document.querySelector("#editor-redo").click();true');
+ await waitFor('document.querySelector("#status").textContent.includes("重做已保存")');
+ await check('Redo reapplies CSS as revision 4 with its original project identity',`
+  const mod=await import('/src/m1-complete-revision-store.js'),db=await mod.openM1CompleteRevisionStore();
+  const value=await db.read('m1h-browser-project');db.close();
+  return {rev:value.record.revision,code:document.querySelector('#editor-code').value,
+   undo:value.journal.undo.length,redo:value.journal.redo.length,
+   id:value.record.identityLedger.projectId,backedUp:value.originalArchive?.length>0};`,
+  r=>{assert.equal(r.rev,4);assert.equal(r.code,'body{color:blue}');assert.equal(r.undo,2);
+   assert.equal(r.redo,0);assert.equal(r.id,'m1h-browser-project');assert.ok(r.backedUp);});
+
+ await send('Page.navigate',{url:base+'/m1-migration.html'});
+ await waitFor('document.querySelector("#saved-projects option[value=\\"m1h-browser-project\\"]") !== null');
+ await evaluate(`(()=>{
+  const sel=document.querySelector('#saved-projects');sel.value='m1h-browser-project';
+  sel.dispatchEvent(new Event('change'));document.querySelector('#restore').click();return true;
+ })()`);
+ await waitFor('document.querySelector("#project-revision").textContent==="4"');
+ await check('Revision 4 CSS and history survive a full page navigation',`
+  return {rev:document.querySelector('#project-revision').textContent,
+   css:document.querySelector('#editor-code').value,
+   history:document.querySelector('#project-history').textContent};`,
+  r=>{assert.equal(r.rev,'4');assert.equal(r.css,'body{color:blue}');assert.ok(r.history.includes('2 / 0'));});
+ await evaluate(`(()=>{
+  const old=URL.createObjectURL.bind(URL);
+  URL.createObjectURL=blob=>{globalThis.__m1jCssExport=blob;return old(blob);};
+  document.querySelector('#export').click();return true;
+ })()`);
+ await waitFor('document.querySelector("#status").textContent.includes("已从持久修订")');
+ await check('Revision 4 exported editable ZIP preserves edited CSS, history, presets and original ZIP',`
+  const archive=await import('/src/m1-native-revision-archive.js');
+  const opened=archive.openM1NativeRevisionArchive(new Uint8Array(await globalThis.__m1jCssExport.arrayBuffer()));
+  const css=opened.record.project.files.find(f=>f.path==='site.css').data;
+  const decode=data=>new TextDecoder().decode(Uint8Array.from(atob(data),c=>c.charCodeAt(0)));
+  return {rev:opened.record.revision,css:decode(css),history:opened.journal.undo.length,
+   preset:opened.presets[0]?.name,backup:opened.originalArchive?.length>0,
+   receipt:opened.record.receipt.mode};`,
+  r=>{assert.equal(r.rev,4);assert.equal(r.css,'body{color:blue}');assert.equal(r.history,2);
+   assert.equal(r.preset,'Old preset');assert.ok(r.backup);assert.equal(r.receipt,'editor-command');});
+
  await send('Page.navigate',{url:base});
  await waitFor('!!document.querySelector("#studio-home") && !document.querySelector("#studio-home").hidden');
  await evaluate('document.querySelector("#home-new").click();true');
@@ -273,8 +349,49 @@ try{
   r=>{assert.match(r.label,/M1 实验/);assert.match(r.description,/独立/);
    assert.ok(r.oldFolderImportStillPresent);assert.ok(r.underFileMenu);assert.ok(r.hasHandler);});
 
+ await check('Production HTML File menu exposes a separate manual M1 copy action',`
+  const a=document.querySelector('#source-m1-capture');
+  return {present:!!a,text:a?.textContent,desc:a?.title,trigger:typeof a?.onclick};`,
+  r=>{assert.ok(r.present);assert.match(r.text,/复制到 M1 实验库/);assert.match(r.desc,/不覆盖/);
+   assert.equal(r.trigger,'function');});
+ await evaluate(`(()=>{
+  window.confirm=()=>true;
+  document.querySelector('#source-m1-capture').click();
+  return true;
+ })()`);
+ await waitFor(`(async()=>{
+  const src=await new Promise((resolve,reject)=>{const r=indexedDB.open('homepage-studio-source');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+  const pointer=await new Promise((resolve,reject)=>{const r=src.transaction('draft').objectStore('draft').get('current');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+  src.close();if(!pointer)return false;
+  const lib=await import('/src/m1-complete-revision-store.js');
+  const db=await lib.openM1CompleteRevisionStore(),row=await db.read(pointer);db.close();
+  return !!row;
+ })()`);
+ await check('Manual live-workbench copy creates an independent M1 complete snapshot while keeping production project',`
+  const src=await new Promise((resolve,reject)=>{const r=indexedDB.open('homepage-studio-source');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+  const read=key=>new Promise((resolve,reject)=>{const r=src.transaction('draft').objectStore('draft').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});
+  const id=await read('current'),production=await read('project:'+id);src.close();
+  const lib=await import('/src/m1-complete-revision-store.js');
+  const db=await lib.openM1CompleteRevisionStore(),row=await db.read(id);db.close();
+  globalThis.__m1jCaptureId=id;
+  return {saved:!!production,created:!!row,revision:row.record.revision,identity:row.record.identityLedger.projectId===id,
+   sameFiles:JSON.stringify(row.record.project.files)===JSON.stringify(production.files),
+   samePatches:JSON.stringify(row.record.project.patches)===JSON.stringify(production.patches),
+   backup:row.originalArchive,editorStillOpen:document.querySelector('#source-workbench').open};`,
+  r=>{assert.ok(r.saved&&r.created&&r.identity&&r.sameFiles&&r.samePatches&&r.editorStillOpen);
+   assert.equal(r.revision,1);assert.equal(r.backup,null);});
+ await evaluate('document.querySelector("#source-m1-capture").click();true');
+ await check('Second manual capture cannot overwrite an existing experiment with the same project ID',`
+  const db=await(await import('/src/m1-complete-revision-store.js')).openM1CompleteRevisionStore();
+  const row=await db.read(globalThis.__m1jCaptureId);db.close();
+  return {revision:row.record.revision,createdByCapture:row.record.receipt.mode==='initialized'};`,
+  r=>{assert.equal(r.revision,1);assert.ok(r.createdByCapture);});
+
  console.log('RESULT '+JSON.stringify({passed,failed:0,browser:exe}));
 }finally{
+ // Release the loopback preview session after the file-menu integration test.
+ // Otherwise each headless run consumes one of the eight server preview slots.
+ try{if(ws){await evaluate('document.querySelector("#source-close")?.click();true');await sleep(600);}}catch{}
  try{ws?.close();}catch{}
  try{browser?.kill();}catch{}
  await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:300});

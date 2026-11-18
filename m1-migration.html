@@ -50,8 +50,20 @@
     <button type="button" id="restore" disabled>恢复选中工程</button></div>
    <p id="saved-note" class="hint">此前 M1-01h 的 v1 实验库保留不变，不会被自动改写。需要补全历史和原件时，请重新选择原有 ZIP。</p>
   </section>
+  <section class="panel" id="editor-panel" aria-labelledby="editor-title" hidden>
+   <div class="step"><span>04</span><h2 id="editor-title">M1 隔离 CSS 编辑实验</h2></div>
+   <p class="hint">仅编辑所选项目中已存在的 CSS 文件。每次应用、撤销、重做都按相同工程修订号原子提交，不修改正式工作台或历史项目。HTML 结构、DOM/SVG 重新绑定和新增资源尚不允许在此直接修改。</p>
+   <label class="id-label" for="editor-file">CSS 文件</label>
+   <select id="editor-file" aria-label="选择实验 CSS 文件"><option value="">没有可编辑的 CSS 文件</option></select>
+   <label class="id-label" for="editor-code">CSS 源代码</label>
+   <textarea id="editor-code" rows="12" spellcheck="false" placeholder="当前工程没有可编辑的 CSS 文件"></textarea>
+   <div class="control-line editor-actions"><button type="button" id="editor-apply" disabled>将 CSS 修改保存为新修订</button>
+    <button type="button" id="editor-undo" class="secondary" disabled>撤销</button>
+    <button type="button" id="editor-redo" class="secondary" disabled>重做</button></div>
+   <p id="editor-note" class="hint">仅在已明确导入或恢复的完整修订存档上启用。</p>
+  </section>
   <section class="panel" id="result-panel" aria-labelledby="result-title">
-   <div class="step"><span>04</span><h2 id="result-title">操作结果</h2></div>
+   <div class="step"><span>05</span><h2 id="result-title">操作结果</h2></div>
    <p id="status" role="status" aria-live="polite">等待选择工程文件。</p>
    <p id="followup" class="hint">可以先检查内容，不会自动写入数据库；导出之后可重新选择该 ZIP 校验是否能打开。</p>
   </section>

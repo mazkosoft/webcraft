@@ -10,6 +10,8 @@ import {gradientPresetKey,normalizeGradientPresets,mergeGradientPresets,initialG
 import {createCommandPalette} from './command-palette.js';
 import {installDesignWorkflow} from './design-workflow.js';
 import {packJournal,unpackJournal} from './history-journal.js';
+import {previewLegacySourceMigration} from './m1-native-revision-archive.js';
+import {openM1CompleteRevisionStore,makeM1CompleteSnapshot} from './m1-complete-revision-store.js';
 import {describeDocumentStatus} from './designer-context.js';
 import {designSession} from './design-session.js';
 import {coalesceAdjustment} from './history-intent.js';
@@ -220,6 +222,42 @@ export function bindSourceEditor({saveCanvas,toast}){
   m1MigrationMenuItem.title='在独立页面检查、确认迁入隔离库并导出新版原生 ZIP；不会修改当前工程';
   m1MigrationMenuItem.onclick=()=>{fileMenu.open=false;window.open('/m1-migration.html','_blank','noopener,noreferrer');};
   fileMenu.querySelector('.ws-window-list').append(m1MigrationMenuItem);
+  // Explicit one-way bridge from the ACTUAL source workbench to the isolated
+  // M1 complete revision store. No production save callback is replaced.
+  const m1Capture=document.createElement('button');
+  m1Capture.type='button';m1Capture.id='source-m1-capture';
+  m1Capture.textContent='将当前文档复制到 M1 实验库…';
+  m1Capture.title='先正常保存当前编辑内容，再只创建一份新的 M1 实验副本（含现有历史/预设），不覆盖已有 M1 工程';
+  let m1CaptureRunning=false;
+  m1Capture.onclick=async()=>{
+   fileMenu.open=false;
+   if(!project||m1CaptureRunning)return;
+   if(!confirm('将当前文档「'+project.name+'」复制到独立的 M1 实验库？\n\n正式项目仍按原方式保存，不会被替换；同 ID 的实验记录已存在时拒绝覆盖。'))return;
+   m1CaptureRunning=true;m1Capture.disabled=true;
+   let m1Store;
+   try{
+    if(!safeFlushCodeEditor().ok)return;
+    await workspace?.flush();
+    if(!await save())return;
+    const preview=previewLegacySourceMigration(structuredClone(project));
+    const packed=packJournal(history,redo),journal={undo:packed.undo,redo:packed.redo};
+    let presets=[];
+    const serialized=localStorage.getItem(gradientPresetKey);
+    if(serialized!==null)presets=normalizeGradientPresets(JSON.parse(serialized));
+    else presets=initialGradientPresets();
+    const revision={format:'webcraft-m1-atomic-snapshot',version:1,
+     id:preview.project.id,revision:1,project:preview.project,
+     identityLedger:preview.identityLedger,
+     receipt:{mode:'initialized',persisted:true,revision:1}};
+    const complete=makeM1CompleteSnapshot(revision,{journal,presets,originalArchive:null});
+    m1Store=await openM1CompleteRevisionStore();
+    await m1Store.importSnapshot(complete);
+    toast('已复制当前文档到独立 M1 实验库；可在「迁移旧工程 ZIP / JSON」页面恢复、编辑 CSS 与导出。');
+   }catch(error){
+    onError(new Error('M1 实验副本未创建（不会覆盖现有工程）：'+(error?.message||String(error))));
+   }finally{m1Store?.close();m1CaptureRunning=false;m1Capture.disabled=false;}
+  };
+  fileMenu.querySelector('.ws-window-list').append(m1Capture);
   const importFolderMenuItem=$('#source-new');
   // Desktop workflow iconifies header buttons. Restore visible text after moving this button into a menu.
   importFolderMenuItem.textContent='导入网站文件夹…';
