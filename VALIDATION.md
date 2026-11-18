@@ -257,3 +257,9 @@ direct-editing 里 `Ctrl+J` 后测试只等待 60 ms 就点击撤销，偶发撤
 ### M1 public site ZIP output: no redundant editor manifest
 
 Production `sourceFiles(project,{mode:'hybrid'|'static'|'runtime'})` removes its generated `data-studio-project-patches` JSON script from deployable HTML while retaining the executable compatibility runtime when needed. The internal editable source and history remain unchanged; the default source snapshot path preserves the editor manifest. Chrome and Edge independently verified **13/13** M1 native-archive browser scenarios each, including a residual transform and source byte preservation. This does not remove visual runtime logic that is required for unsupported static features and does not constitute final privacy/security certification.
+
+### M1 · Multi-page navigation and shared-source workflow (2026-11-18)
+
+Changed `src/source-ui.js` and added `src/source-page-navigation.js`: page menu now follows the active HTML source file, selecting another HTML file from the file list opens that page on the canvas, and deliberately selected CSS/JS resources stay open across page changes. Pending source drafts and canvas gestures flush before switching, and overlapping asynchronous navigation uses a last-request-wins ticket to avoid stale page commits. Hidden file-search filters are cleared when necessary to reveal a newly selected page.
+
+Evidence: 5/5 pure navigation tests; real site-B three-page GUI through fresh browser profiles Chrome **12/12** and Edge **12/12** (navigation, rapid switch, CSS shared edit, undo/redo, close/resume, deployable ZIP with HTML/CSS/SVG). Existing M0 Chrome regression **19/19**. This is a navigation UX and consistency fix, not ADR-01/02 or overall M1 acceptance.

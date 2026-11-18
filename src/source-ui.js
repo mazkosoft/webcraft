@@ -21,6 +21,7 @@ import {stageM1ProvenanceCatchUp} from './m1-provenance-catchup.js';
 import {openM1NativeRevisionArchive} from './m1-native-revision-archive.js';
 import {stageM1NativeWorkbenchExport,buildM1WorkbenchExportZip} from './m1-native-workbench-export.js';
 import {auditM1SourceCommandSnapshot,compareM1LiveAndPersisted} from './m1-command-snapshot-audit.js';
+import {planSourcePageSelection,planSourceFileSelection} from './source-page-navigation.js';
 import {describeDocumentStatus} from './designer-context.js';
 import {designSession} from './design-session.js';
 import {coalesceAdjustment} from './history-intent.js';
@@ -259,7 +260,27 @@ export function bindSourceEditor({saveCanvas,toast}){
    }catch(error){result.textContent='导出已停止：'+error.message;onError(error);}
    finally{confirm.disabled=false;}
   };
-  $('#source-entry').onchange=async e=>{if(!safeFlushCodeEditor().ok){e.target.value=project.entry;return;}project.entry=e.target.value;changed();await refresh();};
+  // Last navigation request wins when multiple file/page switches overlap
+  // an asynchronous canvas flush or preview-server reload.
+  let pageNavigationTicket=0;
+  $('#source-entry').onchange=async e=>{
+   const previous=project.entry,request=++pageNavigationTicket,flushed=safeFlushCodeEditor();
+   if(!flushed.ok){e.target.value=previous;return;}
+   try{
+    const plan=planSourcePageSelection(project,$('#source-code').dataset.filePath,e.target.value);
+    if(!plan.pageChanged){if(flushed.changed)await refresh();return;}
+    // Commit current-page visual gestures before advancing the page pointer.
+    await workspace?.flush();
+    if(request!==pageNavigationTicket)return;
+    project.entry=plan.entry;
+    if(plan.fileChanged){
+     const option=[...$('#source-file').options].find(item=>item.value===plan.file);
+     if(option?.hidden){$('#source-search').value='';for(const item of $('#source-file').options)item.hidden=false;}
+     if(!fileEditor(plan.file,{discard:true}))throw Error('页面源码文件不可用');
+    }
+    changed();await refresh();
+   }catch(error){if(project.entry===previous)e.target.value=previous;onError(error);}
+  };
   $('#source-scripts').onchange=async e=>{project.runScripts=e.target.checked;changed();updateCanvasMode();await refresh();};
   $('#source-background').oninput=()=>{$('#source-background-enabled').checked=true;};
   function updateCanvasMode(){const designing=$('#source-select-mode').checked;dialog.dataset.canvasMode=designing?'design':'test';
@@ -271,7 +292,22 @@ export function bindSourceEditor({saveCanvas,toast}){
  $('#source-preview-mode').onclick=()=>{$('#source-select-mode').checked=!$('#source-select-mode').checked;$('#source-select-mode').dispatchEvent(new Event('change',{bubbles:true}));};
  updateCanvasMode();
 
-  $('#source-file').onchange=e=>{const flushed=safeFlushCodeEditor();if(!flushed.ok){e.target.value=$('#source-code').dataset.filePath;return;}const changedCode=flushed.changed;fileEditor(e.target.value);workspace?.showPanel('source');if(changedCode)void refresh();};
+  $('#source-file').onchange=async e=>{
+   const prior=$('#source-code').dataset.filePath,request=++pageNavigationTicket,flushed=safeFlushCodeEditor();
+   if(!flushed.ok){e.target.value=prior;return;}
+   try{
+    const plan=planSourceFileSelection(project,e.target.value);
+    if(!fileEditor(plan.file,{discard:true}))throw Error('无法打开所选项目文件');
+    workspace?.showPanel('source');
+    if(plan.pageChanged){
+     await workspace?.flush();
+     if(request!==pageNavigationTicket)return;
+     project.entry=plan.entry;$('#source-entry').value=plan.entry;
+     changed();
+    }
+    if(plan.pageChanged||flushed.changed)await refresh();
+   }catch(error){e.target.value=prior;onError(error);}
+  };
   $('#source-search').oninput=e=>{for(const option of $('#source-file').options)option.hidden=!option.value.toLowerCase().includes(e.target.value.toLowerCase());};
   $('#source-code').addEventListener('input',()=>{const code=$('#source-code'),f=project?.files.find(f=>f.path===code.dataset.filePath);const edited=!!f&&encode(new TextEncoder().encode(code.value))!==f.data;code.closest('.source-code-panel')?.classList.toggle('has-unapplied-code',edited);status(edited?'源码已修改 · 应用后进入撤销历史':'源码草稿与文件一致');updateDocumentBadge();});
   $('#source-apply-file').onclick=async()=>{const flushed=safeFlushCodeEditor();if(flushed.ok&&flushed.changed)await refresh();};
