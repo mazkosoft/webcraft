@@ -82,6 +82,18 @@ try{
  });
  await choose('#source-entry','about.html');
  await until("document.querySelector('#source-frame')?.src.endsWith('/about.html') && document.querySelector('#source-code')?.dataset.filePath==='about.html' && !document.querySelector('#source-entry').disabled");
+ const htmlMarker='<!-- M1-ABOUT-SOURCE-DRAFT -->';
+ await evaluate(`(()=>{const code=document.querySelector('#source-code');
+  code.value=code.value.replace('</body>',${JSON.stringify(htmlMarker)}+'</body>');
+  code.dispatchEvent(new Event('input',{bubbles:true}));return true;})()`);
+ await choose('#source-entry','works.html');
+ await until("document.querySelector('#source-frame')?.src.endsWith('/works.html') && document.querySelector('#source-code')?.dataset.filePath==='works.html' && !document.querySelector('#source-entry').disabled");
+ await choose('#source-entry','about.html');
+ await until("document.querySelector('#source-frame')?.src.endsWith('/about.html') && document.querySelector('#source-code')?.dataset.filePath==='about.html' && !document.querySelector('#source-entry').disabled");
+ await check('HTML source draft is committed before switching away from its page',state,v=>{
+  assert.equal(v.page,'about.html');assert.equal(v.file,'about.html');assert.equal(v.dirty,false);
+  assert.ok(v.text.includes(htmlMarker));
+ });
  await choose('#source-file','style.css');
  await check('shared stylesheet opens without replacing current page',state,v=>{
   assert.equal(v.page,'about.html');assert.equal(v.file,'style.css');assert.equal(v.code,'style.css');
@@ -150,7 +162,7 @@ try{
  }),v=>{
   for(const path of ['index.html','about.html','works.html','style.css','assets/logo.svg','assets/preview.svg'])
    assert.ok(files.has(path),'missing '+path);
-  assert.ok(v.css.includes(marker));assert.ok(v.about.includes('<h1>'));
+  assert.ok(v.css.includes(marker));assert.ok(v.about.includes('<h1>'));assert.ok(v.about.includes(htmlMarker));
  });
  console.log('RESULT '+JSON.stringify({passed,failed:0,browser:exe}));
 }finally{
