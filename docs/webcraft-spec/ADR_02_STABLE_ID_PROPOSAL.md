@@ -80,6 +80,10 @@ DOM 节点位置、CSS 选择器、相同兄弟图片和其他可复用标签不
 
 [M1-01j 命令适配与回归](../audits/M1_01J_EDITOR_COMMAND_BRIDGE.md) 已验证：同路径 CSS 变更、已登记选择器内的 patch 字段变更可以在保持身份登记不变的前提下提交并撤销/重做；新增、删除、重命名 selector、未审核 HTML 或资源变更通过快速命令路径被拒绝。Chrome/Edge 实测并发冲突与写后 abort 全回滚。**这不是匿名 DOM / SVG 的人工冲突重绑定 UI，也未接管生产编辑器权威身份，ADR-02 仍为提案。**
 
+## M1-01k：复制工程 ID 与来源身份分离（2026-11-18）
+
+[M1-01k 审计](../audits/M1_01K_NATIVE_WORKBENCH_REOPEN.md) 中，新副本强制生成新的工程 UUID，保留 HTML/CSS/SVG 源字节与现有补丁选择器作为可编辑内容，但来源 M1 `identityLedger` **只做 ZIP 导入验证，不直接复制为新工程权威登记**；新工程仅记 `m1ImportedFrom.sourceProjectId` 与 `sourceRevision` 供溯源。浏览器旧项目无覆盖，撤销/重做正确。匿名 DOM/SVG 跨文档永久身份和批量重绑定 GUI 仍未满足，ADR-02 仍是提案。
+
 ## 决策状态和回滚
 
 **ADR-02 尚未接受。** 当前身份登记模块不在生产用户保存路径上运行；未升级原有项目格式，旧工程与其数据原样保存。如果正式方案失败，可撤销新登记适配层，保持原有 `source-bindings.js` 和旧工程原件不变。M1 完整签收仍未到达。

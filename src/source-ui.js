@@ -12,6 +12,7 @@ import {installDesignWorkflow} from './design-workflow.js';
 import {packJournal,unpackJournal} from './history-journal.js';
 import {previewLegacySourceMigration} from './m1-native-revision-archive.js';
 import {openM1CompleteRevisionStore,makeM1CompleteSnapshot} from './m1-complete-revision-store.js';
+import {stageM1NativeWorkbenchCopy,mergeM1PresetsSafely} from './m1-native-workbench-copy.js';
 import {describeDocumentStatus} from './designer-context.js';
 import {designSession} from './design-session.js';
 import {coalesceAdjustment} from './history-intent.js';
@@ -31,6 +32,43 @@ async function storage(mode,value,journal){
  return new Promise((resolve,reject)=>{const tx=db.transaction('draft','readwrite'),store=tx.objectStore('draft');store.put(value.id,'current');store.put(value,'project:'+value.id);if(journal)store.put(journal,'history:'+value.id);const meta=store.get('projects');meta.onsuccess=()=>{const projects=meta.result||{};projects[value.id]={name:value.name,updatedAt:Date.now()};store.put(projects,'projects');};tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);});
 }
 
+/**
+ * Create the M1 import fork in one exclusive production-source transaction.
+ * Never overwrite an existing project ID or partially update current/history.
+ * Only the explicitly confirmed new copy is written; original rows survive.
+ */
+async function storeSourceNewCopy(project,journal){
+ const snapshot=validateSource(structuredClone(project));
+ if(typeof snapshot.id!=='string'||!snapshot.id)throw new Error('M1 新副本缺少 ID');
+ await storage('readonly');
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('draft','readwrite'),store=tx.objectStore('draft');
+  let reason=null;
+  const fail=error=>{reason??=error;try{tx.abort();}catch{}};
+  const exists=store.get('project:'+snapshot.id);
+  exists.onsuccess=()=>{
+   if(exists.result!==undefined){fail(new Error('同 ID 工程已存在；已取消导入以防覆盖'));return;}
+   store.put(snapshot,'project:'+snapshot.id);
+   store.put(structuredClone(journal),'history:'+snapshot.id);
+   const request=store.get('projects');
+   request.onsuccess=()=>{
+    const all=request.result||{};
+    if(Object.prototype.hasOwnProperty.call(all,snapshot.id)){
+     fail(new Error('工程列表中已存在同 ID，拒绝覆盖'));return;
+    }
+    all[snapshot.id]={name:snapshot.name,updatedAt:Date.now()};
+    store.put(all,'projects');
+    store.put(snapshot.id,'current');
+   };
+   request.onerror=()=>fail(request.error||new Error('无法读取现有工程列表'));
+  };
+  exists.onerror=()=>fail(exists.error||new Error('无法检查工程 ID 冲突'));
+  tx.oncomplete=()=>resolve();
+  tx.onabort=()=>reject(reason||tx.error||new Error('新副本写入事务已回滚'));
+  tx.onerror=()=>{reason??=tx.error;};
+ });
+}
+
 export function bindSourceEditor({saveCanvas,toast}){
  const dialog=document.createElement('dialog');dialog.id='source-workbench';document.body.append(dialog);
  // Close the history popover without dismissing the editor or changing its undo journal.
@@ -40,6 +78,8 @@ export function bindSourceEditor({saveCanvas,toast}){
  const singleFile=document.createElement('input');singleFile.type='file';singleFile.accept='.html,.htm,text/html';singleFile.hidden=true;singleFile.id='source-file-input';document.body.append(singleFile);
  const pasteDialog=document.createElement('dialog');pasteDialog.id='source-paste';pasteDialog.innerHTML='<h2>粘贴 HTML</h2><p>把完整 HTML 源码粘贴进来，保存为 index.html。内联样式与脚本会保留；相对路径的外部资源需要之后用文件夹导入补齐。</p><textarea id="source-paste-text" spellcheck="false" placeholder="&lt;!doctype html&gt;…"></textarea><div class="source-paste-actions"><button id="source-paste-import">导入并编辑</button><button id="source-paste-cancel">取消</button></div>';document.body.append(pasteDialog);
  const backupInput=document.createElement('input');backupInput.type='file';backupInput.accept='.json,application/json';backupInput.hidden=true;backupInput.id='source-backup-input';document.body.append(backupInput);
+ const m1ZipInput=document.createElement('input');m1ZipInput.type='file';m1ZipInput.accept='.zip,application/zip';m1ZipInput.hidden=true;m1ZipInput.id='source-m1-zip-input';document.body.append(m1ZipInput);
+ const m1Home=document.createElement('button');m1Home.type='button';m1Home.id='home-open-m1';m1Home.textContent='打开 M1 原生工程 ZIP';m1Home.title='先预览校验，再选择作为独立新副本打开；不会覆盖原工程';home.querySelector('.home-import-actions').append(m1Home);m1Home.onclick=()=>m1ZipInput.click();
  let stopTargetFeedback=null;let project=null,session=null,selected=null,history=[],redo=[],loadTicket=0,switching=false,dirty=false,documentPhase='saved',queue=Promise.resolve(),timer,revision=0,workspace=null,paletteKeyHandler=null,undoClickHandler=null,designFlow=null,commandPalette=null,codeBaseline=null,pendingSelection=null;
  const $=s=>dialog.querySelector(s),status=message=>{if($('#source-status')){$('#source-status').textContent=message;$('#source-status').title=message;}};
  const sourceHasDraft=()=>!!$('#source-code')?.closest('.source-code-panel')?.classList.contains('has-unapplied-code');
@@ -258,6 +298,11 @@ export function bindSourceEditor({saveCanvas,toast}){
    }finally{m1Store?.close();m1CaptureRunning=false;m1Capture.disabled=false;}
   };
   fileMenu.querySelector('.ws-window-list').append(m1Capture);
+  const m1NativeOpen=document.createElement('button');m1NativeOpen.type='button';m1NativeOpen.id='source-m1-native-open';
+  m1NativeOpen.textContent='以新副本打开 M1 原生 ZIP…';
+  m1NativeOpen.title='校验 M1 ZIP、预览版本与历史后，作为新项目打开；原文件和当前文档不被覆盖';
+  m1NativeOpen.onclick=()=>{fileMenu.open=false;m1ZipInput.click();};
+  fileMenu.querySelector('.ws-window-list').append(m1NativeOpen);
   const importFolderMenuItem=$('#source-new');
   // Desktop workflow iconifies header buttons. Restore visible text after moving this button into a menu.
   importFolderMenuItem.textContent='导入网站文件夹…';
@@ -347,6 +392,75 @@ export function bindSourceEditor({saveCanvas,toast}){
   if(project.patches[d.page]?.[d.selector]?.element?.kind==='vector'||d.namespace==='http://www.w3.org/2000/svg'&&!['text','tspan','textPath','image'].includes(d.tag))$('#source-properties').hidden=true;
   for(const el of $('#source-properties').querySelectorAll('input,textarea,select,button'))el.disabled=!!d.locked||(el.id==='source-text'&&(d.text===null||d.runtimeOnly));
  });
+ // M1-01k: file picker opens an entirely new workbench document only after
+ // all M1/native/legacy checks and an explicit preview+confirmation. The
+ // current document stays open and recoverable if validation or storage fails.
+ let m1ZipBusy=false;
+ m1ZipInput.onchange=async()=>{
+  const file=m1ZipInput.files?.[0];
+  m1ZipInput.value='';
+  if(!file||m1ZipBusy)return;
+  m1ZipBusy=true;
+  try{
+   if(!/\.zip$/i.test(file.name)||!file.size||file.size>220*1024*1024)
+    throw new Error('请选择不超过 220 MB 的 M1 原生工程 .zip（不支持普通发布 ZIP）');
+   const staged=stageM1NativeWorkbenchCopy(new Uint8Array(await file.arrayBuffer()));
+   const picker=document.createElement('dialog');
+   picker.id='source-m1-native-preview';
+   picker.className='source-m1-native-preview';
+   const heading=document.createElement('h2');heading.textContent='以独立副本打开 M1 工程';picker.append(heading);
+   const details=document.createElement('p');
+   details.id='source-m1-native-details';
+   details.textContent='来源：'+staged.source.name+' · M1 修订 '+staged.source.revision+
+    ' · '+staged.source.pages+' 页 / '+staged.source.files+' 文件'+
+    ' · 撤销 '+staged.source.historyUndo+' / 重做 '+staged.source.historyRedo+
+    ' · 预设 '+staged.source.presets+
+    ' · 来源包原版备份：'+(staged.source.originalBackup?'有（仅核验）':'没有');
+   picker.append(details);
+   const note=document.createElement('p');note.className='source-m1-native-note';
+   note.textContent='确认后将另存为「'+staged.project.name+'」。项目 ID 会重新生成，HTML/CSS/SVG 及资源字节、设计补丁和可逆历史保留；脚本默认关闭。来源 M1 修订与身份仅用于标注出处，不把旧身份登记冒充新工程身份。原工程、本地旧文档和源 ZIP 均不会被覆盖；原 ZIP 及其中的原版备份字节不会自动写入新工作台，请自行保留。';
+   picker.append(note);
+   const actions=document.createElement('div');actions.className='source-m1-native-actions';
+   const yes=document.createElement('button');yes.id='source-m1-native-confirm';yes.type='button';yes.textContent='确认创建独立副本并打开';
+   const no=document.createElement('button');no.id='source-m1-native-cancel';no.type='button';no.textContent='取消';no.className='secondary';
+   actions.append(yes,no);picker.append(actions);
+   no.onclick=()=>{picker.close();picker.remove();};
+   picker.addEventListener('cancel',event=>{if(yes.disabled){event.preventDefault();return;}picker.remove();});
+   yes.onclick=async()=>{
+    if(yes.disabled)return;
+    yes.disabled=true;no.disabled=true;
+    switching=true;dialog.inert=true;
+    try{
+     // Save active production content via the existing authoritative queue
+     // before touching the new IDB slot or unloading its preview session.
+     if(!safeFlushCodeEditor().ok)return;
+     await workspace?.flush();
+     if(project&&!await save())return;
+     await storeSourceNewCopy(staged.project,staged.journal);
+     await release();
+     project=validateSource(structuredClone(staged.project));
+     const recovered=unpackJournal(staged.journal);
+     history=recovered.undo;redo=recovered.redo;
+     selected=null;revision++;dirty=false;documentPhase='saved';
+     try{
+      const currentText=localStorage.getItem(gradientPresetKey);
+      const current=currentText===null?initialGradientPresets():normalizeGradientPresets(JSON.parse(currentText));
+      const imported=mergeM1PresetsSafely(current,staged.presets);
+      localStorage.setItem(gradientPresetKey,JSON.stringify(imported.presets));
+      if(imported.skipped)toast('M1 副本已保存，但有 '+imported.skipped+' 项预设因无效或超出容量未导入；请保留原 ZIP。');
+      else if(imported.renamed)toast('M1 渐变预设与现有 ID 冲突，已安全分配新 ID，不覆盖已有预设。');
+     }catch{toast('副本已保存；预设无法写入浏览器。请保留原 M1 ZIP。');}
+     picker.close();picker.remove();
+     workbench();
+     toast('已打开 M1 工程独立副本（来源修订 '+staged.source.revision+'）；历史已恢复，脚本默认禁用。');
+    }catch(error){onError(new Error('M1 新副本没有完成打开：'+(error?.message||String(error))));}
+    finally{yes.disabled=false;no.disabled=false;switching=false;dialog.inert=false;}
+   };
+   document.body.append(picker);
+   picker.showModal();
+  }catch(error){onError(new Error('M1 工程 ZIP 校验失败：'+(error?.message||String(error))));}
+  finally{m1ZipBusy=false;}
+ };
  backupInput.onchange=async()=>{if(!safeFlushCodeEditor().ok)return;const file=backupInput.files[0];backupInput.value='';if(!file)return;try{if(file.size>145*1024*1024)throw new Error('备份文件超过大小限制');const data=JSON.parse(await file.text()),wrapped=data?.format==='homepage-studio-backup'&&data.version===1,restored=validateSource(wrapped?data.project:data);await workspace?.flush();if(project&&!await save())return;await release();project=restored;if(wrapped){let current=[];try{const stored=localStorage.getItem(gradientPresetKey);current=stored===null?initialGradientPresets():normalizeGradientPresets(JSON.parse(stored));}catch{}const merged=mergeGradientPresets(current,data.presets);try{localStorage.setItem(gradientPresetKey,JSON.stringify(merged));}catch{toast('项目继续恢复；渐变预设未能写入浏览器，请保留备份文件');}}const recovered=unpackJournal(wrapped?data.history:null);history=recovered.undo;redo=recovered.redo;revision++;await save();workbench();}catch(e){onError(e);}};
  async function importProject(entries,name){
   try{
@@ -376,6 +490,7 @@ export function bindSourceEditor({saveCanvas,toast}){
   if(project){dialog.showModal();workbench();return;}
   let saved;try{saved=await storage('readonly');}catch(e){onError(e);}
   dialog.classList.remove('source-full');dialog.innerHTML=`<h2>打开一个网页</h2><p>文件夹保留完整目录与资源；单个 HTML 适合自包含页面；粘贴适合从别处复制来的源码。</p><p>导入后直接拖动、缩放、旋转和编组网页对象，在同一画布添加文字、形状及 SVG。可信项目可开启原站脚本以生成动态内容。</p><button id="source-open-folder">选择网站文件夹</button><button id="source-open-file">导入单个 HTML 文件</button><button id="source-open-paste">粘贴 HTML 源码</button><button id="source-create-blank">新建空白文档</button><div id="source-saved-list"></div>${saved?'<button id="source-resume">恢复上次原网页项目</button>':''}<button id="source-close">取消</button><p>需要使用“启动编辑器.bat”运行本地服务。项目独立保存在此浏览器，可下载项目备份继续编辑。</p>`;
+  const openM1=document.createElement('button');openM1.type='button';openM1.id='source-open-m1';openM1.textContent='打开 M1 原生工程 ZIP（新副本）';$('#source-open-paste').after(openM1);openM1.onclick=()=>m1ZipInput.click();
   $('#source-open-folder').onclick=()=>folder.click();$('#source-open-file').onclick=()=>singleFile.click();$('#source-open-paste').onclick=()=>{pasteDialog.querySelector('#source-paste-text').value='';pasteDialog.showModal();};$('#source-create-blank').onclick=blank;try{const all=await readRecord('projects')||{};for(const [id,meta]of Object.entries(all)){const button=document.createElement('button');button.textContent=meta.name;button.onclick=async()=>{try{project=validateSource(await readRecord('project:'+id));await restoreJournal();workbench();}catch(e){onError(e);}};$('#source-saved-list').append(button);}}catch{}$('#source-close').onclick=()=>dialog.close();if(saved)$('#source-resume').onclick=async()=>{try{project=validateSource(saved);await restoreJournal();workbench();}catch(e){onError(e);}};dialog.showModal();
  };
  open.showHome=async()=>{
