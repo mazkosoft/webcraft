@@ -1117,6 +1117,21 @@ try{
    sameHistory:JSON.stringify(packed)===JSON.stringify(row?.journal),undo:row?.journal.undo.length};`,
   r=>{assert.ok(r.protected&&r.revision>=2&&r.sameHistory);assert.equal(r.origRev,6);assert.equal(r.undo,4);});
 
+ await check('D3 real formal M1 workbench exports from the canonical revision, not a mirror-only view',`
+  const req=indexedDB.open('homepage-studio-source');
+  const db=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=reject;});
+  const mod=await import('/src/source-authority-cas.js');
+  const id=globalThis.__m1LatestSourceAuthority.id;
+  const current=await mod.readM1SourceAuthorityCopy(db,id);
+  const exportSnapshot=await mod.readM1SourceExportSnapshot(db,id);
+  db.close();
+  return {canonical:JSON.stringify(exportSnapshot.project)===JSON.stringify(current.project),
+   history:JSON.stringify(exportSnapshot.journal)===JSON.stringify(current.journal),
+   token:exportSnapshot.authority?.token===current.token,
+   revision:exportSnapshot.authority?.revision===current.revision,
+   copy:exportSnapshot.project.m1ImportedFrom.sourceProjectId};`,
+  r=>{assert.ok(r.canonical&&r.history&&r.token&&r.revision);
+   assert.equal(r.copy,'m1h-browser-project');});
  await check('Simulated second editor tab can update M1 source authority only with the latest CAS token',`
   const mod=await import('/src/source-authority-cas.js'),open=indexedDB.open('homepage-studio-source');
   const db=await new Promise((resolve,reject)=>{open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);});
