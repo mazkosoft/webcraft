@@ -250,7 +250,13 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
     const offset=(count%5)*18;
     const x=area.x+Math.max(12,(area.w-w)/2)+offset;
     const y=area.y+Math.max(12,(area.h-h)/2)+offset;
-    send('source-draw',{kind,rect:{x:x+scrollX,y:y+scrollY,w,h},direction:{x:w,y:h}});
+    send('source-draw',{kind,rect:{x:x+scrollX,y:y+scrollY,w,h},direction:{x:w,y:h},autoEdit:kind==='text'});
+    return;
+   }
+   if(action==='edit-selected-text'){
+    if(!editing||textEdit||styleRuleEditing||styleDesignSession||activeAppearance||selected.length!==1)return;
+    const key=selected[0];
+    if(patches[key]?.element?.kind==='text'&&!locked(key))editText(locate(key));
     return;
    }
    if(action==='insert-layout'){if(styleRuleEditing||styleDesignSession||activeAppearance||selected.some(locked))return;const parent=selected.length===1?locate(selected[0]):document.body;if(!parent||parent.namespaceURI==='http://www.w3.org/2000/svg'||['img','input','video','canvas','iframe'].includes(parent.localName)){send('source-notice',{message:'请选择可容纳内容的HTML容器'});return;}const before=copy(patches),id=crypto.randomUUID(),kind=data.kind,grid=['columns','cards'].includes(kind),tag=grid?'section':['header','footer','nav','section'].includes(kind)?kind:'section',child=()=>({tag:'section',attrs:{},styles:{'min-width':'0','min-height':'100px',padding:'16px','background-color':'#eeeeee','border-radius':'8px'},children:[{tag:'p',attrs:{},styles:{margin:'0'},children:[{text:'双击编辑内容'}]}]}),snapshot={tag,attrs:{},styles:{},children:grid?Array.from({length:kind==='cards'?3:2},child):[]},key='[data-studio-added="'+id+'"]';patches[key]={element:{kind:'snapshot',id,snapshot,parent:parent===document.body?undefined:selector(parent),x:0,y:0,w:600,h:160},design:{name:({columns:'双栏',cards:'卡片网格',header:'页头',footer:'页脚',nav:'导航',section:'内容区'})[kind]||'内容区',smart:false},css:{position:'relative',left:'auto',top:'auto',width:'100%',height:'auto','min-height':'120px','box-sizing':'border-box',padding:'24px',display:grid?'grid':'block',...(grid?{'grid-template-columns':kind==='cards'?'repeat(auto-fit, minmax(min(100%, 220px), 1fr))':'repeat(2, minmax(0, 1fr))',gap:'24px'}:{})}};selected=[key];tool='cursor';emit(before);return;}

@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {planStaticAddedElement} from '../src/static-added-export.js';
+
+const uuid='12345678-1234-4abc-8abc-123456789abc';
+const selector=`[data-studio-added="${uuid}"]`;
+const textPatch=()=>({
+ element:{kind:'text',id:uuid,text:'Hello <World>',x:32,y:76,w:240,h:60},
+ design:{name:'Text',z:10001},
+ binding:{tag:'div',namespace:'http://www.w3.org/1999/xhtml'}
+});
+const shapePatch=()=>({
+ element:{kind:'vector',id:uuid,shape:{kind:'rect'},vector:{paths:[{fill:'#000000'}]},
+  svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" preserveAspectRatio="none" style="width:100%;height:100%;display:block;overflow:visible"><defs></defs><path data-vector-path="0" d="M0 0 L200 0 L200 100 Z" fill="#000000" stroke="none"/></svg>',
+  x:40,y:90,w:200,h:100},design:{z:10001}
+});
+
+test('simple new text is eligible for static HTML with an exact identifier',()=>{
+ const info=planStaticAddedElement(selector,textPatch());
+ assert.deepEqual(info,{id:uuid,kind:'text',x:32,y:76,w:240,h:60,text:'Hello <World>',svg:undefined,z:10001});
+ assert.equal(planStaticAddedElement(`[data-studio-added="${uuid.slice(0,-1)}0"]`,textPatch()),null);
+ assert.equal(planStaticAddedElement('#user-content',textPatch()),null);
+});
+
+test('parametric rectangle and ellipse are eligible, custom or nested vector is not',()=>{
+ assert.equal(planStaticAddedElement(selector,shapePatch()).kind,'vector');
+ for(const kind of ['ellipse','rounded','polygon','line']){
+  const p=shapePatch();p.element.shape.kind=kind;
+  assert.equal(planStaticAddedElement(selector,p).kind,'vector');
+ }
+ const bindingMismatch=shapePatch();bindingMismatch.binding={tag:'svg',namespace:'http://www.w3.org/2000/svg'};
+ assert.equal(planStaticAddedElement(selector,bindingMismatch),null);
+ const custom=shapePatch();delete custom.element.shape;
+ assert.equal(planStaticAddedElement(selector,custom),null);
+ const nested=shapePatch();nested.element.parent='#hero';
+ assert.equal(planStaticAddedElement(selector,nested),null);
+ const gradient=shapePatch();gradient.design.gradient={};
+ assert.equal(planStaticAddedElement(selector,gradient),null);
+});
+
+test('advanced workflows and unsafe dimensions always retain the previous runtime fallback',()=>{
+ const additions=[
+  p=>p.motion={frames:[]},p=>p.variants={mobile:{css:{}}},
+  p=>p.appearance={before:{css:{}}},p=>p.states={hover:{opacity:.6}},
+  p=>p.element.x=Infinity,p=>p.element.h=0,p=>p.element.w=-2,
+  p=>p.element.y=NaN,p=>p.design.rotation=45,
+  p=>p.design.z=Infinity,p=>p.element.src='javascript:alert(1)',
+  p=>p.element.text={value:'not-text'}
+ ];
+ for(const mutate of additions){
+  const p=textPatch();mutate(p);
+  assert.equal(planStaticAddedElement(selector,p),null);
+ }
+});

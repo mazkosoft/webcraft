@@ -101,11 +101,16 @@ export function renderSourceHTML(html,patches,parentOrigin,nonce='',page='index.
 }
 export function sourceFiles(input,options={}){
  const p=validateSource(input),files=Object.fromEntries(p.files.map(f=>[f.path,decode(f.data)]));
+ // Cache export-ready patches per page. The manifest below preserves original
+ // editor sources, while the static compiler must see generated SVG and the
+ // already-rebased relative CSS/image paths, not the precompiled manifest.
+ const preparedByPath=new Map();
  for(const [path,patches]of Object.entries(p.patches)){
   if(!Object.keys(patches).length)continue;
   // Root-relative image paths are rewritten relative to each HTML page for portable exports.
   const adjusted=compilePatches(patches,[],null),prefix='../'.repeat(path.split('/').length-1);
   for(const patch of Object.values(adjusted)){for(const variant of [patch,...Object.values(patch.variants||{})]){for(const css of [variant.css,...Object.values(variant.appearance||{}).map(part=>part?.css)])for(const [name,value]of Object.entries(css||{}))css[name]=value.replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^\s)]+))\s*\)/gi,(all,a,b,c)=>{const url=a??b??c;return url.startsWith('/')&&!url.startsWith('//')?'url('+JSON.stringify(prefix+url.slice(1))+')':all;});for(const [name,value]of Object.entries(variant.svgAttrs||{}))if(typeof value==='string')variant.svgAttrs[name]=value.replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^\s)]+))\s*\)/gi,(all,a,b,c)=>{const url=a??b??c;return url.startsWith('/')&&!url.startsWith('//')?'url('+JSON.stringify(prefix+url.slice(1))+')':all;});for(const name of ['src','href','poster'])if(variant.attributes?.[name]?.startsWith('/')&&!variant.attributes[name].startsWith('//'))variant.attributes[name]=prefix+variant.attributes[name].slice(1);}if(patch.element?.svg)patch.element.svg=patch.element.svg.replaceAll('href="/','href="'+prefix);for(const variant of Object.values(patch.variants||{}))if(variant.svg)variant.svg=variant.svg.replaceAll('href="/','href="'+prefix);if(patch.src)patch.src=prefix+patch.src;if(patch.element?.kind==='image')patch.element.src=prefix+patch.element.src;if(patch.element?.kind==='snapshot'){const adjust=n=>{if(n.backgroundSrc&&!/^(?:[a-z][\w+.-]*:|#|\/\/)/i.test(n.backgroundSrc))n.backgroundSrc=prefix+n.backgroundSrc.replace(/^\//,'');for(const [name,value]of Object.entries(n.styles||{}))n.styles[name]=value.replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^\s)]+))\s*\)/gi,(all,a,b,c)=>{const url=a??b??c;return url.startsWith('/')&&!url.startsWith('//')?'url('+JSON.stringify(prefix+url.slice(1))+')':all;});for(const key of ['src','href'])if(n.attrs?.[key]&&!/^(?:[a-z][\w+.-]*:|#|\/\/)/i.test(n.attrs[key]))n.attrs[key]=prefix+n.attrs[key].replace(/^\//,'');n.children?.forEach(adjust);};adjust(patch.element.snapshot);}} 
+  preparedByPath.set(path,adjusted);
   const manifest=`<script type="application/json" data-studio-project-patches>${scriptJSON({format:'homepage-studio-patches',version:1,patches})}</script>`;const script=manifest+`<script data-studio-export-runtime>(${applyDOMEffects.toString()})(${scriptJSON(adjusted)},false,${gradientPaint.toString()},${imageFillGeometry.toString()})</script>`,html=bindingHTML(p,path,new TextDecoder().decode(files[path]));
   files[path]=/<\/body\s*>/i.test(html)?html.replace(/<\/body\s*>/i,()=>script+'</body>'):html+script;
  }
@@ -116,8 +121,10 @@ export function sourceFiles(input,options={}){
     const originalHTML=files[path];
    const manifestMatch=/data-studio-project-patches>([\s\S]*?)<\/script>/i.exec(originalHTML);
    if(!manifestMatch)throw new Error('找不到可逆编辑记录，停止静态编译：'+path);
-   // The compatibility exporter has already rebased all image and CSS URLs.
-   const portable=JSON.parse(manifestMatch[1]).patches;
+   // Use the already-validated and URL-rebased patches, including generated
+   // vector SVG. The source manifest intentionally does not contain these.
+   const portable=preparedByPath.get(path);
+   if(!portable)throw new Error('未找到可静态编译的网页补丁：'+path);
    const result=compileNativePage(originalHTML,portable,{path,strict:options.mode==='static',runtimeScript:remaining=>`(${applyDOMEffects.toString()})(${scriptJSON(remaining)},false,${gradientPaint.toString()},${imageFillGeometry.toString()})`});
    files[path]=result.html;
    report.compiled.push(...result.applied.map(item=>({path,operation:item})));

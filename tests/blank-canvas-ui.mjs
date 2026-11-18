@@ -77,6 +77,24 @@ try{
   await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",13000);
   return await frameEval("({count:document.querySelectorAll('[data-studio-added]').length,text:document.querySelector('[data-studio-added]')?.textContent?.trim()})");
  });
+ await run('one-click new text focuses inline editor, accepts keyboard input and survives reopen',async()=>{
+  const before=await frameEval("document.querySelectorAll('[data-studio-added]').length");
+  await click('.dom-quick-add>summary');
+  await click('.dom-quick-add [data-quick-add="text"]');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length>"+before,12000);
+  await untilFrame("document.activeElement?.isContentEditable===true&&!!document.activeElement?.dataset.studioAdded",8000);
+  await send('Input.insertText',{text:'Webcraft 立即输入'});
+  await untilFrame("document.activeElement?.textContent==='Webcraft 立即输入'",7000);
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',modifiers:2,windowsVirtualKeyCode:13});
+  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',modifiers:2,windowsVirtualKeyCode:13});
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length>"+before,7000);
+  await click('#source-save');
+  await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("!document.querySelector('#studio-home').hidden",9000);
+  await click('#home-resume');
+  await untilFrame("[...document.querySelectorAll('[data-studio-added]')].some(el=>el.textContent?.trim()==='Webcraft 立即输入')",13000);
+  return await frameEval("({count:document.querySelectorAll('[data-studio-added]').length,typed:[...document.querySelectorAll('[data-studio-added]')].some(el=>el.textContent==='Webcraft 立即输入')})");
+ });
  await run('persistent quick-insert menu adds a new editable ellipse onto an existing page',async()=>{
   await until("!!document.querySelector('.dom-quick-add>summary')",7000);
   const before=await frameEval("document.querySelectorAll('[data-studio-added]').length");
@@ -89,10 +107,11 @@ try{
   await screenshot('quick-insert-on-existing-site');
   return state;
  });
- await run('quick-added text and vector survive public website ZIP delivery',async()=>{
+ await run('quick-added text and vector produce a script-free native static website ZIP',async()=>{
   const existing=new Map(await Promise.all((await readdir(out)).filter(name=>name.endsWith('.zip')).map(async name=>[name,(await stat(join(out,name))).mtimeMs])));
   await click('#source-export');
   await until("document.querySelector('#source-export-dialog')?.open===true",7000);
+  await evaluate("(()=>{const field=document.querySelector('#source-export-mode');field.value='static';field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
   await click('#source-export-dialog [data-export-confirm]');
   let filename;
   for(let n=0;n<100;n++){
@@ -103,16 +122,50 @@ try{
    if(filename)break;
    await sleep(120);
   }
-  if(!filename)throw Error('No exported website archive downloaded');
+  if(!filename){const message=await evaluate("document.querySelector('#source-export-dialog .export-result')?.textContent||''");await evaluate("document.querySelector('#source-export-dialog')?.close();true");throw Error('No static archive: '+message);}
   const files=readStoredZip(new Uint8Array(await readFile(join(out,filename))));
   const html=files.get('index.html')&&new TextDecoder().decode(files.get('index.html'));
-  if(!html||!html.includes('双击编辑文字')||!html.includes('"kind":"text"')||!html.includes('"kind":"vector"'))
-   throw Error('Quick-added text or SVG vector patch missing from delivered hybrid website ZIP');
+  if(!html||!html.includes('双击编辑文字')||!html.includes('Webcraft 立即输入')||!html.includes('data-studio-added')||!html.includes('<svg')||html.includes('data-studio-export-runtime')||html.includes('data-studio-project-patches'))
+   throw Error('Native static HTML did not retain generated text/vector or contains a runtime patch');
   await click('#source-export-dialog [data-export-cancel]');
   const reportFile=files.get('homepage-studio-export-report.json');
   const report=reportFile?JSON.parse(new TextDecoder().decode(reportFile)):null;
-  if(report?.mode!=='hybrid'||report.warnings.length<2)throw Error('Hybrid runtime fallback was not reported');
-  return {files:[...files.keys()],quickTextInHTML:html.includes('双击编辑文字'),vectorInHTML:html.includes('"kind":"vector"'),hybridWarnings:report.warnings.length};
+  if(report?.mode!=='static'||report.warnings.length||report.compiled.length<2)throw Error('Native static compiler did not report both objects');
+  return {files:[...files.keys()],quickTextInHTML:html.includes('双击编辑文字'),vectorInHTML:html.includes('<svg'),compiled:report.compiled.length};
+ });
+ await run('untrusted SVG markup cannot silently enter strict static exports',async()=>{
+  const result=await evaluate(`(async()=>{
+   const {compileNativePage}=await import('/src/native-export.js');
+   const id='11111111-2222-4333-8444-555555555555';
+   const key='[data-studio-added="'+id+'"]';
+   const svg='<svg xmlns="http://www.w3.org/2000/svg" onload="window.__unsafeSVG=1" viewBox="0 0 200 100"><defs/><path d="M0 0 L200 100" fill="#000"/></svg>';
+   const patch={element:{kind:'vector',id,svg,shape:{kind:'ellipse'},vector:{paths:[{}]},x:20,y:40,w:200,h:100},design:{z:10001}};
+   const input='<!doctype html><html><head></head><body></body></html>';
+   const hybrid=compileNativePage(input,{[key]:patch},{runtimeScript:()=> 'window.__fallback=true'});
+   let strictDenied=false;
+   try{compileNativePage(input,{[key]:patch},{strict:true})}catch{strictDenied=true}
+   const parsed=new DOMParser().parseFromString(hybrid.html,'text/html');
+   return {strictDenied,warnings:hybrid.warnings.length,runtime:!!parsed.querySelector('script[data-studio-export-runtime]'),baked:!!parsed.querySelector('[data-studio-added]')};
+  })()`);
+  if(!result.strictDenied||!result.warnings||!result.runtime||result.baked)
+   throw Error('Unsafe SVG was statically promoted: '+JSON.stringify(result));
+  return result;
+ });
+ await run('static export rebases nested-page root-relative CSS assets',async()=>{
+  const result=await evaluate(`(async()=>{
+   const {sourceFiles}=await import('/src/source-project.js');
+   const page='pages/about.html';
+   const project={id:'nested-relative-static-smoke',name:'Nested',entry:page,
+    files:[{path:page,data:btoa('<!doctype html><html><head></head><body><div id="badge">Test</div></body></html>')},{path:'assets/bg.png',data:btoa('fixture')}],
+    patches:{[page]:{'#badge':{css:{'background-image':'url("/assets/bg.png")'}}}}};
+   const files=sourceFiles(project,{mode:'static'});
+   const html=typeof files[page]==='string'?files[page]:new TextDecoder().decode(files[page]);
+   const css=new DOMParser().parseFromString(html,'text/html').querySelector('#badge')?.style.backgroundImage||'';
+   return {css,script:html.includes('data-studio-export-runtime'),hasImage:!!files['assets/bg.png']};
+  })()`);
+  if(!result.css.includes('../assets/bg.png')||result.script||!result.hasImage)
+   throw Error('Static nested page resource path was not portable '+JSON.stringify(result));
+  return result;
  });
  await run('empty inspector inserts a rectangle directly even from interaction test mode',async()=>{
   await click('#source-close');await until("!document.querySelector('#studio-home').hidden",9000);
