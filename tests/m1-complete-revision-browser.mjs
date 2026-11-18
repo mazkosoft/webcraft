@@ -272,6 +272,105 @@ try{
   r=>{assert.equal(r.revision,8);assert.equal(r.mode,'editor-command');assert.equal(r.history,6);
    assert.equal(r.presets,1);assert.equal(r.text,'Revised existing patch');assert.ok(r.original);});
 
+ await check('Real-browser bridge stages safe source CSS edits with original M1 selector identities intact',`
+  const x=globalThis.__m1i,base=await x.store.read(x.source.id);
+  const copy=structuredClone(base.record.project);
+  copy.id=crypto.randomUUID();copy.name+='（M1 导入副本）';
+  copy.runScripts=false;
+  copy.m1ImportedFrom={format:'webcraft-m1-native-revision',
+   sourceProjectId:base.id,sourceRevision:base.record.revision,archivedOriginal:!!base.originalArchive};
+  const module=await import('/src/source-bindings.js');
+  const source=await import('/src/source-project.js');
+  module.prepareProjectBindings(copy,source.validateSource);
+  const path='style.css',before=copy.files.find(f=>f.path===path).data,after=x.encode('body{color:seagreen}');
+  copy.files.find(f=>f.path===path).data=after;
+  const journal=structuredClone(base.journal);
+  journal.undo.push({kind:'file',path,before,after,label:'Workbench source CSS'});
+  const sync=await import('/src/m1-workbench-sync.js');
+  const staged=sync.stageM1WorkbenchSync(base,copy,journal);
+  x.syncCopy=copy;x.syncJournal=journal;x.syncBefore=base;
+  return {rev:base.record.revision,copyID:copy.id!==base.id,
+   applied:staged.applied,identity:JSON.stringify(staged.identityLedger)===JSON.stringify(base.record.identityLedger),
+   css:staged.project.files.find(f=>f.path===path).data===after,
+   oldProjectUnchanged:(await x.store.read(base.id)).record.revision===base.record.revision};`,
+  r=>{assert.equal(r.rev,8);assert.ok(r.copyID&&r.identity&&r.css&&r.oldProjectUnchanged);
+   assert.equal(r.applied,1);});
+
+ await check('Injected abort during workbench-to-M1 sync rolls back project, revision, history and backup',`
+  const x=globalThis.__m1i,base=x.syncBefore;
+  let blocked=false;
+  try{await x.store.commitWorkbenchCopy(base.id,base.record.revision,x.syncCopy,x.syncJournal,{abortAfterPutForTest:true});}
+  catch{blocked=true;}
+  const current=await x.store.read(base.id);
+  return {blocked,sameProject:JSON.stringify(base.record)===JSON.stringify(current.record),
+   sameJournal:JSON.stringify(base.journal)===JSON.stringify(current.journal),
+   oldBackup:current.originalArchive.every((v,i)=>v===x.oldZip[i])};`,
+  r=>{assert.ok(r.blocked&&r.sameProject&&r.sameJournal&&r.oldBackup);});
+
+ await check('Explicit workbench sync advances source M1 revision 8 to 9 preserving ledger, presets and ZIP source',`
+  const x=globalThis.__m1i,base=x.syncBefore;
+  const saved=await x.store.commitWorkbenchCopy(base.id,base.record.revision,x.syncCopy,x.syncJournal);
+  const loaded=await x.store.read(base.id);
+  const zip=x.native.buildM1NativeRevisionArchive(saved.record,{
+   journal:saved.journal,presets:saved.presets,legacyOriginalArchive:saved.originalArchive
+  });
+  const reopened=x.native.openM1NativeRevisionArchive(zip);
+  return {revision:loaded.record.revision,mode:loaded.record.receipt.mode,
+   applied:loaded.record.receipt.applied,identity:JSON.stringify(loaded.record.identityLedger)===JSON.stringify(base.record.identityLedger),
+   journal:loaded.journal.undo.length,roundtrip:reopened.record.revision===9,
+   presets:JSON.stringify(loaded.presets)===JSON.stringify(base.presets),
+   backup:reopened.originalArchive.every((v,i)=>v===x.oldZip[i])};`,
+  r=>{assert.equal(r.revision,9);assert.equal(r.mode,'workbench-sync');assert.equal(r.applied,1);
+   assert.ok(r.identity&&r.roundtrip&&r.presets&&r.backup);assert.equal(r.journal,7);});
+
+ await check('Stale source revision and unauthorized HTML mutations cannot overwrite a newer M1 revision',`
+  const x=globalThis.__m1i,base=x.syncBefore;
+  let stale=false,htmlBlocked=false;
+  try{await x.store.commitWorkbenchCopy(base.id,base.record.revision,x.syncCopy,x.syncJournal);}catch{stale=true;}
+  const current=await x.store.read(base.id),copy=structuredClone(current.record.project);
+  copy.id=crypto.randomUUID();copy.name+='（M1 导入副本）';
+  copy.runScripts=false;copy.m1ImportedFrom={format:'webcraft-m1-native-revision',
+   sourceProjectId:base.id,sourceRevision:current.record.revision,archivedOriginal:true};
+  const bind=await import('/src/source-bindings.js');
+  bind.prepareProjectBindings(copy,(await import('/src/source-project.js')).validateSource);
+  const path='index.html',file=copy.files.find(f=>f.path===path),before=file.data;
+  file.data=x.encode('<html><body>Unsafe changed structure</body></html>');
+  const j=structuredClone(current.journal);
+  j.undo.push({kind:'file',path,before,after:file.data,label:'Unsafe HTML'});
+  try{await x.store.commitWorkbenchCopy(base.id,current.record.revision,copy,j);}catch{htmlBlocked=true;}
+  return {stale,htmlBlocked,revision:(await x.store.read(base.id)).record.revision};`,
+  r=>{assert.ok(r.stale&&r.htmlBlocked);assert.equal(r.revision,9);});
+
+ await check('Two simultaneous safe workbench syncs use CAS: one wins, one aborts without history corruption',`
+  const x=globalThis.__m1i,base=await x.store.read(x.source.id);
+  const bind=await import('/src/source-bindings.js'),source=await import('/src/source-project.js');
+  const make=css=>{
+   const copy=structuredClone(base.record.project);
+   copy.id=crypto.randomUUID();copy.name+='（M1 导入副本）';copy.runScripts=false;
+   copy.m1ImportedFrom={format:'webcraft-m1-native-revision',
+    sourceProjectId:base.id,sourceRevision:base.record.revision,archivedOriginal:true};
+   bind.prepareProjectBindings(copy,source.validateSource);
+   const file=copy.files.find(f=>f.path==='style.css'),before=file.data,after=x.encode(css);
+   file.data=after;
+   const history=structuredClone(base.journal);
+   history.undo.push({kind:'file',path:'style.css',before,after,label:'Parallel workbench sync'});
+   return {copy,history};
+  };
+  const a=make('body{color:orchid}'),b=make('body{color:coral}');
+  const outcome=await Promise.allSettled([
+   x.store.commitWorkbenchCopy(base.id,base.record.revision,a.copy,a.history),
+   x.store.commitWorkbenchCopy(base.id,base.record.revision,b.copy,b.history)
+  ]);
+  const row=await x.store.read(base.id);
+  return {success:outcome.filter(r=>r.status==='fulfilled').length,
+   rejected:outcome.filter(r=>r.status==='rejected').length,
+   revision:row.record.revision,history:row.journal.undo.length,
+   identity:JSON.stringify(row.record.identityLedger)===JSON.stringify(base.record.identityLedger),
+   lastByteExact:row.journal.undo.at(-1).after===row.record.project.files.find(f=>f.path==='style.css').data,
+   backup:row.originalArchive.every((v,i)=>v===x.oldZip[i])};`,
+  r=>{assert.equal(r.success,1);assert.equal(r.rejected,1);assert.equal(r.revision,10);
+   assert.equal(r.history,8);assert.ok(r.identity&&r.lastByteExact&&r.backup);});
+
  await check('Temporary v2 storage can be removed without touching production or v1 experimental databases',`
   const x=globalThis.__m1i;x.store.close();
   await x.complete.deleteM1CompleteTestDatabase(x.dbName);

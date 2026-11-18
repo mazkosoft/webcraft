@@ -522,6 +522,8 @@
 .source-m1-native-preview button:hover:not(:disabled){filter:brightness(1.09)}
 .source-m1-native-preview button:focus-visible{outline:2px solid #bcd2f0;outline-offset:3px}
 .source-m1-native-preview button:disabled{opacity:.55;cursor:wait}
+.source-m1-sync-download-option{display:flex;align-items:center;gap:8px;margin:12px 0 16px;font-size:13px;color:#dbe6f4;cursor:pointer}
+.source-m1-sync-download-option input{accent-color:#86afff}
 /* M1-01m: read-only project/history check. Keep diagnostics selectable. */
 #source-m1-audit-summary,#source-m1-audit-live{line-height:1.6;overflow-wrap:anywhere}
 #source-m1-audit-summary{font-weight:600;margin:8px 0 14px}

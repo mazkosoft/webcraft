@@ -11,6 +11,7 @@ import {executeTrustedReviewedHandoff} from './source-reviewed-transaction.js';
 import {openPortableProject} from './native-project.js';
 import {packJournal,unpackJournal,JOURNAL_LIMIT,JOURNAL_BUDGET} from './history-journal.js';
 import {stageM1EditorHistoryAction} from './m1-source-command-bridge.js';
+import {stageM1WorkbenchSync} from './m1-workbench-sync.js';
 
 export const COMPLETE_FORMAT='webcraft-m1-complete-snapshot';
 export const COMPLETE_VERSION=2;
@@ -228,8 +229,45 @@ export async function openM1CompleteRevisionStore({dbName=COMPLETE_DB_PREFIX+'-m
    req.onerror=()=>fail(req.error||new Error('M1 editor revision lookup failed'));
   });
  };
+ /**
+  * Opt-in CAS sync from a verified fresh source-workbench copy back into its
+  * originating isolated M1 slot. Existing selector identities must remain
+  * unchanged; only replayable safe CSS / patch / precision commands qualify.
+  */
+ const commitWorkbenchCopy=async(id,expectedRevision,copyProject,copyJournal,{abortAfterPutForTest=false}={})=>{
+  ready();
+  if(typeof id!=='string'||!id||!Number.isSafeInteger(expectedRevision)||expectedRevision<1||
+   !copyProject||!copyJournal||typeof abortAfterPutForTest!=='boolean')
+   throw new Error('M1 workbench sync input invalid');
+  return transact(db,'readwrite',(store,finish,fail,tx)=>{
+   const req=store.get(id);
+   req.onsuccess=()=>{
+    try{
+     const current=req.result?validateM1CompleteSnapshot(req.result):null;
+     if(!current)throw new Error('M1 source revision no longer exists');
+     if(current.record.revision!==expectedRevision)throw new Error('M1 workbench source revision conflict');
+     if(expectedRevision>=Number.MAX_SAFE_INTEGER)throw new Error('M1 workbench revision exhausted');
+     const staged=stageM1WorkbenchSync(current,copyProject,copyJournal);
+     const revision=expectedRevision+1;
+     const record={
+      format:'webcraft-m1-atomic-snapshot',version:1,id,revision,
+      project:staged.project,identityLedger:staged.identityLedger,
+      receipt:{mode:'workbench-sync',persisted:true,revision,fromRevision:expectedRevision,
+       sourceCopyId:staged.copyId,applied:staged.applied}
+     };
+     const next=makeM1CompleteSnapshot(record,{
+      journal:staged.journal,presets:current.presets,originalArchive:current.originalArchive
+     });
+     store.put(next);
+     if(abortAfterPutForTest){tx.abort();return;}
+     finish(next);
+    }catch(error){fail(error);}
+   };
+   req.onerror=()=>fail(req.error||new Error('M1 workbench sync read failed'));
+  });
+ };
  const close=()=>{if(!closed){closed=true;db.close();}};
- return {dbName,read,listIds,importSnapshot,commitReviewed,commitEditorAction,close};
+ return {dbName,read,listIds,importSnapshot,commitReviewed,commitEditorAction,commitWorkbenchCopy,close};
 }
 export function deleteM1CompleteTestDatabase(dbName){
  if(!/^webcraft-m1-complete-v2-test-[a-zA-Z0-9_-]{1,80}$/.test(dbName))

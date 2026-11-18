@@ -36,13 +36,18 @@ export const validateM1RevisionSnapshot=entry=>{
   allowedEditorKinds.has(receipt.kind)&&typeof receipt.path==='string'&&receipt.path.length>0&&
   entry.project?.files?.some(file=>file.path===receipt.path&&
    (receipt.kind==='file'?/\.css$/i.test(file.path):/\.html?$/i.test(file.path)));
+ const syncReceipt=receipt?.mode==='workbench-sync'&&
+  Object.keys(receipt).sort().join('|')==='applied|fromRevision|mode|persisted|revision|sourceCopyId'&&
+  Number.isSafeInteger(receipt.applied)&&receipt.applied>0&&receipt.applied<=60&&
+  typeof receipt.sourceCopyId==='string'&&/^[a-zA-Z0-9_-]{8,128}$/.test(receipt.sourceCopyId)&&
+  receipt.sourceCopyId!==entry.id;
  if(entry.format!=='webcraft-m1-atomic-snapshot'||entry.version!==1||
   !isRevision(entry.revision)||entry.id!==entry.project?.id||
   entry.identityLedger?.projectId!==entry.id||
   receipt?.persisted!==true||receipt.revision!==entry.revision||
   (entry.revision===1?receipt.mode!=='initialized':
    receipt.fromRevision!==entry.revision-1||
-   (receipt.mode!=='reviewed-html-update'&&!editorReceipt)))
+   (receipt.mode!=='reviewed-html-update'&&!editorReceipt&&!syncReceipt)))
   throw new Error('M1 stored document record is corrupt');
  validatePair(entry.project,entry.identityLedger);
  return clone(entry);
