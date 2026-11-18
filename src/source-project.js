@@ -126,5 +126,16 @@ export function sourceFiles(input,options={}){
   const name=files['homepage-studio-export-report.json']?'homepage-studio-export-report-1.json':'homepage-studio-export-report.json';
   files[name]=new TextEncoder().encode(JSON.stringify(report,null,2));
  }
+ // Native-project source/ and the local editor retain the full patch journal.
+ // A deployable site/ page only needs its runtime script, not the additional
+ // reversible editor manifest. Do not expose duplicate editing metadata in
+ // public website ZIPs, including compatibility/runtime exports.
+ if(['hybrid','static','runtime'].includes(options.mode)){
+  const manifest=/<script\b(?=[^>]*\bdata-studio-project-patches(?:\s|=|>))[^>]*>[\s\S]*?<\/script\s*>/gi;
+  for(const [path,patches] of Object.entries(p.patches)){
+   if(Object.keys(patches).length&&typeof files[path]==='string')
+    files[path]=files[path].replace(manifest,'');
+  }
+ }
  writeBoardMetadata(files,p.editorStyleBoard);return files;
 }

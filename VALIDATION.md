@@ -253,3 +253,7 @@ direct-editing 里 `Ctrl+J` 后测试只等待 60 ms 就点击撤销，偶发撤
 - Existing source files, identity, patch history, and imported document bytes are never mutated by validation. Previously exported v1 archives with complete inventories still open; no new format version or automatic migration.
 - Tests: M1 inventory/roundtrip/legacy subset **26/26 PASS**; full Node suite **354/354 PASS**; build **PASS**; isolated real-browser M1 native ZIP tests **Chrome 12/12, Edge 12/12 PASS**.
 - Boundary: a ZIP with a *forged manifest and forged matching CRC values* is not cryptographically authenticated; don't describe CRC as a signature. This change does not approve ADR-01/02 or M1 final acceptance.
+
+### M1 public site ZIP output: no redundant editor manifest
+
+Production `sourceFiles(project,{mode:'hybrid'|'static'|'runtime'})` removes its generated `data-studio-project-patches` JSON script from deployable HTML while retaining the executable compatibility runtime when needed. The internal editable source and history remain unchanged; the default source snapshot path preserves the editor manifest. Chrome and Edge independently verified **13/13** M1 native-archive browser scenarios each, including a residual transform and source byte preservation. This does not remove visual runtime logic that is required for unsupported static features and does not constitute final privacy/security certification.

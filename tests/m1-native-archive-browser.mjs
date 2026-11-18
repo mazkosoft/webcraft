@@ -105,6 +105,27 @@ try{
    entries:[...zipped.keys()]};`,
   r=>{assert.equal(r.revision,1);assert.equal(r.hasOriginal,true);assert.equal(r.identity,true);assert.equal(r.patches,'Previously edited headline');assert.equal(r.journal,1);assert.equal(r.presets,1);assert.equal(r.rawHTML,true);assert.equal(r.entries.length,3);});
 
+ await check('M1 deployed HTML excludes redundant editor manifest without losing compatibility runtime',`
+  const x=globalThis.__m1g,source=await import('/src/source-project.js');
+  const project=structuredClone(x.source);
+  project.patches['index.html']['#hero'].design={x:20};
+  const draft=source.sourceFiles(project)['index.html'];
+  const runtime=source.sourceFiles(project,{mode:'runtime'})['index.html'];
+  const hybrid=source.sourceFiles(project,{mode:'hybrid'})['index.html'];
+  const pristine=x.zip.readStoredZip(x.oldZip);
+  const published=new TextDecoder().decode(pristine.get('site/index.html'));
+  return {draftHasManifest:draft.includes('data-studio-project-patches'),
+   runtimeClean:!runtime.includes('data-studio-project-patches'),
+   hybridClean:!hybrid.includes('data-studio-project-patches'),
+   nativeSiteClean:!published.includes('data-studio-project-patches'),
+   runtimeActive:runtime.includes('data-studio-export-runtime'),
+   hybridActive:hybrid.includes('data-studio-export-runtime'),
+   sourceUntouched:project.files[0].data===x.source.files[0].data,
+   originallyEdited:project.patches['index.html']['#hero'].text};`,
+  r=>{assert.ok(r.draftHasManifest&&r.runtimeClean&&r.hybridClean&&r.nativeSiteClean);
+   assert.ok(r.runtimeActive&&r.hybridActive&&r.sourceUntouched);
+   assert.equal(r.originallyEdited,'Previously edited headline');});
+
  await check('Opening native ZIP is read-only until an explicit second database import',`
   const x=globalThis.__m1g;
   const before=await x.importedDb.read('m1g-legacy');
