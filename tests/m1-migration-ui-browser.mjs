@@ -1104,6 +1104,42 @@ try{
   r=>{assert.equal(r.rev,6);assert.equal(r.localProvenance,6);
    assert.ok(r.originalIntact);assert.equal(r.undo,4);});
 
+ await check('New M1 workbench copy now has one production-IDB canonical snapshot mirroring source, history and provenance',`
+  const open=indexedDB.open('homepage-studio-source');
+  const db=await new Promise((resolve,reject)=>{open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);});
+  const module=await import('/src/source-authority-cas.js');
+  const id=await new Promise(resolve=>{const q=db.transaction('draft').objectStore('draft').get('current');q.onsuccess=()=>resolve(q.result);});
+  const row=await module.readM1SourceAuthorityCopy(db,id);
+  globalThis.__m1LatestSourceAuthority={id,token:row?.token};
+  const packed=await new Promise(resolve=>{const q=db.transaction('draft').objectStore('draft').get('history:'+id);q.onsuccess=()=>resolve(q.result);});
+  db.close();
+  return {id,protected:!!row,revision:row?.revision,origRev:row?.project.m1ImportedFrom.sourceRevision,
+   sameHistory:JSON.stringify(packed)===JSON.stringify(row?.journal),undo:row?.journal.undo.length};`,
+  r=>{assert.ok(r.protected&&r.revision>=2&&r.sameHistory);assert.equal(r.origRev,6);assert.equal(r.undo,4);});
+
+ await check('Simulated second editor tab can update M1 source authority only with the latest CAS token',`
+  const mod=await import('/src/source-authority-cas.js'),open=indexedDB.open('homepage-studio-source');
+  const db=await new Promise((resolve,reject)=>{open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);});
+  const snapshot=await mod.readM1SourceAuthorityCopy(db,globalThis.__m1LatestSourceAuthority.id);
+  const changed=structuredClone(snapshot.project);changed.name='CONCURRENT TAB UPDATED PROJECT';
+  const updated=await mod.saveM1SourceAuthorityCopy(db,changed,snapshot.journal,snapshot.token);
+  db.close();
+  return {newRevision:updated.revision,priorRevision:snapshot.revision,
+   origin:updated.project.m1ImportedFrom.sourceRevision,sourceID:updated.id===snapshot.id};`,
+  r=>{assert.equal(r.newRevision,r.priorRevision+1);assert.ok(r.sourceID);assert.equal(r.origin,6);});
+ await evaluate('document.querySelector("#source-save").click();true');
+ await waitFor('document.querySelector("#source-save-state")?.dataset.state==="error"');
+ await check('Stale visual editor saves fail closed instead of overwriting changes made in another tab',`
+  const open=indexedDB.open('homepage-studio-source');
+  const db=await new Promise((resolve,reject)=>{open.onsuccess=()=>resolve(open.result);open.onerror=()=>reject(open.error);});
+  const row=await(await import('/src/source-authority-cas.js')).readM1SourceAuthorityCopy(db,globalThis.__m1LatestSourceAuthority.id);
+  db.close();
+  return {name:row.project.name,failed:document.querySelector('#source-save-state').dataset.state==='error',
+   tokenDifferent:row.token!==globalThis.__m1LatestSourceAuthority.token,
+   staleRejected:document.querySelector('#source-status').textContent.includes('另一个窗口')};`,
+  r=>{assert.equal(r.name,'CONCURRENT TAB UPDATED PROJECT');
+   assert.ok(r.failed&&r.tokenDifferent&&r.staleRejected);});
+
  console.log('RESULT '+JSON.stringify({passed,failed:0,browser:exe}));
 }finally{
  // Release the loopback preview session after the file-menu integration test.

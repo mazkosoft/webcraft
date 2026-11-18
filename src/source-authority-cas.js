@@ -1,0 +1,133 @@
+/**
+ * M1 production-source authority bridge (opt-in on NEW imported M1 copies).
+ *
+ * One record in the EXISTING source IndexedDB object store is canonical.
+ * Legacy project/history rows and the current pointer are updated in exactly
+ * the same transaction. No cross-database transaction is claimed.
+ *
+ * Old projects without an authority row are unchanged. A stale editor tab or
+ * a legacy writer that mutates the mirror rows is detected before any write.
+ */
+import {validateSource} from './source-project.js';
+import {packJournal,unpackJournal,JOURNAL_LIMIT,JOURNAL_BUDGET} from './history-journal.js';
+
+export const SOURCE_AUTHORITY_FORMAT='webcraft-source-m1-authority';
+export const sourceAuthorityKey=id=>'m1-source-authority:'+id;
+const clone=x=>structuredClone(x),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+function journalSnapshot(input){
+ if(!object(input)||!Array.isArray(input.undo)||!Array.isArray(input.redo)||
+  input.undo.length>JOURNAL_LIMIT||input.redo.length>JOURNAL_LIMIT)
+  throw Error('M1 撤销日志数量或结构无效');
+ const source={undo:input.undo,redo:input.redo};
+ const packed=packJournal(source.undo,source.redo);
+ if(!same(packed.undo,source.undo)||!same(packed.redo,source.redo)||
+  JSON.stringify(packed).length>JOURNAL_BUDGET||
+  !same(unpackJournal(packed),source))
+  throw Error('M1 撤销历史无法安全完整保存（禁止隐式截断）');
+ return packed;
+}
+function stage(project,journal,revision=1){
+ const validated=validateSource(clone(project));
+ if(!validated?.m1ImportedFrom||typeof validated.m1ImportedFrom.sourceProjectId!=='string'||
+  validated.m1ImportedFrom.format!=='webcraft-m1-native-revision'||
+  !Number.isSafeInteger(validated.m1ImportedFrom.sourceRevision))
+  throw Error('仅支持有明确来源的 M1 正式工作台副本');
+ if(!Number.isSafeInteger(revision)||revision<1||revision>=Number.MAX_SAFE_INTEGER)
+  throw Error('M1 工作台修订号无效');
+ return {format:SOURCE_AUTHORITY_FORMAT,version:1,id:validated.id,revision,
+  token:crypto.randomUUID(),project:validated,journal:journalSnapshot(journal),
+  savedAt:new Date().toISOString()};
+}
+function valid(row){
+ return object(row)&&row.format===SOURCE_AUTHORITY_FORMAT&&row.version===1&&
+  row.id===row.project?.id&&Number.isSafeInteger(row.revision)&&row.revision>0&&
+  typeof row.token==='string'&&/^[0-9a-f-]{36}$/i.test(row.token)&&
+  typeof row.savedAt==='string'&&row.journal?.format==='homepage-studio-history'&&
+  !!validateSource(clone(row.project))&&!!journalSnapshot(row.journal);
+}
+function transaction(db,mode,handler){
+ return new Promise((resolve,reject)=>{
+  let tx,output,problem;
+  try{tx=db.transaction('draft',mode);}catch(error){reject(error);return;}
+  const fail=e=>{problem??=e;try{tx.abort();}catch{}};
+  tx.oncomplete=()=>resolve(clone(output));
+  tx.onerror=()=>{problem??=tx.error;};
+  tx.onabort=()=>reject(problem||tx.error||Error('M1 工作台事务已回滚'));
+  try{handler(tx.objectStore('draft'),value=>{output=value;},fail,tx);}catch(error){fail(error);}
+ });
+}
+function getAll(store,keys,callback,fail){
+ const result={};let pending=keys.length,done=false;
+ for(const key of keys){
+  const req=store.get(key);
+  req.onsuccess=()=>{
+   if(done)return;result[key]=req.result;
+   if(!--pending){done=true;try{callback(result);}catch(e){fail(e);}}
+  };
+  req.onerror=()=>fail(req.error||Error('M1 工程数据库读取失败'));
+ }
+}
+function writeMirrors(store,record,projects){
+ store.put(record.project,'project:'+record.id);
+ store.put(record.journal,'history:'+record.id);
+ store.put(record,sourceAuthorityKey(record.id));
+ store.put({...projects,[record.id]:{name:record.project.name,updatedAt:Date.now()}},'projects');
+ store.put(record.id,'current');
+}
+/** Only used on a newly forked, explicitly confirmed M1 source copy. */
+export async function createM1SourceAuthorityCopy(db,project,journal,{abortAfterPutForTest=false}={}){
+ const staged=stage(project,journal,1),id=staged.id;
+ return transaction(db,'readwrite',(store,finish,fail,tx)=>{
+  const keys=['project:'+id,sourceAuthorityKey(id),'projects'];
+  getAll(store,keys,rows=>{
+   if(rows['project:'+id]!==undefined||rows[sourceAuthorityKey(id)]!==undefined||
+    Object.hasOwn(rows.projects||{},id))
+    throw Error('M1 工程 ID 已存在：禁止覆盖用户已有文件');
+   writeMirrors(store,staged,rows.projects||{});
+   if(abortAfterPutForTest){tx.abort();return;}
+   finish(staged);
+  },fail);
+ });
+}
+/** Read canonical record and mirrored source/history in a single snapshot. */
+export async function readM1SourceAuthorityCopy(db,id){
+ if(typeof id!=='string'||!id)throw Error('需要工程 ID');
+ return transaction(db,'readonly',(store,finish,fail)=>{
+  const keys=[sourceAuthorityKey(id),'project:'+id,'history:'+id];
+  getAll(store,keys,rows=>{
+   const row=rows[sourceAuthorityKey(id)];
+   if(row===undefined){finish(null);return;}
+   if(!valid(row))throw Error('M1 正式工作台权威记录损坏');
+   if(!same(row.project,rows['project:'+id])||
+    !same(row.journal,rows['history:'+id]))
+    throw Error('M1 工程/历史与权威快照已分叉，拒绝无提示覆盖');
+   finish(row);
+  },fail);
+ });
+}
+/** All CAS, integrity checks and writes occur in ONE IDB readwrite transaction. */
+export async function saveM1SourceAuthorityCopy(db,project,journal,expectedToken,
+ {abortAfterPutForTest=false}={}){
+ const next=stage(project,journal);
+ if(typeof expectedToken!=='string'||!expectedToken)
+  throw Error('没有读取过 M1 工作台权威修订，拒绝无条件覆盖');
+ const id=next.id;
+ return transaction(db,'readwrite',(store,finish,fail,tx)=>{
+  const keys=[sourceAuthorityKey(id),'project:'+id,'history:'+id,'projects'];
+  getAll(store,keys,rows=>{
+   const current=rows[sourceAuthorityKey(id)];
+   if(!valid(current))throw Error('M1 工作台权威记录已丢失或损坏');
+   if(current.token!==expectedToken)throw Error('另一个窗口已保存更新的工程修订；本窗口停止覆盖，请导出备份后重新打开');
+   if(!same(current.project,rows['project:'+id])||
+    !same(current.journal,rows['history:'+id]))
+    throw Error('其他编辑器修改了工程或撤销历史；为避免数据丢失已拒绝覆盖');
+   if(current.revision>=Number.MAX_SAFE_INTEGER-1)
+    throw Error('M1 工作台修订号已达到上限');
+   next.revision=current.revision+1;
+   writeMirrors(store,next,rows.projects||{});
+   if(abortAfterPutForTest){tx.abort();return;}
+   finish(next);
+  },fail);
+ });
+}

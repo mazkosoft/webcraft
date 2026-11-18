@@ -1,0 +1,171 @@
+import {spawn} from 'node:child_process';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {setTimeout as sleep} from 'node:timers/promises';
+import assert from 'node:assert/strict';
+
+const base=process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:43208';
+const exe=process.env.WEBCRAFT_CHROME||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const profile=await mkdtemp(join(tmpdir(),'webcraft-m1-authority-'));
+let browser,ws,seq=0,passed=0;
+const pending=new Map();
+const send=(method,params={})=>new Promise((resolve,reject)=>{
+ const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));
+ setTimeout(()=>{if(pending.has(id)){pending.delete(id);reject(Error('CDP '+method+' timeout'));}},20000).unref();
+});
+async function evaluate(expression){
+ const result=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
+ if(result.exceptionDetails)throw Error(result.exceptionDetails.exception?.description||result.exceptionDetails.text);
+ return result.result?.value;
+}
+async function check(name,expression,verify){
+ const value=await evaluate('(async()=>{'+expression+'})()');
+ try{verify(value);passed++;console.log('PASS '+name+' '+JSON.stringify(value).slice(0,320));}
+ catch(error){throw Error(name+': '+error.message+' actual='+JSON.stringify(value));}
+}
+try{
+ browser=spawn(exe,['--headless=new','--no-first-run','--disable-extensions','--disable-background-networking',
+  '--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore',windowsHide:true});
+ let port=0;
+ for(let i=0;i<100;i++){try{port=Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split(/\r?\n/)[0]);if(port)break;}catch{}await sleep(130);}
+ assert.ok(port,'CDP browser unavailable');
+ const tabs=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();
+ ws=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);
+ await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject;});
+ ws.onmessage=e=>{const p=JSON.parse(e.data);if(!p.id)return;const job=pending.get(p.id);if(!job)return;
+  pending.delete(p.id);p.error?job.reject(Error(p.error.message)):job.resolve(p.result);};
+ await send('Runtime.enable');await send('Page.enable');
+ await send('Page.navigate',{url:base+'/m1-migration.html'});
+ for(let i=0;i<100;i++){if(await evaluate('document.readyState==="complete"'))break;await sleep(100);}
+
+ await evaluate(`(async()=>{
+  const module=await import('/src/source-authority-cas.js');
+  const name='webcraft-m1-source-cas-test-browser';
+  const db=await new Promise((resolve,reject)=>{
+   const req=indexedDB.open(name,1);
+   req.onupgradeneeded=()=>req.result.createObjectStore('draft');
+   req.onsuccess=()=>resolve(req.result);
+   req.onerror=()=>reject(req.error);
+  });
+  const encode=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+  const originalCSS=encode('body{color:black}');
+  const project={
+   id:'m1-authority-browser-fork',name:'M1 source authority test',entry:'index.html',runScripts:false,
+   m1ImportedFrom:{format:'webcraft-m1-native-revision',sourceProjectId:'m1-origin-project',
+    sourceRevision:4,archivedOriginal:true},
+   patches:{},files:[
+    {path:'index.html',data:encode('<!doctype html><html><body><h1>Authority</h1></body></html>')},
+    {path:'style.css',data:originalCSS}
+   ]
+  };
+  const initial={undo:[],redo:[]};
+  globalThis.__authority={module,db,project,initial,originalCSS,name,encode};
+ })()`);
+
+ await check('Source CAS creation is one atomic new ID write of project, history and authority token',`
+  const x=globalThis.__authority;
+  const created=await x.module.createM1SourceAuthorityCopy(x.db,x.project,x.initial);
+  x.first=created;
+  const current=await x.module.readM1SourceAuthorityCopy(x.db,x.project.id);
+  const get=key=>new Promise((resolve,reject)=>{
+   const req=x.db.transaction('draft','readonly').objectStore('draft').get(key);
+   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+  });
+  return {id:created.id,revision:created.revision,token:created.token.length,
+   same:JSON.stringify(current)===JSON.stringify(created),
+   source:JSON.stringify(await get('project:'+created.id))===JSON.stringify(current.project),
+   history:JSON.stringify(await get('history:'+created.id))===JSON.stringify(current.journal),
+   current:await get('current'),preserved:current.project.m1ImportedFrom.sourceProjectId};`,
+  r=>{assert.equal(r.id,'m1-authority-browser-fork');assert.equal(r.revision,1);
+   assert.equal(r.token,36);assert.ok(r.same&&r.source&&r.history);
+   assert.equal(r.current,r.id);assert.equal(r.preserved,'m1-origin-project');});
+ await check('An existing project ID cannot be created over again or reused without approval',`
+  const x=globalThis.__authority;let rejected=false;
+  try{await x.module.createM1SourceAuthorityCopy(x.db,x.project,x.initial);}catch{rejected=true;}
+  const row=await x.module.readM1SourceAuthorityCopy(x.db,x.project.id);
+  return {rejected,rev:row.revision,tokenUnchanged:row.token===x.first.token};`,
+  r=>{assert.ok(r.rejected&&r.tokenUnchanged);assert.equal(r.rev,1);});
+ await check('Incomplete provenance and destructive history truncation are rejected',`
+  const x=globalThis.__authority;let provenance=false,journal=false;
+  try{await x.module.createM1SourceAuthorityCopy(x.db,{...x.project,id:'m1-wrong-provenance',m1ImportedFrom:null},x.initial);}catch{provenance=true;}
+  try{await x.module.createM1SourceAuthorityCopy(x.db,{...x.project,id:'m1-corrupt-history'},
+   {undo:Array.from({length:65},()=>({kind:'unknown',path:'style.css',before:1,after:2})),redo:[]});}
+  catch{journal=true;}
+  return {provenance,journal};`,
+  r=>assert.ok(r.provenance&&r.journal));
+ await check('CAS committed source file and undo journal appear together as revision 2',`
+  const x=globalThis.__authority;const next=structuredClone(x.project);
+  const after=x.encode('body{color:purple}');
+  next.files.find(f=>f.path==='style.css').data=after;
+  const history={undo:[{kind:'file',path:'style.css',before:x.originalCSS,after,label:'Edit CSS'}],redo:[]};
+  x.next=next;x.history=history;
+  const saved=await x.module.saveM1SourceAuthorityCopy(x.db,next,history,x.first.token);
+  x.second=saved;
+  const row=await x.module.readM1SourceAuthorityCopy(x.db,next.id);
+  return {rev:row.revision,savedRev:saved.revision,tokenChanged:row.token!==x.first.token,
+   CSS:row.project.files.find(f=>f.path==='style.css').data===after,
+   history:row.journal.undo.length,kind:row.journal.undo[0]?.kind};`,
+  r=>{assert.equal(r.rev,2);assert.equal(r.savedRev,2);
+   assert.ok(r.tokenChanged&&r.CSS);assert.equal(r.history,1);assert.equal(r.kind,'file');});
+ await check('Injected abort after all writes rolls back project, journal, token and revision',`
+  const x=globalThis.__authority,before=await x.module.readM1SourceAuthorityCopy(x.db,x.project.id);
+  const changed={...x.next,name:'Must not commit'};
+  let aborted=false;
+  try{await x.module.saveM1SourceAuthorityCopy(x.db,changed,x.history,x.second.token,{abortAfterPutForTest:true});}
+  catch{aborted=true;}
+  const after=await x.module.readM1SourceAuthorityCopy(x.db,x.project.id);
+  return {aborted,same:JSON.stringify(before)===JSON.stringify(after),rev:after.revision};`,
+  r=>{assert.ok(r.aborted&&r.same);assert.equal(r.rev,2);});
+ await check('Two independent tabs committing with the same token: exactly one succeeds',`
+  const x=globalThis.__authority;
+  const a={...x.next,name:'Authoritative A'};
+  const b={...x.next,name:'Stale B'};
+  const both=await Promise.allSettled([
+   x.module.saveM1SourceAuthorityCopy(x.db,a,x.history,x.second.token),
+   x.module.saveM1SourceAuthorityCopy(x.db,b,x.history,x.second.token)
+  ]);
+  const row=await x.module.readM1SourceAuthorityCopy(x.db,x.project.id);x.third=row;
+  return {success:both.filter(x=>x.status==='fulfilled').length,
+   rejected:both.filter(x=>x.status==='rejected').length,
+   revision:row.revision,winningName:row.project.name};`,
+  r=>{assert.equal(r.success,1);assert.equal(r.rejected,1);
+   assert.equal(r.revision,3);assert.match(r.winningName,/Authoritative A|Stale B/);});
+ await check('Reloading authority session retains the latest committed token and history',`
+  const x=globalThis.__authority;
+  x.db.close();
+  x.db=await new Promise((resolve,reject)=>{
+   const req=indexedDB.open(x.name,1);
+   req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+  });
+  const reopened=await x.module.readM1SourceAuthorityCopy(x.db,x.project.id);
+  return {sameToken:reopened.token===x.third.token,rev:reopened.revision,undo:reopened.journal.undo.length};`,
+  r=>{assert.ok(r.sameToken);assert.equal(r.rev,3);assert.equal(r.undo,1);});
+ await check('A legacy writer bypassing authority is discovered and unsafe overwrite is refused',`
+  const x=globalThis.__authority;
+  await new Promise((resolve,reject)=>{
+   const tx=x.db.transaction('draft','readwrite');
+   const old=structuredClone(x.third.project);
+   old.name='Legacy unsynchronized writer';
+   tx.objectStore('draft').put(old,'project:'+old.id);
+   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+  });
+  let readRejected=false,saveRejected=false;
+  try{await x.module.readM1SourceAuthorityCopy(x.db,x.project.id);}catch{readRejected=true;}
+  try{await x.module.saveM1SourceAuthorityCopy(x.db,x.next,x.history,x.third.token);}catch{saveRejected=true;}
+  const req=x.db.transaction('draft','readonly').objectStore('draft').get(x.module.sourceAuthorityKey(x.project.id));
+  const record=await new Promise(resolve=>{req.onsuccess=()=>resolve(req.result);});
+  return {readRejected,saveRejected,revision:record.revision,canonicalUnchanged:record.token===x.third.token};`,
+  r=>{assert.ok(r.readRejected&&r.saveRejected&&r.canonicalUnchanged);assert.equal(r.revision,3);});
+ await check('Production and separate v2 M1 databases were never opened during isolated authority tests',`
+  const dbs=await indexedDB.databases();
+  return {onlyTest:dbs.map(d=>d.name),legacy:dbs.some(d=>d.name==='homepage-studio-source'),
+   experimental:dbs.some(d=>d.name==='webcraft-m1-complete-v2-migration-ui')};`,
+  r=>{assert.ok(!r.legacy&&!r.experimental);assert.deepEqual(r.onlyTest,['webcraft-m1-source-cas-test-browser']);});
+
+ console.log('RESULT '+JSON.stringify({passed,failed:0,browser:exe}));
+}finally{
+ try{ws?.close();}catch{}
+ try{browser?.kill();}catch{}
+ await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:300});
+}

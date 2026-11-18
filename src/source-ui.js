@@ -10,6 +10,7 @@ import {gradientPresetKey,normalizeGradientPresets,mergeGradientPresets,initialG
 import {createCommandPalette} from './command-palette.js';
 import {installDesignWorkflow} from './design-workflow.js';
 import {packJournal,unpackJournal} from './history-journal.js';
+import {createM1SourceAuthorityCopy,readM1SourceAuthorityCopy,saveM1SourceAuthorityCopy} from './source-authority-cas.js';
 import {previewLegacySourceMigration} from './m1-native-revision-archive.js';
 import {openM1CompleteRevisionStore,makeM1CompleteSnapshot} from './m1-complete-revision-store.js';
 import {stageM1NativeWorkbenchCopy,mergeM1PresetsSafely} from './m1-native-workbench-copy.js';
@@ -45,32 +46,7 @@ async function storeSourceNewCopy(project,journal){
  const snapshot=validateSource(structuredClone(project));
  if(typeof snapshot.id!=='string'||!snapshot.id)throw new Error('M1 新副本缺少 ID');
  await storage('readonly');
- return new Promise((resolve,reject)=>{
-  const tx=db.transaction('draft','readwrite'),store=tx.objectStore('draft');
-  let reason=null;
-  const fail=error=>{reason??=error;try{tx.abort();}catch{}};
-  const exists=store.get('project:'+snapshot.id);
-  exists.onsuccess=()=>{
-   if(exists.result!==undefined){fail(new Error('同 ID 工程已存在；已取消导入以防覆盖'));return;}
-   store.put(snapshot,'project:'+snapshot.id);
-   store.put(structuredClone(journal),'history:'+snapshot.id);
-   const request=store.get('projects');
-   request.onsuccess=()=>{
-    const all=request.result||{};
-    if(Object.prototype.hasOwnProperty.call(all,snapshot.id)){
-     fail(new Error('工程列表中已存在同 ID，拒绝覆盖'));return;
-    }
-    all[snapshot.id]={name:snapshot.name,updatedAt:Date.now()};
-    store.put(all,'projects');
-    store.put(snapshot.id,'current');
-   };
-   request.onerror=()=>fail(request.error||new Error('无法读取现有工程列表'));
-  };
-  exists.onerror=()=>fail(exists.error||new Error('无法检查工程 ID 冲突'));
-  tx.oncomplete=()=>resolve();
-  tx.onabort=()=>reject(reason||tx.error||new Error('新副本写入事务已回滚'));
-  tx.onerror=()=>{reason??=tx.error;};
- });
+ return createM1SourceAuthorityCopy(db,snapshot,journal);
 }
 
 export function bindSourceEditor({saveCanvas,toast}){
@@ -88,6 +64,7 @@ export function bindSourceEditor({saveCanvas,toast}){
  m1SavedHome.textContent='从本机 M1 存档继续编辑';m1SavedHome.title='直接查看本浏览器已迁入的 M1 完整修订，确认后另建独立可编辑副本；无需先导出再上传 ZIP';
  home.querySelector('.home-import-actions').append(m1SavedHome);
  let stopTargetFeedback=null;let project=null,session=null,selected=null,history=[],redo=[],loadTicket=0,switching=false,dirty=false,documentPhase='saved',queue=Promise.resolve(),timer,revision=0,workspace=null,paletteKeyHandler=null,undoClickHandler=null,designFlow=null,commandPalette=null,codeBaseline=null,pendingSelection=null;
+ let authorityToken=null; // Only newly confirmed M1 forks use single-DB CAS authority.
  const $=s=>dialog.querySelector(s),status=message=>{if($('#source-status')){$('#source-status').textContent=message;$('#source-status').title=message;}};
  const sourceHasDraft=()=>!!$('#source-code')?.closest('.source-code-panel')?.classList.contains('has-unapplied-code');
  function updateDocumentBadge(){const element=$('#source-save-state');if(!element)return;
@@ -96,8 +73,36 @@ export function bindSourceEditor({saveCanvas,toast}){
  function documentState(phase){documentPhase=phase;updateDocumentBadge();}
 
  const onError=error=>{status(error.message);toast(error.message);};
- async function save(){if(!project)return true;clearTimeout(timer);documentState('saving');try{validateSource(project);}catch(e){documentState('failed');onError(e);return false;}status('正在保存…');const snapshot=structuredClone(project),journal=packJournal(history,redo),savedRevision=revision;const task=queue.catch(()=>{}).then(()=>storage('readwrite',snapshot,journal));queue=task;try{await task;if(savedRevision===revision){dirty=false;status('已保存到本地');documentState('saved');}else documentState('dirty');return true;}catch(e){documentState('failed');onError(new Error('本地保存失败，请先导出备份：'+e.message));return false;}}
- async function restoreJournal(){try{await storage('readonly');const restored=unpackJournal(await readRecord('history:'+project.id));history=restored.undo;redo=restored.redo;}catch{history=[];redo=[];}}
+ async function save(){if(!project)return true;clearTimeout(timer);documentState('saving');try{validateSource(project);}catch(e){documentState('failed');onError(e);return false;}status('正在保存…');const snapshot=structuredClone(project),journal=packJournal(history,redo),savedRevision=revision;const task=queue.catch(()=>{}).then(async()=>{
+  if(snapshot.m1ImportedFrom&&authorityToken?.id!==snapshot.id){
+   const existing=await readRecord('m1-source-authority:'+snapshot.id);
+   if(existing)throw Error('M1 工作台权威修订尚未在当前窗口确认；请重新打开工程');
+  }
+  if(authorityToken?.id===snapshot.id){
+   if(authorityToken.invalid)throw Error('此 M1 副本的权威快照已失去一致性，拒绝保存覆盖');
+   const saved=await saveM1SourceAuthorityCopy(db,snapshot,journal,authorityToken.token);
+   if(project?.id===snapshot.id)authorityToken={id:saved.id,token:saved.token};
+  }else await storage('readwrite',snapshot,journal);
+ });queue=task;try{await task;if(savedRevision===revision){dirty=false;status('已保存到本地');documentState('saved');}else documentState('dirty');return true;}catch(e){documentState('failed');onError(new Error('本地保存失败，请先导出备份：'+e.message));return false;}}
+ async function restoreJournal(){
+  const id=project?.id;authorityToken=null;
+  try{
+   await storage('readonly');
+   const authoritative=await readM1SourceAuthorityCopy(db,id);
+   if(authoritative){
+    if(JSON.stringify(authoritative.project)!==JSON.stringify(project))
+     throw Error('加载时 M1 工程快照已被另一个窗口修改');
+    authorityToken={id,token:authoritative.token};
+   }
+   const restored=unpackJournal(await readRecord('history:'+id));
+   history=restored.undo;redo=restored.redo;
+  }catch(error){
+   history=[];redo=[];
+   // A broken/stale authority must not silently fall through to legacy writes.
+   const marker=await readRecord('m1-source-authority:'+id).catch(()=>null);
+   if(marker){authorityToken={id,invalid:true};onError(new Error('M1 保存冲突：'+error.message+'；请先备份并重新打开工程'));}
+  }
+ }
  /**
   * Read the exact current production project and history from one IDB
   * readonly transaction. This is a snapshot for an opt-in ZIP only.
@@ -822,9 +827,10 @@ export function bindSourceEditor({saveCanvas,toast}){
      if(!safeFlushCodeEditor().ok)return;
      await workspace?.flush();
      if(project&&!await save())return;
-     await storeSourceNewCopy(staged.project,staged.journal);
+     const admitted=await storeSourceNewCopy(staged.project,staged.journal);
      await release();
      project=validateSource(structuredClone(staged.project));
+     authorityToken={id:admitted.id,token:admitted.token};
      const recovered=unpackJournal(staged.journal);
      history=recovered.undo;redo=recovered.redo;
      selected=null;revision++;dirty=false;documentPhase='saved';
