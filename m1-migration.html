@@ -10,8 +10,8 @@
 <body>
  <main class="shell">
   <nav class="top"><a href="/" aria-label="返回 Webcraft 首页">← 返回 Webcraft</a><span>WEBCRAFT / M1 EXPERIMENTAL</span></nav>
-  <header class="heading"><p class="eyebrow">M1-01h · 独立试验流程</p><h1>原生工程迁移实验室</h1>
-   <p>选择已有的 HTML 工作台工程 ZIP / JSON，先检查，再自愿迁入<strong>独立实验库</strong>，最后导出带修订号与身份登记的新版工程 ZIP。</p></header>
+  <header class="heading"><p class="eyebrow">M1-01i · 独立完整修订实验</p><h1>原生工程迁移实验室</h1>
+   <p>选择已有的 HTML 工作台工程 ZIP / JSON，先检查，再自愿迁入<strong>独立实验库</strong>，以后可以关闭网页、重新恢复并导出含修订号、身份、历史与原始备份的工程 ZIP。</p></header>
   <section class="warning" aria-label="重要限制">
    <strong>不会修改你正在编辑的作品。</strong> 本工具不连接正式工程数据库，不修改原 ZIP，也不改变现有自动保存或历史记录。
    目前仅支持旧 HTML 工作台工程，不支持自由画布 v3；迁入实验库<strong>不等于</strong>在正式编辑器中打开。
@@ -41,12 +41,21 @@
    <input id="confirm-id" type="text" autocomplete="off" spellcheck="false" placeholder="完整工程 ID">
    <div class="control-line"><button type="button" id="migrate" disabled>明确确认并迁入实验库</button><button type="button" id="export" class="secondary" disabled>导出新版原生工程 ZIP</button></div>
   </section>
+  <section class="panel" id="saved-panel" aria-labelledby="saved-title">
+   <div class="step"><span>03</span><h2 id="saved-title">从实验库恢复并重新导出</h2></div>
+   <p class="hint">重新打开网页后，先读取隔离实验库中的工程列表，然后选择一个工程恢复。工程、修订号、历史、预设和原始 ZIP 备份都来自同一个持久修订记录；恢复不会覆盖正式编辑器。</p>
+   <div class="control-line"><button type="button" id="refresh-saved" class="secondary">查看已迁移工程</button>
+    <label for="saved-projects" class="sr-label">已迁移的工程</label>
+    <select id="saved-projects" aria-label="选择实验库中的工程"><option value="">请先查看已迁移工程</option></select>
+    <button type="button" id="restore" disabled>恢复选中工程</button></div>
+   <p id="saved-note" class="hint">此前 M1-01h 的 v1 实验库保留不变，不会被自动改写。需要补全历史和原件时，请重新选择原有 ZIP。</p>
+  </section>
   <section class="panel" id="result-panel" aria-labelledby="result-title">
-   <div class="step"><span>03</span><h2 id="result-title">操作结果</h2></div>
+   <div class="step"><span>04</span><h2 id="result-title">操作结果</h2></div>
    <p id="status" role="status" aria-live="polite">等待选择工程文件。</p>
    <p id="followup" class="hint">可以先检查内容，不会自动写入数据库；导出之后可重新选择该 ZIP 校验是否能打开。</p>
   </section>
-  <footer>隔离数据库：<code>webcraft-m1-atomic-v1-migration-ui</code> · 实验功能，M1 尚未完成正式验收。</footer>
+  <footer>隔离数据库：<code>webcraft-m1-complete-v2-migration-ui</code> · 实验功能，M1 尚未完成正式验收。</footer>
  </main>
  <script type="module" src="/src/m1-migration-ui.js"></script>
 </body>

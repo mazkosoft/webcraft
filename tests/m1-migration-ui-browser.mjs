@@ -54,7 +54,7 @@ try{
  await evaluate(`(async()=>{
   const legacy=await import('/src/native-project.js');
   const archive=await import('/src/m1-native-revision-archive.js');
-  const store=await import('/src/m1-atomic-revision-store.js');
+  const store=await import('/src/m1-complete-revision-store.js');
   const zip=await import('/src/zip.js');
   const encode=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
   const source={id:'m1h-browser-project',name:'Legacy HTML source',entry:'index.html',runScripts:false,files:[
@@ -89,7 +89,7 @@ try{
    history:document.querySelector('#project-history').textContent,
    original:document.querySelector('#project-original').textContent,
    previewVisible:!document.querySelector('#preview').hidden,
-   dbCreated:dbs.some(x=>x.name==='webcraft-m1-atomic-v1-migration-ui'),scriptExecuted:globalThis.__m1hScript===true};`,
+   dbCreated:dbs.some(x=>x.name==='webcraft-m1-complete-v2-migration-ui'),scriptExecuted:globalThis.__m1hScript===true};`,
   r=>{assert.match(r.type,/旧版/);assert.match(r.files,/2 页 \/ 4 文件/);assert.equal(r.patches,'1');assert.match(r.history,/1 \/ 0/);
    assert.match(r.original,/有/);assert.ok(r.previewVisible);assert.equal(r.dbCreated,false);assert.equal(r.scriptExecuted,false);});
 
@@ -102,22 +102,25 @@ try{
   r=>{assert.deepEqual(r,{a:true,b:true,c:true,d:false});});
 
  await evaluate('document.getElementById("migrate").click();true');
- await waitFor('document.querySelector("#status").textContent.includes("已确认迁入")');
+ await waitFor('document.querySelector("#status").textContent.includes("已原子保存完整工程")');
 
  await check('Explicit import persists a single revision and enables export',`
-  const store=await globalThis.__m1h.store.openM1AtomicRevisionStore({dbName:'webcraft-m1-atomic-v1-migration-ui'});
+  const store=await globalThis.__m1h.store.openM1CompleteRevisionStore({dbName:'webcraft-m1-complete-v2-migration-ui'});
   const record=await store.read('m1h-browser-project');store.close();
-  return {revision:record.revision,project:record.project.name,identity:record.identityLedger.projectId,
+  return {revision:record.record.revision,project:record.record.project.name,identity:record.record.identityLedger.projectId,
+   savedHistory:record.journal.undo.length,savedPresets:record.presets.length,savedBackup:!!record.originalArchive,
    exportEnabled:!document.getElementById('export').disabled,
    importDisabled:document.getElementById('migrate').disabled};`,
-  r=>{assert.equal(r.revision,1);assert.equal(r.project,'Legacy HTML source');assert.equal(r.identity,'m1h-browser-project');assert.ok(r.exportEnabled);assert.ok(r.importDisabled);});
+  r=>{assert.equal(r.revision,1);assert.equal(r.project,'Legacy HTML source');assert.equal(r.identity,'m1h-browser-project');
+   assert.equal(r.savedHistory,1);assert.equal(r.savedPresets,1);assert.equal(r.savedBackup,true);
+   assert.ok(r.exportEnabled);assert.ok(r.importDisabled);});
 
  await evaluate(`(()=>{
   const original=URL.createObjectURL.bind(URL);
   URL.createObjectURL=blob=>{globalThis.__m1hDownloadedBlob=blob;return original(blob);};
   document.getElementById('export').click();return true;
  })()`);
- await waitFor('document.querySelector("#status").textContent.includes("ZIP 下载请求")');
+ await waitFor('document.querySelector("#status").textContent.includes("已从持久修订")');
 
  await check('Export is a validated native M1 ZIP with identity, original bytes, patches and history',`
   const x=globalThis.__m1h,bytes=new Uint8Array(await globalThis.__m1hDownloadedBlob.arrayBuffer());
@@ -135,11 +138,11 @@ try{
  await waitFor('document.querySelector("#project-type").textContent.includes("M1 版本化")');
 
  await check('Reopening native M1 ZIP is read-only until explicit confirmation',`
-  const store=await globalThis.__m1h.store.openM1AtomicRevisionStore({dbName:'webcraft-m1-atomic-v1-migration-ui'});
+  const store=await globalThis.__m1h.store.openM1CompleteRevisionStore({dbName:'webcraft-m1-complete-v2-migration-ui'});
   const record=await store.read('m1h-browser-project');store.close();
   return {rev:document.querySelector('#project-revision').textContent,
    status:document.querySelector('#status').textContent,
-   currentRevision:record.revision,needsConsent:document.querySelector('#migrate').disabled};`,
+   currentRevision:record.record.revision,needsConsent:document.querySelector('#migrate').disabled};`,
   r=>{assert.equal(r.rev,'1');assert.match(r.status,/尚未迁入/);assert.equal(r.currentRevision,1);assert.ok(r.needsConsent);});
 
  await evaluate(`(()=>{
@@ -148,12 +151,12 @@ try{
   document.querySelector('#migrate').click();
   return true;
  })()`);
- await waitFor('document.querySelector("#status").textContent.includes("已存在同 ID 工程")');
+ await waitFor('document.querySelector("#status").textContent.includes("cannot overwrite")');
 
  await check('Duplicate import is rejected without overwriting existing M1 project',`
-  const store=await globalThis.__m1h.store.openM1AtomicRevisionStore({dbName:'webcraft-m1-atomic-v1-migration-ui'});
+  const store=await globalThis.__m1h.store.openM1CompleteRevisionStore({dbName:'webcraft-m1-complete-v2-migration-ui'});
   const record=await store.read('m1h-browser-project');store.close();
-  return {revision:record.revision,blocked:document.querySelector('#status').classList.contains('error'),
+  return {revision:record.record.revision,blocked:document.querySelector('#status').classList.contains('error'),
    exportDisabled:document.querySelector('#export').disabled};`,
   r=>{assert.equal(r.revision,1);assert.ok(r.blocked);assert.ok(r.exportDisabled);});
 
@@ -172,7 +175,7 @@ try{
   const exists=await indexedDB.databases();
   return {error:document.querySelector('#status').textContent,
    previewHidden:document.querySelector('#preview').hidden,
-   dbCount:exists.filter(x=>x.name==='webcraft-m1-atomic-v1-migration-ui').length};`,
+   dbCount:exists.filter(x=>x.name==='webcraft-m1-complete-v2-migration-ui').length};`,
   r=>{assert.match(r.error,/校验失败/);assert.ok(r.previewHidden);assert.equal(r.dbCount,1);});
 
  await evaluate(`(()=>{
@@ -198,16 +201,64 @@ try{
    id:document.querySelector('#project-id').textContent,
    confirmed:document.querySelector('#confirm').checked,
    importDisabled:document.querySelector('#migrate').disabled,
-   dbCount:dbs.filter(x=>x.name==='webcraft-m1-atomic-v1-migration-ui').length};`,
+   dbCount:dbs.filter(x=>x.name==='webcraft-m1-complete-v2-migration-ui').length};`,
   r=>{assert.match(r.source,/JSON/);assert.equal(r.id,'m1h-json-project');assert.equal(r.confirmed,false);assert.equal(r.importDisabled,true);assert.equal(r.dbCount,1);});
 
  await evaluate('document.getElementById("reset").click();true');
  await check('Cancel clears selected project and leaves prior experiment record unchanged',`
-  const store=await globalThis.__m1h.store.openM1AtomicRevisionStore({dbName:'webcraft-m1-atomic-v1-migration-ui'});
+  const store=await globalThis.__m1h.store.openM1CompleteRevisionStore({dbName:'webcraft-m1-complete-v2-migration-ui'});
   const old=await store.read('m1h-browser-project'),unclicked=await store.read('m1h-json-project');store.close();
-  return {reset:document.querySelector('#preview').hidden,oldRevision:old.revision,
+  return {reset:document.querySelector('#preview').hidden,oldRevision:old.record.revision,
    untouched:unclicked===null,exportDisabled:document.querySelector('#export').disabled};`,
   r=>{assert.ok(r.reset);assert.equal(r.oldRevision,1);assert.ok(r.untouched);assert.ok(r.exportDisabled);});
+
+ await send('Page.navigate',{url:base+'/m1-migration.html'});
+ await waitFor('document.readyState==="complete" && !!document.querySelector("#saved-projects option[value=\\"m1h-browser-project\\"]")');
+ await check('After full page reload, v2 records are discovered without an in-memory ZIP or upload',`
+  return {file:document.querySelector('#migration-file').files.length,
+   selected:document.querySelector('#saved-projects').value,
+   hasRecord:!!document.querySelector('#saved-projects option[value="m1h-browser-project"]'),
+   previousGlobal:typeof globalThis.__m1h,previewHidden:document.querySelector('#preview').hidden};`,
+  r=>{assert.equal(r.file,0);assert.equal(r.selected,'');assert.equal(r.hasRecord,true);
+   assert.equal(r.previousGlobal,'undefined');assert.ok(r.previewHidden);});
+ await evaluate(`(()=>{
+  const dropdown=document.getElementById('saved-projects');
+  dropdown.value='m1h-browser-project';
+  dropdown.dispatchEvent(new Event('change'));
+  document.getElementById('restore').click();
+  return true;
+ })()`);
+ await waitFor('document.querySelector("#status").textContent.includes("完整修订记录已从隔离数据库恢复")');
+ await check('Restored record includes source identity, undo history, preset and original backup',`
+  return {revision:document.querySelector('#project-revision').textContent,
+   id:document.querySelector('#project-id').textContent,
+   history:document.querySelector('#project-history').textContent,
+   original:document.querySelector('#project-original').textContent,
+   exportEnabled:!document.querySelector('#export').disabled,
+   importDisabled:document.querySelector('#migrate').disabled};`,
+  r=>{assert.equal(r.revision,'1');assert.equal(r.id,'m1h-browser-project');
+   assert.ok(r.history.includes('1 / 0（预设 1）'));assert.match(r.original,/完整原件/);
+   assert.ok(r.exportEnabled);assert.ok(r.importDisabled);});
+ const recoveredShot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true});
+ await writeFile(join('test-results',exe.toLowerCase().includes('edge')?'m1i-recovered-edge.png':'m1i-recovered-chrome.png'),Buffer.from(recoveredShot.data,'base64'));
+ await evaluate(`(()=>{
+  const old=URL.createObjectURL.bind(URL);
+  URL.createObjectURL=blob=>{globalThis.__afterReloadBlob=blob;return old(blob);};
+  document.getElementById('export').click();return true;
+ })()`);
+ await waitFor('document.querySelector("#status").textContent.includes("已从持久修订")');
+ await check('After reload, exported native ZIP includes byte-valid legacy original and exact history and presets',`
+  const archive=await import('/src/m1-native-revision-archive.js');
+  const legacy=await import('/src/native-project.js');
+  const bytes=new Uint8Array(await globalThis.__afterReloadBlob.arrayBuffer());
+  const opened=archive.openM1NativeRevisionArchive(bytes);
+  const old=legacy.openPortableProject(opened.originalArchive);
+  return {rev:opened.record.revision,history:opened.journal.undo.length,
+   preset:opened.presets[0]?.name,oldId:old.project.id,
+   patches:opened.record.project.patches['index.html']['#title'].text,
+   validBackup:opened.originalArchive.length>0};`,
+  r=>{assert.equal(r.rev,1);assert.equal(r.history,1);assert.equal(r.preset,'Old preset');
+   assert.equal(r.oldId,'m1h-browser-project');assert.equal(r.patches,'Changed by designer');assert.ok(r.validBackup);});
 
  await send('Page.navigate',{url:base});
  await waitFor('!!document.querySelector("#studio-home") && !document.querySelector("#studio-home").hidden');

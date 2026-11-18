@@ -1,0 +1,196 @@
+import {spawn} from 'node:child_process';
+import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {setTimeout as sleep} from 'node:timers/promises';
+import assert from 'node:assert/strict';
+const url=process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:43167';
+const exe=process.env.WEBCRAFT_CHROME||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const profile=await mkdtemp(join(tmpdir(),'webcraft-m1-complete-v2-'));
+let child,ws,id=0,passed=0;
+const pending=new Map();
+const send=(method,params={})=>new Promise((resolve,reject)=>{
+ const key=++id;pending.set(key,{resolve,reject});ws.send(JSON.stringify({id:key,method,params}));
+ setTimeout(()=>{if(pending.has(key)){pending.delete(key);reject(Error('CDP timeout '+method));}},20000).unref();
+});
+const evaluate=async expression=>{
+ const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});
+ if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);
+ return r.result?.value;
+};
+async function check(name,expression,verify){
+ const value=await evaluate('(async()=>{'+expression+'})()');
+ try{verify(value);passed++;console.log('PASS '+name+' '+JSON.stringify(value).slice(0,220));}
+ catch(e){throw Error(name+' '+e.message+' result='+JSON.stringify(value));}
+}
+try{
+ child=spawn(exe,['--headless=new','--no-first-run','--disable-extensions',
+  '--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore',windowsHide:true});
+ let port;
+ for(let n=0;n<100;n++){try{port=Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split(/\r?\n/)[0]);if(port)break;}catch{}await sleep(150);}
+ assert.ok(port,'DevTools port unavailable');
+ const pages=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();
+ ws=new WebSocket(pages.find(x=>x.type==='page').webSocketDebuggerUrl);
+ await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject;});
+ ws.onmessage=e=>{const m=JSON.parse(e.data);if(!m.id)return;const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);};
+ await send('Runtime.enable');await send('Page.enable');await send('Page.navigate',{url});
+ for(let n=0;n<100;n++){if(await evaluate('document.readyState==="complete"'))break;await sleep(120);}
+ await evaluate(`(async()=>{
+  const complete=await import('/src/m1-complete-revision-store.js');
+  const native=await import('/src/m1-native-revision-archive.js');
+  const archive=await import('/src/native-project.js');
+  const reviewed=await import('/src/source-reviewed-transaction.js');
+  const encode=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+  const source={id:'m1i-persistent-project',name:'M1 complete persistence',entry:'index.html',runScripts:false,
+   files:[{path:'index.html',data:encode('<html><body><section id="section"><h1 id="hero">Before</h1></section></body></html>')},
+    {path:'style.css',data:encode('body{color:navy}')},
+    {path:'assets/symbol.svg',data:encode('<svg xmlns="http://www.w3.org/2000/svg"><g id="icon"><path d="M0 0"/></g></svg>')}],
+   patches:{'index.html':{'#hero':{text:'Edited before migration'}}}};
+  const journal={undo:[{kind:'patch',path:'index.html',before:{},after:{'#hero':{text:'Edited before migration'}}}],redo:[]};
+  const presets=[{name:'Preserved preset',version:1}];
+  const oldZip=archive.buildPortableProject(source,{history:journal.undo,redo:[],presets});
+  const preview=native.previewLegacySourceMigration(oldZip);
+  const record={format:'webcraft-m1-atomic-snapshot',version:1,id:source.id,revision:1,
+   project:preview.project,identityLedger:preview.identityLedger,
+   receipt:{mode:'initialized',persisted:true,revision:1}};
+  const entry=complete.makeM1CompleteSnapshot(record,{
+   journal:preview.journal,presets:preview.presets,originalArchive:preview.originalArchive});
+  const dbName='webcraft-m1-complete-v2-test-'+crypto.randomUUID();
+  const store=await complete.openM1CompleteRevisionStore({dbName});
+  globalThis.__m1i={complete,native,archive,reviewed,source,oldZip,entry,store,dbName,encode};
+  return true;
+ })()`);
+
+ await check('Complete record includes revision, history, presets, identity and original ZIP',`
+  const x=globalThis.__m1i,e=x.entry;
+  return {version:e.version,revision:e.record.revision,history:e.journal.undo.length,
+   presets:e.presets.length,backupEqual:e.originalArchive.every((v,i)=>v===x.oldZip[i]),
+   id:e.record.identityLedger.projectId};`,
+  r=>{assert.equal(r.version,2);assert.equal(r.revision,1);assert.equal(r.history,1);assert.equal(r.presets,1);
+   assert.equal(r.backupEqual,true);assert.equal(r.id,'m1i-persistent-project');});
+
+ await check('Fault injected after put rolls back all fields and permits a clean import retry',`
+  const x=globalThis.__m1i;
+  let blocked=false;try{await x.store.importSnapshot(x.entry,{abortAfterPutForTest:true});}catch{blocked=true;}
+  const before=await x.store.read(x.source.id);
+  return {blocked,empty:before===null};`,
+  r=>{assert.ok(r.blocked);assert.ok(r.empty);});
+
+ await check('Explicit import commits all fields atomically; duplicate ID rejects overwrite',`
+  const x=globalThis.__m1i,saved=await x.store.importSnapshot(x.entry);
+  let conflict=false;try{await x.store.importSnapshot(x.entry);}catch{conflict=true;}
+  const again=await x.store.read(saved.id);
+  return {revision:again.record.revision,history:again.journal.undo.length,
+   presets:again.presets.length,original:again.originalArchive.length,
+   conflict,ids:await x.store.listIds()};`,
+  r=>{assert.equal(r.revision,1);assert.equal(r.history,1);assert.equal(r.presets,1);
+   assert.ok(r.original>0);assert.ok(r.conflict);assert.deepEqual(r.ids,['m1i-persistent-project']);});
+
+ await check('Read returns detached objects and cannot be used to corrupt persisted history',`
+  const x=globalThis.__m1i,a=await x.store.read(x.source.id);
+  a.journal.undo[0].kind='malicious';a.presets[0].name='wrong';a.originalArchive[0]=0;
+  const again=await x.store.read(x.source.id);
+  return {kind:again.journal.undo[0].kind,preset:again.presets[0].name,
+   originalIntact:again.originalArchive.every((v,i)=>v===x.oldZip[i])};`,
+  r=>{assert.equal(r.kind,'patch');assert.equal(r.preset,'Preserved preset');assert.ok(r.originalIntact);});
+
+ await check('Unreviewed HTML modification cannot enter the atomic revision',`
+  const x=globalThis.__m1i,current=await x.store.read(x.source.id),next=structuredClone(current.record.project);
+  next.files[0].data=x.encode('<html><body><section id="section"><p>New</p><h1 id="hero">After</h1></section></body></html>');
+  x.toRevision2=next;
+  const blocked=x.reviewed.prepareReviewedSourceHTMLUpdate(current.record.project,next,current.record.identityLedger,{});
+  let refused=false;try{await x.store.commitReviewed(current.id,current.record.revision,blocked);}catch{refused=true;}
+  return {refused,revision:(await x.store.read(x.source.id)).record.revision};`,
+  r=>{assert.ok(r.refused);assert.equal(r.revision,1);});
+
+ await check('Reviewed HTML change upgrades revision with exactly matching undo file operation',`
+  const x=globalThis.__m1i,current=await x.store.read(x.source.id);
+  const plan=x.reviewed.prepareReviewedSourceHTMLUpdate(current.record.project,x.toRevision2,
+   current.record.identityLedger,{'index.html':{'#hero':'confirm'}});
+  const next=await x.store.commitReviewed(current.id,current.record.revision,plan);x.rev2=next;
+  const oldFile=current.record.project.files.find(f=>f.path==='index.html');
+  const newFile=next.record.project.files.find(f=>f.path==='index.html');
+  const last=next.journal.undo.at(-1);
+  return {revision:next.record.revision,from:next.record.receipt.fromRevision,
+   history:next.journal.undo.length,redo:next.journal.redo.length,
+   before:last.before===oldFile.data,after:last.after===newFile.data,
+   type:last.kind,identity:JSON.stringify(next.record.identityLedger)===JSON.stringify(current.record.identityLedger),
+   presets:next.presets.length,oldBackup:next.originalArchive.every((v,i)=>v===x.oldZip[i])};`,
+  r=>{assert.equal(r.revision,2);assert.equal(r.from,1);assert.equal(r.history,2);assert.equal(r.redo,0);
+   assert.ok(r.before&&r.after&&r.identity&&r.oldBackup);assert.equal(r.type,'file');assert.equal(r.presets,1);});
+
+ await check('Stale revision conflict rejects submitted changes and retains entire record',`
+  const x=globalThis.__m1i,curr=await x.store.read(x.source.id);
+  let rejected=false;
+  try{await x.store.commitReviewed(curr.id,1,{});}catch{rejected=true;}
+  const after=await x.store.read(x.source.id);
+  return {rejected,revision:after.record.revision,history:after.journal.undo.length,backup:after.originalArchive.length};`,
+  r=>{assert.ok(r.rejected);assert.equal(r.revision,2);assert.equal(r.history,2);assert.ok(r.backup>0);});
+
+ await check('Two concurrent approved revisions yield exactly one commit, with a complete journal',`
+  const x=globalThis.__m1i,base=await x.store.read(x.source.id);
+  const afterA=structuredClone(base.record.project),afterB=structuredClone(base.record.project);
+  afterA.files[0].data=x.encode('<html><body><section id="section"><p>New</p><p>A</p><h1 id="hero">After</h1></section></body></html>');
+  afterB.files[0].data=x.encode('<html><body><section id="section"><p>New</p><p>B</p><h1 id="hero">After</h1></section></body></html>');
+  const a=x.reviewed.prepareReviewedSourceHTMLUpdate(base.record.project,afterA,base.record.identityLedger,{'index.html':{'#hero':'confirm'}});
+  const b=x.reviewed.prepareReviewedSourceHTMLUpdate(base.record.project,afterB,base.record.identityLedger,{'index.html':{'#hero':'confirm'}});
+  const outcomes=await Promise.allSettled([x.store.commitReviewed(base.id,base.record.revision,a),
+   x.store.commitReviewed(base.id,base.record.revision,b)]);
+  const now=await x.store.read(base.id);
+  return {success:outcomes.filter(y=>y.status==='fulfilled').length,
+   failure:outcomes.filter(y=>y.status==='rejected').length,
+   revision:now.record.revision,history:now.journal.undo.length,
+   before:now.journal.undo.at(-1).before===base.record.project.files[0].data,
+   after:now.journal.undo.at(-1).after===now.record.project.files[0].data,
+   backup:now.originalArchive.every((v,i)=>v===x.oldZip[i])};`,
+  r=>{assert.equal(r.success,1);assert.equal(r.failure,1);assert.equal(r.revision,3);
+   assert.equal(r.history,3);assert.ok(r.before&&r.after&&r.backup);});
+
+ await check('Fault after put during reviewed update rolls back project, history and original',`
+  const x=globalThis.__m1i,base=await x.store.read(x.source.id),newSource=structuredClone(base.record.project);
+  newSource.files[0].data=x.encode('<html><body><section id="section"><p>Rollback</p><h1 id="hero">New</h1></section></body></html>');
+  const plan=x.reviewed.prepareReviewedSourceHTMLUpdate(base.record.project,newSource,
+   base.record.identityLedger,{'index.html':{'#hero':'confirm'}});
+  let blocked=false;try{await x.store.commitReviewed(base.id,base.record.revision,plan,{abortAfterPutForTest:true});}catch{blocked=true;}
+  const after=await x.store.read(base.id);
+  return {blocked,revision:after.record.revision,history:after.journal.undo.length,
+   same:JSON.stringify(after.record)===JSON.stringify(base.record),
+   backup:after.originalArchive.every((v,i)=>v===x.oldZip[i])};`,
+  r=>{assert.ok(r.blocked);assert.equal(r.revision,3);assert.equal(r.history,3);assert.ok(r.same&&r.backup);});
+
+ await check('Native ZIP export after revision 3 keeps the complete updated history and backup',`
+  const x=globalThis.__m1i,stored=await x.store.read(x.source.id);
+  const zip=x.native.buildM1NativeRevisionArchive(stored.record,{
+   journal:stored.journal,presets:stored.presets,legacyOriginalArchive:stored.originalArchive});
+  const opened=x.native.openM1NativeRevisionArchive(zip);
+  return {rev:opened.record.revision,history:opened.journal.undo.length,presets:opened.presets.length,
+   originalEqual:opened.originalArchive.every((v,i)=>v===x.oldZip[i]),
+   lastRevision:opened.record.receipt.fromRevision};`,
+  r=>{assert.equal(r.rev,3);assert.equal(r.history,3);assert.equal(r.presets,1);
+   assert.ok(r.originalEqual);assert.equal(r.lastRevision,2);});
+
+ await check('Closing and reopening v2 IndexedDB preserves complete revision and editor metadata',`
+  const x=globalThis.__m1i;x.store.close();
+  x.store=await x.complete.openM1CompleteRevisionStore({dbName:x.dbName});
+  const row=await x.store.read(x.source.id);
+  return {version:row.version,revision:row.record.revision,
+   history:row.journal.undo.length,presets:row.presets.length,
+   id:row.record.identityLedger.projectId,backup:row.originalArchive.every((v,i)=>v===x.oldZip[i])};`,
+  r=>{assert.equal(r.version,2);assert.equal(r.revision,3);assert.equal(r.history,3);
+   assert.equal(r.presets,1);assert.equal(r.id,'m1i-persistent-project');assert.ok(r.backup);});
+
+ await check('Temporary v2 storage can be removed without touching production or v1 experimental databases',`
+  const x=globalThis.__m1i;x.store.close();
+  await x.complete.deleteM1CompleteTestDatabase(x.dbName);
+  const names=(await indexedDB.databases()).map(x=>x.name);
+  let protectedDB=false;
+  try{await x.complete.deleteM1CompleteTestDatabase('homepage-studio');}catch{protectedDB=true;}
+  return {removed:!names.includes(x.dbName),protectedDB};`,
+  r=>{assert.ok(r.removed&&r.protectedDB);});
+
+ console.log('RESULT '+JSON.stringify({passed,failed:0,browser:exe}));
+}finally{
+ try{ws?.close();}catch{}
+ try{child?.kill();}catch{}
+ await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:300});
+}
