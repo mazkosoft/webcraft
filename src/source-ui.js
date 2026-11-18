@@ -14,6 +14,7 @@ import {previewLegacySourceMigration} from './m1-native-revision-archive.js';
 import {openM1CompleteRevisionStore,makeM1CompleteSnapshot} from './m1-complete-revision-store.js';
 import {stageM1NativeWorkbenchCopy,mergeM1PresetsSafely} from './m1-native-workbench-copy.js';
 import {stageM1NativeWorkbenchExport,buildM1WorkbenchExportZip} from './m1-native-workbench-export.js';
+import {auditM1SourceCommandSnapshot,compareM1LiveAndPersisted} from './m1-command-snapshot-audit.js';
 import {describeDocumentStatus} from './designer-context.js';
 import {designSession} from './design-session.js';
 import {coalesceAdjustment} from './history-intent.js';
@@ -405,6 +406,85 @@ export function bindSourceEditor({saveCanvas,toast}){
    finally{m1ExportBusy=false;m1NativeExport.disabled=false;}
   };
   fileMenu.querySelector('.ws-window-list').append(m1NativeExport);
+  // M1-01m: diagnostic-only inspection of the currently persisted source
+  // snapshot. No save(), flush(), IndexedDB writes or automatic repair.
+  const m1AuditButton=document.createElement('button');
+  m1AuditButton.type='button';m1AuditButton.id='source-m1-command-audit';
+  m1AuditButton.textContent='只读检查工程与撤销历史…';
+  m1AuditButton.title='只检查本地已保存工程与撤销/重做命令回放，并比较当前内存工作区；不会保存、修改或修复项目';
+  let m1AuditBusy=false;
+  m1AuditButton.onclick=async()=>{
+   fileMenu.open=false;
+   if(m1AuditBusy||!project)return;
+   m1AuditBusy=true;m1AuditButton.disabled=true;
+   try{
+    // Collect live state BEFORE awaiting IDB so a user edit during the
+    // asynchronous read becomes an explicit unsaved divergence.
+    const live=structuredClone(project),liveJournal={undo:structuredClone(history),redo:structuredClone(redo)};
+    const wasPendingCode=sourceHasDraft(),wasPendingCommands=!!workspace?.pending(),wasDirty=dirty;
+    const stored=await readM1ExportSource();
+    const audit=auditM1SourceCommandSnapshot(stored.project,stored.journal);
+    const comparison=compareM1LiveAndPersisted(live,liveJournal,stored.project,stored.journal,
+     {pendingCode:wasPendingCode,pendingCommands:wasPendingCommands});
+    // If a newer edit happened while auditing, do not misrepresent live
+    // state as up-to-date even if the original captured state matched.
+    const changedWhileChecking=JSON.stringify(project)!==JSON.stringify(live)||
+     JSON.stringify(history)!==JSON.stringify(liveJournal.undo)||
+     JSON.stringify(redo)!==JSON.stringify(liveJournal.redo)||
+     wasPendingCode!==sourceHasDraft()||wasPendingCommands!==!!workspace?.pending();
+    if(changedWhileChecking)comparison.inSync=false;
+    const picker=document.createElement('dialog');
+    picker.id='source-m1-audit-dialog';picker.className='source-m1-native-preview';
+    const title=document.createElement('h2');title.textContent='工程与操作历史 · 只读检查';picker.append(title);
+    const summary=document.createElement('p');summary.id='source-m1-audit-summary';
+    const statusText={pass:'历史回放一致',fail:'发现需要检查的不一致',
+     inconclusive:'受预算限制，无法判定完整历史'}[audit.status]||'无法判定';
+    summary.textContent=statusText+' · 已保存的工程文件 '+audit.files+
+     ' / 页面 '+audit.pages+' / 补丁对象 '+audit.patches+
+     ' · 撤销 '+audit.undo+' / 重做 '+audit.redo+
+     ' · 通过回放 '+audit.checked.undo+' 撤销、'+audit.checked.redo+' 重做，'+audit.checked.roundtrips+' 次逆向核对';
+    summary.dataset.auditStatus=audit.status;picker.append(summary);
+    const liveNote=document.createElement('p');liveNote.id='source-m1-audit-live';
+    liveNote.textContent=comparison.inSync&&!wasDirty&&!changedWhileChecking?
+     '当前工作区、撤销历史与本地已保存工程快照一致。':
+     '注意：当前工作区有待保存/未应用修改，或检查期间内容发生变化；本次历史检查基于已保存快照，没有保存这些草稿。';
+    liveNote.dataset.inSync=String(comparison.inSync&&!wasDirty&&!changedWhileChecking);
+    picker.append(liveNote);
+    const issues=document.createElement('ul');issues.id='source-m1-audit-issues';
+    for(const issue of audit.issues){
+     const item=document.createElement('li');item.textContent='['+issue.code+'] '+issue.detail;issues.append(item);
+    }
+    if(!audit.issues.length){
+     const item=document.createElement('li');item.textContent='未发现已保存历史回放矛盾。';issues.append(item);
+    }
+    picker.append(issues);
+    const limit=document.createElement('p');limit.className='source-m1-native-note';
+    limit.textContent='这是已保存源文件与有限撤销日志的只读一致性诊断。它不会修改历史或文件，也不证明页面渲染与外部 DOM/SVG 对象的永久身份正确。遇到异常请先保留已有 ZIP/JSON 备份，不要直接覆盖旧工程。';
+    picker.append(limit);
+    const actions=document.createElement('div');actions.className='source-m1-native-actions';
+    const reportDownload=document.createElement('button');reportDownload.type='button';
+    reportDownload.id='source-m1-audit-download';reportDownload.textContent='下载诊断摘要 JSON';
+    reportDownload.title='仅下载诊断结果、计数与同步状态，不包含 HTML/CSS/SVG 源码或素材字节';
+    reportDownload.onclick=()=>{
+     const body={...audit,
+      generatedAt:new Date().toISOString(),
+      live:{...comparison,hasPendingLocalEdit:wasDirty||changedWhileChecking}};
+     download(new Blob([JSON.stringify(body,null,2)],{type:'application/json'}),
+      'webcraft-m1-audit-'+Date.now()+'.json');
+    };
+    const close=document.createElement('button');close.type='button';close.id='source-m1-audit-close';close.textContent='关闭';
+    close.onclick=()=>{picker.close();picker.remove();};
+    actions.append(reportDownload,close);picker.append(actions);
+    picker.addEventListener('cancel',()=>picker.remove());
+    document.body.append(picker);picker.showModal();
+    if(audit.status==='fail')status('M1 只读检查：已保存的历史存在不一致，未修改工程');
+    else if(audit.status==='inconclusive')status('M1 只读检查：超过回放预算，结果无法判定');
+    else if(comparison.inSync&&!wasDirty&&!changedWhileChecking)status('M1 只读检查：已保存的撤销/重做历史核对一致');
+    else status('M1 只读检查：已保存历史一致，但工作区有未保存内容');
+   }catch(error){onError(new Error('M1 只读诊断失败，未修改工程：'+(error?.message||String(error))));}
+   finally{m1AuditBusy=false;m1AuditButton.disabled=false;}
+  };
+  fileMenu.querySelector('.ws-window-list').append(m1AuditButton);
   const importFolderMenuItem=$('#source-new');
   // Desktop workflow iconifies header buttons. Restore visible text after moving this button into a menu.
   importFolderMenuItem.textContent='导入网站文件夹…';
@@ -450,6 +530,7 @@ export function bindSourceEditor({saveCanvas,toast}){
    {id:'save',label:'保存文档',group:'文件',hint:'Ctrl S',keywords:'保存 save',run:()=>$('#source-save').click()},
    {id:'export',label:'导出网站 ZIP',group:'文件',keywords:'导出 下载 export',run:()=>$('#source-export').click()},
    {id:'export-m1-native',label:'导出 M1 原生工程 ZIP（新身份）',group:'文件',keywords:'工程 ZIP 原生 备份 M1 native export',run:()=>m1NativeExport.click()},
+   {id:'audit-m1-history',label:'只读检查工程与撤销历史',group:'文件',keywords:'工程 一致性 检查 历史 诊断 M1 audit',run:()=>m1AuditButton.click()},
    {id:'new-blank',label:'新建空白文档',group:'文件',keywords:'新建 blank',run:()=>blank()},
    {id:'open-folder',label:'打开 HTML 文件夹',group:'文件',keywords:'导入 打开文件夹',run:()=>folder.click()},
    {id:'open-file',label:'导入单个 HTML 文件',group:'文件',keywords:'导入 单文件 html',run:()=>singleFile.click()},

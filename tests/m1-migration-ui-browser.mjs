@@ -808,6 +808,80 @@ try{
   r=>{assert.ok(r.sameID&&r.fromNewM1&&r.workspaceOpen);
    assert.equal(r.CSS,'body{color:darkorange}');assert.equal(r.undo,2);assert.equal(r.redo,0);});
 
+ await check('M1-01m read-only project/history audit is reachable from the formal HTML File menu',`
+  const button=document.querySelector('#source-m1-command-audit');
+  return {exists:!!button,title:button?.title,label:button?.textContent,insideFileMenu:!!button?.closest('details.ws-window-menu')};`,
+  r=>{assert.ok(r.exists&&r.insideFileMenu);assert.match(r.label,/只读检查/);assert.match(r.title,/不会保存、修改或修复/);});
+ await evaluate(`(async()=>{
+  const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('homepage-studio-source');r.onsuccess=()=>resolve(r.result);r.onerror=reject;});
+  const read=key=>new Promise((resolve,reject)=>{const r=db.transaction('draft').objectStore('draft').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=reject;});
+  const id=await read('current'),project=await read('project:'+id),history=await read('history:'+id);
+  db.close();globalThis.__m1mReadOnly={id,project:JSON.stringify(project),history:JSON.stringify(history)};
+  document.querySelector('#source-m1-command-audit').click();return true;
+ })()`);
+ await waitFor('document.querySelector("#source-m1-audit-dialog")?.open===true');
+ await check('M1-01m reads a real edited project and fully replays both undo history operations',`
+  const picker=document.querySelector('#source-m1-audit-dialog'),summary=document.querySelector('#source-m1-audit-summary');
+  const live=document.querySelector('#source-m1-audit-live');
+  return {opened:picker?.open,status:summary?.dataset.auditStatus,
+   summary:summary?.textContent,inSync:live?.dataset.inSync,
+   noHistoryDiscard:picker?.textContent.includes('未发现已保存历史回放矛盾')};`,
+  r=>{assert.ok(r.opened);assert.equal(r.status,'pass');assert.ok(r.noHistoryDiscard);
+   assert.match(r.summary,/撤销 2 \/ 重做 0/);assert.match(r.summary,/2 撤销/);});
+ const auditShot=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:true});
+ await writeFile(join('test-results',exe.toLowerCase().includes('edge')?'m1m-audit-edge.png':'m1m-audit-chrome.png'),Buffer.from(auditShot.data,'base64'));
+ await evaluate(`(()=>{
+  const create=URL.createObjectURL.bind(URL);
+  URL.createObjectURL=blob=>{globalThis.__m1mAuditBlob=blob;return create(blob);};
+  document.querySelector('#source-m1-audit-download').click();return true;
+ })()`);
+ await waitFor('!!globalThis.__m1mAuditBlob');
+ await check('M1-01m downloadable diagnostic summary contains counts but no HTML/CSS source or image bytes',`
+  const blob=globalThis.__m1mAuditBlob,json=await blob.text(),result=JSON.parse(json);
+  return {format:result.format,status:result.status,files:result.files,undo:result.undo,
+   includedRawCSS:json.includes('body{color:darkorange}'),includedRawHTML:json.includes('<!doctype'),
+   savedID:result.projectId===globalThis.__m1mReadOnly.id,hasFullProject:'project' in result};`,
+  r=>{assert.equal(r.format,'webcraft-m1-command-snapshot-audit');assert.equal(r.status,'pass');
+   assert.equal(r.files,3);assert.equal(r.undo,2);assert.ok(r.savedID);
+   assert.equal(r.includedRawCSS,false);assert.equal(r.includedRawHTML,false);
+   assert.equal(r.hasFullProject,false);});
+ await evaluate('document.querySelector("#source-m1-audit-close").click();true');
+ await check('Read-only replay did not mutate current project, journal, or project cursor in IndexedDB',`
+  const original=globalThis.__m1mReadOnly;
+  const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('homepage-studio-source');r.onsuccess=()=>resolve(r.result);r.onerror=reject;});
+  const read=key=>new Promise((resolve,reject)=>{const r=db.transaction('draft').objectStore('draft').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=reject;});
+  const id=await read('current'),project=await read('project:'+id),history=await read('history:'+id);db.close();
+  return {sameProject:id===original.id&&JSON.stringify(project)===original.project,
+   sameHistory:JSON.stringify(history)===original.history};`,
+  r=>{assert.ok(r.sameProject&&r.sameHistory);});
+
+ await evaluate(`(()=>{
+  document.querySelector('#source-file').value='theme.css';
+  document.querySelector('#source-file').dispatchEvent(new Event('change'));
+  const textarea=document.querySelector('#source-code');
+  textarea.value='body{color:yellow}';textarea.dispatchEvent(new Event('input',{bubbles:true}));
+  document.querySelector('#source-m1-command-audit').click();
+  return true;
+ })()`);
+ await waitFor('document.querySelector("#source-m1-audit-dialog")?.open===true');
+ await check('Unsaved source-code draft is reported without applying or saving it',`
+  const picker=document.querySelector('#source-m1-audit-dialog');
+  return {status:picker.querySelector('#source-m1-audit-summary').dataset.auditStatus,
+   inSync:picker.querySelector('#source-m1-audit-live').dataset.inSync,
+   draftNote:picker.querySelector('#source-m1-audit-live').textContent.includes('未应用修改'),
+   sourceDraft:document.querySelector('#source-code').value};`,
+  r=>{assert.equal(r.status,'pass');assert.equal(r.inSync,'false');assert.ok(r.draftNote);
+   assert.equal(r.sourceDraft,'body{color:yellow}');});
+ await evaluate('document.querySelector("#source-m1-audit-close").click();true');
+ await check('Running audit on unsaved source draft does not silently persist it',`
+  const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('homepage-studio-source');r.onsuccess=()=>resolve(r.result);r.onerror=reject;});
+  const read=key=>new Promise((resolve,reject)=>{const r=db.transaction('draft').objectStore('draft').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=reject;});
+  const id=await read('current'),project=await read('project:'+id),history=await read('history:'+id);db.close();
+  const original=globalThis.__m1mReadOnly;
+  return {sameProject:id===original.id&&JSON.stringify(project)===original.project,
+   sameHistory:JSON.stringify(history)===original.history};`,
+  r=>{assert.ok(r.sameProject&&r.sameHistory);});
+
  console.log('RESULT '+JSON.stringify({passed,failed:0,browser:exe}));
 }finally{
  // Release the loopback preview session after the file-menu integration test.

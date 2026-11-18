@@ -522,6 +522,14 @@
 .source-m1-native-preview button:hover:not(:disabled){filter:brightness(1.09)}
 .source-m1-native-preview button:focus-visible{outline:2px solid #bcd2f0;outline-offset:3px}
 .source-m1-native-preview button:disabled{opacity:.55;cursor:wait}
+/* M1-01m: read-only project/history check. Keep diagnostics selectable. */
+#source-m1-audit-summary,#source-m1-audit-live{line-height:1.6;overflow-wrap:anywhere}
+#source-m1-audit-summary{font-weight:600;margin:8px 0 14px}
+#source-m1-audit-summary[data-audit-status="fail"]{border-left:3px solid #d59690;padding-left:12px}
+#source-m1-audit-summary[data-audit-status="inconclusive"]{border-left:3px solid #d8c18c;padding-left:12px}
+#source-m1-audit-live[data-in-sync="false"]{color:#ebc99d}
+#source-m1-audit-issues{margin:12px 0 18px;padding:10px 12px 10px 29px;background:#151b22;border-radius:8px;max-height:180px;overflow:auto;font:12px/1.5 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+#source-m1-audit-issues li+li{margin-top:6px}
 
 .source-freeform-picker {width:min(520px,92vw);max-height:min(80vh,720px);overflow:auto;padding:22px;background:#262728;color:#e0e2e3;border:1px solid #51565a;border-radius:6px;box-shadow:0 16px 60px #0009;font:13px/1.5 "Segoe UI","Microsoft YaHei UI","Noto Sans CJK SC",sans-serif}
 .source-freeform-picker::backdrop {background:#060707b8}
