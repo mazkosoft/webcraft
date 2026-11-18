@@ -1,11 +1,12 @@
 import {spawn} from 'node:child_process';
-import {mkdtemp,readFile,readdir,mkdir,writeFile,rm} from 'node:fs/promises';
+import {mkdtemp,readFile,readdir,mkdir,writeFile,rm,stat} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
+import {readStoredZip} from '../src/zip.js';
 const url=process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:43118';
 const exe=process.env.WEBCRAFT_CHROME||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const out=resolve('test-results/ui-blank-canvas');await mkdir(out,{recursive:true});
+const out=resolve('test-results/ui-blank-canvas',exe.toLowerCase().includes('msedge')?'edge':'chrome');await mkdir(out,{recursive:true});
 const profile=await mkdtemp(join(tmpdir(),'m0-accept-'));
 let child,ws,id=0;const pending=new Map(),steps=[],logs=[];
 const send=(method,params={})=>new Promise((resolve,reject)=>{const key=++id;pending.set(key,{resolve,reject});ws.send(JSON.stringify({id:key,method,params}));setTimeout(()=>{if(pending.has(key)){pending.delete(key);reject(Error('CDP timeout '+method));}},14000);});
@@ -49,6 +50,88 @@ try{
  await run('fresh visit opens project home before entering editor',async()=>{const state=await evaluate("({homeVisible:!document.querySelector('#studio-home').hidden,appHidden:document.querySelector('#app').hidden,editorOpen:!!document.querySelector('#source-workbench')?.open})");await screenshot('01-startup');if(!state.homeVisible||!state.appHidden||state.editorOpen)throw Error('Unexpected startup '+JSON.stringify(state));return state;});
  await run('project home offers new and open actions',async()=>{const state=await evaluate("({new:!!document.querySelector('#home-new'),open:!!document.querySelector('#home-open'),saved:!!document.querySelector('#home-saved')})");await screenshot('02-home');if(!state.new||!state.open||!state.saved)throw Error('Project home actions missing');return state;});
  await run('new blank document enters editable workspace',async()=>{await click('#home-new');await untilFrame('!!document.body',17000);await screenshot('03-new');return await evaluate("document.querySelector('#source-project-name').textContent");});
+ await run('blank guide inserts a selected editable text object in one click',async()=>{
+  await until("document.querySelector('.blank-canvas-guide') && !document.querySelector('.blank-canvas-guide').hidden",9000);
+  const before=await frameEval("document.querySelectorAll('[data-studio-added]').length");
+  await click('.blank-canvas-guide [data-blank-action="text"]');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length>"+before,11000);
+  const state=await frameEval("({count:document.querySelectorAll('[data-studio-added]').length,added:[...document.querySelectorAll('[data-studio-added]')].map(x=>x.textContent?.trim()).filter(Boolean),selected:document.querySelectorAll('studio-overlay').length})");
+  if(state.count!==before+1||!state.added.length)throw Error('Quick text did not create actual text source object '+JSON.stringify(state));
+  await until("document.querySelector('#source-active-target')?.textContent!=='未选对象'",9000);
+  const editor=await evaluate("({target:document.querySelector('#source-active-target')?.textContent,inspector:document.querySelector('#source-selection')?.textContent,layerRows:document.querySelectorAll('#dom-layers [data-dom-select]').length})");
+  if(!editor.layerRows||!editor.target||editor.target==='未选对象')throw Error('Quick insert did not select editable object '+JSON.stringify(editor));
+  await screenshot('blank-one-click-text');
+  return {state,editor};
+ });
+ await run('one-click text keeps undo, redo and reopen persistence',async()=>{
+  await until("!document.querySelector('#source-undo').disabled",9000);
+  await click('#source-undo');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===0",11000);
+  await click('#source-redo');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",11000);
+  await click('#source-save');
+  await until("document.querySelector('#source-save-state')?.dataset?.state==='saved'",9000);
+  await click('#source-close');
+  await until("!document.querySelector('#studio-home').hidden",9000);
+  await click('#home-resume');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",13000);
+  return await frameEval("({count:document.querySelectorAll('[data-studio-added]').length,text:document.querySelector('[data-studio-added]')?.textContent?.trim()})");
+ });
+ await run('persistent quick-insert menu adds a new editable ellipse onto an existing page',async()=>{
+  await until("!!document.querySelector('.dom-quick-add>summary')",7000);
+  const before=await frameEval("document.querySelectorAll('[data-studio-added]').length");
+  await click('.dom-quick-add>summary');
+  await until("document.querySelector('.dom-quick-add')?.open",5000);
+  await click('.dom-quick-add [data-quick-add="ellipse"]');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length>"+before,11000);
+  const state=await frameEval("({count:document.querySelectorAll('[data-studio-added]').length,svg:!!document.querySelector('[data-studio-added] svg')})");
+  if(state.count!==before+1||!state.svg)throw Error('Quick menu did not insert actual editable vector '+JSON.stringify(state));
+  await screenshot('quick-insert-on-existing-site');
+  return state;
+ });
+ await run('quick-added text and vector survive public website ZIP delivery',async()=>{
+  const existing=new Map(await Promise.all((await readdir(out)).filter(name=>name.endsWith('.zip')).map(async name=>[name,(await stat(join(out,name))).mtimeMs])));
+  await click('#source-export');
+  await until("document.querySelector('#source-export-dialog')?.open===true",7000);
+  await click('#source-export-dialog [data-export-confirm]');
+  let filename;
+  for(let n=0;n<100;n++){
+   for(const name of (await readdir(out)).filter(name=>name.endsWith('.zip'))){
+    const changed=(await stat(join(out,name))).mtimeMs;
+    if(!existing.has(name)||changed>existing.get(name)){filename=name;break;}
+   }
+   if(filename)break;
+   await sleep(120);
+  }
+  if(!filename)throw Error('No exported website archive downloaded');
+  const files=readStoredZip(new Uint8Array(await readFile(join(out,filename))));
+  const html=files.get('index.html')&&new TextDecoder().decode(files.get('index.html'));
+  if(!html||!html.includes('双击编辑文字')||!html.includes('"kind":"text"')||!html.includes('"kind":"vector"'))
+   throw Error('Quick-added text or SVG vector patch missing from delivered hybrid website ZIP');
+  await click('#source-export-dialog [data-export-cancel]');
+  const reportFile=files.get('homepage-studio-export-report.json');
+  const report=reportFile?JSON.parse(new TextDecoder().decode(reportFile)):null;
+  if(report?.mode!=='hybrid'||report.warnings.length<2)throw Error('Hybrid runtime fallback was not reported');
+  return {files:[...files.keys()],quickTextInHTML:html.includes('双击编辑文字'),vectorInHTML:html.includes('"kind":"vector"'),hybridWarnings:report.warnings.length};
+ });
+ await run('empty inspector inserts a rectangle directly even from interaction test mode',async()=>{
+  await click('#source-close');await until("!document.querySelector('#studio-home').hidden",9000);
+  await click('#home-new');await untilFrame("!!document.body",13000);
+  await until("document.querySelector('.blank-canvas-guide') && !document.querySelector('.blank-canvas-guide').hidden",9000);
+  await click('.blank-guide-close');
+  await click('#source-preview-mode');
+  await until("document.querySelector('#source-select-mode')?.checked===false",4000);
+  await click('[data-inspector-insert="rect"]');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",11000);
+  const state=await evaluate("({design:document.querySelector('#source-select-mode').checked,selection:document.querySelector('#source-selection')?.textContent,layers:document.querySelectorAll('#dom-layers [data-dom-select]').length})");
+  if(!state.design||!state.layers)throw Error('Inspector quick shape did not enter editable design mode '+JSON.stringify(state));
+  return state;
+ });
+ await run('restore untouched blank canvas before normal drag-draw workflows',async()=>{
+  await click('#source-close');await until("!document.querySelector('#studio-home').hidden",9000);
+  await click('#home-new');await untilFrame("!!document.body",13000);
+  return await frameEval("document.querySelectorAll('[data-studio-added]').length");
+ });
  await run('secondary controls are discoverable in a compact menu',async()=>{
   await until("!!document.querySelector('.workbench-options-menu')",5000);
   const controls=await evaluate("({menu:!!document.querySelector('.workbench-options-menu'),refresh:!!document.querySelector('.workbench-options-list #source-refresh'),compare:!!document.querySelector('.workbench-options-list #source-compare'),scripts:!!document.querySelector('.workbench-options-list #source-scripts'),designMode:!!document.querySelector('.workbench-options-list #source-select-mode')})");

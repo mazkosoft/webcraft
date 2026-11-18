@@ -635,7 +635,7 @@
 }
 #source-workbench .inspector-empty b {font-size:13px;color:#f0f2f3}
 #source-workbench .inspector-empty p {line-height:1.55;font-size:12px;color:#b1b8bc}
-#source-workbench[data-blank-canvas="true"] .inspector-empty .inspector-starters {display:none}
+#source-workbench[data-blank-canvas="true"]:not([data-blank-guide-dismissed="true"]) .inspector-empty .inspector-starters {display:none}
 #source-workbench .source-center {position:relative}
 /* A first-use action card lives in the property rail, leaving canvas space untouched. */
 #source-workbench .source-inspector .blank-canvas-guide {
@@ -800,4 +800,32 @@
  #source-checkpoint-picker .checkpoint-row [data-checkpoint-restore]{grid-column:1;grid-row:3}
  #source-checkpoint-picker .checkpoint-row [data-checkpoint-export]{grid-column:2;grid-row:3}
  #source-checkpoint-zip-picker .checkpoint-row{flex-wrap:wrap}
+}
+
+/* Persistent compact quick-insert menu. Draw tools on the left remain unchanged. */
+#source-workbench .dom-canvas-bar .dom-quick-add{position:relative;flex:0 0 auto}
+#source-workbench .dom-canvas-bar .dom-quick-add>summary{
+ list-style:none;cursor:pointer;user-select:none;padding:4px 9px;
+ min-height:26px;display:flex;align-items:center;
+ border:1px solid #647480;border-radius:4px;color:#e6edf4;background:#35404b;
+ font-size:11px;font-weight:600;
+}
+#source-workbench .dom-canvas-bar .dom-quick-add>summary::-webkit-details-marker{display:none}
+#source-workbench .dom-canvas-bar .dom-quick-add[open]>summary{
+ background:#4a5b6c;border-color:#98aab9;
+}
+#source-workbench .dom-canvas-bar .dom-quick-add-panel{
+ position:absolute;left:0;bottom:calc(100% + 8px);z-index:90;
+ display:grid;gap:4px;width:158px;padding:8px;
+ border:1px solid #606d78;border-radius:6px;background:#29333c;
+ box-shadow:0 14px 32px #0009;
+}
+#source-workbench .dom-canvas-bar .dom-quick-add-panel button{
+ width:100%;text-align:left;min-height:30px;height:auto;
+ padding:6px 9px!important;border:1px solid transparent;border-radius:4px;
+ background:#37424c;color:#e6edf4;
+}
+#source-workbench .dom-canvas-bar .dom-quick-add-panel button:hover,
+#source-workbench .dom-canvas-bar .dom-quick-add-panel button:focus-visible{
+ background:#495c6f;border-color:#7c93a8;outline:none;
 }
