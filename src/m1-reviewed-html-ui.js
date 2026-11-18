@@ -5,7 +5,7 @@
  * transaction plus an exact-ID confirmation. Conflicts are fail-closed.
  */
 import {prepareReviewedSourceHTMLUpdate} from './source-reviewed-transaction.js';
-import {stageM1ReviewedDOMRebind} from './m1-reviewed-dom-rebind.js';
+import {stageM1ReviewedDOMRebind,collectM1RebindRelationships} from './m1-reviewed-dom-rebind.js';
 
 const MAX_HTML=2_000_000;
 const $=id=>document.getElementById(id);
@@ -25,7 +25,7 @@ export function bindM1ReviewedHTMLUI({getSelected,openStore,onCommitted,isBusy,s
  const undoRebind=$('html-review-undo-rebind'),redoRebind=$('html-review-redo-rebind');
  const summary=$('html-review-summary'),list=$('html-review-list');
  const agree=$('html-review-agree'),typed=$('html-review-id');
- let preview=null,reference=null,revision=0,decisions={},proposal=null;
+ let preview=null,reference=null,revision=0,decisions={},relationDecisions={},proposal=null;
  const eligible=()=>getSelected()?.committed&&!isBusy()&&!isCSSDirty();
  const file=()=>getSelected()?.project?.files?.find(item=>item.path===pick.value&&/\.html?$/i.test(item.path));
  const dirty=()=>{
@@ -35,7 +35,7 @@ export function bindM1ReviewedHTMLUI({getSelected,openStore,onCommitted,isBusy,s
  };
  const isDirty=()=>!!getSelected()?.committed&&dirty();
  function clearReview(note='请修改已有 HTML，然后点击「分析身份候选」。'){
-  preview=null;proposal=null;decisions={};reference=null;
+  preview=null;proposal=null;decisions={};relationDecisions={};reference=null;
   list.replaceChildren();summary.textContent=note;
   agree.checked=false;typed.value='';
   update();
@@ -85,6 +85,11 @@ export function bindM1ReviewedHTMLUI({getSelected,openStore,onCommitted,isBusy,s
    if(decisions[selector])checked[selector]='confirm';
   return {[page]:checked};
  }
+ function relationApprovalsFor(){
+  const confirmed={};
+  for(const [key,approved] of Object.entries(relationDecisions))if(approved)confirmed[key]='confirm';
+  return confirmed;
+ }
  function prepare(){
   const item=getSelected();
   if(!item?.committed||!file()||source.disabled)throw new Error('需要已持久化的 M1 HTML 工程');
@@ -98,7 +103,8 @@ export function bindM1ReviewedHTMLUI({getSelected,openStore,onCommitted,isBusy,s
   // behavior targets, group references or the existing history are safe.
   if(plan.status==='ready-in-memory'&&plan.review.some(row=>row.selector!==row.toSelector)){
    try{stageM1ReviewedDOMRebind(item.project,item.identityLedger,item.journal,
-    {path:pick.value,html:source.value,decisions:decisionsFor()[pick.value]});}
+    {path:pick.value,html:source.value,decisions:decisionsFor()[pick.value],
+     relationApprovals:relationApprovalsFor()});}
    catch(error){plan.status='blocked';plan.conflicts.push({page:pick.value,
     reason:'身份迁移仍需处理：'+(error?.message||String(error))});}
   }
@@ -128,8 +134,31 @@ export function bindM1ReviewedHTMLUI({getSelected,openStore,onCommitted,isBusy,s
    detail.append(heading,description);row.append(checkbox,detail);list.append(row);
    checkbox.onchange=()=>{
     decisions[match.selector]=checkbox.checked;
+    // Reconfirm relationships after changing any identity approval.
+    relationDecisions={};
+    for(const input of list.querySelectorAll('.html-review-relation input'))input.checked=false;
     try{preview=prepare().plan;summary.textContent=summaryText(preview);}
     catch(error){preview=null;summary.textContent='审核已失效：'+error.message;}
+    renderConflicts();update();
+   };
+  }
+  // D2: changing a behavior target is a distinct user-approved graph edit.
+  // Each relationship stays unchecked even when the node identities are
+  // individually confirmed; a general HTML consent is not enough.
+  for(const item of collectM1RebindRelationships(getSelected()?.project,pick.value,preview.review)){
+   const relation=document.createElement('label');relation.className='html-review-relation';
+   const checkbox=document.createElement('input');checkbox.type='checkbox';
+   checkbox.dataset.relationKey=item.approvalKey;
+   checkbox.checked=!!relationDecisions[item.approvalKey];
+   checkbox.setAttribute('aria-label','单独批准交互关系：'+item.ownerBefore+' '+item.from+' → '+item.to);
+   const detail=document.createElement('span');
+   detail.textContent='单独批准交互目标迁移 · '+item.ownerBefore+' → '+item.ownerAfter+
+    '：'+item.from+' → '+item.to+'（不批准则禁止整体提交）';
+   relation.append(checkbox,detail);list.append(relation);
+   checkbox.onchange=()=>{
+    relationDecisions[item.approvalKey]=checkbox.checked;
+    try{preview=prepare().plan;summary.textContent=summaryText(preview);}
+    catch(error){preview=null;summary.textContent='审核失效：'+error.message;}
     renderConflicts();update();
    };
   }
@@ -148,7 +177,7 @@ export function bindM1ReviewedHTMLUI({getSelected,openStore,onCommitted,isBusy,s
  function analyze(){
   if(!eligible()||!dirty())return;
   try{
-   decisions={};
+   decisions={};relationDecisions={};
    const result=prepare();
    preview=result.plan;proposal=result.after;
    reference=getSelected();revision=reference.revision;
@@ -175,11 +204,13 @@ export function bindM1ReviewedHTMLUI({getSelected,openStore,onCommitted,isBusy,s
    let saved;
    if(plan.review.some(row=>row.selector!==row.toSelector)){
     const action={type:'apply',confirmationId:item.project.id,page:pick.value,
-     html:source.value,decisions:decisionsFor()[pick.value]};
+     html:source.value,decisions:decisionsFor()[pick.value],
+     relations:relationApprovalsFor()};
     // Browser-inert stage before IDB submission; the store repeats this
     // stage against its latest persisted project inside the CAS transaction.
     stageM1ReviewedDOMRebind(item.project,item.identityLedger,item.journal,
-     {path:pick.value,html:source.value,decisions:action.decisions});
+     {path:pick.value,html:source.value,decisions:action.decisions,
+     relationApprovals:action.relations});
     saved=await store.commitReviewedRebind(item.project.id,revision,action);
    }else saved=await store.commitReviewed(item.project.id,revision,plan);
    onCommitted(saved,pick.value);

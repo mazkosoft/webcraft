@@ -54,8 +54,10 @@ try{
    files:[{path:'index.html',
     data:encode('<!doctype html><html><body><main id="site"><h1 id="headline" class="old-title">Before</h1><svg xmlns="http://www.w3.org/2000/svg" id="emblem"><path id="trace" class="old-vector" d="M0 0 L10 10"/></svg></main></body></html>')},
     {path:'styles/site.css',data:encode('h1{color:blue}')}],
-   patches:{'index.html':{'.old-title':{text:'Studio title'},
-    '.old-vector':{svgAttrs:{fill:'#55ccaa'}}}}};
+   patches:{'index.html':{'.old-title':{text:'Studio title',
+     behavior:{event:'click',action:'toggle-hidden',target:'.old-vector'}},
+    '.old-vector':{svgAttrs:{fill:'#55ccaa'},
+     behavior:{event:'click',action:'toggle-hidden',target:'.old-title'}}}}};
   const original=zip.buildPortableProject(project,{history:[],redo:[],presets:[{name:'D1 preset'}]});
   const ledger=ids.createSourceIdentityLedger(project);
   const record={format:'webcraft-m1-atomic-snapshot',version:1,
@@ -91,17 +93,32 @@ try{
  await check('D1 detached browser DOM finds two true stable targets with different patch selectors',`
   const labels=Array.from(document.querySelectorAll('.html-review-candidate strong')).map(e=>e.textContent);
   return {labels,approved:document.querySelectorAll('.html-review-candidate input:checked').length,
-   blocked:document.querySelector('#html-review-commit').disabled};`,
+   blocked:document.querySelector('#html-review-commit').disabled,
+   relationships:Array.from(document.querySelectorAll('.html-review-relation')).map(x=>x.textContent)};`,
   r=>{assert.equal(r.labels.length,2);assert.ok(r.labels.some(x=>x.includes('.old-title → #headline')));
    assert.ok(r.labels.some(x=>x.includes('.old-vector → #trace')));assert.equal(r.approved,0);
-   assert.ok(r.blocked);});
+   assert.ok(r.blocked);
+   assert.equal(r.relationships.length,2);
+   assert.ok(r.relationships[0].includes('.old-vector → #trace'));});
  await evaluate(`(()=>{
   for(const input of document.querySelectorAll('.html-review-candidate input'))input.click();
   document.querySelector('#html-review-agree').click();
   const id=document.querySelector('#html-review-id');id.value='m1-d1-identified-objects';
   id.dispatchEvent(new Event('input'));return true;
  })()`);
- await check('D1 exact-ID and individual confirmations enable the reversible rebind',`
+ await check('D2 interaction target still blocks commit after all node approvals until its own checkbox is confirmed',`
+  const relation=document.querySelector('.html-review-relation input');
+  const missing=!relation||!relation.checked;
+  return {missing,disabled:document.querySelector('#html-review-commit').disabled,
+   conflict:document.querySelector('.html-review-conflict')?.textContent};`,
+  r=>{assert.ok(r.missing&&r.disabled);assert.match(r.conflict,/交互目标引用/);});
+ await evaluate('document.querySelector(".html-review-relation input").click();true');
+ await check('D2 confirming only one of two independent relationships remains blocked',`
+  return {approved:document.querySelectorAll('.html-review-relation input:checked').length,
+   blocked:document.querySelector('#html-review-commit').disabled};`,
+  r=>{assert.equal(r.approved,1);assert.ok(r.blocked);});
+ await evaluate('document.querySelectorAll(".html-review-relation input")[1].click();true');
+ await check('D1/D2 exact-ID, each node and each interaction target approval enable reversible rebind',`
   return {enabled:!document.querySelector('#html-review-commit').disabled,
    summary:document.querySelector('#html-review-summary').textContent,
    noConflict:!document.querySelector('.html-review-conflict')};`,
@@ -118,6 +135,8 @@ try{
   return {rev:after.record.revision,mode:after.record.receipt.mode,
    historyKind:after.journal.undo.at(-1)?.kind,undo:after.journal.undo.length,
    patches:Object.keys(project.patches['index.html']).sort(),
+   behaviorTarget:project.patches['index.html']['#headline']?.behavior?.target,
+   reverseTarget:project.patches['index.html']['#trace']?.behavior?.target,
    id1:nodes['#headline']===original['.old-title'],
    id2:nodes['#trace']===original['.old-vector'],
    missingOld:!nodes['.old-title']&&!nodes['.old-vector'],
@@ -125,8 +144,54 @@ try{
    presets:after.presets.length};`,
   r=>{assert.equal(r.rev,2);assert.equal(r.mode,'reviewed-dom-rebind');
    assert.equal(r.historyKind,'rebind');assert.equal(r.undo,1);
-   assert.deepEqual(r.patches,['#headline','#trace']);assert.ok(r.id1&&r.id2&&r.missingOld&&r.backup);
+   assert.deepEqual(r.patches,['#headline','#trace']);assert.equal(r.behaviorTarget,'#trace');
+   assert.equal(r.reverseTarget,'#headline');
+   assert.ok(r.id1&&r.id2&&r.missingOld&&r.backup);
    assert.equal(r.presets,1);});
+ await check('D2 direct storage API refuses fake or missing relationship approval, preserving current revision',`
+  const x=globalThis.__d1,store=await x.m.openM1CompleteRevisionStore();
+  const current=await store.read('m1-d1-identified-objects');
+  const rebind=await import('/src/m1-reviewed-dom-rebind.js');
+  const selectors={'.old-title':'confirm','.old-vector':'confirm'};
+  const html=new TextDecoder().decode(Uint8Array.from(atob(x.project.files[0].data),c=>c.charCodeAt(0)))
+   .replace('class="old-title"','class="new-title"')
+   .replace('class="old-vector"','class="new-vector"');
+  const choices=[{}, {'[".old-title",".old-vector","#trace"]':'reject'},
+   {'[".old-title","#fake","#trace"]':'confirm'},
+   {'[".old-title",".old-vector","#trace"]':'confirm'}];
+  const blocked=[];
+  for(const relations of choices){
+   try{rebind.stageM1ReviewedDOMRebind(x.project,x.ledger,{undo:[],redo:[]},
+    {path:'index.html',html,decisions:selectors,relationApprovals:relations});blocked.push(false);}
+   catch{blocked.push(true);}
+  }
+  store.close();
+  return {blocked,rev:current.record.revision};`,
+  r=>{assert.deepEqual(r.blocked,[true,true,true,true]);assert.equal(r.rev,2);});
+ await check('D2 direct IDB rebind API cannot bypass relationship approval; failed write leaves revision 1 untouched',`
+  const x=globalThis.__d1,id='m1-d2-no-relationship-consent';
+  const project=structuredClone(x.project);project.id=id;
+  const ledger=x.ids.createSourceIdentityLedger(project);
+  const snapshot=x.m.makeM1CompleteSnapshot({
+   format:'webcraft-m1-atomic-snapshot',version:1,id,revision:1,
+   project,identityLedger:ledger,
+   receipt:{mode:'initialized',persisted:true,revision:1}
+  },{journal:{undo:[],redo:[]},presets:[],originalArchive:null});
+  const store=await x.m.openM1CompleteRevisionStore();await store.importSnapshot(snapshot);
+  const html=new TextDecoder().decode(Uint8Array.from(atob(project.files[0].data),c=>c.charCodeAt(0)))
+   .replace('class="old-title"','class="new-title"')
+   .replace('class="old-vector"','class="new-vector"');
+  let rejected=false;
+  try{await store.commitReviewedRebind(id,1,{
+   type:'apply',confirmationId:id,page:'index.html',html,
+   decisions:{'.old-title':'confirm','.old-vector':'confirm'}
+  });}catch(error){rejected=/交互目标/.test(error.message);}
+  const row=await store.read(id);store.close();
+  return {rejected,rev:row.record.revision,
+   oldSelectors:Object.keys(row.record.project.patches['index.html']).sort(),
+   unchangedLedger:JSON.stringify(row.record.identityLedger)===JSON.stringify(ledger)};`,
+  r=>{assert.ok(r.rejected&&r.unchangedLedger);assert.equal(r.rev,1);
+   assert.deepEqual(r.oldSelectors,['.old-title','.old-vector']);});
  await check('D1 complete undo/redo project replay passes the existing source snapshot auditor',`
   const a=await import('/src/m1-command-snapshot-audit.js');
   const r=a.auditM1SourceCommandSnapshot(globalThis.__d1R2.record.project,globalThis.__d1R2.journal);
@@ -170,9 +235,12 @@ try{
   return {rev:row.record.revision,undo:row.journal.undo.length,redo:row.journal.redo.length,
    oldClass:html.includes('class="old-title"'),
    patches:Object.keys(row.record.project.patches['index.html']).sort(),
+   behaviorTarget:row.record.project.patches['index.html']['.old-title']?.behavior?.target,
+   reverseTarget:row.record.project.patches['index.html']['.old-vector']?.behavior?.target,
    ledger:JSON.stringify(row.record.identityLedger)===JSON.stringify(globalThis.__d1.ledger)};`,
   r=>{assert.equal(r.rev,3);assert.equal(r.undo,0);assert.equal(r.redo,1);
-   assert.ok(r.oldClass&&r.ledger);assert.deepEqual(r.patches,['.old-title','.old-vector']);});
+   assert.ok(r.oldClass&&r.ledger);assert.deepEqual(r.patches,['.old-title','.old-vector']);
+   assert.equal(r.behaviorTarget,'.old-vector');assert.equal(r.reverseTarget,'.old-title');});
  await evaluate('document.querySelector("#html-review-redo-rebind").click();true');
  await waitFor('document.querySelector("#project-revision")?.textContent==="4"');
  await check('D1 redo revision 4 restores reviewed DOM and SVG IDs and their visual patches',`
@@ -180,9 +248,12 @@ try{
   const row=await s.read('m1-d1-identified-objects');s.close();
   return {rev:row.record.revision,undo:row.journal.undo.length,redo:row.journal.redo.length,
    patches:Object.keys(row.record.project.patches['index.html']).sort(),
-   sameLedger:JSON.stringify(row.record.identityLedger)===JSON.stringify(globalThis.__d1R2.record.identityLedger)};`,
+   sameLedger:JSON.stringify(row.record.identityLedger)===JSON.stringify(globalThis.__d1R2.record.identityLedger),
+   behaviorTarget:row.record.project.patches['index.html']['#headline']?.behavior?.target,
+   reverseTarget:row.record.project.patches['index.html']['#trace']?.behavior?.target};`,
   r=>{assert.equal(r.rev,4);assert.equal(r.undo,1);assert.equal(r.redo,0);
-   assert.deepEqual(r.patches,['#headline','#trace']);assert.ok(r.sameLedger);});
+   assert.deepEqual(r.patches,['#headline','#trace']);assert.ok(r.sameLedger);
+   assert.equal(r.behaviorTarget,'#trace');assert.equal(r.reverseTarget,'#headline');});
 
  await check('D1 real HTML export runtime still applies text and SVG style to the remapped DOM nodes',`
   const source=await import('/src/source-project.js');
@@ -196,12 +267,17 @@ try{
   const doc=frame.contentDocument;
   const title=doc?.querySelector('#headline');
   const shape=doc?.querySelector('#trace');
+  const behaviorBefore=shape?.hasAttribute('data-studio-toggle-hidden');
+  title?.click();
+  const behaviorAfter=shape?.getAttribute('data-studio-toggle-hidden');
   const out={title:title?.textContent,svgFill:shape?.getAttribute('fill'),
+   behaviorBefore,behaviorAfter,
    styleFill:shape?.style?.getPropertyValue('fill'),
    titleFound:!!title,shapeFound:!!shape};
   frame.remove();return out;`,
   r=>{assert.equal(r.title,'Studio title');assert.ok(r.titleFound&&r.shapeFound);
-   assert.ok([r.svgFill,r.styleFill].includes('#55ccaa'));});
+   assert.ok([r.svgFill,r.styleFill].includes('#55ccaa'));
+   assert.equal(r.behaviorBefore,false);assert.equal(r.behaviorAfter,'true');});
  await check('D1 legacy byte-only reviewed handoff cannot commit a changed selector while leaving stale patches',`
   const source=await import('/src/source-reviewed-transaction.js'),x=globalThis.__d1;
   const original=structuredClone(x.project);
@@ -251,6 +327,11 @@ try{
    .replace('class="old-vector"','class="new-vector"');
   const decisions={'.old-title':'confirm','.old-vector':'confirm'};
   const cached=structuredClone(x.project);cached.editorBindings={'index.html':{hash:'valid',html:original}};
+  const compound=structuredClone(x.project);
+  compound.patches['index.html']['.old-title'].behavior.target='.old-vector path';
+  let compoundBlocked=false;
+  try{stage(compound,x.ledger,{undo:[],redo:[]},
+   {path:'index.html',html:next,decisions});}catch{compoundBlocked=true;}
   let bindingBlocked=false,redoBlocked=false;
   try{stage(cached,x.ledger,{undo:[],redo:[]},{path:'index.html',html:next,decisions});}
   catch{bindingBlocked=true;}

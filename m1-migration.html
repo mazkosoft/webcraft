@@ -64,7 +64,7 @@
   </section>
   <section class="panel" id="html-review-panel" aria-labelledby="html-review-title" hidden>
    <div class="step"><span>05</span><h2 id="html-review-title">DOM / SVG 身份逐项审核（实验）</h2></div>
-   <p class="hint">修改已有页面的原始 HTML，先只读比较稳定 ID、元素类型与父级范围；每个候选需要独立确认。重复 ID、缺失对象、父级变化、无法确认的匿名对象或过期修订会阻止整次提交。HTML 将作为源码保存，不会在此执行；这不是网页安全性或视觉保真的自动认证。</p>
+   <p class="hint">修改已有页面的原始 HTML，先只读比较稳定 ID、元素类型与父级范围；每个候选需要独立确认。重复 ID、缺失对象、父级变化、无法确认的匿名对象或过期修订会阻止整次提交；交互目标引用变化需按每条关系另外确认，未获授权不可写入。HTML 将作为源码保存，不会在此执行；这不是网页安全性或视觉保真的自动认证。</p>
    <label class="id-label" for="html-review-file">选择现有 HTML 页面</label>
    <select id="html-review-file" aria-label="选择审核 HTML 页面"><option value="">暂无页面</option></select>
    <label class="id-label" for="html-review-code">提交审核的 HTML 源代码</label>

@@ -25,6 +25,28 @@ const encode=s=>{
  let text='';for(let i=0;i<bytes.length;i+=16384)text+=String.fromCharCode(...bytes.subarray(i,i+16384));
  return btoa(text);
 };
+function rewriteBehaviorTarget(patch,remaps){
+ const updated=clone(patch);
+ const target=updated?.behavior?.target;
+ if(typeof target==='string'&&remaps.has(target))
+  updated.behavior.target=remaps.get(target);
+ return updated;
+}
+/** All deterministic relationship rewrites needing separate user approval. */
+export function collectM1RebindRelationships(project,path,candidates){
+ if(!obj(project?.patches?.[path])||!Array.isArray(candidates))return [];
+ const lookup=new Map(candidates.map(c=>[c.selector,c.toSelector]));
+ const result=[];
+ for(const [owner,patch] of Object.entries(project.patches[path])){
+  const target=patch?.behavior?.target,to=lookup.get(target);
+  if(typeof target!=='string'||!to||to===target)continue;
+  const ownerAfter=lookup.get(owner);
+  if(!ownerAfter)throw Error('交互关系所属对象未纳入逐项审核');
+  result.push({ownerBefore:owner,ownerAfter,kind:'behavior-target',from:target,to,
+   approvalKey:JSON.stringify([owner,target,to])});
+ }
+ return result;
+}
 function validateChange(change){
  if(!obj(change)||change.kind!=='rebind'||typeof change.path!=='string'||!/\.html?$/i.test(change.path)||
   !obj(change.before)||!obj(change.after)||!Array.isArray(change.mapping)||
@@ -42,15 +64,20 @@ function validateChange(change){
   new Set(newKeys).size!==oldKeys.length)throw Error('重绑定必须完整一对一保留已有对象');
  const keys=new Set();
  const targets=new Set();
+ const remaps=new Map(change.mapping.map(m=>[m.from,m.to]));
  for(const m of change.mapping){
   if(!obj(m)||Object.keys(m).sort().join('|')!=='from|id|to'||
    typeof m.from!=='string'||typeof m.to!=='string'||
    typeof m.id!=='string'||!/^[\w-]{8,100}$/.test(m.id)||
    !oldKeys.includes(m.from)||!newKeys.includes(m.to)||
-   keys.has(m.from)||targets.has(m.to)||
-   !same(change.before.patches[m.from],change.after.patches[m.to]))
+   keys.has(m.from)||targets.has(m.to))
    throw Error('M1 DOM/SVG 重绑定身份、选择器或对象快照不匹配');
   keys.add(m.from);targets.add(m.to);
+ }
+ for(const m of change.mapping){
+  const updated=rewriteBehaviorTarget(change.before.patches[m.from],remaps);
+  if(!same(updated,change.after.patches[m.to]))
+   throw Error('DOM/SVG 迁移历史出现未经审核的补丁或交互目标变更');
  }
  return clone(change);
 }
@@ -96,9 +123,13 @@ function guardReferences(project,page,renames){
  for(const path of paths)for(const [selector,patch] of Object.entries(project.patches[path]||{})){
   const value=patch?.element;
   const links=[value?.parent,value?.source,
-   ...(Array.isArray(value?.members)?value.members:[]),patch?.behavior?.target];
-  if(path===page&&links.some(link=>renames.has(link)))
+   ...(Array.isArray(value?.members)?value.members:[])];
+  if(path===page&&links.some(link=>typeof link==='string'&&
+   [...renames].some(old=>link.includes(old))))
    throw Error('对象 '+selector+' 的父级/编组/复制关系依赖已更名的选择器，需要单独审核');
+  if(path===page&&typeof patch?.behavior?.target==='string'&&
+   [...renames].some(old=>patch.behavior.target!==old&&patch.behavior.target.includes(old)))
+   throw Error('交互行为使用复合旧选择器，需要单独审核后再迁移');
  }
 }
 function checkHistory(journal,change){
@@ -112,7 +143,7 @@ function checkHistory(journal,change){
  return {undo:packed.undo,redo:[]};
 }
 export function stageM1ReviewedDOMRebind(projectInput,ledgerInput,journalInput,
- {path,html,decisions}={}){
+ {path,html,decisions,relationApprovals={}}={}){
  const before=validateSource(clone(projectInput));
  const ledger=validateSourceIdentityLedger(before,ledgerInput);
  if(typeof path!=='string'||!/\.html?$/i.test(path)||
@@ -138,11 +169,17 @@ export function stageM1ReviewedDOMRebind(projectInput,ledgerInput,journalInput,
  const targets=new Set(plan.candidates.map(c=>c.toSelector));
  if(targets.size!==plan.candidates.length)throw Error('存在重复重绑定目标');
  guardReferences(before,path,rename);
+ const relationshipChanges=collectM1RebindRelationships(before,path,plan.candidates);
+ if(!obj(relationApprovals)||Object.keys(relationApprovals).length!==relationshipChanges.length||
+  !relationshipChanges.every(relation=>relationApprovals[relation.approvalKey]==='confirm')||
+  Object.values(relationApprovals).some(value=>value!=='confirm'))
+  throw Error('交互目标引用发生变化，需逐项单独批准每条目标关系');
  const after=clone(before);
  after.files.find(f=>f.path===path).data=htmlB64;
  const patch={},mapping=[];
+ const remaps=new Map(plan.candidates.map(c=>[c.selector,c.toSelector]));
  for(const item of plan.candidates){
-  patch[item.toSelector]=clone(before.patches[path][item.selector]);
+  patch[item.toSelector]=rewriteBehaviorTarget(before.patches[path][item.selector],remaps);
   mapping.push({from:item.selector,to:item.toSelector,id:ledger.pages[path].nodes[item.selector]});
  }
  after.patches[path]=patch;
@@ -159,7 +196,7 @@ export function stageM1ReviewedDOMRebind(projectInput,ledgerInput,journalInput,
  applyM1RebindHistoryProject(trial,change,{forward:false});
  if(!same(trial,before))throw Error('重绑定无法完整撤销');
  const journal=checkHistory(journalInput,change);
- return {project:after,identityLedger:afterLedger,journal,change,plan};
+ return {project:after,identityLedger:afterLedger,journal,change,plan,relationshipChanges};
 }
 export function stageM1ReviewedDOMRebindHistory(projectInput,ledgerInput,journalInput,direction){
  if(!['undo','redo'].includes(direction))throw Error('不支持的 DOM/SVG 历史方向');

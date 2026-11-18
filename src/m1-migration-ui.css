@@ -47,3 +47,8 @@ footer{color:#7f8b9c;margin-top:28px;font-size:12px}code{font-size:12px;overflow
 .rename-ref-list{display:grid;gap:7px;margin:12px 0 17px;max-height:260px;overflow:auto}
 .rename-ref{margin:0;border:1px solid #415373;border-radius:7px;background:#192636;padding:9px 12px;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,Consolas,monospace}
 #rename-summary{overflow-wrap:anywhere}
+
+/* D2: explicitly visible behavior-reference retargeting evidence. */
+.html-review-relation{display:flex;align-items:flex-start;gap:10px;margin:0;border-left:3px solid #89b1f1;padding:9px 12px;color:#dbe9ff;background:#1b293c;border-radius:4px;overflow-wrap:anywhere;font:12px/1.6 ui-monospace,Consolas,monospace}
+.html-review-relation input{flex:none;inline-size:18px;block-size:18px;margin:1px 0;accent-color:#89b1f1}
+.html-review-relation:focus-within{outline:2px solid #89b1f1;outline-offset:2px}

@@ -326,7 +326,8 @@ export async function openM1CompleteRevisionStore({dbName=COMPLETE_DB_PREFIX+'-m
    throw Error('M1 DOM/SVG 重绑定需要来源工程 ID、修订和明确操作方向');
   if(action.type==='apply'&&
    (typeof action.page!=='string'||typeof action.html!=='string'||!object(action.decisions)||
-    Object.keys(action).sort().join('|')!=='confirmationId|decisions|html|page|type'))
+    !['confirmationId|decisions|html|page|type',
+     'confirmationId|decisions|html|page|relations|type'].includes(Object.keys(action).sort().join('|'))))
    throw Error('M1 DOM/SVG 申请内容与逐项审核无效');
   if(action.type!=='apply'&&Object.keys(action).sort().join('|')!=='confirmationId|type')
    throw Error('DOM/SVG 撤销/重做必须从已保存的历史获取，不能外部指定内容');
@@ -340,7 +341,8 @@ export async function openM1CompleteRevisionStore({dbName=COMPLETE_DB_PREFIX+'-m
      if(expectedRevision>=Number.MAX_SAFE_INTEGER)throw Error('M1 修订号耗尽');
      const staged=action.type==='apply'?
       stageM1ReviewedDOMRebind(current.record.project,current.record.identityLedger,
-       current.journal,{path:action.page,html:action.html,decisions:action.decisions}):
+       current.journal,{path:action.page,html:action.html,decisions:action.decisions,
+        relationApprovals:action.relations??{}}):
       stageM1ReviewedDOMRebindHistory(current.record.project,current.record.identityLedger,
        current.journal,action.type);
      const change=staged.change,revision=expectedRevision+1;
