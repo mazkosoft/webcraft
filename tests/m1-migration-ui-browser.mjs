@@ -1340,6 +1340,115 @@ try{
   r=>{assert.ok(r.sameSource&&r.independent&&r.legacyStillCorrupt&&r.canonicalIntact);
    assert.equal(r.mirror,'diverged');assert.equal(r.undo,4);});
  await evaluate('document.querySelector("#source-m1-reconcile-close").click();true');
+ await evaluate(`(async()=>{
+  const source=await import('/src/source-project.js');
+  const bindings=await import('/src/source-bindings.js');
+  const identity=await import('/src/source-identity-migration.js');
+  const complete=await import('/src/m1-complete-revision-store.js');
+  const cas=await import('/src/source-authority-cas.js');
+  const pack=(await import('/src/history-journal.js')).packJournal;
+  const encode=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+  const native={
+   id:'m1-c4-browser-native',name:'C4 interrupted-sync fixture',
+   entry:'index.html',runScripts:false,patches:{},
+   files:[{path:'index.html',data:encode('<html><body><h1 id="hero">C4 source</h1></body></html>')},
+    {path:'site.css',data:encode('h1{color:blue}')}]
+  };
+  const change={kind:'file',path:'site.css',before:encode('h1{color:black}'),
+   after:native.files[1].data,label:'Precrash CSS sync'};
+  const ledger=identity.createSourceIdentityLedger(native);
+  const record={format:'webcraft-m1-atomic-snapshot',version:1,
+   id:native.id,revision:2,project:native,identityLedger:ledger,
+   receipt:{mode:'workbench-sync',revision:2,fromRevision:1,persisted:true,
+    sourceCopyId:'m1-c4-browser-copy',applied:1}};
+  const saved=complete.makeM1CompleteSnapshot(record,{journal:{undo:[change],redo:[]},presets:[],originalArchive:null});
+  const st=await complete.openM1CompleteRevisionStore();await st.importSnapshot(saved);st.close();
+  const copy=structuredClone(native);copy.id='m1-c4-browser-copy';
+  copy.name=native.name+'（M1 导入副本）';
+  copy.m1ImportedFrom={format:'webcraft-m1-native-revision',sourceProjectId:native.id,
+   sourceRevision:1,archivedOriginal:false};
+  bindings.prepareProjectBindings(copy,source.validateSource);
+  const db=await new Promise((resolve,reject)=>{
+   const q=indexedDB.open('homepage-studio-source');q.onsuccess=()=>resolve(q.result);q.onerror=reject;
+  });
+  await cas.createM1SourceAuthorityCopy(db,copy,pack([change],[]));
+  db.close();return true;
+ })()`);
+ await send('Page.navigate',{url:base+'/?c4provenance=1'});
+ await waitFor('location.search==="?c4provenance=1"&&document.readyState==="complete"&&!!document.querySelector("#home-resume")');
+ await evaluate('document.querySelector("#home-resume").click();true');
+ await waitFor('document.querySelector("#source-workbench")?.open===true');
+ await waitFor('document.querySelector("#source-m1-reconcile")?.disabled===false||document.querySelector("#source-m1-reconcile-review")?.open===true');
+ if(!await evaluate('!!document.querySelector("#source-m1-reconcile-review")?.open'))
+  await evaluate('document.querySelector("#source-m1-reconcile").click();true');
+ await waitFor('document.querySelector("#source-m1-reconcile-review")?.open===true');
+ await check('C4 precise interrupted-sync receipt enables provenance-only catch-up, without changing native project',`
+  const dlg=document.querySelector('#source-m1-reconcile-review');
+  const btn=dlg.querySelector('#source-m1-reconcile-catchup');
+  const detail=dlg.querySelector('#source-m1-reconcile-details').textContent;
+  return {enabled:!btn.disabled,status:dlg.querySelector('#source-m1-reconcile-status').textContent.includes('origin-advanced-review'),
+   old:detail.includes('副本标记的来源修订：1'),native:detail.includes('来源记录修订：2')};`,
+  r=>assert.ok(r.enabled&&r.status&&r.old&&r.native));
+ await evaluate('document.querySelector("#source-m1-reconcile-catchup").click();true');
+ await check('C4 action requires a second explicit confirmation before any production write',`
+  const dlg=document.querySelector('#source-m1-reconcile-review');
+  const confirm=dlg.querySelector('#source-m1-reconcile-catchup-confirm');
+  const q=indexedDB.open('homepage-studio-source');
+  const db=await new Promise((resolve,reject)=>{q.onsuccess=()=>resolve(q.result);q.onerror=reject;});
+  const auth=await(await import('/src/source-authority-cas.js')).readM1SourceAuthorityCopy(db,'m1-c4-browser-copy');
+  db.close();
+  return {confirm:!!confirm,warning:dlg.textContent.includes('仅更新正式副本的来源修订标记'),
+   sourceBefore:auth.project.m1ImportedFrom.sourceRevision};`,
+  r=>{assert.ok(r.confirm&&r.warning);assert.equal(r.sourceBefore,1);});
+ await evaluate('document.querySelector("#source-m1-reconcile-catchup-confirm").click();true');
+ await waitFor('document.querySelector("#source-m1-reconcile-status")?.textContent.includes("本地来源标记已恢复一致")');
+ await check('C4 confirmed fix CAS commits only sourceRevision, preserving files and full history',`
+  const rq=indexedDB.open('homepage-studio-source');
+  const db=await new Promise((resolve,reject)=>{rq.onsuccess=()=>resolve(rq.result);rq.onerror=reject;});
+  const local=await(await import('/src/source-authority-cas.js')).readM1SourceAuthorityCopy(db,'m1-c4-browser-copy');
+  db.close();
+  const st=await(await import('/src/m1-complete-revision-store.js')).openM1CompleteRevisionStore();
+  const native=await st.read('m1-c4-browser-native');st.close();
+  return {sourceRevision:local.project.m1ImportedFrom.sourceRevision,
+   localRevision:local.revision,undo:local.journal.undo.length,
+   sameCSS:local.project.files.find(f=>f.path==='site.css').data===native.record.project.files.find(f=>f.path==='site.css').data,
+   nativeRevision:native.record.revision,nativeUndo:native.journal.undo.length};`,
+  r=>{assert.equal(r.sourceRevision,2);assert.ok(r.localRevision>=2);
+   assert.equal(r.undo,1);assert.equal(r.nativeRevision,2);assert.equal(r.nativeUndo,1);
+   assert.ok(r.sameCSS);});
+ await evaluate('document.querySelector("#source-m1-reconcile-close").click();true');
+ await evaluate('document.querySelector("#source-m1-reconcile").click();true');
+ await waitFor('document.querySelector("#source-m1-reconcile-review")?.open===true');
+ await check('C4 after successful catch-up the two saved histories reconcile and no second fix is offered',`
+  const dlg=document.querySelector('#source-m1-reconcile-review');
+  return {aligned:dlg.querySelector('#source-m1-reconcile-status').textContent.includes('aligned'),
+   disabled:dlg.querySelector('#source-m1-reconcile-catchup').disabled};`,
+  r=>assert.ok(r.aligned&&r.disabled));
+ await evaluate('document.querySelector("#source-m1-reconcile-close").click();true');
+ await evaluate(`(async()=>{
+  const store=await(await import('/src/m1-complete-revision-store.js')).openM1CompleteRevisionStore();
+  const before=await store.read('m1-c4-browser-native');
+  const css=before.record.project.files.find(f=>f.path==='site.css');
+  const after=btoa(String.fromCharCode(...new TextEncoder().encode('h1{color:coral}')));
+  await store.commitEditorAction(before.id,before.record.revision,{
+   type:'apply',change:{kind:'file',path:'site.css',before:css.data,after,
+    label:'C4 independent later change'}});
+  store.close();return true;
+ })()`);
+ await evaluate('document.querySelector("#source-m1-reconcile").click();true');
+ await waitFor('document.querySelector("#source-m1-reconcile-review")?.open===true');
+ await check('C4 later unrelated native revision cannot be mistaken for the already completed provenance catch-up',`
+  const dlg=document.querySelector('#source-m1-reconcile-review');
+  const status=dlg.querySelector('#source-m1-reconcile-status').textContent;
+  const disabled=dlg.querySelector('#source-m1-reconcile-catchup').disabled;
+  const req=indexedDB.open('homepage-studio-source');
+  const db=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=reject;});
+  const local=await(await import('/src/source-authority-cas.js')).readM1SourceAuthorityCopy(db,'m1-c4-browser-copy');
+  db.close();
+  return {review:status.includes('origin-advanced-review'),disabled,
+   retained:local.project.m1ImportedFrom.sourceRevision===2};`,
+  r=>assert.ok(r.review&&r.disabled&&r.retained));
+ await evaluate('document.querySelector("#source-m1-reconcile-close").click();true');
  console.log('RESULT '+JSON.stringify({passed,failed:0,browser:exe}));
 }finally{
  // Release the loopback preview session after the file-menu integration test.

@@ -17,6 +17,7 @@ import {stageM1NativeWorkbenchCopy,mergeM1PresetsSafely} from './m1-native-workb
 import {buildM1NativeRevisionArchive} from './m1-native-revision-archive.js';
 import {stageM1WorkbenchSync} from './m1-workbench-sync.js';
 import {reconcileM1DualStore} from './m1-dual-store-reconcile.js';
+import {stageM1ProvenanceCatchUp} from './m1-provenance-catchup.js';
 import {openM1NativeRevisionArchive} from './m1-native-revision-archive.js';
 import {stageM1NativeWorkbenchExport,buildM1WorkbenchExportZip} from './m1-native-workbench-export.js';
 import {auditM1SourceCommandSnapshot,compareM1LiveAndPersisted} from './m1-command-snapshot-audit.js';
@@ -494,6 +495,19 @@ export function bindSourceEditor({saveCanvas,toast}){
       sourceId:provenance.sourceProjectId,sourceRevision:provenance.sourceRevision,
       localRevision:rescue.record.revision,originRevision:null};
     }
+    let catchupPlan=null;
+    if(report.status==='origin-advanced-review'&&report.sourceId&&
+     authorityToken?.id===copyId&&!authorityToken.invalid&&
+     !dirty&&!sourceHasDraft()&&!workspace?.pending()){
+     try{
+      const snapshot=await readSource();
+      if(snapshot?.token===authorityToken.token&&
+       project.m1ImportedFrom.sourceRevision===snapshot.project.m1ImportedFrom.sourceRevision){
+       const origin=await readOrigin(report.sourceId);
+       if(origin)catchupPlan=stageM1ProvenanceCatchUp(snapshot,origin);
+      }
+     }catch{/* Lack of exact proof means the action is unavailable. */}
+    }
     const dlg=document.createElement('dialog');dlg.id='source-m1-reconcile-review';
     dlg.className='source-m1-native-preview';
     const heading=document.createElement('h2');heading.textContent='M1 双库存档只读对账';dlg.append(heading);
@@ -523,7 +537,12 @@ export function bindSourceEditor({saveCanvas,toast}){
     salvage.id='source-m1-reconcile-salvage';
     salvage.textContent='下载工作台权威快照（独立 M1 ZIP）';
     salvage.disabled=!rescue?.canExport;
-    buttons.append(backup,fork,salvage,cancel);dlg.append(buttons);
+    const catchup=document.createElement('button');catchup.type='button';
+    catchup.id='source-m1-reconcile-catchup';
+    catchup.textContent='补登记已完成的来源写回…';
+    catchup.title='只在来源最近一次回执明确指向本副本且内容和历史完全一致时可用；用户批准后只更新本地来源修订标记';
+    catchup.disabled=!catchupPlan;
+    buttons.append(backup,fork,salvage,catchup,cancel);dlg.append(buttons);
     let closed=false,busy=false;
     const close=()=>{
      if(closed)return;closed=true;
@@ -579,7 +598,8 @@ export function bindSourceEditor({saveCanvas,toast}){
       statusLine.textContent='工作台权威快照已经验证并生成全新身份的 M1 ZIP；两个原数据库及其旧镜像均未修改。';
      }catch(error){statusLine.textContent='权威快照恢复已停止：'+(error?.message||String(error));}
      finally{busy=false;if(!closed){backup.disabled=!report.canDownloadOrigin;
-      fork.disabled=!report.canDownloadOrigin;salvage.disabled=!rescue?.canExport;cancel.disabled=false;}}
+      fork.disabled=!report.canDownloadOrigin;salvage.disabled=!rescue?.canExport;
+      catchup.disabled=!catchupPlan;cancel.disabled=false;}}
     };
     const perform=async openCopy=>{
      if(busy||closed)return;busy=true;
@@ -601,8 +621,67 @@ export function bindSourceEditor({saveCanvas,toast}){
      }finally{
       busy=false;
       if(!closed){backup.disabled=!report.canDownloadOrigin;
-       fork.disabled=!report.canDownloadOrigin;salvage.disabled=!rescue?.canExport;cancel.disabled=false;}
+       fork.disabled=!report.canDownloadOrigin;salvage.disabled=!rescue?.canExport;
+      catchup.disabled=!catchupPlan;cancel.disabled=false;}
      }
+    };
+    catchup.onclick=()=>{
+     if(!catchupPlan||busy||closed||catchup.disabled)return;
+     catchup.disabled=true;
+     const notice=document.createElement('p');notice.id='source-m1-reconcile-catchup-note';
+     notice.className='source-m1-native-note';
+     notice.textContent='请确认：来源 M1 工程 '+catchupPlan.sourceId+
+      ' 的修订 '+catchupPlan.fromRevision+' → '+catchupPlan.toRevision+
+      ' 已由此副本安全写回，但本地来源标记仍停留在旧修订。'+
+      '本操作仅更新正式副本的来源修订标记并生成本地新修订，保留所有文件和撤销历史；不写入、撤销或覆盖隔离 M1 来源。';
+     dlg.insertBefore(notice,buttons);
+     const yes=document.createElement('button');yes.type='button';
+     yes.id='source-m1-reconcile-catchup-confirm';
+     yes.textContent='确认只补登记本地来源修订';
+     buttons.insertBefore(yes,cancel);
+     yes.onclick=async()=>{
+      if(busy||closed||yes.disabled)return;
+      busy=true;yes.disabled=true;cancel.disabled=true;
+      backup.disabled=true;fork.disabled=true;salvage.disabled=true;
+      try{
+       if(project?.id!==copyId||dirty||sourceHasDraft()||workspace?.pending())
+        throw Error('正式工作台有未保存变化或已经切换项目，停止补登记');
+       const local=await readSource();
+       if(!local||!authorityToken||local.token!==authorityToken.token||
+        local.token!==catchupPlan.expectedToken)
+        throw Error('工作台权威版本已变化，本窗口没有有效的最新保存权');
+       const native=await readOrigin(catchupPlan.sourceId);
+       if(!native)throw Error('来源最新修订不存在');
+       const checked=stageM1ProvenanceCatchUp(local,native);
+       if(checked.copyId!==catchupPlan.copyId||
+        checked.fromRevision!==catchupPlan.fromRevision||
+        checked.toRevision!==catchupPlan.toRevision||
+        checked.expectedToken!==catchupPlan.expectedToken)
+        throw Error('来源审核证据已变化，拒绝旧审核继续提交');
+       const updated=await saveM1SourceAuthorityCopy(db,checked.project,
+        checked.journal,checked.expectedToken);
+       project.m1ImportedFrom.sourceRevision=updated.project.m1ImportedFrom.sourceRevision;
+       authorityToken={id:updated.id,token:updated.token};
+       revision++;dirty=false;documentState('saved');
+       catchupPlan=null;
+       notice.textContent='已补登记来源修订 '+updated.project.m1ImportedFrom.sourceRevision+
+        '；文件及撤销历史未改动。本次对账报告已过期，请关闭窗口重新检查。';
+       statusLine.textContent='本地来源标记已恢复一致；未改变隔离 M1 存档。';
+       status('M1 来源补登记已保存到本地');
+       toast('已安全补登记来源 M1 修订；保留原工程和历史');
+       backup.disabled=true;fork.disabled=true;salvage.disabled=true;
+      }catch(error){
+       statusLine.textContent='补登记已停止：'+(error?.message||String(error));
+      }finally{
+       busy=false;cancel.disabled=false;
+       if(catchupPlan){
+        yes.disabled=false;
+        backup.disabled=!report.canDownloadOrigin;
+        fork.disabled=!report.canDownloadOrigin;
+        salvage.disabled=!rescue?.canExport;
+       }
+      }
+     };
     };
     backup.onclick=()=>void perform(false);
     fork.onclick=()=>void perform(true);

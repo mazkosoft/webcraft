@@ -24,7 +24,7 @@ const result=(status,details,extra={})=>({
 });
 const originIdentity=project=>project?.m1ImportedFrom;
 
-function sourceProjection(native,authority){
+export function sourceProjection(native,authority){
  const projected=copy(native);
  prepareProjectBindings(projected,validateSource);
  const candidate=copy(authority);
