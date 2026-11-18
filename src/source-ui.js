@@ -26,7 +26,7 @@ import {describeDocumentStatus} from './designer-context.js';
 import {designSession} from './design-session.js';
 import {coalesceAdjustment} from './history-intent.js';
 import {applySourceHistoryChange} from './source-history-operations.js';
-import {scanProjectAssets} from './project-preflight.js';
+import {scanProjectAssets,scanPublishedSiteAssets} from './project-preflight.js';
 import {listProjects} from './storage.js';
 import {freeformToSource} from './freeform-to-source.js';
 
@@ -247,7 +247,15 @@ export function bindSourceEditor({saveCanvas,toast}){
     if(!safeFlushCodeEditor().ok){result.textContent='源码草稿尚未应用，已取消导出。';return;}
     await workspace?.flush();await workspace?.verifyBindings();if(!await save()){result.textContent='本地保存失败。请先下载项目备份。';return;}
     const mode=exportDialog.querySelector('#source-export-mode').value,files=sourceFiles(project,{mode});
-    const preflight=scanProjectAssets(project);if(preflight.warnings.length){let filename='homepage-studio-assets-report.json',index=1;while(Object.hasOwn(files,filename))filename=`homepage-studio-assets-report-${index++}.json`;files[filename]=new TextEncoder().encode(JSON.stringify(preflight,null,2));}
+    // Verify the actual published HTML/CSS/SVG instead of reporting only
+    // original source references (visual patches can add or remove URLs).
+    const sourceAudit=scanProjectAssets(project),publishedAudit=scanPublishedSiteAssets(files);
+    const preflight={...publishedAudit,sourceWarnings:sourceAudit.warnings};
+    if(preflight.warnings.length||preflight.sourceWarnings.length){
+     let filename='homepage-studio-assets-report.json',index=1;
+     while(Object.hasOwn(files,filename))filename=`homepage-studio-assets-report-${index++}.json`;
+     files[filename]=new TextEncoder().encode(JSON.stringify(preflight,null,2));
+    }
     download(new Blob([zipBytes(files)],{type:'application/zip'}),project.name+'-edited.zip');
     let counts='兼容模式导出完成';
     if(mode!=='runtime'){

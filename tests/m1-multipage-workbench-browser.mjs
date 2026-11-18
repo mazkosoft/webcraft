@@ -63,7 +63,12 @@ try{
  const input=await send('DOM.querySelector',{nodeId:dom.root.nodeId,selector:'#source-folder'});
  assert.ok(input.nodeId,'folder file input missing');
  await send('DOM.setFileInputFiles',{nodeId:input.nodeId,files:[resolve('tests/fixtures/m0/site-b')]});
- await until("document.querySelector('#source-entry')?.options.length===3&&!document.querySelector('#source-entry').disabled",150);
+ try{
+  await until("document.querySelector('#source-entry')?.options.length===3&&!document.querySelector('#source-entry').disabled&&document.querySelector('#source-frame')?.src.endsWith('/index.html')",150);
+ }catch(error){
+  console.error('IMPORT_DEBUG',JSON.stringify(await evaluate("({home:document.querySelector('#studio-home')?.hidden,entry:document.querySelector('#source-entry')?.value,options:document.querySelector('#source-entry')?.options.length,disabled:document.querySelector('#source-entry')?.disabled,frame:document.querySelector('#source-frame')?.src,status:document.querySelector('#source-status')?.textContent,alert:[...document.querySelectorAll('[role=alert]')].map(x=>x.textContent.slice(0,160)),folderValue:document.querySelector('#source-folder')?.files.length})")));
+  throw error;
+ }
  await check('three-page import starts on HTML and matching source',state,v=>{
   assert.equal(v.page,'index.html');assert.equal(v.file,'index.html');assert.equal(v.code,'index.html');
   assert.equal(v.pages,3);assert.ok(v.frame.endsWith('/index.html'));
@@ -104,8 +109,8 @@ try{
  await check('page chooser preserves selected shared CSS editor',state,v=>{
   assert.equal(v.page,'works.html');assert.equal(v.file,'style.css');assert.equal(v.code,'style.css');
  });
- const marker='/* MULTIPAGE-M1-TEST */';
- await evaluate(`(()=>{const el=document.querySelector('#source-code');el.value+='\\n'+${JSON.stringify(marker)};
+ const marker='/* MULTIPAGE-M1-TEST */',missingAsset='assets/m1-not-packed.svg';
+ await evaluate(`(()=>{const el=document.querySelector('#source-code');el.value+='\\n'+${JSON.stringify(marker+'\nbody{background-image:url("assets/m1-not-packed.svg")}')};
   el.dispatchEvent(new Event('input',{bubbles:true}));return true;})()`);
  await choose('#source-entry','about.html');
  await until("document.querySelector('#source-frame')?.src.endsWith('/about.html')&&!document.querySelector('#source-entry').disabled");
@@ -164,8 +169,28 @@ try{
    assert.ok(files.has(path),'missing '+path);
   assert.ok(v.css.includes(marker));assert.ok(v.about.includes('<h1>'));assert.ok(v.about.includes(htmlMarker));
  });
+ await check('production website ZIP reports missing assets from final CSS output',async()=>{
+  const reportBytes=files.get('homepage-studio-assets-report.json');
+  assert.ok(reportBytes,'export should include a missing-assets report');
+  const report=JSON.parse(new TextDecoder().decode(reportBytes));
+  return {scope:report.scope,published:report.warnings.map(w=>w.resolved),
+   source:report.sourceWarnings.map(w=>w.resolved),css:files.has('style.css')};
+ },r=>{
+  assert.equal(r.scope,'published-site');
+  assert.deepEqual(r.published,[missingAsset]);
+  assert.deepEqual(r.source,[missingAsset]);
+  assert.equal(r.css,true);
+ });
  console.log('RESULT '+JSON.stringify({passed,failed:0,browser:exe}));
 }finally{
+ // A successful browser test must release its preview session. Killing the
+ // browser directly can bypass pagehide and exhaust the server session cap.
+ try{
+  if(ws?.readyState===1){
+   await evaluate("document.querySelector('#source-close')?.click();true");
+   await until("document.querySelector('#studio-home')?.hidden===false",40);
+  }
+ }catch{}
  try{ws?.close();}catch{}
  try{browser?.kill();}catch{}
  await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:300});

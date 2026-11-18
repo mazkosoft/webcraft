@@ -126,6 +126,22 @@ try{
    assert.ok(r.runtimeActive&&r.hybridActive&&r.sourceUntouched);
    assert.equal(r.originallyEdited,'Previously edited headline');});
 
+ await check('Final compiled HTML preflight catches missing image introduced by a visual patch',`
+  const x=globalThis.__m1g,source=await import('/src/source-project.js');
+  const audit=await import('/src/project-preflight.js');
+  const draft=structuredClone(x.source);
+  draft.patches['index.html']['#hero'].css={'background-image':'url("assets/visual-only-missing.svg")'};
+  const before=audit.scanProjectAssets(draft);
+  const publishedFiles=source.sourceFiles(draft,{mode:'hybrid'});
+  const after=audit.scanPublishedSiteAssets(publishedFiles);
+  const output=typeof publishedFiles['index.html']==='string'?publishedFiles['index.html']:new TextDecoder().decode(publishedFiles['index.html']);
+  return {before:before.warnings.map(w=>w.resolved),after:after.warnings.map(w=>w.resolved),
+   published:after.scope==='published-site',
+   rendered:output.includes('visual-only-missing.svg'),
+   originalUntouched:JSON.stringify(x.source.patches['index.html']['#hero'])===JSON.stringify({text:'Previously edited headline'})};`,
+  r=>{assert.deepEqual(r.before,[]);assert.deepEqual(r.after,['assets/visual-only-missing.svg']);
+   assert.equal(r.published,true);assert.equal(r.rendered,true);assert.equal(r.originalUntouched,true);});
+
  await check('Opening native ZIP is read-only until an explicit second database import',`
   const x=globalThis.__m1g;
   const before=await x.importedDb.read('m1g-legacy');
