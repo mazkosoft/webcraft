@@ -166,6 +166,21 @@ try{
   return {refused,revision:after.revision,unchanged:JSON.stringify(after.identityLedger)===JSON.stringify(record.identityLedger)};`,
   r=>{assert.equal(r.refused,true);assert.equal(r.revision,2);assert.equal(r.unchanged,true);});
 
+ await check('M1 browser refuses orphan site assets and duplicated publish inventory in editable ZIP',`
+  const x=globalThis.__m1g,parts=Object.fromEntries(x.zip.readStoredZip(x.oldZip));
+  const extra=x.zip.zipBytes({...parts,'site/unlisted-runtime.js':new TextEncoder().encode('window.unlisted=true')});
+  let orphanRejected=false,migrationRejected=false;
+  try{x.legacy.openPortableProject(extra);}catch{orphanRejected=true;}
+  try{x.archive.previewLegacySourceMigration(extra);}catch{migrationRejected=true;}
+  const manifest=JSON.parse(new TextDecoder().decode(parts['webcraft-project.json']));
+  manifest.siteSnapshot.push({...manifest.siteSnapshot[0]});
+  parts['webcraft-project.json']=new TextEncoder().encode(JSON.stringify(manifest));
+  let duplicateRejected=false;
+  try{x.legacy.openPortableProject(x.zip.zipBytes(parts));}catch{duplicateRejected=true;}
+  return {orphanRejected,migrationRejected,duplicateRejected,
+   originalReadable:x.legacy.openPortableProject(x.oldZip).project.id==='m1g-legacy'};`,
+  r=>{assert.ok(r.orphanRejected&&r.migrationRejected&&r.duplicateRejected&&r.originalReadable);});
+
  await check('M1 open refuses a plain deployable ZIP or a legacy ZIP as if already migrated',`
   const x=globalThis.__m1g;
   let rejected=false;try{x.archive.openM1NativeRevisionArchive(x.oldZip);}catch{rejected=true;}

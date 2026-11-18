@@ -245,3 +245,11 @@ direct-editing 里 `Ctrl+J` 后测试只等待 60 ms 就点击撤销，偶发撤
 - 57项单元通过：test-results/unit-015-verified.log。
 - 启动器生命周期：test-results/launcher-015.log通过。
 - 实际界面：test-results/appearance/maxos-highlight.png；能力边界见docs/UX_AUDIT_015.md。
+
+## M1 · Portable ZIP inventory integrity (2026-11-18)
+
+- Scope: `src/native-project.js`, `tests/m1-native-inventory.test.mjs`, `tests/m1-native-archive-browser.mjs`.
+- The editable ZIP reader now checks its *entire* source and deployed-site inventory against the manifest, not just CRCs of already listed entries. Rejects undeclared ZIP files, missing items, duplicated/invalid source or published entries, and invalid CRC metadata.
+- Existing source files, identity, patch history, and imported document bytes are never mutated by validation. Previously exported v1 archives with complete inventories still open; no new format version or automatic migration.
+- Tests: M1 inventory/roundtrip/legacy subset **26/26 PASS**; full Node suite **354/354 PASS**; build **PASS**; isolated real-browser M1 native ZIP tests **Chrome 12/12, Edge 12/12 PASS**.
+- Boundary: a ZIP with a *forged manifest and forged matching CRC values* is not cryptographically authenticated; don't describe CRC as a signature. This change does not approve ADR-01/02 or M1 final acceptance.
