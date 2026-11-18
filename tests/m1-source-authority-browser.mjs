@@ -86,6 +86,34 @@ try{
   const row=await x.module.readM1SourceAuthorityCopy(x.db,x.project.id);
   return {rejected,rev:row.revision,tokenUnchanged:row.token===x.first.token};`,
   r=>{assert.ok(r.rejected&&r.tokenUnchanged);assert.equal(r.rev,1);});
+ await check('D3 production export reads canonical source, history and active pointer atomically',`
+  const x=globalThis.__authority;
+  const copy=await x.module.readM1SourceExportSnapshot(x.db,x.project.id);
+  return {id:copy.project.id,token:copy.authority?.token,
+   revision:copy.authority?.revision,history:copy.journal.undo.length,
+   provenance:copy.project.m1ImportedFrom.sourceProjectId};`,
+  r=>{assert.equal(r.id,'m1-authority-browser-fork');assert.equal(r.revision,1);
+   assert.equal(r.token?.length,36);assert.equal(r.history,0);
+   assert.equal(r.provenance,'m1-origin-project');});
+ await check('D3 old projects without authority stay readable without migration',`
+  const x=globalThis.__authority,id='legacy-standalone-d3';
+  const legacy={id,name:'Unchanged legacy',entry:'index.html',runScripts:false,
+   files:[{path:'index.html',data:x.encode('<h1>Legacy</h1>')}],patches:{}};
+  await new Promise((resolve,reject)=>{
+   const tx=x.db.transaction('draft','readwrite'),s=tx.objectStore('draft');
+   s.put(legacy,'project:'+id);s.put({undo:[],redo:[]},'history:'+id);s.put(id,'current');
+   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+  });
+  const got=await x.module.readM1SourceExportSnapshot(x.db,id);
+  const stale=await x.module.readM1SourceExportSnapshot(x.db,x.project.id)
+   .then(()=>false,()=>true);
+  await new Promise((resolve,reject)=>{
+   const tx=x.db.transaction('draft','readwrite');
+   tx.objectStore('draft').put(x.project.id,'current');
+   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+  });
+  return {id:got.project.id,noAuthority:got.authority===null,stale};`,
+  r=>{assert.equal(r.id,'legacy-standalone-d3');assert.ok(r.noAuthority&&r.stale);});
  await check('Incomplete provenance and destructive history truncation are rejected',`
   const x=globalThis.__authority;let provenance=false,journal=false;
   try{await x.module.createM1SourceAuthorityCopy(x.db,{...x.project,id:'m1-wrong-provenance',m1ImportedFrom:null},x.initial);}catch{provenance=true;}
@@ -157,6 +185,16 @@ try{
   const record=await new Promise(resolve=>{req.onsuccess=()=>resolve(req.result);});
   return {readRejected,saveRejected,revision:record.revision,canonicalUnchanged:record.token===x.third.token};`,
   r=>{assert.ok(r.readRejected&&r.saveRejected&&r.canonicalUnchanged);assert.equal(r.revision,3);});
+ await check('D3 export and M1 sync refuse stale compatibility mirrors',`
+  const x=globalThis.__authority;
+  let exportRefused=false;
+  try{await x.module.readM1SourceExportSnapshot(x.db,x.project.id);}
+  catch{exportRefused=true;}
+  const rescue=await x.module.readM1SourceAuthorityForRecovery(x.db,x.project.id);
+  return {exportRefused,mirrorStatus:rescue.mirrorStatus,
+   canonicalRevision:rescue.record.revision};`,
+  r=>{assert.ok(r.exportRefused);assert.equal(r.mirrorStatus,'diverged');
+   assert.equal(r.canonicalRevision,3);});
  await check('C3 canonical authority remains readable when a legacy writer corrupts the mirror',`
   const x=globalThis.__authority;
   const rescue=await x.module.readM1SourceAuthorityForRecovery(x.db,x.project.id);

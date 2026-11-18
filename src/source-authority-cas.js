@@ -106,6 +106,36 @@ export async function readM1SourceAuthorityCopy(db,id){
   },fail);
  });
 }
+/** One readonly transaction for production export/sync previews.
+ * Legacy source projects have no canonical row and retain their old export path.
+ * Authoritative M1 copies must prove that both compatibility mirrors are exact.
+ * Returning the canonical payload (rather than a mirror) prevents a second
+ * writable "source of truth" from leaking into a native ZIP.
+ */
+export async function readM1SourceExportSnapshot(db,id){
+ if(typeof id!=='string'||!id)throw Error('导出必须指定当前工程 ID');
+ return transaction(db,'readonly',(store,finish,fail)=>{
+  const keys=['current','project:'+id,'history:'+id,sourceAuthorityKey(id)];
+  getAll(store,keys,rows=>{
+   const project=rows['project:'+id];
+   if(rows.current!==id||!project||project.id!==id)
+    throw Error('当前工程在导出/同步审核期间切换，拒绝读取过期工程');
+   const authority=rows[sourceAuthorityKey(id)];
+   const journal=rows['history:'+id];
+   if(authority!==undefined){
+    if(!valid(authority)||authority.id!==id)
+     throw Error('M1 工作台权威快照无效，不能从兼容镜像导出');
+    if(!same(project,authority.project)||!same(journal,authority.journal))
+     throw Error('M1 工作台工程/历史与权威快照不一致，拒绝使用过期镜像导出或同步');
+    finish({project:authority.project,journal:authority.journal,
+     authority:{revision:authority.revision,token:authority.token,savedAt:authority.savedAt}});
+    return;
+   }
+   finish({project,journal:journal??{undo:[],redo:[]},authority:null});
+  },fail);
+ });
+}
+
 /**
  * C3 rescue route: inspect the canonical authority even when an older editor
  * overwrote one of its compatibility mirror rows. Read-only and fail closed:

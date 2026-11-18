@@ -10,7 +10,7 @@ import {gradientPresetKey,normalizeGradientPresets,mergeGradientPresets,initialG
 import {createCommandPalette} from './command-palette.js';
 import {installDesignWorkflow} from './design-workflow.js';
 import {packJournal,unpackJournal} from './history-journal.js';
-import {createM1SourceAuthorityCopy,readM1SourceAuthorityCopy,readM1SourceAuthorityForRecovery,saveM1SourceAuthorityCopy} from './source-authority-cas.js';
+import {createM1SourceAuthorityCopy,readM1SourceAuthorityCopy,readM1SourceExportSnapshot,readM1SourceAuthorityForRecovery,saveM1SourceAuthorityCopy} from './source-authority-cas.js';
 import {previewLegacySourceMigration} from './m1-native-revision-archive.js';
 import {openM1CompleteRevisionStore,makeM1CompleteSnapshot} from './m1-complete-revision-store.js';
 import {stageM1NativeWorkbenchCopy,mergeM1PresetsSafely} from './m1-native-workbench-copy.js';
@@ -110,28 +110,21 @@ export function bindSourceEditor({saveCanvas,toast}){
   * Read the exact current production project and history from one IDB
   * readonly transaction. This is a snapshot for an opt-in ZIP only.
   */
- async function readM1ExportSource(){
-  if(!project?.id)throw new Error('请先打开一个已保存的网页项目');
-  await storage('readonly');
-  const id=project.id;
-  return new Promise((resolve,reject)=>{
-   const tx=db.transaction('draft','readonly'),store=tx.objectStore('draft');
-   let current,source,journal;
-   tx.oncomplete=()=>{
-    if(current!==id||!source||source.id!==id){
-     reject(new Error('当前工程在导出预览期间切换；已停止导出'));return;
-    }
-    resolve({project:structuredClone(source),journal:journal??{undo:[],redo:[]}});
-   };
-   tx.onabort=()=>reject(tx.error||new Error('无法获取原网页工程一致性快照'));
-   tx.onerror=()=>reject(tx.error||new Error('读取工程快照失败'));
-   const pointer=store.get('current'),record=store.get('project:'+id),
-    historyRecord=store.get('history:'+id);
-   pointer.onsuccess=()=>{current=pointer.result;};
-   record.onsuccess=()=>{source=record.result;};
-   historyRecord.onsuccess=()=>{journal=historyRecord.result;};
-  });
- }
+  async function readM1ExportSource(){
+   if(!project?.id)throw new Error('请先打开一个已保存的网页项目');
+   await storage('readonly');
+   const id=project.id;
+   // D3: project, history, active pointer and optional C1 authority are
+   // verified inside ONE production IDB readonly transaction.
+   const snapshot=await readM1SourceExportSnapshot(db,id);
+   if(authorityToken?.id===id&&!snapshot.authority)
+    throw new Error('已打开的 M1 工程权威记录丢失，禁止回退到兼容镜像导出');
+   if(snapshot.authority&&
+    (authorityToken?.id!==id||authorityToken.invalid||
+     authorityToken.token!==snapshot.authority.token))
+    throw new Error('当前窗口的 M1 权威修订已过期，请重新打开工程后再导出或同步');
+   return snapshot;
+  }
  function currentM1Presets(){
   const saved=localStorage.getItem(gradientPresetKey);
   if(saved===null)return initialGradientPresets();
