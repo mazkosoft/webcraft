@@ -78,8 +78,8 @@
    <div class="control-line"><button id="html-review-commit" type="button" disabled>按审核结果原子保存 HTML 新修订</button></div>
   </section>
   <section class="panel" id="rename-panel" aria-labelledby="rename-title" hidden>
-   <div class="step"><span>06</span><h2 id="rename-title">安全重命名页面 / 资源并导出独立副本</h2></div>
-   <p class="hint">分析并同步修改 HTML、CSS 与 SVG 中能够明确识别的相对引用；不运行脚本，不覆盖已保存 M1 项目。当前仅支持同目录、同扩展名更名，动态 JavaScript 和未知引用会被拒绝。</p>
+   <div class="step"><span>06</span><h2 id="rename-title">安全重命名页面 / 资源：新副本或原工程连续修订</h2></div>
+   <p class="hint">先只读审核 HTML/CSS/SVG 的可确认引用。可选择导出不同 ID 的副本；若所有已编辑 DOM/SVG 对象的页面源码未变，还可确认后将更名作为可撤销修订写回原 M1 实验存档。两者均不修改正式工作台或主分支。仅支持同目录、同扩展名更名。</p>
    <label class="id-label" for="rename-from">选择已有页面或资源</label>
    <select id="rename-from" aria-label="原工程文件路径"><option value="">请选择文件</option></select>
    <label class="id-label" for="rename-to">新的完整文件路径</label>
@@ -91,6 +91,9 @@
    <label class="id-label" for="rename-id">输入原工程完整 ID 以确认</label>
    <input id="rename-id" type="text" spellcheck="false" autocomplete="off" placeholder="原工程 ID">
    <div class="control-line"><button id="rename-download" type="button" disabled>审核通过，下载独立 M1 原生 ZIP</button></div>
+   <p class="hint" id="rename-inplace-note" role="status">同 ID 连续修订需要额外验证身份、历史和修订；不可安全继承的 DOM/SVG 对象将阻止写回。</p>
+   <label class="agree"><input type="checkbox" id="rename-inplace-agree"><span>我明确同意在<strong>当前 M1 工程 ID</strong> 下原子提交新修订，保持旧撤销历史和已确认的对象身份；新路径操作可以撤销/重做，但不等于改写原始 ZIP 备份。确认前应另存 ZIP 作为外部备份。</span></label>
+   <div class="control-line"><button id="rename-commit-original" type="button" disabled>确认写回原 M1 工程（可撤销）</button><button id="rename-inplace-undo" class="secondary" type="button" disabled>撤销最近更名</button><button id="rename-inplace-redo" class="secondary" type="button" disabled>重做最近更名</button></div>
   </section>
   <section class="panel" id="result-panel" aria-labelledby="result-title">
    <div class="step"><span>07</span><h2 id="result-title">操作结果</h2></div>

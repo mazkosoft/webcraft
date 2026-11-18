@@ -1,9 +1,12 @@
+import {applySourcePathRenameHistory} from './source-rename-history.js';
+
 /** Apply an editor action as one reversible document operation.
  * Returns effects for the UI to perform after the source model is valid.
  * Never changes the active entry point when editing a different HTML file.
  */
 export function applySourceHistoryChange(project,change,{forward=false}={}){
- if(!project||!change||!['styles','file','precision','patch'].includes(change.kind))throw Error('无法识别的历史操作');
+ if(!project||!change||!['styles','file','precision','patch','rename'].includes(change.kind))throw Error('无法识别的历史操作');
+ if(change.kind==='rename')return applySourcePathRenameHistory(project,change,{forward});
  const value=structuredClone(forward?change.after:change.before);
  if(change.kind==='file'){
   const file=project.files.find(item=>item.path===change.path);

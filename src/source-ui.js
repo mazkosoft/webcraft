@@ -179,6 +179,11 @@ export function bindSourceEditor({saveCanvas,toast}){
  function flushCodeEditor(){
   const code=$('#source-code'),path=code?.dataset.filePath;
   if(!project||!path||code.disabled)return false;
+  // Only flush an actual user-edited source draft. Binding hydration and
+  // canvas commands can update the underlying file without changing the
+  // visible textarea; those changes must not become a phantom file edit
+  // when the user clicks Undo, closes a document, or switches pages.
+  if(!code.closest('.source-code-panel')?.classList.contains('has-unapplied-code'))return false;
   const file=project.files.find(item=>item.path===path);if(!file)return false;
   const after=encode(new TextEncoder().encode(code.value));
   if(after===file.data){code.closest('.source-code-panel')?.classList.remove('has-unapplied-code');updateDocumentBadge();codeBaseline=file.data;return false;}
@@ -286,8 +291,13 @@ export function bindSourceEditor({saveCanvas,toast}){
     if(effect.refreshStyles){workspace.refreshStyles();if(effect.refreshPatches)send({type:'source-patches',patches:project.patches[project.entry]||{}});return;}
     if(effect.refreshPrecision){workspace.refreshPrecision();return;}
     if(effect.refresh){await refresh();return;}
-    if(effect.refreshPatches){if(workspace.currentPage()!==change.path){project.entry=change.path;$('#source-entry').value=change.path;await refresh();}
-     else send({type:'source-patches',patches:project.patches[change.path]||{}});}
+    if(effect.refreshPatches){
+     if(workspace.currentPage()!==change.path){project.entry=change.path;$('#source-entry').value=change.path;}
+     // Rebuild from the authoritative patched source. A frame-only message can
+     // race the preview reload and leave undo visually stale even when the
+     // persisted history was correctly restored.
+     await refresh();
+    }
    }catch(error){onError(error);}
   };
   $('#source-undo').onclick=()=>undo(false);$('#source-redo').onclick=()=>undo(true);

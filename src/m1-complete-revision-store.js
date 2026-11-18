@@ -12,6 +12,7 @@ import {openPortableProject} from './native-project.js';
 import {packJournal,unpackJournal,JOURNAL_LIMIT,JOURNAL_BUDGET} from './history-journal.js';
 import {stageM1EditorHistoryAction} from './m1-source-command-bridge.js';
 import {stageM1WorkbenchSync} from './m1-workbench-sync.js';
+import {stageM1InPlacePathRename} from './m1-inplace-path-rename.js';
 
 export const COMPLETE_FORMAT='webcraft-m1-complete-snapshot';
 export const COMPLETE_VERSION=2;
@@ -266,8 +267,50 @@ export async function openM1CompleteRevisionStore({dbName=COMPLETE_DB_PREFIX+'-m
    req.onerror=()=>fail(req.error||new Error('M1 workbench sync read failed'));
   });
  };
+ /**
+  * B3: single-ID, CAS-guarded and reversible path move. The submitted plan
+  * is re-derived from the authoritative stored project INSIDE the transaction;
+  * callers may only supply a path and exact source ID confirmation.
+  */
+ const commitPathRename=async(id,expectedRevision,action,{abortAfterPutForTest=false}={})=>{
+  ready();
+  if(typeof id!=='string'||!id||!Number.isSafeInteger(expectedRevision)||expectedRevision<1||
+   !action||!['apply','undo','redo'].includes(action.type)||action.confirmationId!==id||
+   Object.keys(action).some(k=>!['type','confirmationId','from','to'].includes(k))||
+   typeof abortAfterPutForTest!=='boolean')
+   throw Error('M1 path rename input invalid or project ID not explicitly confirmed');
+  return transact(db,'readwrite',(store,finish,fail,tx)=>{
+   const req=store.get(id);
+   req.onsuccess=()=>{
+    try{
+     const current=req.result?validateM1CompleteSnapshot(req.result):null;
+     if(!current)throw Error('M1 source project not found');
+     if(current.record.revision!==expectedRevision)throw Error('M1 path rename revision conflict');
+     if(expectedRevision>=Number.MAX_SAFE_INTEGER)throw Error('M1 revision exhausted');
+     const staged=stageM1InPlacePathRename(
+      current.record.project,current.record.identityLedger,current.journal,action);
+     const revision=expectedRevision+1;
+     const record={
+      format:'webcraft-m1-atomic-snapshot',version:1,id,revision,
+      project:staged.project,identityLedger:staged.identityLedger,
+      receipt:{mode:'path-rename',persisted:true,revision,fromRevision:expectedRevision,
+       direction:action.type,
+       from:staged.receipt.from,to:staged.receipt.to,
+       references:staged.receipt.references}
+     };
+     const next=makeM1CompleteSnapshot(record,{
+      journal:staged.journal,presets:current.presets,originalArchive:current.originalArchive
+     });
+     store.put(next);
+     if(abortAfterPutForTest){tx.abort();return;}
+     finish(next);
+    }catch(error){fail(error);}
+   };
+   req.onerror=()=>fail(req.error||Error('M1 path rename lookup failed'));
+  });
+ };
  const close=()=>{if(!closed){closed=true;db.close();}};
- return {dbName,read,listIds,importSnapshot,commitReviewed,commitEditorAction,commitWorkbenchCopy,close};
+ return {dbName,read,listIds,importSnapshot,commitReviewed,commitEditorAction,commitWorkbenchCopy,commitPathRename,close};
 }
 export function deleteM1CompleteTestDatabase(dbName){
  if(!/^webcraft-m1-complete-v2-test-[a-zA-Z0-9_-]{1,80}$/.test(dbName))

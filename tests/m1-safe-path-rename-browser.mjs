@@ -216,6 +216,176 @@ try{
   x=>{assert.equal(x.originalRev,1);assert.ok(x.originalHasLogo&&x.renamedHasBrand&&x.separateLedger&&x.emptyHistory);
    assert.equal(x.renamedRev,1);});
 
+ // B3: the same native project ID can now retain a conservative,
+ // reversible rename command instead of forcing a new ZIP identity.
+ await evaluate(`(async()=>{
+  const complete=await import('/src/m1-complete-revision-store.js');
+  const identity=await import('/src/source-identity-migration.js');
+  const portable=await import('/src/native-project.js');
+  const enc=s=>btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+  const project={id:'m1-b3-browser-original',name:'Reversible multi-page',entry:'index.html',runScripts:false,
+   files:[
+    {path:'index.html',data:enc('<!doctype html><html><body><main id="root"><h1 id="title">Unchanged</h1></main></body></html>')},
+    {path:'pages/about.html',data:enc('<!doctype html><html><body><img src="../images/logo.svg"><a href="../index.html">Home</a></body></html>')},
+    {path:'css/site.css',data:enc('body{background:url("../images/logo.svg")}')},
+    {path:'images/logo.svg',data:enc('<svg xmlns="http://www.w3.org/2000/svg"/>')}],
+   patches:{'index.html':{'#title':{text:'Safe ID'}},'pages/about.html':{}}};
+  const ledger=identity.createSourceIdentityLedger(project);
+  const backup=portable.buildPortableProject(project,{history:[],redo:[],presets:[{name:'B3 original'}]});
+  const record={format:'webcraft-m1-atomic-snapshot',version:1,id:project.id,revision:1,
+   project,identityLedger:ledger,receipt:{mode:'initialized',persisted:true,revision:1}};
+  const row=complete.makeM1CompleteSnapshot(record,{
+   journal:{undo:[],redo:[]},presets:[{name:'B3 original'}],originalArchive:backup
+  });
+  const store=await complete.openM1CompleteRevisionStore();
+  await store.importSnapshot(row);store.close();
+  globalThis.__m1b3={complete,project,ledger,backup};
+  document.querySelector('#refresh-saved').click();return true;
+ })()`);
+ await waitFor('Array.from(document.querySelectorAll("#saved-projects option")).some(x=>x.value==="m1-b3-browser-original")');
+ await evaluate(`(()=>{
+  const select=document.querySelector('#saved-projects');select.value='m1-b3-browser-original';
+  select.dispatchEvent(new Event('change'));document.querySelector('#restore').click();return true;
+ })()`);
+ await waitFor('document.querySelector("#project-revision")?.textContent==="1" && !document.querySelector("#rename-panel")?.hidden');
+ await evaluate(`(()=>{
+  const pick=document.querySelector('#rename-from');pick.value='images/logo.svg';
+  pick.dispatchEvent(new Event('change'));
+  const to=document.querySelector('#rename-to');to.value='images/brand.svg';
+  to.dispatchEvent(new Event('input'));
+  document.querySelector('#rename-analyze').click();return true;
+ })()`);
+ await check('B3 safe in-place review preserves original identity and shows reversible r1→r2, but cannot commit without consent',`
+  const note=document.querySelector('#rename-inplace-note').textContent;
+  return {safe:note.includes('同 ID 原子写回可用'),revision:note.includes('修订 1 → 2'),
+   disabled:document.querySelector('#rename-commit-original').disabled,
+   sourceID:document.querySelector('#project-id').textContent};`,
+  r=>{assert.ok(r.safe&&r.revision&&r.disabled);assert.equal(r.sourceID,'m1-b3-browser-original');});
+ await evaluate(`(()=>{
+  const input=document.querySelector('#rename-id');input.value='m1-b3-browser-original';
+  input.dispatchEvent(new Event('input'));
+  document.querySelector('#rename-inplace-agree').click();return true;
+ })()`);
+ await check('B3 separate same-ID approval and exact original ID enable only reversible commit',`
+  return {commit:!document.querySelector('#rename-commit-original').disabled,
+   freshCopy:document.querySelector('#rename-download').disabled,
+   inPlaceConsent:document.querySelector('#rename-inplace-agree').checked};`,
+  r=>{assert.ok(r.commit&&r.freshCopy&&r.inPlaceConsent);});
+ await evaluate('document.querySelector("#rename-commit-original").click();true');
+ await waitFor('document.querySelector("#project-revision")?.textContent==="2"');
+ await check('B3 CAS commit r2 stores same project ID, registered node IDs, references, presets and original ZIP',`
+  const store=await globalThis.__m1b3.complete.openM1CompleteRevisionStore();
+  const item=await store.read('m1-b3-browser-original');store.close();
+  const raw=item.record.project.files.find(f=>f.path==='pages/about.html').data;
+  const html=new TextDecoder().decode(Uint8Array.from(atob(raw),c=>c.charCodeAt(0)));
+  const idMatch=JSON.stringify(item.record.identityLedger)===JSON.stringify(globalThis.__m1b3.ledger);
+  return {rev:item.record.revision,id:item.record.id,mode:item.record.receipt.mode,
+   path:item.record.project.files.some(f=>f.path==='images/brand.svg'),
+   oldRemoved:!item.record.project.files.some(f=>f.path==='images/logo.svg'),
+   linked:html.includes('../images/brand.svg'),
+   identity:idMatch,undo:item.journal.undo.length,kind:item.journal.undo.at(-1)?.kind,
+   presets:item.presets.length,oldBackup:item.originalArchive?.length===globalThis.__m1b3.backup.length};`,
+  r=>{assert.equal(r.rev,2);assert.equal(r.id,'m1-b3-browser-original');assert.equal(r.mode,'path-rename');
+   assert.ok(r.path&&r.oldRemoved&&r.linked&&r.identity&&r.oldBackup);
+   assert.equal(r.undo,1);assert.equal(r.kind,'rename');assert.equal(r.presets,1);});
+ await evaluate(`(()=>{
+  document.querySelector('#rename-inplace-agree').click();
+  const input=document.querySelector('#rename-id');input.value='m1-b3-browser-original';
+  input.dispatchEvent(new Event('input'));return true;
+ })()`);
+ await check('B3 newly committed history enables explicit undo with original ID acknowledgement',`
+  return {undo:!document.querySelector('#rename-inplace-undo').disabled,
+   redo:document.querySelector('#rename-inplace-redo').disabled};`,
+  r=>{assert.ok(r.undo&&r.redo);});
+ await evaluate('document.querySelector("#rename-inplace-undo").click();true');
+ await waitFor('document.querySelector("#project-revision")?.textContent==="3"');
+ await check('B3 undo r3 restores original file, old CSS/HTML links and stable identity; redo is retained',`
+  const store=await globalThis.__m1b3.complete.openM1CompleteRevisionStore();
+  const item=await store.read('m1-b3-browser-original');store.close();
+  return {rev:item.record.revision,
+   original:JSON.stringify(item.record.project)===JSON.stringify(globalThis.__m1b3.project),
+   ledger:JSON.stringify(item.record.identityLedger)===JSON.stringify(globalThis.__m1b3.ledger),
+   undo:item.journal.undo.length,redo:item.journal.redo.length,
+   mode:item.record.receipt.mode,oldBackup:item.originalArchive?.length===globalThis.__m1b3.backup.length};`,
+  r=>{assert.equal(r.rev,3);assert.ok(r.original&&r.ledger&&r.oldBackup);
+   assert.equal(r.undo,0);assert.equal(r.redo,1);assert.equal(r.mode,'path-rename');});
+ await evaluate(`(()=>{
+  document.querySelector('#rename-inplace-agree').click();
+  const input=document.querySelector('#rename-id');input.value='m1-b3-browser-original';
+  input.dispatchEvent(new Event('input'));return true;
+ })()`);
+ await evaluate('document.querySelector("#rename-inplace-redo").click();true');
+ await waitFor('document.querySelector("#project-revision")?.textContent==="4"');
+ await check('B3 redo r4 recovers renamed files, ledger and undo stack without fake new project ID',`
+  const store=await globalThis.__m1b3.complete.openM1CompleteRevisionStore();
+  const item=await store.read('m1-b3-browser-original');store.close();
+  const archive=await import('/src/m1-native-revision-archive.js');
+  const zip=archive.buildM1NativeRevisionArchive(item.record,{
+   journal:item.journal,presets:item.presets,legacyOriginalArchive:item.originalArchive
+  });
+  const replay=archive.openM1NativeRevisionArchive(zip);
+  return {rev:item.record.revision,redo:item.journal.redo.length,
+   undo:item.journal.undo.length,sourceId:replay.record.id,
+   zipRev:replay.record.revision,kind:replay.journal.undo.at(-1)?.kind,
+   logo:replay.record.project.files.some(f=>f.path==='images/brand.svg'),
+   ledger:JSON.stringify(replay.record.identityLedger)===JSON.stringify(globalThis.__m1b3.ledger),
+   backup:replay.originalArchive?.length===globalThis.__m1b3.backup.length};`,
+  r=>{assert.equal(r.rev,4);assert.equal(r.redo,0);assert.equal(r.undo,1);
+   assert.equal(r.sourceId,'m1-b3-browser-original');assert.equal(r.zipRev,4);
+   assert.equal(r.kind,'rename');assert.ok(r.logo&&r.ledger&&r.backup);});
+
+
+ await check('B3 injected transaction abort after staged rename leaves full revision, history and backup unchanged',`
+  const data=globalThis.__m1b3,store=await data.complete.openM1CompleteRevisionStore();
+  const before=await store.read('m1-b3-browser-original');
+  let aborted=false;
+  try{
+   await store.commitPathRename(before.id,before.record.revision,
+    {type:'undo',confirmationId:before.id},{abortAfterPutForTest:true});
+  }catch{aborted=true;}
+  const after=await store.read(before.id);store.close();
+  return {aborted,rev:after.record.revision,
+   recordEqual:JSON.stringify(after.record)===JSON.stringify(before.record),
+   historyEqual:JSON.stringify(after.journal)===JSON.stringify(before.journal),
+   backupEqual:after.originalArchive.every((b,i)=>b===before.originalArchive[i]),
+   presetsEqual:JSON.stringify(after.presets)===JSON.stringify(before.presets)};`,
+  r=>{assert.ok(r.aborted&&r.recordEqual&&r.historyEqual&&r.backupEqual&&r.presetsEqual);
+   assert.equal(r.rev,4);});
+ await check('B3 concurrent same-revision undo commits only once and rejects the stale contender',`
+  const data=globalThis.__m1b3;
+  const store=await data.complete.openM1CompleteRevisionStore();
+  const before=await store.read('m1-b3-browser-original');
+  const req={type:'undo',confirmationId:before.id};
+  const both=await Promise.allSettled([
+   store.commitPathRename(before.id,before.record.revision,req),
+   store.commitPathRename(before.id,before.record.revision,req)
+  ]);
+  const after=await store.read(before.id);store.close();
+  return {success:both.filter(r=>r.status==='fulfilled').length,
+   rejected:both.filter(r=>r.status==='rejected').length,
+   revision:after.record.revision,undo:after.journal.undo.length,redo:after.journal.redo.length,
+   oldName:after.record.project.files.some(f=>f.path==='images/logo.svg'),
+   identity:JSON.stringify(after.record.identityLedger)===JSON.stringify(data.ledger),
+   backup:after.originalArchive.length===data.backup.length};`,
+  r=>{assert.equal(r.success,1);assert.equal(r.rejected,1);assert.equal(r.revision,5);
+   assert.equal(r.undo,0);assert.equal(r.redo,1);assert.ok(r.oldName&&r.identity&&r.backup);});
+ await check('B3 stale redo is refused, then exact current revision redo safely succeeds',`
+  const data=globalThis.__m1b3;
+  const store=await data.complete.openM1CompleteRevisionStore();
+  let rejected=false;
+  try{await store.commitPathRename(data.project.id,4,{type:'redo',confirmationId:data.project.id});}
+  catch{rejected=true;}
+  const current=await store.read(data.project.id);
+  const saved=await store.commitPathRename(data.project.id,current.record.revision,
+   {type:'redo',confirmationId:data.project.id});
+  const after=await store.read(data.project.id);store.close();
+  return {rejected,revision:after.record.revision,savedRevision:saved.record.revision,
+   named:after.record.project.files.some(f=>f.path==='images/brand.svg'),
+   undo:after.journal.undo.length,redo:after.journal.redo.length,
+   identity:JSON.stringify(after.record.identityLedger)===JSON.stringify(data.ledger)};`,
+  r=>{assert.ok(r.rejected&&r.named&&r.identity);assert.equal(r.revision,6);
+   assert.equal(r.savedRevision,6);assert.equal(r.undo,1);assert.equal(r.redo,0);});
+
  console.log('RESULT '+JSON.stringify({passed,failed:0,browser:exe}));
 }finally{
  try{ws?.close();}catch{}
