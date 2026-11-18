@@ -10,12 +10,14 @@ import {gradientPresetKey,normalizeGradientPresets,mergeGradientPresets,initialG
 import {createCommandPalette} from './command-palette.js';
 import {installDesignWorkflow} from './design-workflow.js';
 import {packJournal,unpackJournal} from './history-journal.js';
-import {createM1SourceAuthorityCopy,readM1SourceAuthorityCopy,saveM1SourceAuthorityCopy} from './source-authority-cas.js';
+import {createM1SourceAuthorityCopy,readM1SourceAuthorityCopy,readM1SourceAuthorityForRecovery,saveM1SourceAuthorityCopy} from './source-authority-cas.js';
 import {previewLegacySourceMigration} from './m1-native-revision-archive.js';
 import {openM1CompleteRevisionStore,makeM1CompleteSnapshot} from './m1-complete-revision-store.js';
 import {stageM1NativeWorkbenchCopy,mergeM1PresetsSafely} from './m1-native-workbench-copy.js';
 import {buildM1NativeRevisionArchive} from './m1-native-revision-archive.js';
 import {stageM1WorkbenchSync} from './m1-workbench-sync.js';
+import {reconcileM1DualStore} from './m1-dual-store-reconcile.js';
+import {openM1NativeRevisionArchive} from './m1-native-revision-archive.js';
 import {stageM1NativeWorkbenchExport,buildM1WorkbenchExportZip} from './m1-native-workbench-export.js';
 import {auditM1SourceCommandSnapshot,compareM1LiveAndPersisted} from './m1-command-snapshot-audit.js';
 import {describeDocumentStatus} from './designer-context.js';
@@ -454,6 +456,163 @@ export function bindSourceEditor({saveCanvas,toast}){
    finally{store?.close();m1SyncBusy=false;m1SyncButton.disabled=false;}
   };
   fileMenu.querySelector('.ws-window-list').append(m1SyncButton);
+  // C2: reconcile two independent M1 stores without silently overwriting
+  // either. Read-only reports are available even for stale workbench copies.
+  const m1Reconcile=document.createElement('button');m1Reconcile.type='button';
+  m1Reconcile.id='source-m1-reconcile';
+  m1Reconcile.textContent='检查 M1 来源与工作台存档…';
+  m1Reconcile.title='双重只读检查生产工作台权威快照和隔离 M1 来源修订；可下载最新来源 ZIP，不自动合并或覆盖';
+  let m1ReconcileBusy=false;
+  m1Reconcile.onclick=async()=>{
+   fileMenu.open=false;
+   if(!project||m1ReconcileBusy||document.querySelector('#source-m1-reconcile-review'))return;
+   if(project.m1ImportedFrom?.format!=='webcraft-m1-native-revision'){
+    toast('当前文档不是 M1 来源副本；仅具有 M1 来源的正式副本支持双库对账。');
+    return;
+   }
+   m1ReconcileBusy=true;m1Reconcile.disabled=true;
+   let nativeStore;
+   try{
+    await storage('readonly');
+    const copyId=project.id;
+    // Opening an absent IndexedDB would create it: inspect first to keep
+    // reconciliation strictly read-only even when the M1 archive is missing.
+    const known=await indexedDB.databases();
+    const exists=known.some(item=>item.name==='webcraft-m1-complete-v2-migration-ui');
+    if(exists)nativeStore=await openM1CompleteRevisionStore();
+    const readSource=()=>readM1SourceAuthorityCopy(db,copyId);
+    const readOrigin=async id=>nativeStore?nativeStore.read(id):null;
+    const rescue=await readM1SourceAuthorityForRecovery(db,copyId);
+    let report;
+    try{report=await reconcileM1DualStore({readSource,readOrigin});}
+    catch(error){
+     if(!rescue||rescue.mirrorStatus==='consistent')throw error;
+     const provenance=rescue.record.project.m1ImportedFrom;
+     report={status:'mirror-diverged',
+      details:'旧版项目或历史镜像与工作台权威快照分叉。禁止自动修复；可单独下载权威快照的全新身份恢复包。',
+      canDownloadOrigin:false,canSyncSafely:false,
+      sourceId:provenance.sourceProjectId,sourceRevision:provenance.sourceRevision,
+      localRevision:rescue.record.revision,originRevision:null};
+    }
+    const dlg=document.createElement('dialog');dlg.id='source-m1-reconcile-review';
+    dlg.className='source-m1-native-preview';
+    const heading=document.createElement('h2');heading.textContent='M1 双库存档只读对账';dlg.append(heading);
+    const statusLine=document.createElement('p');statusLine.id='source-m1-reconcile-status';
+    statusLine.textContent='状态：'+report.status+' · '+report.details;dlg.append(statusLine);
+    const meta=document.createElement('p');meta.id='source-m1-reconcile-details';
+    meta.textContent='正式副本：'+copyId+
+     ' · 来源 ID：'+(report.sourceId||project.m1ImportedFrom.sourceProjectId)+
+     ' · 副本本地修订：'+(report.localRevision??'未校验')+
+     ' · 来源记录修订：'+(report.originRevision??'未找到')+
+     ' · 副本标记的来源修订：'+(report.sourceRevision??project.m1ImportedFrom.sourceRevision);
+    dlg.append(meta);
+    const note=document.createElement('p');note.className='source-m1-native-note';
+    note.textContent='此报告分别两次读取两个数据库并检查版本，不代表跨数据库原子快照；不会合并、删除或修改工程。'+
+     (dirty||sourceHasDraft()||workspace?.pending()?' 当前工作台有尚未保存的修改：只读报告仅检查已保存快照，请先单独导出备份。':'')+
+     ' 发现分叉时请优先保留当前工作台和来源 ZIP，禁止直接覆盖任何一方。权威快照恢复包仅包含已提交的项目和历史，不包含被旧版程序改写的镜像数据，也不包含单独保存在浏览器里的渐变预设。';
+    dlg.append(note);
+    const buttons=document.createElement('div');buttons.className='source-m1-native-actions';
+    const backup=document.createElement('button');backup.type='button';
+    backup.id='source-m1-reconcile-download';backup.textContent='下载来源最新版 M1 ZIP';
+    backup.disabled=!report.canDownloadOrigin;
+    const fork=document.createElement('button');fork.type='button';fork.id='source-m1-reconcile-fork';
+    fork.textContent='将来源最新版另开独立副本…';fork.disabled=!report.canDownloadOrigin;
+    const cancel=document.createElement('button');cancel.type='button';cancel.id='source-m1-reconcile-close';
+    cancel.textContent='关闭';cancel.className='secondary';
+    const salvage=document.createElement('button');salvage.type='button';
+    salvage.id='source-m1-reconcile-salvage';
+    salvage.textContent='下载工作台权威快照（独立 M1 ZIP）';
+    salvage.disabled=!rescue?.canExport;
+    buttons.append(backup,fork,salvage,cancel);dlg.append(buttons);
+    let closed=false,busy=false;
+    const close=()=>{
+     if(closed)return;closed=true;
+     if(dlg.open)dlg.close();
+     dlg.remove();nativeStore?.close();nativeStore=null;
+    };
+    cancel.onclick=close;
+    dlg.addEventListener('cancel',event=>{if(busy)event.preventDefault();else close();});
+    const verifiedZIP=async()=>{
+     if(project?.id!==copyId)throw Error('正式工作台已经切换；请重新对账');
+     const latest=await reconcileM1DualStore({readSource,readOrigin});
+     if(!latest.canDownloadOrigin||latest.status!==report.status||
+      latest.sourceId!==report.sourceId||latest.localRevision!==report.localRevision||
+      latest.originRevision!==report.originRevision||
+      latest.sourceRevision!==report.sourceRevision)
+      throw Error('对账结果发生变化，请关闭窗口重新检查');
+     const origin=await readOrigin(report.sourceId);
+     if(!origin||origin.record.revision!==report.originRevision)
+      throw Error('来源存档已变化，拒绝导出过期数据');
+     const bytes=buildM1NativeRevisionArchive(origin.record,{
+      journal:origin.journal,presets:origin.presets,
+      legacyOriginalArchive:origin.originalArchive
+     });
+     if(bytes.byteLength>220*1024*1024)throw Error('恢复 ZIP 超出 220 MB 安全上限');
+     const checked=openM1NativeRevisionArchive(bytes);
+     if(checked.record.id!==origin.id||
+      checked.record.revision!==origin.record.revision)
+      throw Error('恢复 ZIP 校验失败');
+     return bytes;
+    };
+    const verifiedAuthorityZIP=async()=>{
+     if(project?.id!==copyId||!rescue?.canExport)
+      throw Error('权威快照恢复前工程身份已变更');
+     const latest=await readM1SourceAuthorityForRecovery(db,copyId);
+     if(!latest?.canExport||latest.record.token!==rescue.record.token||
+      latest.record.revision!==rescue.record.revision||
+      latest.record.savedAt!==rescue.record.savedAt||
+      latest.mirrorStatus!==rescue.mirrorStatus)
+      throw Error('正式工作台或旧版镜像在审核期间发生变化，请重新检查');
+     const staged=stageM1NativeWorkbenchExport(latest.record.project,
+      latest.record.journal,[]);
+     const bytes=buildM1WorkbenchExportZip(staged);
+     if(bytes.byteLength>220*1024*1024)throw Error('权威快照恢复 ZIP 超过 220 MB');
+     return {bytes,newId:staged.record.id};
+    };
+    salvage.onclick=async()=>{
+     if(busy||closed||salvage.disabled)return;
+     busy=true;backup.disabled=true;fork.disabled=true;salvage.disabled=true;cancel.disabled=true;
+     try{
+      const recovered=await verifiedAuthorityZIP();
+      download(new Blob([recovered.bytes],{type:'application/zip'}),
+       'webcraft-m1-authority-rescue-'+recovered.newId.slice(0,8)+'.zip');
+      statusLine.textContent='工作台权威快照已经验证并生成全新身份的 M1 ZIP；两个原数据库及其旧镜像均未修改。';
+     }catch(error){statusLine.textContent='权威快照恢复已停止：'+(error?.message||String(error));}
+     finally{busy=false;if(!closed){backup.disabled=!report.canDownloadOrigin;
+      fork.disabled=!report.canDownloadOrigin;salvage.disabled=!rescue?.canExport;cancel.disabled=false;}}
+    };
+    const perform=async openCopy=>{
+     if(busy||closed)return;busy=true;
+     backup.disabled=true;fork.disabled=true;salvage.disabled=true;cancel.disabled=true;
+     try{
+      const bytes=await verifiedZIP();
+      if(openCopy){
+       close();
+       // The normal M1 import preview always asks for a brand-new ID.
+       // A stale unsaved editor cannot be overwritten even by recovery.
+       await presentM1NativeCopy(bytes);
+      }else{
+       const name='webcraft-m1-recovery-r'+report.originRevision+'.zip';
+       download(new Blob([bytes],{type:'application/zip'}),name);
+       statusLine.textContent='来源 ZIP 已完成生成并提交下载；原副本及来源库未修改。';
+      }
+     }catch(error){
+      statusLine.textContent='恢复已停止：'+(error?.message||String(error));
+     }finally{
+      busy=false;
+      if(!closed){backup.disabled=!report.canDownloadOrigin;
+       fork.disabled=!report.canDownloadOrigin;salvage.disabled=!rescue?.canExport;cancel.disabled=false;}
+     }
+    };
+    backup.onclick=()=>void perform(false);
+    fork.onclick=()=>void perform(true);
+    document.body.append(dlg);dlg.showModal();
+   }catch(error){
+    onError(new Error('M1 双库对账未完成：'+(error?.message||String(error))));
+    nativeStore?.close();
+   }finally{m1ReconcileBusy=false;m1Reconcile.disabled=false;}
+  };
+  fileMenu.querySelector('.ws-window-list').append(m1Reconcile);
   // M1-01l: an EXPLICIT export of the currently saved source-workbench
   // document into an independent native M1 project ZIP. No production
   // pointer, auto-save callback or experimental IDB record is replaced.

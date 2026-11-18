@@ -106,6 +106,31 @@ export async function readM1SourceAuthorityCopy(db,id){
   },fail);
  });
 }
+/**
+ * C3 rescue route: inspect the canonical authority even when an older editor
+ * overwrote one of its compatibility mirror rows. Read-only and fail closed:
+ * this does NOT reset, repair or overwrite either mirror.
+ */
+export async function readM1SourceAuthorityForRecovery(db,id){
+ if(typeof id!=='string'||!id)throw Error('M1 恢复必须指定正式工程 ID');
+ return transaction(db,'readonly',(store,finish,fail)=>{
+  getAll(store,[sourceAuthorityKey(id),'project:'+id,'history:'+id],rows=>{
+   const authority=rows[sourceAuthorityKey(id)];
+   if(authority===undefined){finish(null);return;}
+   if(!valid(authority)||authority.id!==id)
+    throw Error('M1 权威快照本身无效，不能将其作为可信恢复来源');
+   const mirrorProject=rows['project:'+id],mirrorJournal=rows['history:'+id];
+   finish({
+    record:authority,
+    mirrorStatus:mirrorProject===undefined||mirrorJournal===undefined?'missing':
+     same(mirrorProject,authority.project)&&same(mirrorJournal,authority.journal)?'consistent':'diverged',
+    // The status concerns only the legacy mirrors. Canonical authority is
+    // never modified; a divergent legacy row may contain newer unsaved work.
+    canExport:true
+   });
+  },fail);
+ });
+}
 /** All CAS, integrity checks and writes occur in ONE IDB readwrite transaction. */
 export async function saveM1SourceAuthorityCopy(db,project,journal,expectedToken,
  {abortAfterPutForTest=false}={}){

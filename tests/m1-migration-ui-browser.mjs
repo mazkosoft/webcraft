@@ -1140,6 +1140,206 @@ try{
   r=>{assert.equal(r.name,'CONCURRENT TAB UPDATED PROJECT');
    assert.ok(r.failed&&r.tokenDifferent&&r.staleRejected);});
 
+ await check('C2 source reconciliation action appears in formal editor File menu',`
+  const b=document.querySelector('#source-m1-reconcile');
+  return {present:!!b,menu:!!b?.closest('details.ws-window-menu'),
+   title:b?.title||''};`,
+  r=>{assert.ok(r.present&&r.menu);assert.match(r.title,/只读|对账/);});
+ await evaluate('document.querySelector("#source-m1-reconcile").click();true');
+ await waitFor('document.querySelector("#source-m1-reconcile-review")?.open===true');
+ await check('C2 real UI shows double-database evidence and offers non-destructive recovery',`
+  const dlg=document.querySelector('#source-m1-reconcile-review');
+  const status=dlg.querySelector('#source-m1-reconcile-status').textContent;
+  const details=dlg.querySelector('#source-m1-reconcile-details').textContent;
+  return {status,source:details.includes('m1h-browser-project'),
+   rev:details.includes('来源记录修订：6'),
+   download:!dlg.querySelector('#source-m1-reconcile-download').disabled,
+   fork:!dlg.querySelector('#source-m1-reconcile-fork').disabled,
+   warning:dlg.textContent.includes('不会合并、删除或修改工程')};`,
+  r=>{assert.ok(r.source&&r.rev&&r.download&&r.fork&&r.warning);
+   assert.ok(r.status.includes('状态：'));});
+ await evaluate(`(()=>{
+  const orig=URL.createObjectURL.bind(URL);
+  URL.createObjectURL=blob=>{globalThis.__m1C2Download=blob;return orig(blob);};
+  document.querySelector('#source-m1-reconcile-download').click();return true;
+ })()`);
+ await waitFor('!!globalThis.__m1C2Download');
+ await check('C2 recovery ZIP is a verified native origin revision without mutating M1 or source CAS',`
+  const archive=await import('/src/m1-native-revision-archive.js');
+  const bytes=new Uint8Array(await globalThis.__m1C2Download.arrayBuffer());
+  const native=archive.openM1NativeRevisionArchive(bytes);
+  const st=await(await import('/src/m1-complete-revision-store.js')).openM1CompleteRevisionStore();
+  const origin=await st.read('m1h-browser-project');st.close();
+  const req=indexedDB.open('homepage-studio-source');
+  const db=await new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+  const local=await(await import('/src/source-authority-cas.js')).readM1SourceAuthorityCopy(db,globalThis.__m1LatestSourceAuthority.id);
+  db.close();
+  return {originID:native.record.id,revision:native.record.revision,
+   undo:native.journal.undo.length,backup:!!native.originalArchive,
+   liveRev:origin.record.revision,sourceCopyID:local.id,
+   unchangedNewName:local.project.name==='CONCURRENT TAB UPDATED PROJECT'};`,
+  r=>{assert.equal(r.originID,'m1h-browser-project');assert.equal(r.revision,6);
+   assert.equal(r.liveRev,6);assert.equal(r.undo,4);
+   assert.ok(r.backup&&r.unchangedNewName);});
+ await evaluate('document.querySelector("#source-m1-reconcile-fork").click();true');
+ await waitFor('document.querySelector("#source-m1-native-preview")?.open===true');
+ await check('C2 recovery fork is review-only and must use a distinct new ID',`
+  const dlg=document.querySelector('#source-m1-native-preview');
+  return {open:dlg?.open,confirm:!!dlg?.querySelector('#source-m1-native-confirm'),
+   distinct:dlg?.textContent.includes('项目 ID 会重新生成'),
+   source:dlg?.textContent.includes('修订 6')};`,
+  r=>{assert.ok(r.open&&r.confirm&&r.distinct&&r.source);});
+ await evaluate('document.querySelector("#source-m1-native-cancel").click();true');
+ await check('C2 source-of-truth advances independently with a valid M1 command after the review',`
+  const store=await(await import('/src/m1-complete-revision-store.js')).openM1CompleteRevisionStore();
+  const before=await store.read('m1h-browser-project');
+  const css=before.record.project.files.find(f=>f.path==='site.css');
+  const newer=btoa(String.fromCharCode(...new TextEncoder().encode('body{color:chartreuse}')));
+  const change={kind:'file',path:'site.css',before:css.data,after:newer,label:'Second native tab changed CSS'};
+  const after=await store.commitEditorAction(before.id,before.record.revision,{type:'apply',change});
+  store.close();
+  return {before:before.record.revision,after:after.record.revision,
+   originCSS:after.record.project.files.find(f=>f.path==='site.css').data===newer};`,
+  r=>{assert.equal(r.before,6);assert.equal(r.after,7);assert.ok(r.originCSS);});
+ await evaluate('document.querySelector("#source-m1-reconcile").click();true');
+ await waitFor('document.querySelector("#source-m1-reconcile-review")?.open===true');
+ await check('C2 origin advanced after independent edit is explicitly flagged, not silently merged',`
+  const dlg=document.querySelector('#source-m1-reconcile-review');
+  const report=dlg.querySelector('#source-m1-reconcile-status').textContent;
+  const meta=dlg.querySelector('#source-m1-reconcile-details').textContent;
+  return {review:report.includes('origin-advanced-review'),
+   newRevision:meta.includes('来源记录修订：7'),
+   imported:meta.includes('副本标记的来源修订：6'),
+   recoveryAvailable:!dlg.querySelector('#source-m1-reconcile-download').disabled};`,
+  r=>assert.ok(r.review&&r.newRevision&&r.imported&&r.recoveryAvailable));
+ await evaluate(`(()=>{
+  const previous=URL.createObjectURL.bind(URL);
+  URL.createObjectURL=blob=>{globalThis.__m1C2OriginUpdatedBackup=blob;return previous(blob);};
+  document.querySelector('#source-m1-reconcile-download').click();return true;
+ })()`);
+ await waitFor('!!globalThis.__m1C2OriginUpdatedBackup');
+ await check('C2 updated-origin recovery exports new revision 7 without overwriting stale local copy',`
+  const archive=await import('/src/m1-native-revision-archive.js');
+  const opened=archive.openM1NativeRevisionArchive(new Uint8Array(await globalThis.__m1C2OriginUpdatedBackup.arrayBuffer()));
+  const db=await new Promise((resolve,reject)=>{
+   const q=indexedDB.open('homepage-studio-source');q.onsuccess=()=>resolve(q.result);q.onerror=reject;
+  });
+  const local=await(await import('/src/source-authority-cas.js')).readM1SourceAuthorityCopy(db,globalThis.__m1LatestSourceAuthority.id);
+  db.close();
+  const raw=opened.record.project.files.find(f=>f.path==='site.css').data;
+  const css=new TextDecoder().decode(Uint8Array.from(atob(raw),c=>c.charCodeAt(0)));
+  return {revision:opened.record.revision,undo:opened.journal.undo.length,css,
+   localOriginRevision:local.project.m1ImportedFrom.sourceRevision,localName:local.project.name};`,
+  r=>{assert.equal(r.revision,7);assert.equal(r.undo,5);
+   assert.equal(r.css,'body{color:chartreuse}');assert.equal(r.localOriginRevision,6);
+   assert.equal(r.localName,'CONCURRENT TAB UPDATED PROJECT');});
+ await evaluate('document.querySelector("#source-m1-reconcile-close").click();true');
+ await evaluate('document.querySelector("#source-m1-reconcile").click();true');
+ await waitFor('document.querySelector("#source-m1-reconcile-review")?.open===true');
+ await check('C2 recovery preview records origin revision 7 before external change',`
+  return {rev:document.querySelector('#source-m1-reconcile-details').textContent.includes('来源记录修订：7'),
+   available:!document.querySelector('#source-m1-reconcile-download').disabled};`,
+  r=>assert.ok(r.rev&&r.available));
+ await evaluate(`(async()=>{
+  const store=await(await import('/src/m1-complete-revision-store.js')).openM1CompleteRevisionStore();
+  const current=await store.read('m1h-browser-project');
+  const css=current.record.project.files.find(f=>f.path==='site.css');
+  const after=btoa(String.fromCharCode(...new TextEncoder().encode('body{color:navy}')));
+  await store.commitEditorAction(current.id,current.record.revision,
+   {type:'apply',change:{kind:'file',path:'site.css',before:css.data,after,label:'Concurrent source edit'}});
+  store.close();return true;
+ })()`);
+ await evaluate(`(()=>{
+  const old=URL.createObjectURL.bind(URL);
+  globalThis.__m1C2BlockedDownload=null;
+  URL.createObjectURL=blob=>{globalThis.__m1C2BlockedDownload=blob;return old(blob);};
+  document.querySelector('#source-m1-reconcile-download').click();return true;
+ })()`);
+ await waitFor('document.querySelector("#source-m1-reconcile-status")?.textContent.includes("恢复已停止")');
+ await check('C2 stale review refuses outdated recovery download after native revision moves',`
+  const row=document.querySelector('#source-m1-reconcile-status').textContent;
+  const st=await(await import('/src/m1-complete-revision-store.js')).openM1CompleteRevisionStore();
+  const latest=await st.read('m1h-browser-project');st.close();
+  return {blocked:row.includes('对账结果发生变化'),
+   noDownload:!globalThis.__m1C2BlockedDownload,revision:latest.record.revision};`,
+  r=>{assert.ok(r.blocked&&r.noDownload);assert.equal(r.revision,8);});
+ await evaluate('document.querySelector("#source-m1-reconcile-close").click();true');
+ await evaluate('document.querySelector("#source-m1-reconcile").click();true');
+ await waitFor('document.querySelector("#source-m1-reconcile-review")?.open===true');
+ await check('C3 a valid saved workbench offers its own independent authority rescue ZIP',`
+  const dlg=document.querySelector('#source-m1-reconcile-review');
+  return {option:!!dlg.querySelector('#source-m1-reconcile-salvage'),
+   enabled:!dlg.querySelector('#source-m1-reconcile-salvage').disabled,
+   warning:dlg.textContent.includes('不包含被旧版程序改写的镜像数据')};`,
+  r=>assert.ok(r.option&&r.enabled&&r.warning));
+ await evaluate(`(()=>{
+  const previous=URL.createObjectURL.bind(URL);
+  URL.createObjectURL=blob=>{globalThis.__m1C3HealthyBackup=blob;return previous(blob);};
+  document.querySelector('#source-m1-reconcile-salvage').click();return true;
+ })()`);
+ await waitFor('!!globalThis.__m1C3HealthyBackup');
+ await check('C3 read-only source authority ZIP preserves local edits under a new M1 identity',`
+  const archive=await import('/src/m1-native-revision-archive.js');
+  const native=archive.openM1NativeRevisionArchive(new Uint8Array(await globalThis.__m1C3HealthyBackup.arrayBuffer()));
+  const sourceID=globalThis.__m1LatestSourceAuthority.id;
+  const css=native.record.project.files.find(f=>f.path==='site.css').data;
+  const decoded=new TextDecoder().decode(Uint8Array.from(atob(css),c=>c.charCodeAt(0)));
+  return {differentID:native.record.id!==sourceID,
+   provenance:native.record.project.m1ExportedFrom.sourceProjectId===sourceID,
+   revision:native.record.revision,undo:native.journal.undo.length,
+   css:decoded,backups:native.originalArchive};`,
+  r=>{assert.ok(r.differentID&&r.provenance);assert.equal(r.revision,1);
+   assert.equal(r.undo,4);assert.equal(r.css,'body{color:mintcream}');
+   assert.equal(r.backups,null);});
+ await evaluate('document.querySelector("#source-m1-reconcile-close").click();true');
+ await evaluate(`(async()=>{
+  const id=globalThis.__m1LatestSourceAuthority.id;
+  const db=await new Promise((resolve,reject)=>{
+   const q=indexedDB.open('homepage-studio-source');q.onsuccess=()=>resolve(q.result);q.onerror=reject;
+  });
+  const q=db.transaction('draft','readonly').objectStore('draft').get('project:'+id);
+  const mirror=await new Promise(resolve=>{q.onsuccess=()=>resolve(q.result);});
+  mirror.name='CORRUPTED LEGACY MIRROR';
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction('draft','readwrite');
+   tx.objectStore('draft').put(mirror,'project:'+id);
+   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+  });
+  db.close();return true;
+ })()`);
+ await evaluate('document.querySelector("#source-m1-reconcile").click();true');
+ await waitFor('document.querySelector("#source-m1-reconcile-review")?.open===true');
+ await check('C3 corrupted production mirror is diagnosed without automatic source or mirror overwrite',`
+  const dlg=document.querySelector('#source-m1-reconcile-review');
+  return {diverged:dlg.querySelector('#source-m1-reconcile-status').textContent.includes('mirror-diverged'),
+   originBlocked:dlg.querySelector('#source-m1-reconcile-download').disabled,
+   recover:!dlg.querySelector('#source-m1-reconcile-salvage').disabled};`,
+  r=>assert.ok(r.diverged&&r.originBlocked&&r.recover));
+ await evaluate(`(()=>{
+  const original=URL.createObjectURL.bind(URL);
+  URL.createObjectURL=blob=>{globalThis.__m1C3DivergentRecovery=blob;return original(blob);};
+  document.querySelector('#source-m1-reconcile-salvage').click();return true;
+ })()`);
+ await waitFor('!!globalThis.__m1C3DivergentRecovery');
+ await check('C3 recovered ZIP uses protected local snapshot while corrupted mirrors remain untouched',`
+  const archive=await import('/src/m1-native-revision-archive.js');
+  const native=archive.openM1NativeRevisionArchive(new Uint8Array(await globalThis.__m1C3DivergentRecovery.arrayBuffer()));
+  const db=await new Promise((resolve,reject)=>{
+   const q=indexedDB.open('homepage-studio-source');q.onsuccess=()=>resolve(q.result);q.onerror=reject;
+  });
+  const id=globalThis.__m1LatestSourceAuthority.id;
+  const rec=await(await import('/src/source-authority-cas.js')).readM1SourceAuthorityForRecovery(db,id);
+  const q=db.transaction('draft','readonly').objectStore('draft').get('project:'+id);
+  const legacy=await new Promise(resolve=>{q.onsuccess=()=>resolve(q.result);});
+  db.close();
+  return {sameSource:native.record.project.m1ExportedFrom.sourceProjectId===id,
+   independent:native.record.id!==id,mirror:rec.mirrorStatus,
+   legacyStillCorrupt:legacy.name==='CORRUPTED LEGACY MIRROR',
+   canonicalIntact:rec.record.project.name==='CONCURRENT TAB UPDATED PROJECT',
+   undo:native.journal.undo.length};`,
+  r=>{assert.ok(r.sameSource&&r.independent&&r.legacyStillCorrupt&&r.canonicalIntact);
+   assert.equal(r.mirror,'diverged');assert.equal(r.undo,4);});
+ await evaluate('document.querySelector("#source-m1-reconcile-close").click();true');
  console.log('RESULT '+JSON.stringify({passed,failed:0,browser:exe}));
 }finally{
  // Release the loopback preview session after the file-menu integration test.

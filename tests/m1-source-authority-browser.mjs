@@ -157,6 +157,58 @@ try{
   const record=await new Promise(resolve=>{req.onsuccess=()=>resolve(req.result);});
   return {readRejected,saveRejected,revision:record.revision,canonicalUnchanged:record.token===x.third.token};`,
   r=>{assert.ok(r.readRejected&&r.saveRejected&&r.canonicalUnchanged);assert.equal(r.revision,3);});
+ await check('C3 canonical authority remains readable when a legacy writer corrupts the mirror',`
+  const x=globalThis.__authority;
+  const rescue=await x.module.readM1SourceAuthorityForRecovery(x.db,x.project.id);
+  x.rescue=rescue;
+  return {status:rescue.mirrorStatus,canExport:rescue.canExport,
+   canonicalName:rescue.record.project.name,revision:rescue.record.revision,
+   tokenPreserved:rescue.record.token===x.third.token};`,
+  r=>{assert.equal(r.status,'diverged');assert.ok(r.canExport&&r.tokenPreserved);
+   assert.notEqual(r.canonicalName,'Legacy unsynchronized writer');});
+ await check('C3 exports verified fresh-ID native ZIP from canonical snapshot, not the corrupted mirror',`
+  const x=globalThis.__authority;
+  const mod=await import('/src/m1-native-workbench-export.js');
+  const archive=await import('/src/m1-native-revision-archive.js');
+  const staged=mod.stageM1NativeWorkbenchExport(x.rescue.record.project,x.rescue.record.journal,[]);
+  const bytes=mod.buildM1WorkbenchExportZip(staged);
+  const opened=archive.openM1NativeRevisionArchive(bytes);
+  const mirror=await new Promise(resolve=>{
+   const q=x.db.transaction('draft','readonly').objectStore('draft').get('project:'+x.project.id);
+   q.onsuccess=()=>resolve(q.result);
+  });
+  return {fresh:opened.record.id!==x.project.id,revision:opened.record.revision,
+   nativeHistory:opened.journal.undo.length,provenance:opened.record.project.m1ExportedFrom.sourceProjectId,
+   canonicalName:opened.record.project.m1ExportedFrom.sourceName,
+   mirrorIntact:mirror.name==='Legacy unsynchronized writer',
+   scriptsDisabled:opened.record.project.runScripts===false};`,
+  r=>{assert.ok(r.fresh&&r.mirrorIntact&&r.scriptsDisabled);
+   assert.equal(r.revision,1);assert.equal(r.nativeHistory,1);
+   assert.equal(r.provenance,'m1-authority-browser-fork');
+   assert.notEqual(r.canonicalName,'Legacy unsynchronized writer');});
+ await check('C3 missing legacy mirror also allows non-destructive authority rescue',`
+  const x=globalThis.__authority;
+  await new Promise((resolve,reject)=>{
+   const tx=x.db.transaction('draft','readwrite');
+   tx.objectStore('draft').delete('history:'+x.project.id);
+   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+  });
+  const recovery=await x.module.readM1SourceAuthorityForRecovery(x.db,x.project.id);
+  return {status:recovery.mirrorStatus,revision:recovery.record.revision,
+   canonicalUnchanged:recovery.record.token===x.third.token};`,
+  r=>{assert.equal(r.status,'missing');assert.equal(r.revision,3);assert.ok(r.canonicalUnchanged);});
+ await check('C3 refuses recovery if canonical authority itself is invalid',`
+  const x=globalThis.__authority,key=x.module.sourceAuthorityKey(x.project.id);
+  await new Promise((resolve,reject)=>{
+   const tx=x.db.transaction('draft','readwrite');
+   tx.objectStore('draft').put({...x.third,token:'invalid'},key);
+   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+  });
+  let refused=false;
+  try{await x.module.readM1SourceAuthorityForRecovery(x.db,x.project.id);}
+  catch{refused=true;}
+  return {refused};`,
+  r=>assert.ok(r.refused));
  await check('Production and separate v2 M1 databases were never opened during isolated authority tests',`
   const dbs=await indexedDB.databases();
   return {onlyTest:dbs.map(d=>d.name),legacy:dbs.some(d=>d.name==='homepage-studio-source'),
