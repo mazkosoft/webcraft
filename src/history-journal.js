@@ -11,6 +11,6 @@ export function packJournal(undo=[],redo=[]){
 }
 export function unpackJournal(data){
  if(data?.format!=='homepage-studio-history'||data.version!==1||!Array.isArray(data.undo)||!Array.isArray(data.redo))return {undo:[],redo:[]};
- const safe=items=>items.filter(item=>item&&typeof item==='object'&&['file','patch','precision','styles','rename'].includes(item.kind)&&typeof item.path==='string'&&Object.hasOwn(item,'before')&&Object.hasOwn(item,'after'));
+ const safe=items=>items.filter(item=>item&&typeof item==='object'&&['file','patch','precision','styles','rename','rebind'].includes(item.kind)&&typeof item.path==='string'&&Object.hasOwn(item,'before')&&Object.hasOwn(item,'after'));
  return {undo:safe(data.undo).slice(-JOURNAL_LIMIT),redo:safe(data.redo).slice(-JOURNAL_LIMIT)};
 }

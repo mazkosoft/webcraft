@@ -116,6 +116,11 @@ export function prepareReviewedSourceHTMLUpdate(baseInput,proposedInput,ledgerIn
    */
   commit(currentProject,currentLedger){
    if(!ready)throw new Error('Review conflicts or pending decisions prevent commit');
+   // A unique candidate is NOT enough to save old selector-keyed patches.
+   // Keeping stale keys would strand DOM/SVG edits after a class rename.
+   // M1 D1 must atomically rekey patches, UUID ledger and reversible history.
+   if(review.some(item=>item.toSelector!==item.selector))
+    throw new Error('Selector changed: use the reviewed DOM/SVG rebinding transaction');
    let current;
    try{current=validateSource(copy(currentProject));}
    catch{throw new Error('Current project no longer matches prepared revision');}

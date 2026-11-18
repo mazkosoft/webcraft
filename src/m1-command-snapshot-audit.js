@@ -7,6 +7,7 @@
 import {validateSource,sourcePages} from './source-project.js';
 import {applySourceHistoryChange} from './source-history-operations.js';
 import {readSourceRenameState,validateSourceRenameChange} from './source-rename-history.js';
+import {readM1RebindHistoryState,validateM1RebindHistoryChange} from './m1-reviewed-dom-rebind.js';
 import {packJournal,unpackJournal,JOURNAL_LIMIT,JOURNAL_BUDGET} from './history-journal.js';
 import {normalizePrecision} from './precision-geometry.js';
 
@@ -46,7 +47,7 @@ function validateHistory(journal){
 }
 
 function currentState(project,change){
- if(!obj(change)||!['file','patch','precision','styles','rename'].includes(change.kind)||
+ if(!obj(change)||!['file','patch','precision','styles','rename','rebind'].includes(change.kind)||
   typeof change.path!=='string'||!own(change,'before')||!own(change,'after'))
   throw new Error('无法识别的命令或缺失前后状态');
  if(change.kind==='file'){
@@ -95,6 +96,10 @@ function styleState(project,value){
  return snapshot;
 }
 function checkedState(project,change,expected){
+ if(change.kind==='rebind'){
+  validateM1RebindHistoryChange(change);
+  return same(readM1RebindHistoryState(project,change),expected);
+ }
  if(change.kind==='rename'){
   validateSourceRenameChange(change);
   return same(readSourceRenameState(project,change,{forward:expected===change.before}),expected);

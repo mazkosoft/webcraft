@@ -13,6 +13,7 @@ import {packJournal,unpackJournal,JOURNAL_LIMIT,JOURNAL_BUDGET} from './history-
 import {stageM1EditorHistoryAction} from './m1-source-command-bridge.js';
 import {stageM1WorkbenchSync} from './m1-workbench-sync.js';
 import {stageM1InPlacePathRename} from './m1-inplace-path-rename.js';
+import {stageM1ReviewedDOMRebind,stageM1ReviewedDOMRebindHistory,validateM1RebindHistoryChange} from './m1-reviewed-dom-rebind.js';
 
 export const COMPLETE_FORMAT='webcraft-m1-complete-snapshot';
 export const COMPLETE_VERSION=2;
@@ -50,6 +51,8 @@ function checkJournal(input){
  if(typeof content!=='string'||content.length>JOURNAL_BUDGET)
   throw new Error('M1 revision journal exceeds the safe history budget');
  const parsed=unpackJournal({format:'homepage-studio-history',version:1,undo:input.undo,redo:input.redo});
+ for(const item of [...input.undo,...input.redo])if(item?.kind==='rebind')
+  validateM1RebindHistoryChange(item);
  if(!equal(parsed,input))throw new Error('M1 journal contains invalid or unsupported operations');
  return clone(input);
 }
@@ -309,8 +312,55 @@ export async function openM1CompleteRevisionStore({dbName=COMPLETE_DB_PREFIX+'-m
    req.onerror=()=>fail(req.error||Error('M1 path rename lookup failed'));
   });
  };
+ /**
+  * D1: exact-ID + exact-revision, reviewed HTML/SVG selector remapping.
+  * Re-analyzes old and proposed DOM *inside* the same isolated IDB commit.
+  * Project, node UUID ledger, one reversible journal entry, presets and the
+  * original ZIP backup are one atomic versioned record.
+  */
+ const commitReviewedRebind=async(id,expectedRevision,action,{abortAfterPutForTest=false}={})=>{
+  ready();
+  if(typeof id!=='string'||!id||!Number.isSafeInteger(expectedRevision)||expectedRevision<1||
+   !object(action)||action.confirmationId!==id||
+   !['apply','undo','redo'].includes(action.type)||typeof abortAfterPutForTest!=='boolean')
+   throw Error('M1 DOM/SVG 重绑定需要来源工程 ID、修订和明确操作方向');
+  if(action.type==='apply'&&
+   (typeof action.page!=='string'||typeof action.html!=='string'||!object(action.decisions)||
+    Object.keys(action).sort().join('|')!=='confirmationId|decisions|html|page|type'))
+   throw Error('M1 DOM/SVG 申请内容与逐项审核无效');
+  if(action.type!=='apply'&&Object.keys(action).sort().join('|')!=='confirmationId|type')
+   throw Error('DOM/SVG 撤销/重做必须从已保存的历史获取，不能外部指定内容');
+  return transact(db,'readwrite',(store,finish,fail,tx)=>{
+   const req=store.get(id);
+   req.onsuccess=()=>{
+    try{
+     const current=req.result?validateM1CompleteSnapshot(req.result):null;
+     if(!current)throw Error('M1 重绑定来源工程不存在');
+     if(current.record.revision!==expectedRevision)throw Error('M1 重绑定修订冲突');
+     if(expectedRevision>=Number.MAX_SAFE_INTEGER)throw Error('M1 修订号耗尽');
+     const staged=action.type==='apply'?
+      stageM1ReviewedDOMRebind(current.record.project,current.record.identityLedger,
+       current.journal,{path:action.page,html:action.html,decisions:action.decisions}):
+      stageM1ReviewedDOMRebindHistory(current.record.project,current.record.identityLedger,
+       current.journal,action.type);
+     const change=staged.change,revision=expectedRevision+1;
+     const record={format:'webcraft-m1-atomic-snapshot',version:1,
+      id,revision,project:staged.project,identityLedger:staged.identityLedger,
+      receipt:{mode:'reviewed-dom-rebind',persisted:true,revision,fromRevision:expectedRevision,
+       page:change.path,mapped:change.mapping.length,direction:action.type}};
+     const next=makeM1CompleteSnapshot(record,{
+      journal:staged.journal,presets:current.presets,originalArchive:current.originalArchive
+     });
+     store.put(next);
+     if(abortAfterPutForTest){tx.abort();return;}
+     finish(next);
+    }catch(error){fail(error);}
+   };
+   req.onerror=()=>fail(req.error||Error('M1 重绑定读取失败'));
+  });
+ };
  const close=()=>{if(!closed){closed=true;db.close();}};
- return {dbName,read,listIds,importSnapshot,commitReviewed,commitEditorAction,commitWorkbenchCopy,commitPathRename,close};
+ return {dbName,read,listIds,importSnapshot,commitReviewed,commitReviewedRebind,commitEditorAction,commitWorkbenchCopy,commitPathRename,close};
 }
 export function deleteM1CompleteTestDatabase(dbName){
  if(!/^webcraft-m1-complete-v2-test-[a-zA-Z0-9_-]{1,80}$/.test(dbName))

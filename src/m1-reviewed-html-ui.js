@@ -5,6 +5,7 @@
  * transaction plus an exact-ID confirmation. Conflicts are fail-closed.
  */
 import {prepareReviewedSourceHTMLUpdate} from './source-reviewed-transaction.js';
+import {stageM1ReviewedDOMRebind} from './m1-reviewed-dom-rebind.js';
 
 const MAX_HTML=2_000_000;
 const $=id=>document.getElementById(id);
@@ -21,6 +22,7 @@ const encode=text=>{
 export function bindM1ReviewedHTMLUI({getSelected,openStore,onCommitted,isBusy,setBusy,isCSSDirty,status,refreshActions}){
  const panel=$('html-review-panel'),pick=$('html-review-file'),source=$('html-review-code');
  const examine=$('html-review-analyze'),commit=$('html-review-commit');
+ const undoRebind=$('html-review-undo-rebind'),redoRebind=$('html-review-redo-rebind');
  const summary=$('html-review-summary'),list=$('html-review-list');
  const agree=$('html-review-agree'),typed=$('html-review-id');
  let preview=null,reference=null,revision=0,decisions={},proposal=null;
@@ -48,6 +50,9 @@ export function bindM1ReviewedHTMLUI({getSelected,openStore,onCommitted,isBusy,s
   const matching=preview&&reference===current&&revision===current.revision&&dirtyNow;
   commit.disabled=!matching||preview.status!=='ready-in-memory'||
    !agree.checked||typed.value!==current.project.id;
+  const clean=eligible()&&!isDirty();
+  undoRebind.disabled=!clean||current.journal?.undo?.at(-1)?.kind!=='rebind';
+  redoRebind.disabled=!clean||current.journal?.redo?.at(-1)?.kind!=='rebind';
   refreshActions();
  }
  function load(preferred=''){
@@ -88,7 +93,24 @@ export function bindM1ReviewedHTMLUI({getSelected,openStore,onCommitted,isBusy,s
   const after=structuredClone(item.project);
   after.files.find(f=>f.path===pick.value).data=encode(source.value);
   const plan=prepareReviewedSourceHTMLUpdate(item.project,after,item.identityLedger,decisionsFor());
+  // Once all individual approvals are present, also validate the *actual*
+  // selector rekey. A visual candidate alone is insufficient to prove that
+  // behavior targets, group references or the existing history are safe.
+  if(plan.status==='ready-in-memory'&&plan.review.some(row=>row.selector!==row.toSelector)){
+   try{stageM1ReviewedDOMRebind(item.project,item.identityLedger,item.journal,
+    {path:pick.value,html:source.value,decisions:decisionsFor()[pick.value]});}
+   catch(error){plan.status='blocked';plan.conflicts.push({page:pick.value,
+    reason:'身份迁移仍需处理：'+(error?.message||String(error))});}
+  }
   return {plan,after};
+ }
+ function renderConflicts(){
+  for(const prior of list.querySelectorAll('.html-review-conflict'))prior.remove();
+  for(const issue of preview?.conflicts||[]){
+   const block=document.createElement('p');block.className='html-review-conflict';
+   block.textContent='无法自动确认 · '+issue.page+' / '+(issue.selector||'整页')+'：'+issue.reason;
+   list.append(block);
+  }
  }
  function showReview(){
   list.replaceChildren();
@@ -108,21 +130,20 @@ export function bindM1ReviewedHTMLUI({getSelected,openStore,onCommitted,isBusy,s
     decisions[match.selector]=checkbox.checked;
     try{preview=prepare().plan;summary.textContent=summaryText(preview);}
     catch(error){preview=null;summary.textContent='审核已失效：'+error.message;}
-    update();
+    renderConflicts();update();
    };
   }
-  for(const issue of preview.conflicts){
-   const block=document.createElement('p');block.className='html-review-conflict';
-   block.textContent='无法自动确认 · '+issue.page+' / '+(issue.selector||'整页')+'：'+issue.reason;
-   list.append(block);
-  }
+  renderConflicts();
   update();
  }
  function summaryText(plan){
   const n=plan.review.length,c=plan.conflicts.length,p=plan.pendingOrRejected.length;
   return c?'发现 '+c+' 项冲突：不能提交；请恢复可验证锚点或另行备份并处理。':
    p?'有 '+n+' 项可审核候选，尚未确认 '+p+' 项；每项必须由你明确确认。':
-   '全部 '+n+' 项候选已确认，当前可提交为新修订。请勾选总确认并输入工程 ID。';
+   '全部 '+n+' 项候选已确认，'+(plan.review.some(row=>row.selector!==row.toSelector)?
+    '将按确认结果迁移真实补丁选择器及 UUID，并建立可撤销的单条重绑定历史。':
+    'HTML 源码更改不需要重映射补丁选择器。')+
+   ' 请勾选总确认并输入工程 ID。';
  }
  function analyze(){
   if(!eligible()||!dirty())return;
@@ -151,15 +172,42 @@ export function bindM1ReviewedHTMLUI({getSelected,openStore,onCommitted,isBusy,s
     typed.value!==item.project.id||!agree.checked)
     throw new Error('HTML 审核内容、授权或修订号已变化');
    store=await openStore();
-   const saved=await store.commitReviewed(item.project.id,revision,plan);
+   let saved;
+   if(plan.review.some(row=>row.selector!==row.toSelector)){
+    const action={type:'apply',confirmationId:item.project.id,page:pick.value,
+     html:source.value,decisions:decisionsFor()[pick.value]};
+    // Browser-inert stage before IDB submission; the store repeats this
+    // stage against its latest persisted project inside the CAS transaction.
+    stageM1ReviewedDOMRebind(item.project,item.identityLedger,item.journal,
+     {path:pick.value,html:source.value,decisions:action.decisions});
+    saved=await store.commitReviewedRebind(item.project.id,revision,action);
+   }else saved=await store.commitReviewed(item.project.id,revision,plan);
    onCommitted(saved,pick.value);
-   status('已按逐项确认结果原子保存 HTML 修订 '+saved.record.revision+'；未修改正式工作台。','ok');
+   status(saved.record.receipt.mode==='reviewed-dom-rebind'?
+    '已原子重绑定 DOM/SVG 身份修订 '+saved.record.revision+'；可撤销、重做。':
+    '已按逐项确认结果原子保存 HTML 修订 '+saved.record.revision+'；未修改正式工作台。','ok');
   }catch(error){
    status('HTML 审核提交失败：'+(error?.message||String(error)),'error');
    summary.textContent='写入失败，原修订未被此操作改变；请重新恢复最新工程并分析。';
    preview=null;
   }finally{store?.close();setBusy(false);update();}
  }
+ async function historyRebind(direction){
+  const item=getSelected(),control=direction==='undo'?undoRebind:redoRebind;
+  if(!item?.committed||isBusy()||control.disabled)return;
+  let store;setBusy(true);
+  try{
+   store=await openStore();
+   const saved=await store.commitReviewedRebind(item.project.id,item.revision,
+    {type:direction,confirmationId:item.project.id});
+   onCommitted(saved,saved.record.receipt.page);
+   status('DOM/SVG 身份重绑定'+(direction==='undo'?'撤销':'重做')+
+    '已原子保存为修订 '+saved.record.revision+'。','ok');
+  }catch(error){status('DOM/SVG 历史操作已拒绝：'+(error?.message||String(error)),'error');}
+  finally{store?.close();setBusy(false);update();}
+ }
+ undoRebind.addEventListener('click',()=>void historyRebind('undo'));
+ redoRebind.addEventListener('click',()=>void historyRebind('redo'));
  source.addEventListener('input',()=>{clearReview('HTML 草稿已更改；需要重新分析。');update();});
  pick.addEventListener('change',()=>{
   const old=pick.dataset.path;

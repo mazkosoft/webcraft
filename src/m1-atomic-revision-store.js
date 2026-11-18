@@ -36,6 +36,12 @@ export const validateM1RevisionSnapshot=entry=>{
   allowedEditorKinds.has(receipt.kind)&&typeof receipt.path==='string'&&receipt.path.length>0&&
   entry.project?.files?.some(file=>file.path===receipt.path&&
    (receipt.kind==='file'?/\.css$/i.test(file.path):/\.html?$/i.test(file.path)));
+ const rebindReceipt=receipt?.mode==='reviewed-dom-rebind'&&
+  Object.keys(receipt).sort().join('|')==='direction|fromRevision|mapped|mode|page|persisted|revision'&&
+  ['apply','undo','redo'].includes(receipt.direction)&&
+  typeof receipt.page==='string'&&/\.html?$/i.test(receipt.page)&&
+  entry.project?.files?.some(f=>f.path===receipt.page)&&
+  Number.isSafeInteger(receipt.mapped)&&receipt.mapped>=1&&receipt.mapped<=500;
  const renameReceipt=receipt?.mode==='path-rename'&&
   Object.keys(receipt).sort().join('|')==='direction|from|fromRevision|mode|persisted|references|revision|to'&&
   ['apply','undo','redo'].includes(receipt.direction)&&
@@ -52,7 +58,7 @@ export const validateM1RevisionSnapshot=entry=>{
   receipt?.persisted!==true||receipt.revision!==entry.revision||
   (entry.revision===1?receipt.mode!=='initialized':
    receipt.fromRevision!==entry.revision-1||
-   (receipt.mode!=='reviewed-html-update'&&!editorReceipt&&!syncReceipt&&!renameReceipt)))
+   (receipt.mode!=='reviewed-html-update'&&!editorReceipt&&!syncReceipt&&!renameReceipt&&!rebindReceipt)))
   throw new Error('M1 stored document record is corrupt');
  validatePair(entry.project,entry.identityLedger);
  return clone(entry);

@@ -75,7 +75,10 @@
    <label class="agree"><input type="checkbox" id="html-review-agree"><span>我已核对修改后的完整 HTML 与上述逐项对象证据，同意将此更改提交为独立 M1 修订。</span></label>
    <label class="id-label" for="html-review-id">输入工程 ID 再确认提交</label>
    <input id="html-review-id" type="text" spellcheck="false" autocomplete="off" placeholder="完整工程 ID">
-   <div class="control-line"><button id="html-review-commit" type="button" disabled>按审核结果原子保存 HTML 新修订</button></div>
+   <div class="control-line"><button id="html-review-commit" type="button" disabled>按审核结果原子保存 HTML 新修订</button>
+    <button id="html-review-undo-rebind" type="button" class="secondary" disabled>撤销最近 DOM/SVG 重绑定</button>
+    <button id="html-review-redo-rebind" type="button" class="secondary" disabled>重做最近 DOM/SVG 重绑定</button></div>
+   <p class="hint">D1：当旧对象选择器与新的稳定 ID 不同时，逐项确认后真正迁移补丁键与持久对象身份；新修订可整体撤销/重做。无法证明一对一对应的匿名对象、复杂引用和过期绑定仍会拒绝操作。</p>
   </section>
   <section class="panel" id="rename-panel" aria-labelledby="rename-title" hidden>
    <div class="step"><span>06</span><h2 id="rename-title">安全重命名页面 / 资源：新副本或原工程连续修订</h2></div>
