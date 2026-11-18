@@ -325,3 +325,16 @@ export async function restoreSourceCheckpoint(db,project,journal,expectedToken,c
   },fail);
  });
 }
+
+/** Read portable checkpoint snapshots from the same verified production IDB
+ * transaction. Refuse corrupted/stale project, history, authority or rows. */
+export async function readSourceCheckpointsForExport(db,project,journal,expectedToken){
+ const snapshot=snapshotForCheckpoint(project,journal),id=snapshot.project.id;
+ return transaction(db,'readonly',(store,finish,fail)=>{
+  getAll(store,['current','project:'+id,'history:'+id,sourceAuthorityKey(id),
+   sourceAuthorityGuardKey(id),'checkpoints:'+id],rows=>{
+   inspectCheckpointCurrent(rows,snapshot.project,snapshot.journal,expectedToken);
+   finish(checkpointRows(rows,id));
+  },fail);
+ });
+}

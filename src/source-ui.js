@@ -4,13 +4,13 @@ import {prepareProjectBindings} from './source-bindings.js';
 import {esc} from './render.js';
 import {sourcePath,sourcePages,validateSource,sourceFiles,compilePatches} from './source-project.js';
 import {bindDOMWorkspace} from './dom-workspace.js';
-import {zipBytes} from './zip.js';
+import {zipBytes,readStoredZip} from './zip.js';
 import {download} from './export.js';
 import {gradientPresetKey,normalizeGradientPresets,initialGradientPresets} from './gradient-presets.js';
 import {createCommandPalette} from './command-palette.js';
 import {installDesignWorkflow} from './design-workflow.js';
 import {packJournal,unpackJournal} from './history-journal.js';
-import {createM1SourceAuthorityCopy,readM1SourceAuthorityCopy,readM1SourceExportSnapshot,saveLegacySourceWithoutM1Authority,sourceAuthorityGuardKey,readM1SourceAuthorityForRecovery,saveM1SourceAuthorityCopy,createSourceCheckpoint,restoreSourceCheckpoint} from './source-authority-cas.js';
+import {createM1SourceAuthorityCopy,readM1SourceAuthorityCopy,readM1SourceExportSnapshot,saveLegacySourceWithoutM1Authority,sourceAuthorityGuardKey,readM1SourceAuthorityForRecovery,saveM1SourceAuthorityCopy,createSourceCheckpoint,restoreSourceCheckpoint,readSourceCheckpointsForExport} from './source-authority-cas.js';
 import {previewLegacySourceMigration} from './m1-native-revision-archive.js';
 import {openM1CompleteRevisionStore,makeM1CompleteSnapshot} from './m1-complete-revision-store.js';
 import {stageM1NativeWorkbenchCopy,mergeM1PresetsSafely} from './m1-native-workbench-copy.js';
@@ -23,6 +23,7 @@ import {stageM1NativeWorkbenchExport,buildM1WorkbenchExportZip} from './m1-nativ
 import {auditM1SourceCommandSnapshot,compareM1LiveAndPersisted} from './m1-command-snapshot-audit.js';
 import {planSourcePageSelection,planSourceFileSelection} from './source-page-navigation.js';
 import {stageLegacyBackupRestore} from './source-backup-restore.js';
+import {buildPortableCheckpointBackup,portableCheckpointFilename} from './source-checkpoint-backup.js';
 import {describeDocumentStatus} from './designer-context.js';
 import {designSession} from './design-session.js';
 import {coalesceAdjustment} from './history-intent.js';
@@ -67,7 +68,7 @@ export function bindSourceEditor({saveCanvas,toast}){
  backupHome.textContent='恢复 JSON 工程备份';backupHome.title='预览验证后创建独立恢复副本，不覆盖原工程';
  home.querySelector('.home-import-actions').append(backupHome);backupHome.onclick=()=>backupInput.click();
  const m1ZipInput=document.createElement('input');m1ZipInput.type='file';m1ZipInput.accept='.zip,application/zip';m1ZipInput.hidden=true;m1ZipInput.id='source-m1-zip-input';document.body.append(m1ZipInput);
- const m1Home=document.createElement('button');m1Home.type='button';m1Home.id='home-open-m1';m1Home.textContent='打开 M1 原生工程 ZIP';m1Home.title='先预览校验，再选择作为独立新副本打开；不会覆盖原工程';home.querySelector('.home-import-actions').append(m1Home);m1Home.onclick=()=>m1ZipInput.click();
+ const m1Home=document.createElement('button');m1Home.type='button';m1Home.id='home-open-m1';m1Home.textContent='打开 M1 工程 / 检查点 ZIP';m1Home.title='直接选择 M1 工程或检查点备份 ZIP，确认后创建独立可编辑副本';home.querySelector('.home-import-actions').append(m1Home);m1Home.onclick=()=>m1ZipInput.click();
  const m1SavedHome=document.createElement('button');m1SavedHome.type='button';m1SavedHome.id='home-open-m1-saved';
  m1SavedHome.textContent='从本机 M1 存档继续编辑';m1SavedHome.title='直接查看本浏览器已迁入的 M1 完整修订，确认后另建独立可编辑副本；无需先导出再上传 ZIP';
  home.querySelector('.home-import-actions').append(m1SavedHome);
@@ -165,6 +166,49 @@ export function bindSourceEditor({saveCanvas,toast}){
    return false;
   }
  }
+ let exportingCheckpoints=false;
+ async function exportPortableCheckpoints(ids=null){
+  if(exportingCheckpoints)return;
+  exportingCheckpoints=true;
+  try{
+   if(!safeFlushCodeEditor().ok)return;
+   await workspace?.flush();
+   exactCheckpointJournal();
+   if((dirty||documentPhase!=='saved')&&!await save())return;
+   const source=structuredClone(project),journal=exactCheckpointJournal();
+   const token=authorityToken?.id===source.id&&!authorityToken.invalid?authorityToken.token:null;
+   const stored=await readSourceCheckpointsForExport(db,source,journal,token);
+   const selected=ids?stored.filter(item=>ids.includes(item.id)):stored;
+   if(!selected.length||ids&&selected.length!==ids.length)
+    throw Error('目标检查点已变化或不存在，请刷新检查点列表');
+   const presets=currentM1Presets();
+   const backups=selected.map(item=>({item,backup:buildPortableCheckpointBackup(item,presets)}));
+   if(ids?.length===1){
+    const {item,backup}=backups[0];
+    download(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),
+     portableCheckpointFilename(item));
+   }else{
+    const files={
+     'README.txt':'Webcraft 检查点独立备份。可直接在 Webcraft 首页选择「打开 M1 工程 / 检查点 ZIP」，从列表选择历史版本安全恢复；也可解压 checkpoints/ 并通过「恢复 JSON 工程备份」单独打开任何 .hstudio.json。每个版本都会创建独立可编辑工程，不覆盖原文件。'
+    };
+    backups.forEach(({item,backup},index)=>{
+     files['checkpoints/'+portableCheckpointFilename(item,index+1)]=JSON.stringify(backup,null,2);
+    });
+    // Keep archives within the same 220 MB ZIP import safety envelope.
+    // A larger library can still be exported one checkpoint at a time.
+    const encoded=new TextEncoder();
+    const estimate=Object.entries(files).reduce((total,[name,data])=>
+     total+encoded.encode(name).length*2+encoded.encode(data).length+120,22);
+    if(estimate>210*1024*1024)
+     throw Error('检查点合集超过单个 ZIP 安全大小，请分别导出旧版本 JSON');
+    const bytes=zipBytes(files);
+    download(new Blob([bytes],{type:'application/zip'}),
+     (source.name||'webcraft').replace(/[\\/:*?"<>|]/g,'_').slice(0,46)+'-checkpoints.zip');
+   }
+   toast('已导出 '+backups.length+' 个检查点，可通过 JSON 备份恢复到其他浏览器');
+  }catch(error){onError(new Error('检查点独立备份失败，未修改工程：'+(error?.message||String(error))));}
+  finally{exportingCheckpoints=false;}
+ }
  async function browseCheckpoints(){
   try{
    if(!safeFlushCodeEditor().ok)return;
@@ -226,7 +270,20 @@ export function bindSourceEditor({saveCanvas,toast}){
      onError(new Error('检查点恢复失败，原工程保持不变：'+(error?.message||String(error))));
     }finally{restoring=false;buttons.forEach(item=>item.disabled=false);}
    };
-   row.append(button);picker.append(row);
+   row.append(button);
+   const portable=document.createElement('button');portable.type='button';
+   portable.dataset.checkpointExport=checkpoint.id;
+   portable.textContent='导出此版本 JSON';
+   portable.title='导出完整旧版本及撤销历史，可在其他浏览器恢复为独立工程';
+   portable.onclick=()=>void exportPortableCheckpoints([checkpoint.id]);
+   row.append(portable);picker.append(row);
+  }
+  if(entries.length){
+   const all=document.createElement('button');all.type='button';
+   all.id='source-checkpoint-export-all';all.textContent='导出全部检查点 ZIP';
+   all.title='每个检查点都是独立 .hstudio.json，解压后可在任意浏览器导入';
+   all.onclick=()=>void exportPortableCheckpoints();
+   picker.append(all);
   }
   if(!entries.length){
    const empty=document.createElement('p');
@@ -998,6 +1055,7 @@ export function bindSourceEditor({saveCanvas,toast}){
    {id:'audit-m1-history',label:'只读检查工程与撤销历史',group:'文件',keywords:'工程 一致性 检查 历史 诊断 M1 audit',run:()=>m1AuditButton.click()},
    {id:'checkpoint-create',label:'创建文档检查点',group:'文件',keywords:'备份 版本 snapshot checkpoint',run:()=>{const name=prompt('检查点名称','手动检查点');if(name?.trim())void createCheckpoint(name);}},
    {id:'checkpoint-restore',label:'恢复文档检查点',group:'文件',keywords:'恢复 备份 版本 restore checkpoint',run:()=>void browseCheckpoints()},
+   {id:'checkpoint-portable',label:'导出所有检查点 ZIP',group:'文件',keywords:'离线 独立 跨浏览器 backup checkpoints archive',run:()=>void exportPortableCheckpoints()},
    {id:'new-blank',label:'新建空白文档',group:'文件',keywords:'新建 blank',run:()=>blank()},
    {id:'open-folder',label:'打开 HTML 文件夹',group:'文件',keywords:'导入 打开文件夹',run:()=>folder.click()},
    {id:'open-file',label:'导入单个 HTML 文件',group:'文件',keywords:'导入 单文件 html',run:()=>singleFile.click()},
@@ -1206,27 +1264,61 @@ export function bindSourceEditor({saveCanvas,toast}){
   }catch(error){onError(new Error('M1 工程 ZIP 校验失败：'+(error?.message||String(error))));}
   finally{m1ZipBusy=false;}
  }
+ async function presentCheckpointZipCopy(archive){
+  const items=[...archive].filter(([path])=>/^checkpoints\/[^/]+\.hstudio\.json$/i.test(path));
+  if(!items.length)return false;
+  if(items.length>6||archive.size!==items.length+1||!archive.has('README.txt'))
+   throw Error('检查点 ZIP 目录不完整或包含额外文件，已停止导入');
+  const decoder=new TextDecoder('utf-8',{fatal:true}),ids=new Set();
+  const versions=items.map(([path,data])=>{
+   if(data.length>145*1024*1024)throw Error('检查点版本超过 JSON 导入限制');
+   const parsed=JSON.parse(decoder.decode(data)),meta=parsed?.checkpoint;
+   if(parsed?.format!=='homepage-studio-backup'||parsed.version!==1||
+    typeof meta?.id!=='string'||!meta.id||ids.has(meta.id)||
+    typeof meta.label!=='string'||!Number.isFinite(meta.createdAt))
+    throw Error('检查点 ZIP 包含无效或重复的版本');
+   ids.add(meta.id);
+   const staged=stageLegacyBackupRestore(parsed);
+   return {meta,staged};
+  });
+  const picker=document.createElement('dialog');picker.id='source-checkpoint-zip-picker';
+  picker.className='source-m1-native-preview';
+  const title=document.createElement('h2');title.textContent='选择检查点恢复版本';picker.append(title);
+  const note=document.createElement('p');
+  note.textContent='已验证 '+versions.length+' 个离线检查点。选择版本后仍需确认，系统才创建独立可编辑工程副本。原工程和其他版本不会被覆盖。';
+  picker.append(note);
+  for(const {meta,staged} of versions){
+   const row=document.createElement('div');row.className='checkpoint-row';
+   const info=document.createElement('span');
+   info.textContent=meta.label+' · '+new Date(meta.createdAt).toLocaleString('zh-CN')+
+    ' · '+staged.source.pages+' 页 / '+staged.source.files+' 文件';
+   const button=document.createElement('button');button.type='button';
+   button.dataset.checkpointZipSelect=meta.id;button.textContent='预览并恢复';
+   button.onclick=()=>{picker.close();picker.remove();void presentLegacyBackupStaged(staged);};
+   row.append(info,button);picker.append(row);
+  }
+  const cancel=document.createElement('button');cancel.type='button';cancel.textContent='取消';
+  cancel.id='source-checkpoint-zip-cancel';cancel.onclick=()=>{picker.close();picker.remove();};
+  picker.append(cancel);picker.addEventListener('cancel',()=>picker.remove());
+  document.body.append(picker);picker.showModal();
+  return true;
+ }
  m1ZipInput.onchange=async()=>{
   const file=m1ZipInput.files?.[0];m1ZipInput.value='';
   if(!file||m1ZipBusy)return;
   try{
    if(!/\.zip$/i.test(file.name)||!file.size||file.size>220*1024*1024)
-    throw new Error('请选择不超过 220 MB 的 M1 原生工程 .zip（不支持普通发布 ZIP）');
-   await presentM1NativeCopy(new Uint8Array(await file.arrayBuffer()));
-  }catch(error){onError(new Error('M1 ZIP 读取失败：'+(error?.message||String(error))));}
+    throw new Error('请选择不超过 220 MB 的 M1 工程或检查点备份 ZIP（不能是普通发布网站 ZIP）');
+   const bytes=new Uint8Array(await file.arrayBuffer()),archive=readStoredZip(bytes);
+   if(archive.has('README.txt')&&[...archive.keys()].some(name=>/^checkpoints\/[^/]+\.hstudio\.json$/i.test(name)))
+    await presentCheckpointZipCopy(archive);
+   else await presentM1NativeCopy(bytes);
+  }catch(error){onError(new Error('工程 / 检查点 ZIP 读取失败：'+(error?.message||String(error))));}
  };
  // Legacy JSON backups now restore as explicitly confirmed, separately
   // identified, atomic copies. A failed validation or write leaves the open
   // project and its previous current pointer intact.
-  let backupRestoreBusy=false;
-  backupInput.onchange=async()=>{
-   const file=backupInput.files?.[0];backupInput.value='';
-   if(!file||backupRestoreBusy)return;
-   backupRestoreBusy=true;
-   try{
-    if(!file.name.toLowerCase().endsWith('.json')||!file.size||file.size>145*1024*1024)
-     throw Error('请选择不超过 145 MB 的 Webcraft JSON 工程备份');
-    const staged=stageLegacyBackupRestore(JSON.parse(await file.text()));
+   async function presentLegacyBackupStaged(staged){
     const picker=document.createElement('dialog');picker.id='source-backup-restore-preview';
     picker.className='source-m1-native-preview';
     const heading=document.createElement('h2');heading.textContent='安全恢复 JSON 工程备份';picker.append(heading);
@@ -1277,6 +1369,17 @@ export function bindSourceEditor({saveCanvas,toast}){
      finally{yes.disabled=false;no.disabled=false;switching=false;dialog.inert=false;}
     };
     document.body.append(picker);picker.showModal();
+   }
+  let backupRestoreBusy=false;
+  backupInput.onchange=async()=>{
+   const file=backupInput.files?.[0];backupInput.value='';
+   if(!file||backupRestoreBusy)return;
+   backupRestoreBusy=true;
+   try{
+    if(!file.name.toLowerCase().endsWith('.json')||!file.size||file.size>145*1024*1024)
+     throw Error('请选择不超过 145 MB 的 Webcraft JSON 工程备份');
+    const staged=stageLegacyBackupRestore(JSON.parse(await file.text()));
+    await presentLegacyBackupStaged(staged);
    }catch(error){onError(new Error('备份验证失败：'+(error?.message||String(error))));}
    finally{backupRestoreBusy=false;}
   };

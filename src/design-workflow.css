@@ -768,3 +768,36 @@
 @media(max-height:650px){
   #studio-home .home-layout {padding-top:25px;padding-bottom:25px}
 }
+
+/* M1 portable history: readable version cards, not a row of cramped actions. */
+#source-checkpoint-picker .checkpoint-row{
+ display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;
+ column-gap:9px;row-gap:2px;padding:12px 0;border-bottom:1px solid #444d55;
+}
+#source-checkpoint-picker .checkpoint-row span{
+ grid-column:1;grid-row:1;min-width:0;font-weight:550;overflow-wrap:anywhere;
+}
+#source-checkpoint-picker .checkpoint-row small{
+ grid-column:1;grid-row:2;color:#aeb9c5;min-width:0;font-size:11px;
+}
+#source-checkpoint-picker .checkpoint-row [data-checkpoint-restore]{grid-column:2;grid-row:1/span 2}
+#source-checkpoint-picker .checkpoint-row [data-checkpoint-export]{
+ grid-column:3;grid-row:1/span 2;background:#353d45;border-color:#67717d;color:#e1e9f1;
+}
+#source-checkpoint-export-all{
+ display:block;width:100%;margin-top:18px;background:#3b4957!important;color:#edf4fc!important;
+}
+#source-checkpoint-zip-picker .checkpoint-row{
+ display:flex;align-items:center;justify-content:space-between;gap:14px;
+ padding:12px 0;border-bottom:1px solid #444d55;
+}
+#source-checkpoint-zip-picker .checkpoint-row span{flex:1;min-width:0;overflow-wrap:anywhere}
+#source-checkpoint-zip-picker .checkpoint-row button{flex-shrink:0}
+@media(max-width:650px){
+ #source-checkpoint-picker .checkpoint-row{grid-template-columns:1fr 1fr}
+ #source-checkpoint-picker .checkpoint-row span{grid-column:1/-1;grid-row:1}
+ #source-checkpoint-picker .checkpoint-row small{grid-column:1/-1;grid-row:2}
+ #source-checkpoint-picker .checkpoint-row [data-checkpoint-restore]{grid-column:1;grid-row:3}
+ #source-checkpoint-picker .checkpoint-row [data-checkpoint-export]{grid-column:2;grid-row:3}
+ #source-checkpoint-zip-picker .checkpoint-row{flex-wrap:wrap}
+}

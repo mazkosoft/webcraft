@@ -1,16 +1,16 @@
 import {spawn} from 'node:child_process';
-import {mkdtemp,readFile,readdir,rm} from 'node:fs/promises';
+import {mkdtemp,readFile,readdir,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {resolve,join} from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
 import assert from 'node:assert/strict';
-import {readStoredZip} from '../src/zip.js';
+import {readStoredZip,zipBytes} from '../src/zip.js';
 
 const base=process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:43232';
 const exe=process.env.WEBCRAFT_CHROME||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const profile=await mkdtemp(join(tmpdir(),'webcraft-m1-pages-'));
 const output=await mkdtemp(join(tmpdir(),'webcraft-m1-pages-download-'));
-let browser,ws,seq=0,passed=0;
+let browser,ws,seq=0,passed=0,secondBrowser=null,secondProfile=null,firstWS=null;
 const pending=new Map();
 const send=(method,params={})=>new Promise((resolve,reject)=>{
  const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));
@@ -430,6 +430,161 @@ try{
   previous:modifiedCheckpointState.project.files.find(f=>f.path==='style.css').data,
   revision:undoRestoreState.authority?.revision
  }),r=>{assert.equal(r.actual,r.previous);assert.equal(r.revision,resumedCheckpointState.authority.revision+1);});
+ // Export a historical checkpoint without changing the current edited page.
+ await evaluate("document.querySelector('[data-checkpoint-list]').click();true");
+ await until("document.querySelector('#source-checkpoint-picker')?.open===true");
+ await evaluate(`document.querySelector('[data-checkpoint-export="${baselineCheckpoints.items[0].id}"]')?.click();true`);
+ const portableHelpers=await import('../src/source-checkpoint-backup.js');
+ const portableName=portableHelpers.portableCheckpointFilename(baselineCheckpoints.items[0]);
+ for(let n=0;n<100;n++){
+  if((await readdir(output)).includes(portableName))break;
+  await sleep(125);
+ }
+ assert.ok((await readdir(output)).includes(portableName),'checkpoint JSON did not download');
+ const portable=JSON.parse(await readFile(join(output,portableName),'utf8'));
+ await check('single historical checkpoint downloads a complete portable JSON, not the current CSS',async()=>({
+  format:portable.format,version:portable.version,
+  checkpointId:portable.checkpoint?.id,
+  files:portable.project.files.length,history:portable.history.undo.length,
+  css:portable.project.files.find(f=>f.path==='style.css')?.data,
+  prior:baselineCSS,
+  changed:undoRestoreState.project.files.find(f=>f.path==='style.css')?.data
+ }),r=>{
+  assert.equal(r.format,'homepage-studio-backup');assert.equal(r.version,1);
+  assert.equal(r.checkpointId,baselineCheckpoints.items[0].id);
+  assert.equal(r.files,6);assert.ok(r.history>=3);
+  assert.equal(r.css,r.prior);assert.notEqual(r.css,r.changed);
+ });
+ await evaluate("document.querySelector('#source-checkpoint-export-all').click();true");
+ let bulkPath;
+ for(let n=0;n<100;n++){
+  const matches=(await readdir(output)).filter(f=>f.endsWith('-checkpoints.zip'));
+  if(matches.length){bulkPath=join(output,matches[0]);break;}
+  await sleep(125);
+ }
+ assert.ok(bulkPath,'bulk checkpoint ZIP was not downloaded');
+ const archive=readStoredZip(new Uint8Array(await readFile(bulkPath)));
+ await check('all checkpoint versions export as separate recoverable JSON files in one ZIP',async()=>{
+  const all=[...archive].filter(([name])=>name.endsWith('.hstudio.json'));
+  const backups=all.map(([name,bytes])=>({name,backup:JSON.parse(new TextDecoder().decode(bytes))}));
+  return {count:all.length,readme:archive.has('README.txt'),
+   allValid:backups.every(({backup})=>backup.format==='homepage-studio-backup'&&backup.project.files.length===6),
+   baseline:backups.some(({backup})=>backup.checkpoint.id===baselineCheckpoints.items[0].id),
+   preserved:backups.some(({backup})=>backup.project.files.some(f=>f.path==='style.css'&&f.data===modifiedCheckpointState.project.files.find(p=>p.path==='style.css').data))};
+ },r=>{assert.ok(r.count>=3&&r.readme&&r.allValid&&r.baseline&&r.preserved);});
+ await evaluate("document.querySelector('#source-checkpoint-picker button:last-child').click();true");
+ // True cross-profile recovery: fresh Chrome/Edge data folder, no pre-existing
+ // Webcraft IndexedDB or localStorage, same downloaded historical JSON.
+ secondProfile=await mkdtemp(join(tmpdir(),'webcraft-m1-clean-'));
+ secondBrowser=spawn(exe,['--headless=new','--no-first-run','--disable-extensions',
+  '--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+secondProfile,'about:blank'],
+  {stdio:'ignore',windowsHide:true});
+ let secondPort=0;
+ for(let i=0;i<100;i++){
+  try{secondPort=Number((await readFile(join(secondProfile,'DevToolsActivePort'),'utf8')).split(/\r?\n/)[0]);if(secondPort)break;}
+  catch{}await sleep(150);
+ }
+ assert.ok(secondPort,'fresh browser CDP unavailable');
+ const freshTabs=await(await fetch('http://127.0.0.1:'+secondPort+'/json/list')).json();
+ firstWS=ws;
+ ws=new WebSocket(freshTabs.find(t=>t.type==='page').webSocketDebuggerUrl);
+ await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject;});
+ ws.onmessage=e=>{const msg=JSON.parse(e.data);if(!msg.id)return;const job=pending.get(msg.id);if(!job)return;
+  pending.delete(msg.id);msg.error?job.reject(Error(msg.error.message)):job.resolve(msg.result);};
+ await send('Runtime.enable');await send('Page.enable');
+ await send('Page.navigate',{url:base});
+ await until("document.querySelector('#studio-home')?.hidden===false && !!document.querySelector('#home-open-backup')");
+ await check('fresh browser profile has no previous saved project or active pointer',async()=>evaluate(`(async()=>{
+  const db=await new Promise((resolve,reject)=>{const request=indexedDB.open('homepage-studio-source');
+   request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)});
+  const get=k=>new Promise((resolve,reject)=>{const r=db.transaction('draft','readonly').objectStore('draft').get(k);
+   r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});
+  const current=await get('current'),projects=await get('projects');db.close();
+  return {current,projects:projects||{},home:!document.querySelector('#studio-home').hidden};})()`),
+  r=>{assert.ok(r.home);assert.ok(!r.current);assert.deepEqual(r.projects,{});});
+ const cleanTree=await send('DOM.getDocument',{depth:1});
+ const cleanInput=await send('DOM.querySelector',{nodeId:cleanTree.root.nodeId,selector:'#source-backup-input'});
+ assert.ok(cleanInput.nodeId,'fresh profile backup picker unavailable');
+ await send('DOM.setFileInputFiles',{nodeId:cleanInput.nodeId,files:[join(output,portableName)]});
+ await until("document.querySelector('#source-backup-restore-preview')?.open===true");
+ await evaluate("document.querySelector('#source-backup-restore-confirm').click();true");
+ await until("!document.querySelector('#source-backup-restore-preview') && document.querySelector('#source-save-state')?.dataset.state==='saved'",125);
+ const freshCopy=await evaluate(backupState);
+ await check('historical checkpoint imports into an empty browser as independent editable source',async()=>({
+  id:freshCopy.id,source:portable.project.id,files:freshCopy.project.files.length,
+  exactFiles:JSON.stringify(freshCopy.project.files)===JSON.stringify(portable.project.files),
+  exactPatches:JSON.stringify(freshCopy.project.patches)===JSON.stringify(portable.project.patches),
+  undo:freshCopy.history.undo.length,expectedUndo:portable.history.undo.length,
+  authority:!!freshCopy.authority,
+  scriptsDisabled:freshCopy.project.runScripts===false,
+  css:freshCopy.project.files.find(f=>f.path==='style.css')?.data
+ }),r=>{
+  assert.notEqual(r.id,r.source);assert.equal(r.files,6);
+  assert.ok(r.exactFiles&&r.exactPatches&&r.authority&&r.scriptsDisabled);
+  assert.equal(r.undo,r.expectedUndo);assert.equal(r.css,baselineCSS);
+ });
+ await choose('#source-file','style.css');
+ await until("document.querySelector('#source-code')?.dataset.filePath==='style.css'");
+ await evaluate(`(()=>{const el=document.querySelector('#source-code');el.value+='\\n/* FRESH-PROFILE-EDIT */';
+  el.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('#source-apply-file').click();return true;})()`);
+ await until("document.querySelector('#source-code')?.value.includes('FRESH-PROFILE-EDIT')");
+ await evaluate("document.querySelector('#source-save').click();true");
+ await until("document.querySelector('#source-save-state')?.dataset.state==='saved'");
+ const changedFresh=await evaluate(backupState);
+ await check('fresh-profile restored checkpoint is writable and atomically advances revision',async()=>({
+  id:changedFresh.id,revision:changedFresh.authority?.revision,
+  css:changedFresh.project.files.find(f=>f.path==='style.css').data
+ }),r=>{
+  assert.equal(r.id,freshCopy.id);assert.ok(r.revision>=2);
+  assert.notEqual(r.css,baselineCSS);
+ });
+ // Import the complete ZIP directly in the fresh profile: no extraction or
+ // special migration path. Select one checkpoint and reuse the same atomic
+ // JSON confirmation workflow.
+ const zipTree=await send('DOM.getDocument',{depth:1});
+ const zipInput=await send('DOM.querySelector',{nodeId:zipTree.root.nodeId,selector:'#source-m1-zip-input'});
+ assert.ok(zipInput.nodeId,'bulk ZIP import input missing');
+ await send('DOM.setFileInputFiles',{nodeId:zipInput.nodeId,files:[bulkPath]});
+ await until("document.querySelector('#source-checkpoint-zip-picker')?.open===true");
+ await check('bulk ZIP opens a list of selectable historical versions without replacing the current project',async()=>evaluate(`({
+  options:document.querySelectorAll('#source-checkpoint-zip-picker [data-checkpoint-zip-select]').length,
+  hasBaseline:!!document.querySelector('#source-checkpoint-zip-picker [data-checkpoint-zip-select="${baselineCheckpoints.items[0].id}"]'),
+  current:document.querySelector('#source-code')?.value?.includes('FRESH-PROFILE-EDIT')})`),
+  r=>{assert.equal(r.options,3);assert.ok(r.hasBaseline&&r.current);});
+ await evaluate(`document.querySelector('#source-checkpoint-zip-picker [data-checkpoint-zip-select="${baselineCheckpoints.items[0].id}"]').click();true`);
+ await until("document.querySelector('#source-backup-restore-preview')?.open===true");
+ await check('selecting a version from ZIP reuses independent backup confirmation',async()=>({
+  before:await evaluate(backupState),
+  review:await evaluate("document.querySelector('#source-backup-restore-details')?.textContent")}),
+  r=>{assert.equal(r.before.id,changedFresh.id);assert.ok(r.review.includes('6 文件'));});
+ await evaluate("document.querySelector('#source-backup-restore-confirm').click();true");
+ await until("!document.querySelector('#source-backup-restore-preview') && document.querySelector('#source-save-state')?.dataset.state==='saved'",125);
+ const zipRestored=await evaluate(backupState);
+ await check('ZIP checkpoint restore is a distinct protected editable project',async()=>({
+  id:zipRestored.id,previous:changedFresh.id,source:portable.project.id,
+  protected:!!zipRestored.authority,
+  sameFiles:JSON.stringify(zipRestored.project.files)===JSON.stringify(portable.project.files),
+  samePatches:JSON.stringify(zipRestored.project.patches)===JSON.stringify(portable.project.patches),
+  sameUndo:zipRestored.history.undo.length===portable.history.undo.length,
+  scriptsDisabled:zipRestored.project.runScripts===false
+ }),r=>{assert.notEqual(r.id,r.previous);assert.notEqual(r.id,r.source);
+  assert.ok(r.protected&&r.sameFiles&&r.samePatches&&r.sameUndo&&r.scriptsDisabled);});
+ const corrupted=structuredClone(portable);
+ corrupted.history.undo=[{kind:'unsafe',path:'index.html',before:0,after:1}];
+ const corruptedPath=join(output,'invalid-checkpoint-bundle.zip');
+ await writeFile(corruptedPath,zipBytes({
+  'README.txt':'A deliberately corrupted checkpoint bundle',
+  'checkpoints/01-invalid.hstudio.json':JSON.stringify(corrupted)
+ }));
+ await send('DOM.setFileInputFiles',{nodeId:zipInput.nodeId,files:[corruptedPath]});
+ await until("document.querySelector('#source-status')?.textContent.includes('工程 / 检查点 ZIP 读取失败')",120);
+ const rejectedBundle=await evaluate(backupState);
+ await check('invalid checkpoint ZIP is rejected before any project, history or authority mutation',async()=>({
+  sameProject:JSON.stringify(rejectedBundle.project)===JSON.stringify(zipRestored.project),
+  sameHistory:JSON.stringify(rejectedBundle.history)===JSON.stringify(zipRestored.history),
+  sameToken:rejectedBundle.authority?.token===zipRestored.authority?.token,
+  notOpened:await evaluate("!document.querySelector('#source-checkpoint-zip-picker')?.open")
+ }),r=>{assert.ok(r.sameProject&&r.sameHistory&&r.sameToken&&r.notOpened);});
  console.log('RESULT '+JSON.stringify({passed,failed:0,browser:exe}));
 }finally{
  // A successful browser test must release its preview session. Killing the
@@ -441,7 +596,10 @@ try{
   }
  }catch{}
  try{ws?.close();}catch{}
+ try{firstWS?.close();}catch{}
+ try{secondBrowser?.kill();}catch{}
  try{browser?.kill();}catch{}
+ if(secondProfile)await rm(secondProfile,{recursive:true,force:true,maxRetries:5,retryDelay:300});
  await rm(profile,{recursive:true,force:true,maxRetries:5,retryDelay:300});
  await rm(output,{recursive:true,force:true,maxRetries:5,retryDelay:300});
 }
