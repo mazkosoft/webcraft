@@ -14,6 +14,7 @@ import {breakpointFor} from './document-model.js';
 import {describeEditContext} from './edit-context.js';
 import {targetAppearance,projectAppearance} from './appearance-model.js';
 import {captureLayerStyle,applyLayerStyle} from './style-clipboard.js';
+import {stylePresetKey,stylePresetLimit,normalizeStylePresets,createStylePreset,addStylePreset,deleteStylePreset,mergeStylePresets} from './style-presets.js';
 import {stageSampledLayerColor} from './layer-color-sampler.js';
 import {standaloneVectorAsset} from './graphic-asset-export.js';
 import {download} from './export.js';
@@ -336,6 +337,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  // Session-only style clipboard: no OS clipboard permissions and no project
  // mutation until Paste is explicitly confirmed as one undoable patch.
  let copiedLayerStyle=null,pendingColorSample=null;
+ let refreshStylePresets=()=>{};
  const styleTransfer=document.createElement('div');
  styleTransfer.className='style-transfer-actions';
  styleTransfer.innerHTML='<button type="button" data-copy-layer-style>复制图层样式</button><button type="button" data-paste-layer-style disabled>粘贴图层样式</button><label class="layer-color-channel">吸色目标 <select data-sample-color-channel aria-label="画布吸色目标"><option value="auto">智能选择</option><option value="fill">SVG 填充</option><option value="stroke">SVG 描边</option><option value="text">文字颜色</option><option value="background">背景颜色</option></select></label><button type="button" data-sample-layer-color>从画布吸色</button><button type="button" data-sample-layer-style>从画布吸取样式</button><small data-sample-color-status role="status" hidden></small>';
@@ -359,6 +361,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
   styleSampleButton.textContent=pendingColorSample?.mode==='style'?'取消吸样 · Esc':'从画布吸取样式';
   sampleStatus.hidden=!pendingColorSample;
   sampleStatus.textContent=pendingColorSample?(pendingColorSample.mode==='style'?'点击其他可编辑矢量对象，复制整套渐变、描边、透明度和效果；Esc 取消':'点击网页里的实色形状、文字或背景；Esc 取消'):'';
+  refreshStylePresets();
  };
  const cancelColorSample=(notifyCanvas=true)=>{
   if(!pendingColorSample)return;
@@ -399,6 +402,109 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
    toast('已粘贴图层样式，可撤销');
   }catch(error){toast(error.message);}
  };
+ const styleLibrary=document.createElement('details');
+ styleLibrary.className='style-preset-library';
+ styleLibrary.innerHTML='<summary>图层样式预设 <small data-style-preset-count></small></summary><div class="style-preset-fields"><label>已保存预设<select data-style-preset-picker aria-label="选择图层样式预设"><option value="">选择预设</option></select></label><label>新预设名称<input data-style-preset-name maxlength="60" placeholder="例如：镀铬渐变 + 柔和阴影"></label><div class="style-preset-actions"><button type="button" data-style-preset-save>保存当前样式</button><button type="button" data-style-preset-apply>应用到图层</button><button type="button" data-style-preset-delete>删除预设</button></div><div class="style-preset-actions"><button type="button" data-style-preset-export>导出预设 JSON</button><button type="button" data-style-preset-import>导入预设 JSON</button></div><small data-style-preset-message role="status">预设保存在此浏览器；导出 JSON 可备份或迁移，不包含布局与图片资源。</small></div>';
+ styleTransfer.append(styleLibrary);
+ const presetChoose=styleLibrary.querySelector('[data-style-preset-picker]');
+ const presetName=styleLibrary.querySelector('[data-style-preset-name]');
+ const presetMessage=styleLibrary.querySelector('[data-style-preset-message]');
+ const presetCount=styleLibrary.querySelector('[data-style-preset-count]');
+ const presetSave=styleLibrary.querySelector('[data-style-preset-save]');
+ const presetApply=styleLibrary.querySelector('[data-style-preset-apply]');
+ const presetDelete=styleLibrary.querySelector('[data-style-preset-delete]');
+ const presetExport=styleLibrary.querySelector('[data-style-preset-export]');
+ const presetImport=styleLibrary.querySelector('[data-style-preset-import]');
+ const presetFile=document.createElement('input');
+ presetFile.type='file';presetFile.id='dom-style-preset-file';presetFile.accept='.json,application/json';presetFile.hidden=true;
+ styleLibrary.append(presetFile);
+ let savedPresets=[],presetFault=false;
+ try{
+  const stored=localStorage.getItem(stylePresetKey);
+  if(stored!==null)savedPresets=normalizeStylePresets(JSON.parse(stored));
+ }catch{presetFault=true;}
+ let presetSignature='';
+ refreshStylePresets=()=>{
+  const signature=JSON.stringify(savedPresets.map(item=>[item.id,item.name]));
+  if(signature!==presetSignature){
+   presetSignature=signature;
+   const previous=presetChoose.value;
+   presetChoose.replaceChildren(new Option('选择预设',''));
+   for(const item of savedPresets)presetChoose.append(new Option(item.name,item.id));
+   presetChoose.value=savedPresets.some(p=>p.id===previous)?previous:'';
+  }
+  presetCount.textContent=savedPresets.length+' / '+stylePresetLimit;
+  const editable=canSampleColor()&&!pendingColorSample;
+  presetChoose.disabled=presetFault||!savedPresets.length;
+  presetSave.disabled=presetFault||!editable||savedPresets.length>=stylePresetLimit;
+  presetApply.disabled=presetFault||!editable||!presetChoose.value;
+  presetDelete.disabled=presetFault||!presetChoose.value;
+  presetExport.disabled=presetFault||!savedPresets.length;
+  presetImport.disabled=presetFault;
+  if(presetFault)presetMessage.textContent='本地预设格式异常，为避免覆盖原数据已暂停写入；请备份浏览器存储后修复。';
+ };
+ const savePresetList=items=>{
+  if(presetFault)throw Error('预设库存在错误，未覆盖原有本地数据');
+  const next=normalizeStylePresets(items);
+  localStorage.setItem(stylePresetKey,JSON.stringify(next));
+  savedPresets=next;
+  refreshStylePresets();
+ };
+ presetChoose.onchange=()=>{refreshStylePresets();};
+ presetSave.onclick=()=>{
+  try{
+   if(!canSampleColor()||pendingColorSample)throw Error('先选择一个可编辑且未锁定的图层');
+   const key=selected[0],project=getProject();
+   const item=createStylePreset(project.patches[page]?.[key]||{},presetName.value);
+   savePresetList(addStylePreset(savedPresets,item));
+   presetChoose.value=item.id;refreshStylePresets();
+   presetMessage.textContent='已保存：'+item.name+'。可跨工程应用或导出备份。';
+   presetName.value='';
+  }catch(e){toast('预设未保存：'+e.message);}
+ };
+ presetApply.onclick=()=>{
+  try{
+   if(!canSampleColor()||pendingColorSample)throw Error('先选择未锁定的目标图层');
+   const item=savedPresets.find(entry=>entry.id===presetChoose.value);
+   if(!item)throw Error('请选择一个已保存的预设');
+   const project=getProject(),key=selected[0],next=structuredClone(project.patches[page]||{});
+   next[key]=applyLayerStyle(next[key]||{},item.style);
+   validateSource({...project,patches:{...project.patches,[page]:next}});
+   updatePatches(next);
+   presetMessage.textContent='已应用 '+item.name+'；不改变对象几何与位置，可撤销。';
+  }catch(e){toast('预设未应用：'+e.message);}
+ };
+ presetDelete.onclick=()=>{
+  const item=savedPresets.find(entry=>entry.id===presetChoose.value);
+  if(!item||!confirm('删除图层样式预设「'+item.name+'」？已应用的图层不会受到影响。'))return;
+  try{
+   savePresetList(deleteStylePreset(savedPresets,item.id));
+   presetMessage.textContent='已删除预设；现有图层没有改变。';
+  }catch(e){toast('删除预设失败：'+e.message);}
+ };
+ presetExport.onclick=()=>{
+  try{
+   const safe=normalizeStylePresets(savedPresets);
+   download(new Blob([JSON.stringify({format:'webcraft-style-presets',version:1,presets:safe},null,2)],{type:'application/json'}),'webcraft-style-presets.json');
+   presetMessage.textContent='已导出预设备份 JSON，可在其他浏览器导入。';
+  }catch(e){toast('导出预设失败：'+e.message);}
+ };
+ presetImport.onclick=()=>presetFile.click();
+ presetFile.onchange=async()=>{
+  const file=presetFile.files?.[0];presetFile.value='';if(!file)return;
+  try{
+   if(file.size<2||file.size>4*1024*1024)throw Error('预设文件必须小于 4 MB');
+   const backup=JSON.parse(await file.text());
+   if(!backup||backup.format!=='webcraft-style-presets'||backup.version!==1)
+    throw Error('不支持的样式预设备份格式');
+   const imported=normalizeStylePresets(backup.presets);
+   const before=savedPresets.length,merged=mergeStylePresets(savedPresets,imported);
+   savePresetList(merged);
+   presetMessage.textContent='成功导入 '+(merged.length-before)+' 项，重复项已安全跳过；原预设未覆盖。';
+  }catch(e){toast('导入预设失败：'+e.message);}
+ };
+ if(presetFault)presetMessage.textContent='本地预设数据有误。为保护现有备份，保存和导入已禁用。';
+ refreshStylePresets();
  const appearanceRoot=document.createElement('section');$('.source-inspector').append(appearanceRoot);const appearance=createAppearancePanel(appearanceRoot,{get:()=>sharedStyles?.active?sharedStyles.getCSS():selected.length>1?{}:targetAppearance(activePatch(),appearanceLayers?.target).css||{},set:setAppearanceCSS,notice:toast,background:type=>{if(sharedStyles?.active&&type==='none'){sharedStyles.setCSS({...sharedStyles.getCSS(),'background-color':'transparent','background-image':'none'});return;}if(!selected.length&&!sharedStyles?.active)return;if(type==='solid'){const input=root.querySelector('[data-css="background-color"]');input.dataset.forceOpaque='true';input.nextElementSibling.click();delete input.dataset.forceOpaque;}else if(type==='gradient'){paintTarget=gradientTarget.value='fill';if(!getGradient())setGradient(defaultGradient());layout.show('gradient');gradientEditor.render();}else{const next=structuredClone(getProject().patches[page]||{}),p=next[selected[0]]??={};if(appearanceLayers?.target){const part=(p.appearance??={})[appearanceLayers.target]??={};part.css={...part.css,'background-image':'none','background-color':'transparent'};part.gradient=null;updatePatches(next);return;}p.css={...p.css,'background-image':'none','background-color':'transparent'};(p.design??={}).gradient=null;p.design.background='';delete p['background-color'];updatePatches(next);}}});
  const changeImageFill=(change)=>{if(selected.length!==1||sharedStyles?.active)return;const next=structuredClone(getProject().patches[page]||{}),element=next[selected[0]]?.element;if(!element?.vector)return;element.imageFill=change===null?null:{...activePatch().element?.imageFill,...change};updatePatches(next);};
  const maskImage=kind=>{const current=activePatch().element;if(current?.kind!=='image')return;const next=structuredClone(getProject().patches[page]||{}),p=next[selected[0]],{src,naturalWidth,naturalHeight,...element}=current;p.element={...element,kind:'vector',vector:shapeVector(kind),shape:{kind,radii:[20,20,20,20],sides:5,linked:true,cornerStyle:'round'},imageFill:{src,width:naturalWidth||current.w,height:naturalHeight||current.h,x:.5,y:.5,scale:1,fit:'cover'}};updatePatches(next);command('image-content',{active:true});};

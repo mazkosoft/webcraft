@@ -1363,5 +1363,103 @@ try{
   if(JSON.stringify(reopened)!==JSON.stringify(before))throw Error('Rejected style transfer persisted phantom change');
   return {incompatibleRejected:true,escapeCanceled:true,reopened:true,before};
  });
+ await run('M4 reusable style presets save apply across projects export import and survive reload',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-new');await untilFrame('!!document.body',13000);
+  await click('.blank-canvas-guide [data-blank-action="rect"]');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",11000);
+  const first=await frameEval("document.querySelector('[data-studio-added]')?.dataset.studioAdded");
+  const change=async(s,value)=>evaluate("(()=>{const el=document.querySelector("+JSON.stringify(s)+");if(!el||el.disabled)return false;el.value="+JSON.stringify(value)+";el.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  if(!await change('#vector-fill-type','gradient')||!await change('#vector-stroke-type','gradient')||
+   !await change('#dom-vector-width','6')||!await change('#vector-fill-opacity','68')||
+   !await change('[data-css="box-shadow"]','0 8px 24px rgba(0,0,0,0.2)')||
+   !await change('[data-css="opacity"]','75'))
+   throw Error('Failed to prepare double-gradient source style preset');
+  await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(first)+"] path')?.getAttribute('stroke-width')==='6'",10000);
+  await evaluate("document.querySelector('.style-preset-library').open=true");
+  await until("document.querySelector('[data-style-preset-save]')?.disabled===false",10000);
+  if(!await change('[data-style-preset-name]','Electro chrome'))throw Error('Missing style preset name');
+  await click('[data-style-preset-save]');
+  await until("document.querySelectorAll('[data-style-preset-picker] option').length===2",10000);
+  const stored=await evaluate("JSON.parse(localStorage.getItem('studio-layer-style-presets-v1'))");
+  if(stored.length!==1||stored[0].name!=='Electro chrome'||stored[0].style.vectorPaint.length!==1||
+     stored[0].style.css.width!==undefined||stored[0].style.vectorPaint[0].strokeWidth!==6)
+   throw Error('Style preset stored unsafe or wrong data '+JSON.stringify(stored));
+  const id=stored[0].id;
+  await evaluate("document.querySelector('.dom-quick-add').open=true");
+  await click('[data-quick-add="ellipse"]');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===2",11000);
+  const second=await frameEval("([...document.querySelectorAll('[data-studio-added]')].find(el=>el.dataset.studioAdded!=="+JSON.stringify(first)+"))?.dataset.studioAdded");
+  const read=()=>frameEval("(()=>{const el=document.querySelector('[data-studio-added="+JSON.stringify(second)+"]'),p=el?.querySelector('path');return {d:p?.getAttribute('d'),width:p?.getAttribute('stroke-width'),fill:p?.getAttribute('fill'),stroke:p?.getAttribute('stroke'),gradients:el?.querySelectorAll('linearGradient,radialGradient').length,shadow:getComputedStyle(el).boxShadow,filter:getComputedStyle(el).filter,opacity:getComputedStyle(el).opacity}})()");
+  const original=await read();
+  await evaluate("document.querySelector('.style-preset-library').open=true");
+  if(!await change('[data-style-preset-picker]',id))throw Error('Could not select stored style preset');
+  await click('[data-style-preset-apply]');
+  await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(second)+"] path')?.getAttribute('stroke-width')==='6'",11000);
+  const applied=await read();
+  if(applied.d!==original.d||applied.gradients!==2||!applied.fill.startsWith('url(#')||
+   !applied.stroke.startsWith('url(#')||!applied.filter.includes('drop-shadow(')||applied.opacity!=='0.75')
+   throw Error('Saved appearance did not apply to independent vector '+JSON.stringify({original,applied}));
+  await click('#source-undo');
+  await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(second)+"] path')?.getAttribute('stroke-width')!=='6'",11000);
+  await click('#source-redo');
+  await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(second)+"] path')?.getAttribute('stroke-width')==='6'",11000);
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-resume');
+  await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(second)+"] path')?.getAttribute('stroke-width')==='6'",13000);
+  const reopened=await read();
+  if(reopened.d!==original.d||reopened.gradients!==2)throw Error('Preset-applied SVG did not survive reopen');
+  // Presets are intentionally browser-local; a different project still sees the same library.
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-new');await untilFrame('!!document.body',13000);
+  await click('.blank-canvas-guide [data-blank-action="rect"]');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",11000);
+  await evaluate("document.querySelector('.style-preset-library').open=true");
+  await until("document.querySelector('[data-style-preset-picker] option[value="+JSON.stringify(id)+"]')!==null",9000);
+  if(!await change('[data-style-preset-picker]',id))throw Error('Preset missing across projects');
+  await click('[data-style-preset-apply]');
+  await untilFrame("document.querySelector('[data-studio-added] path')?.getAttribute('stroke-width')==='6'",11000);
+  const exportedBefore=new Map(await Promise.all((await readdir(out)).filter(n=>n.endsWith('.json')).map(async n=>[n,(await stat(join(out,n))).mtimeMs])));
+  await click('[data-style-preset-export]');
+  let exportedFile;
+  for(let i=0;i<75;i++){
+   for(const n of (await readdir(out)).filter(n=>n.endsWith('.json'))){
+    const time=(await stat(join(out,n))).mtimeMs;
+    if(!exportedBefore.has(n)||time>exportedBefore.get(n)){exportedFile=n;break;}
+   }
+   if(exportedFile)break;
+   await sleep(100);
+  }
+  if(!exportedFile)throw Error('Portable style library JSON download missing');
+  const exported=JSON.parse(await readFile(join(out,exportedFile),'utf8'));
+  if(exported.format!=='webcraft-style-presets'||exported.version!==1||exported.presets.length!==1||
+    exported.presets[0].style.vectorPaint.length!==1)throw Error('Portable backup invalid '+JSON.stringify(exported));
+  await evaluate("window.confirm=()=>true");
+  await click('[data-style-preset-delete]');
+  await until("document.querySelectorAll('[data-style-preset-picker] option').length===1",9000);
+  if(await frameEval("document.querySelector('[data-studio-added] path')?.getAttribute('stroke-width')")!=='6')
+   throw Error('Removing preset modified an already styled object');
+  await fileInput('#dom-style-preset-file',[join(out,exportedFile)]);
+  await until("document.querySelectorAll('[data-style-preset-picker] option').length===2",10000);
+  const safeSize=await evaluate("JSON.parse(localStorage.getItem('studio-layer-style-presets-v1')).length");
+  if(safeSize!==1)throw Error('Backup import lost original style preset');
+  const hostile=structuredClone(exported);
+  hostile.presets[0].style.css.width='10000px';
+  const hostilePath=join(out,'style-presets-hostile.json');
+  await writeFile(hostilePath,JSON.stringify(hostile));
+  await fileInput('#dom-style-preset-file',[hostilePath]);
+  await sleep(450);
+  if(await evaluate("JSON.parse(localStorage.getItem('studio-layer-style-presets-v1')).length")!==1)
+   throw Error('Hostile preset import changed saved library');
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await send('Page.reload',{ignoreCache:true});
+  await until("document.querySelector('#studio-home')?.hidden===false",17000);
+  await click('#home-resume');await untilFrame("document.querySelector('[data-studio-added] path')?.getAttribute('stroke-width')==='6'",18000);
+  const afterReload=await evaluate("({count:JSON.parse(localStorage.getItem('studio-layer-style-presets-v1'))?.length,picker:[...document.querySelectorAll('[data-style-preset-picker] option')].map(x=>x.value)})");
+  if(afterReload.count!==1||!afterReload.picker.includes(id))throw Error('Styles did not survive browser reload '+JSON.stringify(afterReload));
+  return {saved:stored[0].name,applied:{original,applied,reopened},portable:exportedFile,imported:true,rejectedHostile:true,afterReload};
+ });
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}

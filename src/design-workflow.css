@@ -944,3 +944,14 @@
 #source-workbench .dom-graphic-exports small{display:block;margin-top:7px;color:#afbbc6;line-height:1.45;font-size:10px}
 
 #source-workbench .style-transfer-actions [data-sample-layer-style]{grid-column:1/-1;min-height:31px}
+
+/* An opt-in, collapsed style library; no extra always-visible inspector panel. */
+#source-workbench .style-preset-library{grid-column:1/-1;border-top:1px solid var(--s-line-soft);padding-top:7px;min-width:0}
+#source-workbench .style-preset-library>summary{cursor:pointer;color:var(--s-text);font-weight:600;font-size:12px;user-select:none}
+#source-workbench .style-preset-library>summary small{font-size:10px;font-weight:400;color:var(--s-muted);margin-left:6px}
+#source-workbench .style-preset-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-top:9px}
+#source-workbench .style-preset-fields>label{display:grid;gap:5px;color:var(--s-muted);font-size:11px;min-width:0}
+#source-workbench .style-preset-fields select,#source-workbench .style-preset-fields input{width:100%;height:30px;padding:5px 7px}
+#source-workbench .style-preset-actions{display:flex;gap:5px;flex-wrap:wrap}
+#source-workbench .style-preset-actions>button{flex:1 1 88px;min-width:0;min-height:30px;padding:5px;font-size:11px}
+#source-workbench .style-preset-fields>[data-style-preset-message]{color:var(--s-muted);line-height:1.5}
