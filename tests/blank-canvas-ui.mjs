@@ -1242,5 +1242,35 @@ try{
    throw Error('Canceled SVG import appeared after reopen');
   return {noMutation:true,cancelPersisted:true,warning};
  });
+ await run('M4 standalone artwork exports editable SVG and transparent PNG with preserved gradients',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-new');await untilFrame('!!document.body',12000);
+  await fileInput('#dom-svg-import-file',[resolve('tests/fixtures/m4/illustrator-like-paint.svg')]);
+  await untilFrame("document.querySelector('[data-studio-added]')?.querySelectorAll('path[data-vector-path]').length===2",14000);
+  await until("document.querySelector('[data-export-graphic-svg]')?.disabled===false",10000);
+  const fresh=async ext=>{const seen=new Map(await Promise.all((await readdir(out)).filter(n=>n.endsWith(ext)).map(async n=>[n,(await stat(join(out,n))).mtimeMs])));
+   return async()=>{for(let i=0;i<100;i++){for(const name of (await readdir(out)).filter(n=>n.endsWith(ext))){const time=(await stat(join(out,name))).mtimeMs;if(!seen.has(name)||time>seen.get(name))return name;}await sleep(120);}throw Error('Missing download '+ext);};
+  };
+  const svgArrival=await fresh('.svg');
+  await click('[data-export-graphic-svg]');
+  const svgFile=await svgArrival();
+  const svgText=await readFile(join(out,svgFile),'utf8');
+  const svgData=await evaluate("(()=>{const doc=new DOMParser().parseFromString("+JSON.stringify(svgText)+",'image/svg+xml'),s=doc.documentElement;return {errors:doc.querySelectorAll('parsererror').length,width:s.getAttribute('width'),height:s.getAttribute('height'),paths:s.querySelectorAll('path').length,gradients:s.querySelectorAll('linearGradient,radialGradient').length,firstDash:s.querySelector('path[data-vector-path=\"0\"]')?.getAttribute('stroke-dasharray'),script:s.querySelectorAll('script,foreignObject,image').length};})()");
+  if(svgData.errors||svgData.width!=='320'||svgData.height!=='200'||svgData.paths!==2||svgData.gradients!==2||svgData.firstDash!=='8 4'||svgData.script)
+   throw Error('Standalone SVG lost imported vector paint '+JSON.stringify(svgData));
+  const pngArrival=await fresh('.png');
+  await click('[data-export-graphic-png]');
+  const pngFile=await pngArrival();
+  const bytes=await readFile(join(out,pngFile));
+  const signature=[137,80,78,71,13,10,26,10];
+  if(signature.some((v,i)=>bytes[i]!==v)||bytes.readUInt32BE(16)!==320||bytes.readUInt32BE(20)!==200||![4,6].includes(bytes[25]))
+   throw Error('Transparent PNG is invalid or wrong dimensions '+JSON.stringify({start:[...bytes.slice(0,26)],width:bytes.readUInt32BE(16),height:bytes.readUInt32BE(20)}));
+  await fileInput('#dom-svg-import-file',[join(out,svgFile)]);
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===2",14000);
+  const newCount=await frameEval("document.querySelectorAll('[data-studio-added] svg linearGradient, [data-studio-added] svg radialGradient').length");
+  if(newCount!==4)throw Error('Downloaded SVG did not reimport both gradients '+newCount);
+  return {svgFile,pngFile,svgData,png:{width:320,height:200,colorType:bytes[25]},reimported:true};
+ });
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}

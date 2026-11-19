@@ -15,6 +15,8 @@ import {describeEditContext} from './edit-context.js';
 import {targetAppearance,projectAppearance} from './appearance-model.js';
 import {captureLayerStyle,applyLayerStyle} from './style-clipboard.js';
 import {stageSampledLayerColor} from './layer-color-sampler.js';
+import {standaloneVectorAsset} from './graphic-asset-export.js';
+import {download} from './export.js';
 import {cssFromGesture} from './css-gesture.js';
 import {createSharedStyles} from './shared-styles.js';
 import {gradientPaint} from './gradient-data.js';
@@ -120,6 +122,38 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  function paintChange(e){if(!selected.length)return;try{const next=structuredClone(getProject().patches[page]||{}),patch=next[selected[0]],p=patch.element.vector.paths[pathIndex],id=e.target.id,value=e.target.value;if(id==='vector-fill-type'){const previousGradient=p.gradient||patch.design?.gradient;delete patch.design?.gradient;p.gradient=value==='gradient'?(previousGradient||defaultGradient()):null;p.fill=value==='none'?'none':$('#dom-vector-fill').value;}if(id==='vector-stroke-type'){p.strokeGradient=value==='gradient'?(p.strokeGradient||defaultGradient()):null;p.stroke=value==='none'?'none':$('#dom-vector-stroke').value;}if(id==='vector-fill-opacity')p.fillOpacity=Number(value)/100;if(id==='vector-stroke-opacity')p.strokeOpacity=Number(value)/100;if(id==='vector-cap')p.lineCap=value;if(id==='vector-join')p.lineJoin=value;if(id==='vector-dash')p.dash=value.trim()?value.trim().split(/[ ,]+/).map(Number):[];if(id==='vector-dash-offset')p.dashOffset=Number(value);if(id==='vector-line-style'){p.dash=value==='dashed'?[8,4]:value==='dotted'?[1,3]:value==='solid'?[]:(p.dash||[8,4]);if(value==='dotted')p.lineCap='round';}updatePatches(next);vectorPanel();if(value==='gradient'&&['vector-fill-type','vector-stroke-type'].includes(id)){paintTarget=gradientTarget.value=id==='vector-stroke-type'?'stroke':'fill';layout.show('gradient');}gradientEditor.render();}catch(error){toast(error.message);vectorPanel();}}
  for(const id of ['vector-fill-type','vector-stroke-type','vector-fill-opacity','vector-stroke-opacity','vector-cap','vector-join','vector-dash','vector-dash-offset','vector-line-style']){$('#'+id).onchange=paintChange;$('#'+id).oninput=e=>{if(root.classList.contains('is-scrubbing'))paintChange(e);};}
 
+ const graphicExports=document.createElement('section');
+ graphicExports.className='dom-graphic-exports';
+ graphicExports.innerHTML='<div class="dom-graphic-export-actions"><button type="button" data-export-graphic-svg>导出独立 SVG</button><button type="button" data-export-graphic-png>导出透明 PNG</button></div><small>只导出当前矢量图形，不含网页位置。PNG 为透明背景，最大 4096 像素。</small>';
+ $('#dom-vector-panel').append(graphicExports);
+ const exportGraphic=async format=>{
+  if(selected.length!==1||!activePatch().element?.vector){toast('先选择一个可编辑矢量图层');return;}
+  const buttons=[...graphicExports.querySelectorAll('button')];
+  buttons.forEach(b=>b.disabled=true);
+  let temporaryURL;
+  try{
+   const asset=standaloneVectorAsset(activePatch(),viewportControl?.size().width||1440);
+   if(format==='svg'){
+    download(new Blob([asset.svg],{type:'image/svg+xml;charset=utf-8'}),asset.filename+'.svg');
+   }else{
+    temporaryURL=URL.createObjectURL(new Blob([asset.svg],{type:'image/svg+xml'}));
+    const image=new Image();image.src=temporaryURL;
+    await image.decode();
+    const canvas=document.createElement('canvas');
+    canvas.width=asset.width;canvas.height=asset.height;
+    const context=canvas.getContext('2d');
+    if(!context)throw Error('浏览器无法创建透明 PNG 画布');
+    context.clearRect(0,0,asset.width,asset.height);
+    context.drawImage(image,0,0,asset.width,asset.height);
+    const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(Error('PNG 编码失败')),'image/png'));
+    download(blob,asset.filename+'.png');
+   }
+   toast('已导出当前图形 '+format.toUpperCase()+' · 独立资源，不包含页面布局');
+  }catch(error){toast(error.message);}
+  finally{if(temporaryURL)URL.revokeObjectURL(temporaryURL);buttons.forEach(b=>b.disabled=false);}
+ };
+ graphicExports.querySelector('[data-export-graphic-svg]').onclick=()=>exportGraphic('svg');
+ graphicExports.querySelector('[data-export-graphic-png]').onclick=()=>exportGraphic('png');
  function vectorPanel(){const vector=activePatch().element?.vector,panel=$('#dom-vector-panel');panel.hidden=selected.length!==1||!vector;if(panel.hidden||panel.contains(document.activeElement)&&document.activeElement.matches('input,textarea'))return;pathIndex=Math.min(pathIndex,vector.paths.length-1);const p=vector.paths[pathIndex];$('#dom-vector-path').innerHTML=vector.paths.map((p,i)=>`<option value="${i}" ${i===pathIndex?'selected':''}>${esc(p.name||'路径 '+(i+1))}</option>`).join('');$('#dom-vector-fill').value=/^#[a-f\d]{6}$/i.test(p.fill)?p.fill:'#000000';$('#dom-vector-stroke').value=/^#[a-f\d]{6}$/i.test(p.stroke)?p.stroke:'#000000';$('#dom-vector-width').value=p.strokeWidth;$('#vector-fill-type').value=(activePatch().design?.gradient||p.gradient)?'gradient':p.fill==='none'?'none':'solid';$('#vector-stroke-type').value=p.strokeGradient?'gradient':p.stroke==='none'?'none':'solid';$('#vector-fill-opacity').value=Math.round((p.fillOpacity??1)*100);$('#vector-stroke-opacity').value=Math.round((p.strokeOpacity??1)*100);$('#vector-cap').value=p.lineCap||'butt';$('#vector-join').value=p.lineJoin||'miter';$('#vector-dash').value=(p.dash||[]).join(' ');$('#vector-dash-offset').value=p.dashOffset||0;$('#vector-line-style').value=!p.dash?.length?'solid':p.dash.join(' ')==='8 4'?'dashed':p.dash.join(' ')==='1 3'?'dotted':'custom';$('#dom-vector-fill').disabled=$('#vector-fill-type').value==='gradient';$('#dom-vector-stroke').disabled=$('#vector-stroke-type').value==='gradient';$('#dom-vector-fill').dataset.noPaint=String($('#vector-fill-type').value==='none');$('#dom-vector-stroke').dataset.noPaint=String($('#vector-stroke-type').value==='none');$('#dom-vector-data').value=pathString(p.commands);$('#dom-vector-data').closest('details').hidden=!!activePatch().element?.shape;}
  $('#dom-vector-path').onchange=e=>{pathIndex=Number(e.target.value);vectorPanel();};
  for(const [id,key]of [['dom-vector-fill','fill'],['dom-vector-stroke','stroke'],['dom-vector-width','strokeWidth'],['dom-vector-data','commands']])$('#'+id).onchange=e=>{try{const next=structuredClone(getProject().patches[page]||{}),p=next[selected[0]].element.vector.paths[pathIndex];p[key]=key==='commands'?parsePath(e.target.value):key==='strokeWidth'?Number(e.target.value):e.target.value;if(key==='fill'){p.gradient=null;delete next[selected[0]].design?.gradient;}if(key==='stroke')p.strokeGradient=null;updatePatches(next);vectorPanel();}catch(error){toast(error.message);vectorPanel();}};
