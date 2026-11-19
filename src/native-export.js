@@ -150,12 +150,30 @@ function bakeResponsiveLayout(node,rules,owner){
  node.setAttribute('data-studio-native-responsive',String(owner));
  return stylesheet;
 }
+/**
+ * Source patch insertion order is not DOM order after a reparent operation.
+ * Compile source-owned parents before their descendants so a moved older
+ * container can live under a newer container in strict static output.
+ */
+export function nativePatchDependencyOrder(patches){
+ const entries=Object.entries(patches||{}),lookup=new Map(entries),ordered=[],visited=new Set(),active=new Set();
+ const visit=key=>{
+  if(visited.has(key))return;
+  if(active.has(key))throw Error('HTML 容器存在循环父子关系，已拒绝静态导出');
+  active.add(key);
+  const parent=lookup.get(key)?.element?.parent;
+  if(parent&&lookup.has(parent))visit(parent);
+  active.delete(key);visited.add(key);ordered.push([key,lookup.get(key)]);
+ };
+ for(const [key]of entries)visit(key);
+ return ordered;
+}
 export function compileNativePage(html,patches,{runtimeScript=null,strict=false,path='index.html',assets=null}={}){
  if(typeof DOMParser==='undefined')throw new Error('静态编译需要浏览器 DOMParser；请在编辑器中导出');
  const doc=new DOMParser().parseFromString(html,'text/html');
  for(const old of doc.querySelectorAll('script[data-studio-project-patches],script[data-studio-export-runtime]'))old.remove();
  const residuals={},applied=[],warnings=[],stateRules=[],responsiveRules=[];
- for(const [selector,patch] of Object.entries(patches)){
+ for(const [selector,patch] of nativePatchDependencyOrder(patches)){
   const {native,residual,uncompiled}=nativePatchPlan(patch);
   const isText=selector.startsWith('@text/');
   let node=isText?selectorTextNode(doc,selector):selectorNode(doc,selector);

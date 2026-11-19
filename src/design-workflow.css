@@ -911,3 +911,20 @@
  height:29px;min-width:48px;padding-inline:9px;
 }
 #source-workbench .layer-move-controls :disabled {opacity:.55}
+
+/* Native HTML reparent controls and drag targets. */
+#source-workbench .layer-native-controls {
+ border-top:1px solid #4b5963;
+}
+#source-workbench .layer-native-controls p {
+ grid-column:1/-1;
+ margin:2px 0 0;
+ font-size:10px;
+ line-height:1.5;
+ color:#b6c4cd;
+}
+#source-workbench .dom-layer.drop-inside {
+ outline:2px solid #78bfe4;
+ outline-offset:-2px;
+ background:rgba(91,161,205,.15);
+}

@@ -30,7 +30,7 @@ async function click(selector){
 }
 async function fileInput(selector,paths){const d=await send('DOM.getDocument',{depth:1});const n=await send('DOM.querySelector',{nodeId:d.root.nodeId,selector});if(!n.nodeId)throw Error('Missing file input '+selector);await send('DOM.setFileInputFiles',{nodeId:n.nodeId,files:paths});}
 async function screenshot(name){const r=await send('Page.captureScreenshot',{format:'png'});await writeFile(join(out,name+'.png'),Buffer.from(r.data,'base64'));}
-async function run(name,task){try{const data=await task();steps.push({name,status:'PASS',data:data??null});console.log('PASS '+name);}catch(e){steps.push({name,status:'FAIL',error:String(e?.message||e)});console.error('FAIL '+name+': '+e.message);}}
+async function run(name,task){if(process.env.WEBCRAFT_TEST_ONLY&&!name.includes(process.env.WEBCRAFT_TEST_ONLY))return;try{const data=await task();steps.push({name,status:'PASS',data:data??null});console.log('PASS '+name);}catch(e){steps.push({name,status:'FAIL',error:String(e?.message||e)});console.error('FAIL '+name+': '+e.message);}}
 try{
  child=spawn(exe,['--headless=new','--no-first-run','--disable-extensions','--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+profile,'--window-size='+(process.env.WEBCRAFT_VIEWPORT||'1440,900'),'about:blank'],{stdio:'ignore',windowsHide:true});
  let port;
@@ -589,5 +589,105 @@ try{
   const persisted=await depth(keys[2]);
   if(!(persisted>rootDepth))throw Error('Group membership lost on reload');
   return {group,rootDepth,nestedDepth,persisted,undoRedo:true};
+ });
+ await run('native HTML container reparent supports move, drag, Escape, undo redo and reload',async()=>{
+  if(await evaluate("document.querySelector('#source-workbench')?.open===true"))await click('#source-close');await until("!document.querySelector('#studio-home').hidden",9000);
+  await click('#home-new');await untilFrame("!!document.body",13000);
+  await until("!!document.querySelector('.blank-canvas-guide')&&!document.querySelector('.blank-canvas-guide').hidden",9000);
+  await click('.blank-canvas-guide [data-blank-action="section"]');
+  await untilFrame("document.querySelectorAll('section[data-studio-added]').length===1",9000);
+  for(let count=2;count<=3;count++){
+   await click('.dom-quick-add>summary');
+   await click('.dom-quick-add [data-quick-add="section"]');
+   await untilFrame("document.querySelectorAll('section[data-studio-added]').length==="+count,9000);
+  }
+  const ids=await frameEval("[...document.querySelectorAll('section[data-studio-added]')].map(el=>el.dataset.studioAdded)");
+  if(ids.length!==3||new Set(ids).size!==3)throw Error('Three native layout containers were not created');
+  const key=id=>'[data-studio-added="'+id+'"]';
+  const parentOf=id=>frameEval("(()=>{const node=[...document.querySelectorAll('section[data-studio-added]')].find(el=>el.dataset.studioAdded==="+JSON.stringify(id)+");return node?.parentElement?.dataset.studioAdded||'body'})()");
+  const untilParent=(id,parent)=>untilFrame("(()=>{const node=[...document.querySelectorAll('section[data-studio-added]')].find(el=>el.dataset.studioAdded==="+JSON.stringify(id)+");return (node?.parentElement?.dataset.studioAdded||'body')==="+JSON.stringify(parent)+"})()",10000);
+  if(await parentOf(ids[1])!==ids[0]||await parentOf(ids[2])!==ids[1])throw Error('Starter nested layout hierarchy differs from the source model');
+  const choose=target=>evaluate("(()=>{const field=document.querySelector('#dom-move-native-target');field.value="+JSON.stringify(target)+";field.dispatchEvent(new Event('change',{bubbles:true}));return {value:field.value,enabled:!document.querySelector('#dom-move-native-apply').disabled}})()");
+  await until("[...document.querySelectorAll('#dom-move-native-target option')].some(o=>o.value==="+JSON.stringify(key(ids[0]))+")",9000);
+  const selected=await choose(key(ids[0]));if(!selected.enabled||selected.value!==key(ids[0]))throw Error('Valid HTML target was unavailable '+JSON.stringify(selected));
+  // Keyboard Escape cancels an uncommitted destination; it cannot add a history entry.
+  const canceled=await evaluate("(()=>{const field=document.querySelector('#dom-move-native-target');field.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));return {value:field.value,disabled:document.querySelector('#dom-move-native-apply').disabled}})()");
+  if(canceled.value!==''||!canceled.disabled||await parentOf(ids[2])!==ids[1])throw Error('Escape did not cancel pending DOM move');
+  await choose(key(ids[0]));await click('#dom-move-native-apply');await untilParent(ids[2],ids[0]);
+  await click('#source-undo');await untilParent(ids[2],ids[1]);
+  await click('#source-redo');await untilParent(ids[2],ids[0]);
+  const drag=async(targetId,cancel=false)=>evaluate("(()=>{const layer=key=>[...document.querySelectorAll('#dom-layers [data-dom-layer]')].find(el=>el.dataset.domLayer===key);const src=layer("+JSON.stringify(key(ids[2]))+"),dst=layer("+JSON.stringify(key(targetId))+");if(!src||!dst)return {ok:false,reason:'missing rows'};const dt=new DataTransfer();src.dispatchEvent(new DragEvent('dragstart',{bubbles:true,dataTransfer:dt}));const r=dst.getBoundingClientRect();dst.dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true,dataTransfer:dt,clientY:r.y+r.height/2}));const mode=dst.dataset.dropMode;if("+JSON.stringify(cancel)+")document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));dst.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt,clientY:r.y+r.height/2}));src.dispatchEvent(new DragEvent('dragend',{bubbles:true,dataTransfer:dt}));return {ok:true,mode}})()");
+  const dropped=await drag(ids[1]);if(!dropped.ok||dropped.mode!=='inside-dom')throw Error('Native layer tree drag did not select a DOM parent '+JSON.stringify(dropped));
+  await untilParent(ids[2],ids[1]);
+  // The tree report is async; wait until the newly valid parent is visible.
+  await until("[...document.querySelectorAll('#dom-move-native-target option')].some(o=>o.value==="+JSON.stringify(key(ids[0]))+")",9000);
+  const escaped=await drag(ids[0],true);
+  if(!escaped.ok||escaped.mode!=='inside-dom')throw Error('Cancel gesture never reached a valid target '+JSON.stringify(escaped));
+  await sleep(200);if(await parentOf(ids[2])!==ids[1])throw Error('Escape still committed a dragged DOM move');
+  await click('#source-undo');await untilParent(ids[2],ids[0]);
+  await click('#source-redo');await untilParent(ids[2],ids[1]);
+  await choose('body');await click('#dom-move-native-apply');await untilParent(ids[2],'body');
+  await click('#source-undo');await untilParent(ids[2],ids[1]);
+  await click('#source-redo');await untilParent(ids[2],'body');
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("!document.querySelector('#studio-home').hidden",9000);
+  await click('#home-resume');await untilParent(ids[2],'body');
+  const previous=new Map(await Promise.all((await readdir(out)).filter(n=>n.endsWith('.zip')).map(async n=>[n,(await stat(join(out,n))).mtimeMs])));
+  await click('#source-export');await until("document.querySelector('#source-export-dialog')?.open===true",7000);
+  await evaluate("(()=>{const el=document.querySelector('#source-export-mode');el.value='static';el.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await click('#source-export-dialog [data-export-confirm]');
+  let file;
+  for(let i=0;i<120;i++){
+   for(const n of (await readdir(out)).filter(n=>n.endsWith('.zip'))){
+    const time=(await stat(join(out,n))).mtimeMs;
+    if(!previous.has(n)||time>previous.get(n)){file=n;break;}
+   }
+   if(file)break;
+   await sleep(125);
+  }
+  if(!file)throw Error('Native DOM reparent strict static ZIP was not downloaded');
+  const site=readStoredZip(new Uint8Array(await readFile(join(out,file))));
+  const html=new TextDecoder().decode(site.get('index.html')||new Uint8Array());
+  const report=JSON.parse(new TextDecoder().decode(site.get('homepage-studio-export-report.json')));
+  const structure=await evaluate("(()=>{const doc=new DOMParser().parseFromString("+JSON.stringify(html)+",'text/html');const ids="+JSON.stringify(ids)+";const find=id=>[...doc.querySelectorAll('section[data-studio-added]')].find(n=>n.dataset.studioAdded===id);return {secondParent:find(ids[1])?.parentElement?.dataset.studioAdded,thirdParent:find(ids[2])?.parentElement?.tagName,sections:doc.querySelectorAll('section[data-studio-added]').length}})()");
+  if(structure.sections!==3||structure.secondParent!==ids[0]||structure.thirdParent!=='BODY'||report.warnings.length||
+    html.includes('data-studio-export-runtime'))throw Error('Static output hierarchy diverged '+JSON.stringify({structure,warnings:report.warnings}));
+  await click('#source-export-dialog [data-export-cancel]');
+  // Reparent the oldest source object into a newer sibling. The static compiler
+  // must now compile in dependency order, not source insertion order.
+
+
+
+  const pick=await evaluate("(()=>{const key="+JSON.stringify(ids[0])+";const button=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(el=>el.dataset.domSelect==='[data-studio-added=\"'+key+'\"]');if(!button)return false;button.click();return true})()");
+  if(!pick)throw Error('Older HTML container no longer selectable');
+  await until("[...document.querySelectorAll('#dom-move-native-target option')].some(o=>o.value==="+JSON.stringify(key(ids[2]))+")",9000);
+  await choose(key(ids[2]));await click('#dom-move-native-apply');await untilParent(ids[0],ids[2]);
+  const oldFiles=new Map(await Promise.all((await readdir(out)).filter(n=>n.endsWith('.zip')).map(async n=>[n,(await stat(join(out,n))).mtimeMs])));
+  await click('#source-export');await until("document.querySelector('#source-export-dialog')?.open===true",7000);
+  await evaluate("(()=>{const el=document.querySelector('#source-export-mode');el.value='static';el.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await click('#source-export-dialog [data-export-confirm]');
+  let filename;
+  for(let i=0;i<120;i++){
+   for(const n of (await readdir(out)).filter(n=>n.endsWith('.zip'))){
+    const time=(await stat(join(out,n))).mtimeMs;
+    if(!oldFiles.has(n)||time>oldFiles.get(n)){filename=n;break;}
+   }
+   if(filename)break;await sleep(125);
+  }
+  if(!filename)throw Error('Older-into-newer static export was not delivered');
+  const archive=readStoredZip(new Uint8Array(await readFile(join(out,filename))));
+  const markup=new TextDecoder().decode(archive.get('index.html')||new Uint8Array());
+  const summary=JSON.parse(new TextDecoder().decode(archive.get('homepage-studio-export-report.json')));
+  const relationship=await evaluate("(()=>{const doc=new DOMParser().parseFromString("+JSON.stringify(markup)+",'text/html'),ids="+JSON.stringify(ids)+";const get=id=>[...doc.querySelectorAll('[data-studio-added]')].find(n=>n.dataset.studioAdded===id);return {oldParent:get(ids[0])?.parentElement?.dataset.studioAdded,middleParent:get(ids[1])?.parentElement?.dataset.studioAdded,newParent:get(ids[2])?.parentElement?.tagName}})()");
+  if(relationship.oldParent!==ids[2]||relationship.middleParent!==ids[0]||relationship.newParent!=='BODY'||
+    summary.warnings.length||markup.includes('data-studio-export-runtime'))
+   throw Error('Static compiler lost older/newer source order '+JSON.stringify({relationship,warnings:summary.warnings}));
+  await click('#source-export-dialog [data-export-cancel]');
+  await click('#source-undo');await untilParent(ids[0],'body');
+  await click('#source-redo');await untilParent(ids[0],ids[2]);
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("!document.querySelector('#studio-home').hidden",9000);
+  await click('#home-resume');await untilParent(ids[0],ids[2]);
+  return {ids,movedBetweenHTMLParents:true,undoRedo:true,escapeCanceled:true,returnedToBody:true,persisted:true,staticHTML:structure,olderUnderNewer:relationship,zeroRuntime:true};
  });}catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}

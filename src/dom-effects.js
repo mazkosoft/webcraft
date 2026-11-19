@@ -91,7 +91,7 @@ export function applyDOMEffects(patches,rootRelative=false,gradientPaint,imageFi
    if(e.kind==='image'){const src=e.previewSrc||new URL((rootRelative?'/':'')+e.src,location.href).href;if(el.namespaceURI==='http://www.w3.org/2000/svg'){if(el.getAttribute('href')!==src)el.setAttribute('href',src);}else if(el.src!==src)el.src=src;}
   }
   for(const [selector,el]of created)if(!patches[selector]?.element){el.remove();created.delete(selector);createdKinds.delete(selector);}
-  for(const [key,el]of [...created].sort((a,b)=>depth(a[0])-depth(b[0]))){const parentKey=patches[key]?.element?.parent;if(parentKey){const parent=locate(parentKey);if(parent&&parent!==el&&!el.contains(parent)&&el.parentElement!==parent)parent.append(el);}}
+  for(const [key,el]of [...created].sort((a,b)=>depth(a[0])-depth(b[0]))){const parentKey=patches[key]?.element?.parent;const parent=parentKey?locate(parentKey):document.body;if(parent&&parent!==el&&!el.contains(parent)&&el.parentElement!==parent)parent.append(el);}
   seedTextTargets();const inherited=new Map();
   const visit=(key,hidden,locked,seen=new Set())=>{if(seen.has(key))return;seen.add(key);const p=patches[key],g=p?.element;if(g?.kind==='group'){for(const child of g.members)visit(child,hidden||!!p.design?.hidden,locked||!!p.design?.locked,new Set(seen));}else{const old=inherited.get(key)||{};inherited.set(key,{hidden:hidden||old.hidden,locked:locked||old.locked});}};
   for(const [key,p]of Object.entries(patches))if(p.element?.kind==='group')visit(key,false,false);
