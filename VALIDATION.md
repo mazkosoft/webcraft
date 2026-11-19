@@ -455,3 +455,9 @@ Evidence: 5/5 pure navigation tests; real site-B three-page GUI through fresh br
 **Remaining:** M3 full AT-03/12 human signoff and additional edge cases, M1/M2 signoff, M4–M7. No M7 completion, live deployment, or user acceptance claimed.
 
 **Additional browser confirmation:** Fresh-server Edge targeted GUI `WEBCRAFT_TEST_ONLY='M3 overflow dual-axis'` **1/1 PASS** (same source import, single-transaction recovery, undo/redo and persistence). Chrome and Edge were both executed against the current checkout at `127.0.0.1:43337`, not a stale server.
+
+### M4 incremental — editable canvas solid-color sampler (2026-11-19)
+
+**Implementation:** Added a native editor-level **从画布吸色** workflow independent of the browser EyeDropper API. The selected target remains selected while the user clicks a different SVG, HTML background or text source. Source computed sRGB color and supported alpha are carried through an ephemeral page/request-scoped iframe message; the editing workbench stages a strictly validated, immutable paint-only patch and commits one undoable history operation. SVG path geometry, imported HTML source, files, assets, position and layout are retained. Esc cancels with no mutation; invalid gradient/image/video/pixel, unsafe color or inapplicable channel rejects explicitly. The existing OS-level screen EyeDropper remains available separately where the browser provides it.
+
+**Tests:** New `tests/layer-color-sampler.test.mjs` **4/4 PASS**; GUI `tests/blank-canvas-ui.mjs` Chrome **41/41**, Edge **41/41** with both SVG fill+alpha sampling/undo/redo/reopen and real imported FIX-B HTML CSS background sampling plus gradient rejection. Full Node **424/424**, production build **PASS**. Scope: M4 paint-sampling increment only; full AT-07/13, M1/M2 human signoff and M5–M7 remain open.

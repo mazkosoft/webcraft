@@ -928,3 +928,11 @@
  outline-offset:-2px;
  background:rgba(91,161,205,.15);
 }
+
+/* M4 object color sampler: compact and neutral; never overlays the website. */
+#source-workbench .style-transfer-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;gap:7px;padding:10px;border-top:1px solid #47515b;}
+#source-workbench .style-transfer-actions>button{min-width:0;min-height:31px;padding:5px 9px;font-size:11px;}
+#source-workbench .layer-color-channel{display:flex;flex-direction:column;min-width:0;gap:5px;color:#b8c5cf;font-size:11px;}
+#source-workbench .layer-color-channel select{width:100%;min-width:0;height:31px;font-size:11px;}
+#source-workbench .style-transfer-actions [data-sample-color-status]{grid-column:1/-1;line-height:1.5;color:#c7d0d7;font-size:11px;}
+#source-workbench .style-transfer-actions [data-sample-layer-color]:not(:disabled){outline-offset:2px;}
