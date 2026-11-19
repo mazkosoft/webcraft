@@ -1223,7 +1223,7 @@ try{
    throw Error('Unsafe SVG was promoted or supported paint was lost '+JSON.stringify(result));
   return result;
  });
- await run('M4 unsupported Illustrator SVG filter asks before lossy conversion and cancel keeps project untouched',async()=>{
+ await run('M4 complex Illustrator SVG offers intact asset or explicit lossy path conversion, both cancellable',async()=>{
   if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
   await until("document.querySelector('#studio-home')?.hidden===false",9000);
   await click('#home-new');await untilFrame('!!document.body',12000);
@@ -1233,14 +1233,21 @@ try{
   await until("window.__svgWarnings?.length===1",12000);
   const warning=await evaluate("window.__svgWarnings[0]");
   const after=await frameEval("document.querySelectorAll('[data-studio-added]').length");
-  if(after!==previous||!warning.includes('有损')||!warning.includes('滤镜'))
-   throw Error('Complex SVG silently changed source or omitted loss warning '+JSON.stringify({previous,after,warning}));
+  if(after!==previous||!warning.includes('完整 SVG')||!warning.includes('不可逐点编辑'))
+   throw Error('Smart SVG import did not clearly offer intact resource or preserve cancellation '+JSON.stringify({previous,after,warning}));
+  await click('#dom-svg-paths');
+  await fileInput('#dom-svg-import-file',[resolve('tests/fixtures/m4/illustrator-complex-filter.svg')]);
+  await until("window.__svgWarnings?.length===2",12000);
+  const lossyWarning=await evaluate("window.__svgWarnings[1]");
+  if(!lossyWarning.includes('可编辑路径')||!lossyWarning.includes('丢失部分 SVG 内容')||
+    await frameEval("document.querySelectorAll('[data-studio-added]').length")!==previous)
+   throw Error('Forced lossy SVG conversion lacked an explicit cancelable warning '+JSON.stringify(lossyWarning));
   await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
   await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",9000);
   await click('#home-resume');await untilFrame('!!document.body',12000);
   if(await frameEval("document.querySelectorAll('[data-studio-added]').length")!==previous)
    throw Error('Canceled SVG import appeared after reopen');
-  return {noMutation:true,cancelPersisted:true,warning};
+  return {noMutation:true,cancelPersisted:true,smartWarning:warning,lossyWarning};
  });
  await run('M4 standalone artwork exports editable SVG and transparent PNG with preserved gradients',async()=>{
   if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
@@ -1653,6 +1660,103 @@ try{
    throw Error('Strict static gradient text export is not native or lost styling '+JSON.stringify({length:html.length,present:html.includes('data-studio-added="'+target+'"'),warnings:report.warnings,hasRuntime:html.includes('data-studio-export-runtime'),textClip:html.includes('-webkit-text-fill-color')}));
   await click('#source-export-dialog [data-export-cancel]');
   return {vector,editableText:target,copyPaste:true,undoRedo:true,reopen:true,canvasSampler:true,strokeGradientReject:true,preset:true,strictStatic:true,exportFile};
+ });
+ await run('M4 AT-13 Illustrator filter clip mask SVG preserves native asset undo reopen and strict static export',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-new');await untilFrame('!!document.body',13000);
+  const fixture=resolve('tests/fixtures/m4/illustrator-full-effects.svg');
+  const source=await readFile(fixture,'utf8');
+  const validator=await evaluate("(async()=>{const {validatePreservedSVG}=await import('/src/svg-preserve.js');return validatePreservedSVG("+JSON.stringify(source)+")})()");
+  if(validator.width!==260||validator.height!==180||!validator.hasComplexEffects)
+   throw Error('Complex Illustrator SVG refused or stripped '+JSON.stringify(validator));
+  await evaluate("window.confirm=()=>true");
+  await fileInput('#dom-svg-import-file',[fixture]);
+  await untilFrame("document.querySelector('img[data-studio-added]')?.naturalWidth===260",15000);
+  const id=await frameEval("document.querySelector('img[data-studio-added]').dataset.studioAdded");
+  const initial=await frameEval("(()=>{const el=document.querySelector('img[data-studio-added]'),css=getComputedStyle(el);return {src:el.getAttribute('src'),width:el.naturalWidth,height:el.naturalHeight,cssWidth:css.width,cssHeight:css.height,objectFit:css.objectFit,hasPath:!!el.querySelector('path'),imgTag:el.localName}})()");
+  if(initial.imgTag!=='img'||initial.hasPath||initial.height!==180||initial.width!==260||!initial.src?.startsWith('data:image/svg+xml;base64,'))
+   throw Error('Preserved SVG was destructively converted '+JSON.stringify(initial));
+  await until("document.querySelector('.preserved-svg-notice')?.hidden===false",10000);
+  if(await evaluate("document.querySelector('#dom-vector-panel')?.hidden!==true"))
+   throw Error('Preserved SVG falsely appears as individually editable paths');
+  const setGeometry=await evaluate("(()=>{const el=document.querySelector('[data-dom-prop=\"w\"]');if(!el)return false;el.value='320';el.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  if(!setGeometry)throw Error('Preserved SVG width inspector unavailable');
+  await untilFrame("Math.abs(document.querySelector('img[data-studio-added]')?.getBoundingClientRect().width-320)<.5",11000);
+  await click('#source-undo');
+  await untilFrame("Math.abs(document.querySelector('img[data-studio-added]')?.getBoundingClientRect().width-260)<.5",11000);
+  await click('#source-redo');
+  await untilFrame("Math.abs(document.querySelector('img[data-studio-added]')?.getBoundingClientRect().width-320)<.5",11000);
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",10000);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-resume');
+  await untilFrame("document.querySelector('img[data-studio-added]')?.naturalWidth===260&&Math.abs(document.querySelector('img[data-studio-added]')?.getBoundingClientRect().width-320)<.5",15000);
+  await until("document.querySelector('.preserved-svg-notice')?.hidden===false",9000);
+  const existing=new Map(await Promise.all((await readdir(out)).filter(name=>name.endsWith('.zip')).map(async name=>[name,(await stat(join(out,name))).mtimeMs])));
+  await click('#source-export');await until("document.querySelector('#source-export-dialog')?.open===true",7000);
+  await evaluate("(()=>{const field=document.querySelector('#source-export-mode');field.value='static';field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await click('#source-export-dialog [data-export-confirm]');
+  let filename;
+  for(let i=0;i<100;i++){
+   for(const name of (await readdir(out)).filter(name=>name.endsWith('.zip'))){
+    const t=(await stat(join(out,name))).mtimeMs;
+    if(!existing.has(name)||t>existing.get(name)){filename=name;break;}
+   }
+   if(filename)break;
+   await sleep(125);
+  }
+  if(!filename)throw Error('Strict site ZIP for preserved SVG was not generated');
+  const zipped=readStoredZip(new Uint8Array(await readFile(join(out,filename))));
+  const asset='assets/studio-'+id+'.svg',content=zipped.get(asset);
+  const html=new TextDecoder().decode(zipped.get('index.html')||new Uint8Array());
+  const report=JSON.parse(new TextDecoder().decode(zipped.get('homepage-studio-export-report.json')||new Uint8Array()));
+  if(!content||Buffer.compare(Buffer.from(content),Buffer.from(source,'utf8'))!==0||
+    !html.includes('src="'+asset+'"')||!html.includes('data-studio-added="'+id+'"')||
+    html.includes('data-studio-export-runtime')||report.warnings.length)
+   throw Error('Complex SVG not byte-identical and native in strict static ZIP '+JSON.stringify({asset,present:!!content,htmlHasAsset:html.includes('src="'+asset+'"'),warnings:report.warnings,hasRuntime:html.includes('data-studio-export-runtime')}));
+  await click('#source-export-dialog [data-export-cancel]');
+  const reopenSvg=await frameEval("document.querySelector('img[data-studio-added]')?.naturalWidth");
+  if(reopenSvg!==260)throw Error('SVG preview failed after site export');
+  return {validator,image:id,wholeSVG:true,movableResizable:true,undoRedo:true,reopen:true,staticFile:asset,byteIdentical:true,runtimeFree:true};
+ });
+ await run('M4 AT-13 active and external SVG content rejects preserved asset and lossy conversion is explicit',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-new');await untilFrame('!!document.body',13000);
+  const fixture=resolve('tests/fixtures/m4/illustrator-full-effects.svg'),safe=await readFile(fixture,'utf8');
+  const variants={
+   script:safe.replace('</svg>','<script>alert(1)</script></svg>'),
+   event:safe.replace('<g clip-path','<g onclick="alert(1)" clip-path'),
+   external:safe.replace('url(#metalPaint)','url(https://evil.example/capture)'),
+   externalHref:safe.replace('<linearGradient id="metalPaint"','<linearGradient href="https://evil.example/paint" id="metalPaint"'),
+   active:safe.replace('</svg>','<animate attributeName="opacity" from="0" to="1"/></svg>'),
+   foreign:safe.replace('</svg>','<foreignObject><div xmlns="http://www.w3.org/1999/xhtml">bad</div></foreignObject></svg>'),
+   remoteCSS:safe.replace('<style>','<style>@import url(https://evil.example/evil.css);'),
+   nonexistent:safe.replace('url(#aiClip)','url(#missingClip)')
+  };
+  const results=await evaluate("(async()=>{const {validatePreservedSVG}=await import('/src/svg-preserve.js');return Object.fromEntries(Object.entries("+JSON.stringify(variants)+").map(([name,xml])=>{try{validatePreservedSVG(xml);return [name,'unsafe-accepted']}catch(e){return [name,String(e.message).slice(0,90)]}}))})()");
+  for(const [name,result] of Object.entries(results))if(result==='unsafe-accepted')throw Error('Unsafe SVG accepted '+name);
+  // Even forged project JSON must not circumvent the same SVG asset gate.
+  const rejection=await evaluate("(async()=>{const {validateSource}=await import('/src/source-project.js');const xml="+JSON.stringify(variants.script)+";const id='12345678-1234-4123-8123-123456789abc';const src='assets/studio-'+id+'.svg';const bytes=new TextEncoder().encode(xml);let binary='';for(const n of bytes)binary+=String.fromCharCode(n);const data=btoa(binary);const project={id:'forged-svg',name:'No script',entry:'index.html',files:[{path:'index.html',data:btoa('<!doctype html><html><body></body></html>')},{path:src,data}],patches:{'index.html':{['[data-studio-added=\"'+id+'\"]']:{element:{kind:'image',id,src,x:10,y:20,w:260,h:180,naturalWidth:260,naturalHeight:180}}}}};try{validateSource(project);return 'unsafe-accepted'}catch(e){return e.message}})()");
+  if(rejection==='unsafe-accepted')throw Error('Project source validator trusted malicious preserved SVG');
+  await evaluate("window.confirm=()=>false");
+  const filename=join(out,'dangerous-illustrator.svg');await writeFile(filename,variants.script);
+  await fileInput('#dom-svg-import-file',[filename]);
+  await sleep(700);
+  if(await frameEval("document.querySelectorAll('[data-studio-added]').length")!==0)
+   throw Error('Unsafe SVG was imported without explicit opt-in');
+  if(!await evaluate("document.querySelector('#dom-svg-paths')!==null"))throw Error('User cannot choose explicit lossy path conversion');
+  await evaluate("window.confirm=()=>true");
+  await click('#dom-svg-paths');
+  const mode=await evaluate("document.querySelector('#dom-svg-import-file').dataset.importMode");
+  if(mode!=='paths')throw Error('Explicit SVG path tool did not select path conversion mode');
+  await fileInput('#dom-svg-import-file',[resolve('tests/fixtures/m4/illustrator-full-effects.svg')]);
+  await untilFrame("document.querySelector('[data-studio-added] path[data-vector-path]')!==null",13000);
+  const lossy=await frameEval("(()=>{const root=document.querySelector('[data-studio-added]');return {paths:root.querySelectorAll('path[data-vector-path]').length,filters:root.querySelectorAll('filter').length,masks:root.querySelectorAll('mask').length,clips:root.querySelectorAll('clipPath').length}})()");
+  if(lossy.paths<1||lossy.filters||lossy.masks||lossy.clips||
+    !await evaluate("document.querySelector('.preserved-svg-notice').hidden"))
+   throw Error('Explicit lossy path conversion did not keep editability distinct from fidelity '+JSON.stringify(lossy));
+  return {rejected:results,projectReject:rejection,noLayerMutation:true,lossyModeChoice:true,explicitPaths:lossy};
  });
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}

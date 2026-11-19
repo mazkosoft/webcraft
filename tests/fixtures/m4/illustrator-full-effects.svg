@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Illustrator-style generated static SVG with local, non-executable effects -->
+<svg xmlns="http://www.w3.org/2000/svg" width="260" height="180" viewBox="0 0 260 180">
+ <defs>
+  <linearGradient id="metalPaint" x1="0" y1="0" x2="1" y2="1">
+   <stop offset="0" stop-color="#c7e1ed"/>
+   <stop offset="1" stop-color="#31567f"/>
+  </linearGradient>
+  <clipPath id="aiClip"><path d="M20 20 H240 V160 H20 Z"/></clipPath>
+  <mask id="aiMask"><rect x="0" y="0" width="260" height="180" fill="#ffffff"/><circle cx="122" cy="75" r="34" fill="#000000"/></mask>
+  <filter id="aiSoftFocus"><feGaussianBlur stdDeviation="2"/><feOffset dx="2" dy="3"/></filter>
+ </defs>
+ <style>.metal { fill:url(#metalPaint); stroke:#112233; stroke-width:3; }</style>
+ <g clip-path="url(#aiClip)" mask="url(#aiMask)" filter="url(#aiSoftFocus)">
+  <rect class="metal" x="4" y="4" width="240" height="176"/>
+ </g>
+</svg>

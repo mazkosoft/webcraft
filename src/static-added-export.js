@@ -15,7 +15,7 @@ const allowedText=new Set(['kind','id','text','x','y','w','h']);
 const allowedVector=new Set(['kind','id','vector','shape','svg','x','y','w','h']);
 const allowedImage=new Set(['kind','id','src','x','y','w','h','naturalWidth','naturalHeight']);
 const allowedSnapshot=new Set(['kind','id','snapshot','parent','x','y','w','h']);
-const safeImageExtension=/\.(?:png|jpe?g|gif|webp|avif)$/i;
+const safeImageExtension=/\.(?:png|jpe?g|gif|webp|avif|svg)$/i;
 function portableImageURL(src,page,assets){
  if(typeof src!=='string'||src.length>520||!assets||!assets.size||
   /[\\?#:\x00-\x1f]/.test(src)||src.startsWith('/'))return null;
@@ -29,6 +29,8 @@ function portableImageURL(src,page,assets){
  }
  const asset=parts.join('/');
  if(!safeImageExtension.test(asset)||!assets.has(asset))return null;
+ // A preserved SVG is validated in validateSource and must be an editor-owned resource.
+ if(/\.svg$/i.test(asset)&&!/^assets\/studio-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.svg$/i.test(asset))return null;
  // Normalize URLs without altering the editor's own binary project paths.
  return src.split('/').map(s=>s==='..'?s:encodeURIComponent(s)).join('/');
 }

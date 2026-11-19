@@ -86,6 +86,19 @@ export function applyDOMEffects(patches,rootRelative=false,gradientPaint,imageFi
     if(e.kind==='text'){el.textContent=e.text||'文字';const color=getComputedStyle(locate(e.parent||'')||document.body).color;el.style.cssText+=';font:24px/1.4 system-ui!important;color:'+color+'!important;white-space:pre-wrap!important';}
     if(e.kind==='image'){const src=e.previewSrc||new URL((rootRelative?'/':'')+e.src,location.href).href;if(el.namespaceURI==='http://www.w3.org/2000/svg')el.setAttribute('href',src);else el.src=src;}if(el.namespaceURI==='http://www.w3.org/2000/svg'&&e.parent){el.setAttribute('x','0');el.setAttribute('y',e.kind==='text'?'24':'0');el.setAttribute('width',e.w);el.setAttribute('height',e.h);}
    }
+   // Editor-owned absolute artwork is not necessarily recreated on undo/redo.
+   // Keep its intrinsic image/vector/text geometry synchronized with the patch
+   // before applying design and CSS overrides; otherwise removed design.width
+   // can leave an old inline width on a reused node.
+   if(['image','vector','text'].includes(e.kind)){
+    const state=remember(el);
+    for(const [property,value] of Object.entries({left:e.x,top:e.y,width:e.w,height:e.h})){
+     const base=value+'px';
+     if(state.styles.has(property))state.styles.set(property,[base,'important']);
+     if(el.style.getPropertyValue(property)!==base||el.style.getPropertyPriority(property)!=='important')
+      el.style.setProperty(property,base,'important');
+    }
+   }
    if(e.kind==='snapshot'){const updateResources=(node,model)=>{for(const [name,value]of Object.entries(model.stylePreviews||{}))if(node.style.getPropertyValue(name)!==value)node.style.setProperty(name,value,model.ns==='svg'?'important':'');if(model.backgroundSrc){const src=model.backgroundPreview||model.backgroundSrc;node.dataset.studioBackground=model.backgroundSrc;const value='url('+JSON.stringify(src)+')';if(node.style.backgroundImage!==value)node.style.backgroundImage=value;}if(model.attrs?.src||model.tag==='image'&&model.attrs?.href){const key=model.attrs.src?'src':'href',resource=model.attrs[key];node.dataset.studioResource=resource;let src=model.previewSrc||resource;if(rootRelative&&!src.startsWith('/')&&!/^(?:[a-z][\w+.-]*:|#)/i.test(src))src='/'+src;if(node.getAttribute(key)!==src)node.setAttribute(key,src);}model.children?.forEach((child,i)=>{if(node.childNodes[i])updateResources(node.childNodes[i],child);});};updateResources(el.dataset.studioWrapped?el.firstElementChild:el,e.snapshot);}
    if(e.kind==='vector'&&el.dataset.vector!==e.svg){el.innerHTML=e.svg;el.dataset.vector=e.svg;}
    if(e.kind==='image'){const src=e.previewSrc||new URL((rootRelative?'/':'')+e.src,location.href).href;if(el.namespaceURI==='http://www.w3.org/2000/svg'){if(el.getAttribute('href')!==src)el.setAttribute('href',src);}else if(el.src!==src)el.src=src;}

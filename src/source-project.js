@@ -15,6 +15,7 @@ import {validateCSS} from './appearance-panel.js';
 import {validateSnapshot} from './snapshot.js';
 import {planPages} from './html-import.js';
 import {validateVector,vectorSVG,validateGradient,parsePath} from './drawing.js';
+import {validatePreservedSVG} from './svg-preserve.js';
 import {gradientPaint} from './gradient-data.js';
 import {cleanStyle} from './model.js';
 import {applyDOMEffects} from './dom-effects.js';
@@ -25,6 +26,7 @@ import {shortcutAction} from './shortcuts.js';
 import {parametricVector,validateShape} from './parametric.js';
 import {effectivePatch,validateMotion,mediaFor} from './document-model.js';
 
+const checkedPreservedSVG=new WeakMap();
 export const sourcePath=path=>typeof path==='string'&&path.length<500&&!/[\\\x00-\x1f?#:]/.test(path)&&path.split('/').every(p=>p&&!p.startsWith('.')&&p!=='node_modules'&&p!=='__MACOSX');
 export function validateSource(p){
  if(!p||typeof p.id!=='string'||typeof p.name!=='string'||!Array.isArray(p.files)||p.files.length>5000||!p.files.length)throw new Error('原网页项目格式不正确');
@@ -61,6 +63,17 @@ export function validateSource(p){
      if(value.kind==='vector')validateVector(value.vector);
      if(value.imageFill){validateImageFill(value.imageFill);if(value.kind!=='vector'||!sourcePath(value.imageFill.src)||!seen.has(value.imageFill.src))throw Error('图片蒙版资源无效');}if(value.shape)validateShape(value.shape);if(value.kind==='snapshot')validateSnapshot(value.snapshot);
      if(value.kind==='image'&&(!sourcePath(value.src)||!seen.has(value.src)))throw new Error('图片资源无效');
+     if(value.kind==='image'&&/\.svg$/i.test(value.src)){
+      if(!/^assets\/studio-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.svg$/i.test(value.src))
+       throw Error('完整 SVG 图片必须使用安全的 Webcraft 资源路径');
+      const asset=p.files.find(file=>file.path===value.src);
+      if(!asset||asset.data.length>3*1024*1024)throw Error('完整 SVG 文件缺失或超出上限');
+      if(checkedPreservedSVG.get(asset)!==asset.data){
+       const bytes=Uint8Array.from(atob(asset.data),char=>char.charCodeAt(0));
+       validatePreservedSVG(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+       checkedPreservedSVG.set(asset,asset.data);
+      }
+     }
      if(value.kind==='text'&&(typeof value.text!=='string'||value.text.length>20000))throw new Error('文字过长');
      if(value.kind==='clone'&&(typeof value.source!=='string'||value.source.length>3000||value.source===selector))throw new Error('复制来源无效');continue;
     }

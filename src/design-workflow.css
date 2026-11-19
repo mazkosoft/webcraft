@@ -958,3 +958,9 @@
 
 /* A collapsed native details must not leave its CSS-grid content clickable outside the 25px summary. */
 #source-workbench .style-preset-library:not([open])>.style-preset-fields{display:none}
+
+/* A preserved Illustrator SVG is an image asset, never a path editor. */
+#source-workbench .preserved-svg-notice{padding:10px 11px;margin:7px 7px 10px;border:1px solid var(--s-line-soft,#4a4a4a);border-radius:4px;background:var(--ui-toolbar,#303030);font-size:11px;line-height:1.5;color:var(--s-muted,#bfc4c7)}
+#source-workbench .preserved-svg-notice strong{display:block;color:var(--s-text,#e8e8e8);font-size:12px;margin-bottom:4px}
+#source-workbench .preserved-svg-notice p{margin:0}
+#source-workbench .preserved-svg-notice[hidden]{display:none}
