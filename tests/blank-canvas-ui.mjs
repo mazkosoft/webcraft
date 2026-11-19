@@ -443,5 +443,68 @@ try{
   await screenshot('blank-reopened');
   if(!state.guideHidden)throw Error('Blank guidance unexpectedly reappeared');
   return state;
+ });
+ await run('mobile one-column shortcut preserves desktop and survives undo, redo, and reload',async()=>{
+  await click('#source-close');
+  await until("!document.querySelector('#studio-home').hidden",10000);
+  await click('#home-new');
+  await untilFrame("!!document.body",13000);
+  await until("!!document.querySelector('.blank-canvas-guide')&&!document.querySelector('.blank-canvas-guide').hidden",9000);
+  await click('.blank-canvas-guide [data-blank-action="section"]');
+  await untilFrame("!!document.querySelector('[data-studio-added]')",9000);
+  await click('[data-category="layout"]');
+  await evaluate("document.querySelector('.layout-insert').open=true;true");
+  await click('[data-layout-insert="columns"]');
+  await untilFrame("document.querySelector('[data-studio-added] > section')!==null",9000);
+  await until("document.querySelector('#source-selection')?.textContent?.includes('1')||document.querySelector('[data-layout-stack-mobile]')",8000);
+  const setDevice=async name=>evaluate(`(()=>{const el=document.querySelector('#canvas-device');if(!el)return false;el.value=${JSON.stringify(name)};el.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
+  const layout=()=>frameEval("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');if(!e)return null;const c=getComputedStyle(e);return {display:c.display,columns:c.gridTemplateColumns,children:e.children.length}})()");
+  const desktop=await layout();
+  if(desktop?.display!=='grid'||desktop.children!==2)throw Error('Two-column starter not ready '+JSON.stringify(desktop));
+  if(!await setDevice('mobile'))throw Error('Mobile viewport selector unavailable');
+  await until("!document.querySelector('[data-layout-stack-mobile]')?.hidden",10000);
+  await until("document.querySelector('[data-layout-stack-mobile]')?.disabled===false",10000);
+  await click('[data-layout-stack-mobile]');
+  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');return e&&getComputedStyle(e).gridTemplateColumns.split(' ').length===1})()",10000);
+  await click('#source-undo');
+  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');return e&&getComputedStyle(e).gridTemplateColumns.split(' ').length===2})()",10000);
+  await click('#source-redo');
+  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');return e&&getComputedStyle(e).gridTemplateColumns.split(' ').length===1})()",10000);
+  if(!await setDevice('desktop'))throw Error('Desktop viewport selector unavailable');
+  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');return e&&getComputedStyle(e).gridTemplateColumns.split(' ').length===2})()",10000);
+  await click('#source-save');
+  await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",10000);
+  await click('#source-close');
+  await until("!document.querySelector('#studio-home').hidden",10000);
+  await click('#home-resume');
+  await untilFrame("document.querySelector('[data-studio-added]')!==null",13000);
+  await setDevice('mobile');
+  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');return e&&getComputedStyle(e).gridTemplateColumns.split(' ').length===1})()",13000);
+  return {desktopColumns:desktop.columns,mobileColumns:(await layout()).columns,historyReversible:true,persisted:true};
+ });
+ await run('mobile-only layout override is included in the delivered hybrid website ZIP',async()=>{
+  const existing=new Map(await Promise.all((await readdir(out)).filter(name=>name.endsWith('.zip')).map(async name=>[name,(await stat(join(out,name))).mtimeMs])));
+  await click('#source-export');
+  await until("document.querySelector('#source-export-dialog')?.open===true",7000);
+  await evaluate("(()=>{const field=document.querySelector('#source-export-mode');field.value='hybrid';field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await click('#source-export-dialog [data-export-confirm]');
+  let filename;
+  for(let i=0;i<120;i++){
+   for(const name of (await readdir(out)).filter(name=>name.endsWith('.zip'))){
+    const date=(await stat(join(out,name))).mtimeMs;
+    if(!existing.has(name)||date>existing.get(name)){filename=name;break;}
+   }
+   if(filename)break;
+   await sleep(125);
+  }
+  if(!filename)throw Error('Mobile responsive website ZIP was not delivered');
+  const files=readStoredZip(new Uint8Array(await readFile(join(out,filename))));
+  const html=new TextDecoder().decode(files.get('index.html')||new Uint8Array());
+  const report=JSON.parse(new TextDecoder().decode(files.get('homepage-studio-export-report.json')));
+  const preserved=html.includes('"mobile"')&&html.includes('grid-template-columns')&&html.includes('minmax(0, 1fr)');
+  if(!preserved||!html.includes('data-studio-export-runtime')||report.mode!=='hybrid'||!report.warnings.length)
+   throw Error('Responsive runtime fallback lost or unreported '+JSON.stringify({preserved,mode:report.mode,warnings:report.warnings.length}));
+  await click('#source-export-dialog [data-export-cancel]');
+  return {mobileVariantPreserved:true,compatibilityReported:true,pages:files.size};
  });}catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}

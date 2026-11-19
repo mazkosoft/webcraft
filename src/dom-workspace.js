@@ -4,6 +4,7 @@ import {createPathPanel} from './path-panel.js';
 import {createSiteDesign} from './site-design.js';
 import {createLayoutPanel} from './layout-panel.js';
 import {layoutDescription,layoutProperties} from './layout-model.js';
+import {stageMobileSingleColumn} from './responsive-layout-preset.js';
 import {reorderCapability} from './layout-reorder.js';
 import {createContextProperties} from './context-properties.js';
 import {installDesignerHelp} from './designer-help.js';
@@ -189,6 +190,20 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  function layoutState(){const info=lastSelectionInfo?.selector===selected[0]?lastSelectionInfo:null,context=currentEditTarget(),part=context.part,view=viewportControl?.size()||{width:1440,local:false},shared=!!sharedStyles?.active,computed=shared?{...sharedStyles.expanded(),...sharedStyles.report?.computed}:info?.css||{},own=shared?sharedStyles.getCSS():activePatch().css||{},unsupported=!!info&&(info.nodeType===3||info.namespace==='http://www.w3.org/2000/svg'||['img','input','video','iframe','canvas'].includes(info.tag))||!!activePatch().element?.vector||activePatch().element?.kind==='group';
   return {targetKey:shared?sharedStyles.rule?.selector:selected[0],enabled:context.editable&&!part&&!unsupported,reason:part?'当前是独立外观。请先选择对象整体，再调整内容排列。':unsupported?'此目标不承载 HTML 内容排列；请选择其父容器。':context.reason,css:computed,own,rendered:info?.rect?{width:info.rect.w,height:info.rect.h}:null,children:info?.layoutChildren||[],childCount:info?.layoutChildCount||0,truncated:(info?.layoutChildCount||0)>(info?.layoutChildren||[]).length,parentKey:info?.ancestors?.at(-2)?.key||null,width:view.width,local:shared?sharedStyles.responsiveLocal:!!view.local,shared,conditions:sharedStyles?.rule?.conditions,part,locked:context.reason==='对象已锁定',unsupported,hasOverride:shared?layoutProperties.some(k=>own[k]!==undefined):layoutProperties.some(k=>getProject().patches[page]?.[selected[0]]?.variants?.[breakpointFor(view.width)]?.css?.[k]!==undefined)};
  }
+ function quickMobileSingleColumn(){
+  const state=layoutState(),mode=layoutDescription({...state.css,...state.own}).mode;
+  if(!state.enabled||state.shared||selected.length!==1||breakpointFor(state.width)!=='mobile'||state.locked){
+   toast('请切换到手机预览，并选择一个未锁定的独立布局容器');return;
+  }
+  if(!['row','grid'].includes(mode)){toast('仅适用于水平 Flex 或 Grid 布局');return;}
+  if((state.childCount||0)>(state.children||[]).length){toast('此布局的子项未完整加载，已取消更改');return;}
+  const key=selected[0],next=structuredClone(getProject().patches[page]||{});
+  try{
+   next[key]=stageMobileSingleColumn(next[key]||{},mode);
+   updatePatches(next,{local:false,replaceVariants:true});
+   layoutScope(true);
+  }catch(error){toast(error.message);}
+ }
  function layoutScope(local){if(sharedStyles?.active){sharedStyles.setResponsiveScope(local,viewportControl.size().width);return;}const input=$('#canvas-breakpoint');input.checked=local;input.dispatchEvent(new Event('change',{bubbles:true}));renderEditFeedback();}
  function resetLayout(){if(sharedStyles?.active){const css={...sharedStyles.getCSS()};for(const k of layoutProperties)delete css[k];sharedStyles.setCSS(css);return;}if(selected.length!==1)return;const next=structuredClone(getProject().patches[page]||{}),variant=next[selected[0]]?.variants?.[breakpointFor(viewportControl.size().width)];if(!variant?.css)return;for(const k of layoutProperties)delete variant.css[k];updatePatches(next,{local:false,replaceVariants:true});}
  function insertSkeleton(kind){if(sharedStyles?.active||currentEditTarget().part){toast('请返回当前对象整体再添加页面结构');return;}command('insert-layout',{kind});}
@@ -205,7 +220,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
   // One batch means one undo entry, including breakpoint-local variants.
   updatePatches(next);
  }
- layoutPanel=createLayoutPanel({getState:layoutState,apply:setAppearanceCSS,command,insert:insertSkeleton,scope:layoutScope,reset:resetLayout,reorderChildren:reorderLayoutChildren,notice:toast});
+ layoutPanel=createLayoutPanel({getState:layoutState,apply:setAppearanceCSS,command,insert:insertSkeleton,scope:layoutScope,reset:resetLayout,reorderChildren:reorderLayoutChildren,mobileStack:quickMobileSingleColumn,notice:toast});
  const appearanceRoot=document.createElement('section');$('.source-inspector').append(appearanceRoot);const appearance=createAppearancePanel(appearanceRoot,{get:()=>sharedStyles?.active?sharedStyles.getCSS():selected.length>1?{}:targetAppearance(activePatch(),appearanceLayers?.target).css||{},set:setAppearanceCSS,notice:toast,background:type=>{if(sharedStyles?.active&&type==='none'){sharedStyles.setCSS({...sharedStyles.getCSS(),'background-color':'transparent','background-image':'none'});return;}if(!selected.length&&!sharedStyles?.active)return;if(type==='solid'){const input=root.querySelector('[data-css="background-color"]');input.dataset.forceOpaque='true';input.nextElementSibling.click();delete input.dataset.forceOpaque;}else if(type==='gradient'){paintTarget=gradientTarget.value='fill';if(!getGradient())setGradient(defaultGradient());layout.show('gradient');gradientEditor.render();}else{const next=structuredClone(getProject().patches[page]||{}),p=next[selected[0]]??={};if(appearanceLayers?.target){const part=(p.appearance??={})[appearanceLayers.target]??={};part.css={...part.css,'background-image':'none','background-color':'transparent'};part.gradient=null;updatePatches(next);return;}p.css={...p.css,'background-image':'none','background-color':'transparent'};(p.design??={}).gradient=null;p.design.background='';delete p['background-color'];updatePatches(next);}}});
  const changeImageFill=(change)=>{if(selected.length!==1||sharedStyles?.active)return;const next=structuredClone(getProject().patches[page]||{}),element=next[selected[0]]?.element;if(!element?.vector)return;element.imageFill=change===null?null:{...activePatch().element?.imageFill,...change};updatePatches(next);};
  const maskImage=kind=>{const current=activePatch().element;if(current?.kind!=='image')return;const next=structuredClone(getProject().patches[page]||{}),p=next[selected[0]],{src,naturalWidth,naturalHeight,...element}=current;p.element={...element,kind:'vector',vector:shapeVector(kind),shape:{kind,radii:[20,20,20,20],sides:5,linked:true,cornerStyle:'round'},imageFill:{src,width:naturalWidth||current.w,height:naturalHeight||current.h,x:.5,y:.5,scale:1,fit:'cover'}};updatePatches(next);command('image-content',{active:true});};

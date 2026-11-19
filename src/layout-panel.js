@@ -16,7 +16,7 @@ const modeNames={flow:'常规',row:'横向',column:'纵向',grid:'网格'};
 const positionValues=['flex-start','center','flex-end'];
 const positionNames=['左上','上','右上','左','居中','右','左下','下','右下'];
 
-export function createLayoutPanel({getState,apply,command,insert,scope,reset,reorderChildren,notice}){
+export function createLayoutPanel({getState,apply,command,insert,scope,reset,reorderChildren,mobileStack=()=>{},notice}){
  const element=document.createElement('section');element.className='visual-layout-panel';
  element.innerHTML=`
  <div class="layout-intro"><p class="layout-target-note" role="status"></p><button type="button" class="layout-parent-link" data-layout-parent hidden>选择父容器</button><span class="layout-target-count" aria-live="polite"></span><button type="button" data-layout-expand-all class="layout-density-toggle" aria-pressed="false" title="一次展开全部布局选项或恢复精简视图">展开全部</button></div>
@@ -54,7 +54,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   <p class="layout-size-hint">固定尺寸根据画布中的实际尺寸生成，不会将百分比误写为像素。</p><p class="layout-child-warning" role="status"></p>
  </section>
  <section class="layout-block layout-responsive"><div class="layout-block-heading"><strong>响应式修改范围</strong><small>避免误改其它屏幕</small></div>
-  <p data-layout-range></p><div class="layout-responsive-options" role="group" aria-label="布局修改生效范围"><button type="button" data-layout-scope="base">所有屏幕</button><button type="button" data-layout-scope="device">仅当前宽度档</button></div><button type="button" data-layout-reset>恢复当前宽度档的继承布局</button>
+  <p data-layout-range></p><div class="layout-responsive-options" role="group" aria-label="布局修改生效范围"><button type="button" data-layout-scope="base">所有屏幕</button><button type="button" data-layout-scope="device">仅当前宽度档</button></div><button type="button" data-layout-stack-mobile title="仅影响手机宽度（≤480px），桌面和原始 CSS 保持不变">手机端一键单列</button><button type="button" data-layout-reset>恢复当前宽度档的继承布局</button>
  </section>
  <details class="layout-insert"><summary>添加页面结构</summary><p>选择一个容器后添加为子项；没有选择时添加到页面。</p><div>${[['section','内容区'],['header','页头'],['footer','页脚'],['nav','导航'],['columns','双栏'],['cards','卡片网格']].map(([v,n])=>`<button type="button" data-layout-insert="${v}">${n}</button>`).join('')}</div></details>`;
  // One stable inspector: common edits remain visible, secondary controls fold away.
@@ -145,6 +145,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   else if(button.dataset.layoutInsert)insert(button.dataset.layoutInsert);
   else if(button.hasAttribute('data-layout-auto'))applyAction('auto-columns',element.querySelector('[data-layout-input="auto-columns"]').value);
   else if(button.dataset.layoutScope)scope(button.dataset.layoutScope==='device');
+  else if(button.hasAttribute('data-layout-stack-mobile'))mobileStack();
   else if(button.hasAttribute('data-layout-reset'))reset();
   else if(button.hasAttribute('data-layout-padding-link')){linked=!linked;button.setAttribute('aria-pressed',String(linked));button.textContent=linked?'四边联动':'分别编辑';}
  });
@@ -351,6 +352,10 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   element.querySelector('[data-layout-range]').textContent=(s.shared?'共享样式 · ':s.local?'当前对象 · ':'当前对象 · ')+(s.shared?(s.conditions?.join(' / ')||'所有宽度'):s.local?range+' 当前档':'所有屏幕')+(s.hasOverride?' · 已单独覆盖':'');
   for(const button of element.querySelectorAll('[data-layout-scope]')){button.setAttribute('aria-pressed',String((button.dataset.layoutScope==='device')===!!s.local));button.disabled=!s.enabled;}
   element.querySelector('[data-layout-reset]').disabled=!s.enabled||!s.local||!s.hasOverride;
+  const stack=element.querySelector('[data-layout-stack-mobile]');
+  stack.hidden=current!=='mobile';
+  stack.disabled=!s.enabled||s.shared||s.locked||!['row','grid'].includes(d.mode)||(s.childCount||children.length)<2;
+  stack.setAttribute('aria-label','仅将手机端的 '+(d.mode==='grid'?'网格':'横向 Flex')+' 布局改成一列');
   for(const button of element.querySelectorAll('[data-layout-insert]'))button.disabled=!!s.shared||!!s.part||s.locked||!!s.unsupported;
  }
  return {element,refresh};
