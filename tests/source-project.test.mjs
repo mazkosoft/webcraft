@@ -23,3 +23,24 @@ test('new image preview is self contained while exported assets stay local files
  assert.equal(compilePatches(p.patches['index.html'],p.files)['[data-studio-added="image-1"]'].element.previewSrc,'data:image/png;base64,YWJjZA==');
  assert.ok(!sourceFiles(p)['index.html'].includes('data:image/png;base64,YWJjZA=='));assert.deepEqual([...sourceFiles(p)['assets/new.png']],[97,98,99,100]);
 });
+
+test('imported DOM parent edits are source-journaled and validated without changing original HTML',()=>{
+ const p=fixture(),original=p.files[0].data;
+ p.patches['index.html']={'#title':{domParent:{parent:'#right'}}};
+ assert.equal(validateSource(p),p);
+ assert.equal(p.files[0].data,original);
+ assert.ok(sourceFiles(p)['index.html'].includes('domParent'));
+ for(const [key,target] of [
+  ['html > body > h1','body'],['#title','javascript:alert(1)'],
+  ['#title','div:nth-child(2)'],['#title','#right;script'],
+  ['#title','[data-studio-node="bad"] > main']
+ ]){
+  const broken=structuredClone(p);broken.patches['index.html']={[key]:{domParent:{parent:target}}};
+  assert.throws(()=>validateSource(broken),undefined,key+' -> '+target);
+ }
+ const cyclic=structuredClone(p);cyclic.patches['index.html']={
+  '#title':{domParent:{parent:'#right'}},
+  '#right':{domParent:{parent:'#title'}}
+ };
+ assert.throws(()=>validateSource(cyclic),/循环/);
+});

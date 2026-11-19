@@ -1,6 +1,6 @@
 // Self-contained: serialized into preview/export. No editor UI is included in exports.
 export function applyDOMEffects(patches,rootRelative=false,gradientPaint,imageFillGeometry){
- const states=new Map(),created=new Map(),createdKinds=new Map(),motions=new Map(),textStates=new Map(),textTargets=new Map();let queued=false;
+ const states=new Map(),created=new Map(),createdKinds=new Map(),motions=new Map(),textStates=new Map(),textTargets=new Map(),originalImportedHomes=new Map();let queued=false;
  let stateOverrides=new WeakMap();
  const remember=el=>{if(!states.has(el))states.set(el,{styles:new Map(),attrs:new Map(),text:el.textContent,used:new Set()});return states.get(el);};
  const style=(el,key,value)=>{const s=remember(el);if(!s.styles.has(key))s.styles.set(key,[el.style.getPropertyValue(key),el.style.getPropertyPriority(key)]);s.used.add(key);
@@ -92,6 +92,30 @@ export function applyDOMEffects(patches,rootRelative=false,gradientPaint,imageFi
   }
   for(const [selector,el]of created)if(!patches[selector]?.element){el.remove();created.delete(selector);createdKinds.delete(selector);}
   for(const [key,el]of [...created].sort((a,b)=>depth(a[0])-depth(b[0]))){const parentKey=patches[key]?.element?.parent;const parent=parentKey?locate(parentKey):document.body;if(parent&&parent!==el&&!el.contains(parent)&&el.parentElement!==parent)parent.append(el);}
+  // Relocate only stable imported HTML nodes explicitly patched in source.
+  // The original parent and sibling are kept inside this preview lifecycle,
+  // so Undo or deletion of the patch restores the exact authored DOM order.
+  const relocatedNow=new Set();
+  for(const [key,patch] of Object.entries(patches)){
+   const target=patch.domParent?.parent;
+   if(!target)continue;
+   const el=locate(key),parent=target==='body'?document.body:locate(target);
+   if(!el||!parent||el===parent||el.contains(parent)||
+      !['section','article','main','div','header','footer','nav','aside'].includes(parent.localName)||
+      !['section','article','main','div','header','footer','nav','aside','p','h1','h2','h3','h4','h5','h6','img','figure','figcaption','span','ul','ol','li'].includes(el.localName)||
+      patch.binding&&(patch.binding.tag!==el.localName||patch.binding.namespace!==el.namespaceURI))continue;
+   if(!originalImportedHomes.has(el))originalImportedHomes.set(el,{parent:el.parentNode,next:el.nextSibling});
+   relocatedNow.add(el);
+   if(el.parentNode!==parent)parent.append(el);
+  }
+  for(const [el,home] of originalImportedHomes){
+   if(relocatedNow.has(el))continue;
+   if(home.parent?.isConnected&&el.isConnected){
+    if(el.parentNode!==home.parent||home.next?.parentNode===home.parent&&el.nextSibling!==home.next)
+     home.next?.parentNode===home.parent?home.parent.insertBefore(el,home.next):home.parent.append(el);
+    originalImportedHomes.delete(el);
+   }
+  }
   seedTextTargets();const inherited=new Map();
   const visit=(key,hidden,locked,seen=new Set())=>{if(seen.has(key))return;seen.add(key);const p=patches[key],g=p?.element;if(g?.kind==='group'){for(const child of g.members)visit(child,hidden||!!p.design?.hidden,locked||!!p.design?.locked,new Set(seen));}else{const old=inherited.get(key)||{};inherited.set(key,{hidden:hidden||old.hidden,locked:locked||old.locked});}};
   for(const [key,p]of Object.entries(patches))if(p.element?.kind==='group')visit(key,false,false);

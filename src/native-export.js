@@ -161,7 +161,7 @@ export function nativePatchDependencyOrder(patches){
   if(visited.has(key))return;
   if(active.has(key))throw Error('HTML 容器存在循环父子关系，已拒绝静态导出');
   active.add(key);
-  const parent=lookup.get(key)?.element?.parent;
+  const parent=lookup.get(key)?.element?.parent||lookup.get(key)?.domParent?.parent;
   if(parent&&lookup.has(parent))visit(parent);
   active.delete(key);visited.add(key);ordered.push([key,lookup.get(key)]);
  };
@@ -212,6 +212,24 @@ export function compileNativePage(html,patches,{runtimeScript=null,strict=false,
    for(const key of Object.keys(native))if(key!=='text')fallback(key,'文本节点不支持静态 '+key);
   }
   else {
+   if(patch.domParent){
+    const parentKey=patch.domParent.parent;
+    const imported=/^#[a-zA-Z_][a-zA-Z0-9_-]*$/.test(selector)||
+     /^\[data-studio-node="[a-zA-Z0-9-]{1,90}"\]$/.test(selector);
+    const parent=parentKey==='body'?doc.body:selectorNode(doc,parentKey);
+    const allowedSource=new Set(['section','article','main','div','header','footer','nav','aside','p','h1','h2','h3','h4','h5','h6','img','figure','figcaption','span','ul','ol','li']);
+    const allowedTarget=new Set(['body','section','article','main','div','header','footer','nav','aside']);
+    if(imported&&!staticCreated&&allowedSource.has(node.localName)&&parent&&
+       allowedTarget.has(parent.localName)&&parent!==node&&!node.contains(parent)&&node.parentNode!==parent){
+     parent.append(node);
+     delete remaining.domParent;
+     const i=notDone.indexOf('domParent');if(i>=0)notDone.splice(i,1);
+     applied.push(selector+' · 原生 HTML 父子关系');
+    }else if(imported&&!staticCreated&&allowedSource.has(node.localName)&&parent===node.parentNode&&allowedTarget.has(parent.localName)){
+     delete remaining.domParent;
+     const i=notDone.indexOf('domParent');if(i>=0)notDone.splice(i,1);
+    }else fallback('domParent','无法安全编译 HTML 父子关系');
+   }
    const stateProperties=new Set(Object.values(native.states||{}).flatMap(css=>Object.keys(css||{})));
    const nativeStyle=(key,value)=>style(node,key,value,stateProperties.has(key)?'':'important');
    if(Object.hasOwn(native,'text')){

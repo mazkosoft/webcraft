@@ -401,3 +401,11 @@ Evidence: 5/5 pure navigation tests; real site-B three-page GUI through fresh br
 **Source change:** `nativeDOMDestinations` now rejects moves when any source ancestor is locked, and rejects targets whose ancestor chain contains a locked container. This prevents moving nested source-owned HTML sections out of protected groups or into protected subtrees via the Layers chooser or drop command. The authoritative staging command revalidates destinations and refuses these moves without mutating source patches. Existing parent/child CSS, breakpoint variants and history are untouched.
 
 **Evidence:** `tests/native-dom-reparent.test.mjs` 5/5 PASS including new locked-ancestor regression; Node full suite 410/410 PASS. Full AT-03 GUI interaction, user usability, M1/M2 exit gates and M4–M7 remain open; do not count as M3 signoff.
+
+### M3 · AT-03 / AT-12 自动化工程退出验收（2026-11-19）
+
+**已实现：** 新增布局和有稳定原始标识的导入 HTML 图片、文本、容器可安全跨真实 DOM 容器移动，支持图层树拖放、Esc 取消、单步撤销/重做、关闭重开恢复；源文件保真，锁定祖先、循环、不稳定选择器、绝对定位/变换与不安全目标会拒绝。原生静态导出保持真实 HTML 父子关系和资产，不依赖编辑器脚本。
+
+**响应式：** 对 FIX-B 三页站点及新增长内容双页夹具（45 个长卡片、25 个关于章节）完成桌面/平板/手机 Grid CSS 原始单位编辑、断点独立性、保存重开、静态发布重渲染和水平溢出检查；不强制换算 rem/%/minmax 单位。
+
+**验收：** `tests/blank-canvas-ui.mjs` Chrome **35/35**、Edge **35/35**；M0 Chrome **18/18**、M1 Chrome **39/39**；Node **413/413**；生产构建 PASS。完整操作和拒绝范围记录在 `docs/webcraft-spec/M3_ACCEPTANCE_EVIDENCE.md`。**M3 已满足此次定义的自动化工程 AT-03/AT-12 验收范围；不代表 M1/M2 已签收，不代表 M4–M7 完成，也不替代最终真实用户及部署验收。**

@@ -689,5 +689,230 @@ try{
   await click('#source-close');await until("!document.querySelector('#studio-home').hidden",9000);
   await click('#home-resume');await untilParent(ids[0],ids[2]);
   return {ids,movedBetweenHTMLParents:true,undoRedo:true,escapeCanceled:true,returnedToBody:true,persisted:true,staticHTML:structure,olderUnderNewer:relationship,zeroRuntime:true};
+ });
+ await run('M3 FIX-B imported image reparent supports drag Escape, geometry, history, reopen and static export',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))
+   await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await fileInput('#source-folder',[resolve('tests/fixtures/m0/site-b')]);
+  await untilFrame("!!document.querySelector('img.cover')&&!!document.querySelector('aside.window')",15000);
+  const imported=await frameEval("(()=>{const photo=document.querySelector('img.cover'),left=photo?.closest('main'),right=document.querySelector('aside.window');return {photo:photo?.dataset.studioNode,left:left?.dataset.studioNode,right:right?.dataset.studioNode,originalParent:photo?.parentElement?.dataset.studioNode,position:getComputedStyle(photo).position,transform:getComputedStyle(photo).transform}})()");
+  if(!imported.photo||!imported.right||imported.position!=='static'||imported.transform!=='none')
+   throw Error('FIX-B source identity or normal flow unavailable '+JSON.stringify(imported));
+  const photoKey='[data-studio-node="'+imported.photo+'"]';
+  const rightKey='[data-studio-node="'+imported.right+'"]';
+  const parent=()=>frameEval("document.querySelector('img.cover')?.parentElement?.dataset.studioNode");
+  const expectParent=expected=>untilFrame("document.querySelector('img.cover')?.parentElement?.dataset.studioNode==="+JSON.stringify(expected),10000);
+  const pressLayer=await evaluate("(()=>{const key="+JSON.stringify(photoKey)+";const row=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(el=>el.dataset.domSelect===key);if(!row)return false;row.click();return true})()");
+  if(!pressLayer)throw Error('Imported photo is not selectable via stable source binding');
+  await until("[...document.querySelectorAll('#dom-move-native-target option')].some(o=>o.value==="+JSON.stringify(rightKey)+")",9000);
+  const choose=async key=>evaluate("(()=>{const input=document.querySelector('#dom-move-native-target');input.value="+JSON.stringify(key)+";input.dispatchEvent(new Event('change',{bubbles:true}));return {value:input.value,enabled:!document.querySelector('#dom-move-native-apply').disabled}})()");
+  const plan=await choose(rightKey);
+  if(!plan.enabled)throw Error('Valid imported destination was rejected '+JSON.stringify(plan));
+  await evaluate("(()=>{const select=document.querySelector('#dom-move-native-target');select.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));return true})()");
+  if(!await evaluate("document.querySelector('#dom-move-native-apply')?.disabled")||await parent()!==imported.originalParent)
+   throw Error('Esc changed imported HTML before commit');
+  await choose(rightKey);
+  await click('#dom-move-native-apply');
+  await expectParent(imported.right);
+  const moved=await frameEval("(()=>{const el=document.querySelector('img.cover'),target=document.querySelector('aside.window'),a=el.getBoundingClientRect(),b=target.getBoundingClientRect(),css=getComputedStyle(el);return {position:css.position,transform:css.transform,rect:{x:a.x,y:a.y,w:a.width,h:a.height},target:{x:b.x,y:b.y,w:b.width,h:b.height}}})()");
+  if(moved.position!=='static'||moved.transform!=='none'||moved.rect.w<=0||
+     Math.abs(moved.rect.x-moved.target.x)>moved.target.w+40)
+   throw Error('Unexpected geometry after flow reparent '+JSON.stringify(moved));
+  await click('#source-undo');await expectParent(imported.originalParent);
+  await click('#source-redo');await expectParent(imported.right);
+  const drag=async(cancel)=>evaluate("(()=>{const sourceKey="+JSON.stringify(photoKey)+",targetKey="+JSON.stringify(rightKey)+";const get=key=>[...document.querySelectorAll('#dom-layers [data-dom-layer]')].find(el=>el.dataset.domLayer===key);const from=get(sourceKey),to=get(targetKey);if(!from||!to)return {ok:false};const dt=new DataTransfer();from.dispatchEvent(new DragEvent('dragstart',{bubbles:true,dataTransfer:dt}));const r=to.getBoundingClientRect();to.dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true,dataTransfer:dt,clientY:r.y+r.height/2}));const mode=to.dataset.dropMode;if("+JSON.stringify(cancel)+")document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));to.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt,clientY:r.y+r.height/2}));from.dispatchEvent(new DragEvent('dragend',{bubbles:true,dataTransfer:dt}));return {ok:true,mode}})()");
+  // After a move the current parent isn't a valid destination; first undo.
+  await click('#source-undo');await expectParent(imported.originalParent);
+  await until("[...document.querySelectorAll('#dom-move-native-target option')].some(o=>o.value==="+JSON.stringify(rightKey)+")",9000);
+  const canceled=await drag(true);
+  await sleep(220);
+  if(!canceled.ok||canceled.mode!=='inside-dom'||await parent()!==imported.originalParent)
+   throw Error('Canceled imported drag mutated the live DOM '+JSON.stringify(canceled));
+  const dropped=await drag(false);
+  if(!dropped.ok||dropped.mode!=='inside-dom')throw Error('Imported drag did not choose native container '+JSON.stringify(dropped));
+  await expectParent(imported.right);
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-resume');await expectParent(imported.right);
+  // AT-03 also requires imported text to be moved without becoming absolute
+  // or being replaced by a non-editable screenshot.
+  const paragraph=await frameEval("(()=>{const p=document.querySelector('main .window-content p');return {id:p?.dataset.studioNode,text:p?.textContent,parent:p?.parentElement?.dataset.studioNode,position:p&&getComputedStyle(p).position}})()");
+  if(!paragraph.id||!paragraph.text||paragraph.position!=='static')
+   throw Error('FIX-B imported text element unavailable '+JSON.stringify(paragraph));
+  const paragraphKey='[data-studio-node="'+paragraph.id+'"]';
+  const chooseText=await evaluate("(()=>{const key="+JSON.stringify(paragraphKey)+";const row=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(el=>el.dataset.domSelect===key);if(!row)return false;row.click();return true})()");
+  if(!chooseText)throw Error('Imported paragraph is not independently editable');
+  await until("[...document.querySelectorAll('#dom-move-native-target option')].some(o=>o.value==="+JSON.stringify(rightKey)+")",8500);
+  await choose(rightKey);await click('#dom-move-native-apply');
+  await untilFrame("document.querySelector('[data-studio-node="+JSON.stringify(paragraph.id)+"]')?.parentElement?.dataset.studioNode==="+JSON.stringify(imported.right),9000);
+  await click('#source-undo');
+  await untilFrame("document.querySelector('[data-studio-node="+JSON.stringify(paragraph.id)+"]')?.parentElement?.dataset.studioNode==="+JSON.stringify(paragraph.parent),9000);
+  await click('#source-redo');
+  await untilFrame("document.querySelector('[data-studio-node="+JSON.stringify(paragraph.id)+"]')?.parentElement?.dataset.studioNode==="+JSON.stringify(imported.right),9000);
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-resume');
+  await untilFrame("document.querySelector('[data-studio-node="+JSON.stringify(paragraph.id)+"]')?.parentElement?.dataset.studioNode==="+JSON.stringify(imported.right),10000);
+  const existing=new Map(await Promise.all((await readdir(out)).filter(name=>name.endsWith('.zip')).map(async name=>[name,(await stat(join(out,name))).mtimeMs])));
+  await click('#source-export');await until("document.querySelector('#source-export-dialog')?.open===true",7000);
+  await evaluate("(()=>{const field=document.querySelector('#source-export-mode');field.value='static';field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await click('#source-export-dialog [data-export-confirm]');
+  let filename;
+  for(let i=0;i<120;i++){
+   for(const name of (await readdir(out)).filter(name=>name.endsWith('.zip'))){
+    const date=(await stat(join(out,name))).mtimeMs;
+    if(!existing.has(name)||date>existing.get(name)){filename=name;break;}
+   }if(filename)break;await sleep(125);
+  }
+  if(!filename)throw Error('Strict static export of imported reparent did not produce ZIP');
+  const published=readStoredZip(new Uint8Array(await readFile(join(out,filename))));
+  const html=new TextDecoder().decode(published.get('index.html')||new Uint8Array());
+  const report=JSON.parse(new TextDecoder().decode(published.get('homepage-studio-export-report.json')));
+  const result=await evaluate("(()=>{const dom=new DOMParser().parseFromString("+JSON.stringify(html)+",'text/html'),img=dom.querySelector('img.cover'),aside=dom.querySelector('aside.window'),pid="+JSON.stringify(paragraph.id)+",p=[...dom.querySelectorAll('p')].find(n=>n.dataset.studioNode===pid);return {inAside:aside?.contains(img),parent:img?.parentElement?.localName,css:img?.getAttribute('style'),textInAside:aside?.contains(p),text:p?.textContent,runtime:!!dom.querySelector('script[data-studio-export-runtime]')}})()");
+  if(!result.inAside||!result.textInAside||result.text!==paragraph.text||result.runtime||report.warnings.length||published.get('assets/preview.svg')===undefined)
+   throw Error('Imported HTML reparent static site differs from source '+JSON.stringify({result,warnings:report.warnings}));
+  await click('#source-export-dialog [data-export-cancel]');
+  return {imported,paragraph,geometry:moved,dragCanceled:true,dragCommitted:true,undoRedo:true,persisted:true,staticSite:result,assetPreserved:true};
+ });
+ await run('M3 FIX-B responsive multipage preserves rem percent minmax layouts at three widths',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))
+   await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await fileInput('#source-folder',[resolve('tests/fixtures/m0/site-b')]);
+  await untilFrame("!!document.querySelector('.layout')&&!!document.querySelector('aside.window')",15000);
+  const layoutId=await frameEval("document.querySelector('.layout')?.dataset.studioNode");
+  if(!layoutId)throw Error('Stable imported Grid identity not assigned');
+  const key='[data-studio-node="'+layoutId+'"]';
+  const selected=await evaluate("(()=>{const id="+JSON.stringify(key)+";const row=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(n=>n.dataset.domSelect===id);if(!row)return false;row.click();return true})()");
+  if(!selected)throw Error('Imported Grid cannot be selected');
+  await sleep(280);
+  const category=await evaluate("(()=>{const e=document.querySelector('[data-category=layout]'),r=e?.getBoundingClientRect();return {rect:r&&{w:r.width,h:r.height},parent:e?.parentElement?.outerHTML?.slice(0,500),inspector:document.querySelector('#source-properties')?.hidden,workbench:document.querySelector('#source-workbench')?.open,selected:document.querySelector('#source-selection')?.textContent}})()");
+  if(!category.rect?.w)throw Error('Imported Grid category inaccessible '+JSON.stringify(category));
+  await click('[data-category="layout"]');
+  await until("document.querySelector('[data-grid-expression=columns]')?.disabled===false",9000);
+  const change=async value=>evaluate("(()=>{const field=document.querySelector('[data-grid-expression=columns]');if(!field||field.disabled)return false;field.value="+JSON.stringify(value)+";field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  const layout=()=>frameEval("(()=>{const e=document.querySelector('.layout'),c=getComputedStyle(e);return {inline:e.style.gridTemplateColumns,computed:c.gridTemplateColumns,position:c.position,overflowX:c.overflowX,scroll:document.documentElement.scrollWidth,viewport:innerWidth}})()");
+  const base='minmax(14rem, 2fr) minmax(30%, 1fr)';
+  if(!await change(base))throw Error('Imported Grid base track control unavailable');
+  await untilFrame("document.querySelector('.layout')?.style.gridTemplateColumns==="+JSON.stringify(base),8500);
+  const device=async name=>evaluate("(()=>{const el=document.querySelector('#canvas-device');if(!el)return false;el.value="+JSON.stringify(name)+";el.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  if(!await device('tablet'))throw Error('Tablet preview unavailable');
+  await until("document.querySelector('[data-layout-scope=device]')?.disabled===false",8000);
+  await click('[data-layout-scope=device]');
+  await until("document.querySelector('#canvas-breakpoint')?.checked===true",8000);
+  const tablet='repeat(2, minmax(9rem, 1fr))';
+  if(!await change(tablet))throw Error('Tablet imported Grid edit unavailable');
+  await untilFrame("document.querySelector('.layout')?.style.gridTemplateColumns==="+JSON.stringify(tablet),9000);
+  if(!await device('mobile'))throw Error('Mobile preview unavailable');
+  await untilFrame("innerWidth<=480",8500);
+  await until("document.querySelector('[data-grid-expression=columns]')?.disabled===false&&document.querySelector('#canvas-breakpoint')?.checked===true",8500);
+  const phone='minmax(0, 1fr)',phoneComputed='minmax(0px, 1fr)';
+  if(!await change(phone))throw Error('Mobile imported Grid edit unavailable');
+  try{await untilFrame("document.querySelector('.layout')?.style.gridTemplateColumns==="+JSON.stringify(phoneComputed),6500);}
+  catch(error){
+   const detail=await frameEval("(()=>{const e=document.querySelector('.layout');return {width:innerWidth,inline:e?.style.gridTemplateColumns,computed:e&&getComputedStyle(e).gridTemplateColumns}})()");
+   const inspector=await evaluate("({scope:document.querySelector('#canvas-breakpoint')?.checked,device:document.querySelector('#canvas-device')?.value,field:document.querySelector('[data-grid-expression=columns]')?.value,selection:document.querySelector('#source-selection')?.textContent})");
+   throw Error(error.message+' '+JSON.stringify({detail,inspector}));
+  }
+  const mobile=await layout();
+  if(mobile.computed.split(' ').length!==1||mobile.position==='absolute'||mobile.scroll>mobile.viewport+5)
+   throw Error('Imported layout violates mobile flow/overflow '+JSON.stringify(mobile));
+  if(!await device('desktop'))throw Error('Desktop preview unavailable');
+  await untilFrame("document.querySelector('.layout')?.style.gridTemplateColumns==="+JSON.stringify(base),9000);
+  const desktop=await layout();
+  if(desktop.computed.split(' ').length!==2||desktop.position==='absolute')
+   throw Error('Desktop authored Grid units lost '+JSON.stringify(desktop));
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-resume');
+  await untilFrame("document.querySelector('.layout')?.style.gridTemplateColumns==="+JSON.stringify(base),12000);
+  await device('mobile');await untilFrame("document.querySelector('.layout')?.style.gridTemplateColumns==="+JSON.stringify(phoneComputed),10000);
+  await device('tablet');await untilFrame("document.querySelector('.layout')?.style.gridTemplateColumns==="+JSON.stringify(tablet),10000);
+  await device('desktop');await untilFrame("document.querySelector('.layout')?.style.gridTemplateColumns==="+JSON.stringify(base),10000);
+  const earlier=new Map(await Promise.all((await readdir(out)).filter(n=>n.endsWith('.zip')).map(async n=>[n,(await stat(join(out,n))).mtimeMs])));
+  await click('#source-export');await until("document.querySelector('#source-export-dialog')?.open===true",7000);
+  await evaluate("(()=>{const field=document.querySelector('#source-export-mode');field.value='static';field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await click('#source-export-dialog [data-export-confirm]');
+  let zip;
+  for(let i=0;i<120;i++){
+   for(const n of (await readdir(out)).filter(n=>n.endsWith('.zip'))){
+    if(!earlier.has(n)||(await stat(join(out,n))).mtimeMs>earlier.get(n)){zip=n;break;}
+   }if(zip)break;await sleep(125);
+  }
+  if(!zip)throw Error('Imported multi-device strict static website ZIP not delivered');
+  const files=readStoredZip(new Uint8Array(await readFile(join(out,zip))));
+  const html=new TextDecoder().decode(files.get('index.html')||new Uint8Array());
+  const css=new TextDecoder().decode(files.get('style.css')||new Uint8Array());
+  const report=JSON.parse(new TextDecoder().decode(files.get('homepage-studio-export-report.json')));
+  if(!files.get('about.html')||!files.get('works.html')||!files.get('assets/preview.svg')||
+     !html.includes(base)||!html.includes(tablet)||!html.includes(phone)||
+     !html.includes('data-studio-native-responsive')||html.includes('data-studio-export-runtime')||report.warnings.length)
+   throw Error('Multi-page responsive static export is incomplete '+JSON.stringify({pages:[...files.keys()],warnings:report.warnings}));
+  const visual=await evaluate("(async()=>{const doc=new DOMParser().parseFromString("+JSON.stringify(html)+",'text/html');doc.querySelectorAll('link[rel=stylesheet]').forEach(n=>n.remove());const stylesheet=doc.createElement('style');stylesheet.textContent="+JSON.stringify(css)+";doc.head.append(stylesheet);const frame=document.createElement('iframe');frame.style.cssText='position:fixed;left:-10000px;top:0;width:375px;height:800px';frame.srcdoc='<!doctype html>'+doc.documentElement.outerHTML;document.body.append(frame);await new Promise(resolve=>frame.addEventListener('load',resolve,{once:true}));const read=()=>{const e=frame.contentDocument.querySelector('.layout');return {tracks:getComputedStyle(e).gridTemplateColumns.split(' ').length,overflow:frame.contentDocument.documentElement.scrollWidth-frame.contentDocument.documentElement.clientWidth}};const mobile=read();frame.style.width='800px';await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const tablet=read();frame.style.width='1100px';await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const desktop=read();frame.remove();return {mobile,tablet,desktop}})()");
+  if(visual.mobile.tracks!==1||visual.tablet.tracks!==2||visual.desktop.tracks!==2||
+     Object.values(visual).some(v=>v.overflow>5))
+   throw Error('Published imported page has incorrect responsive tracks or overflow '+JSON.stringify(visual));
+  await click('#source-export-dialog [data-export-cancel]');
+  return {base,tablet,phone,desktop,mobile,visual,strictStatic:true,pages:3,zeroWarnings:true};
+ });
+ await run('M3 AT-12 long-content multipage layout remains readable across desktop tablet and phone',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await fileInput('#source-folder',[resolve('tests/fixtures/m3/long-site')]);
+  await untilFrame("document.querySelectorAll('.card').length===45",16000);
+  const selected=await evaluate("(()=>{const button=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(el=>el.dataset.domSelect==='#responsive-shell');if(!button)return false;button.click();return true})()");
+  if(!selected)throw Error('Long-content imported Grid is not selectable');
+  await until("document.querySelector('[data-category=layout]')?.getBoundingClientRect().width>0",9000);
+  await click('[data-category="layout"]');
+  await until("document.querySelector('[data-grid-expression=columns]')?.disabled===false",8500);
+  const desktop='minmax(1px, 60%) minmax(12rem, 1fr)',mobile='minmax(0, 1fr)';
+  const change=async value=>evaluate("(()=>{const field=document.querySelector('[data-grid-expression=columns]');if(!field||field.disabled)return false;field.value="+JSON.stringify(value)+";field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  if(!await change(desktop))throw Error('Long-content desktop Grid edit rejected');
+  await untilFrame("document.querySelector('#responsive-shell')?.style.gridTemplateColumns==="+JSON.stringify(desktop),9000);
+  const device=async name=>evaluate("(()=>{const field=document.querySelector('#canvas-device');field.value="+JSON.stringify(name)+";field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  const metrics=()=>frameEval("(()=>{const e=document.querySelector('#responsive-shell'),doc=document.documentElement,css=getComputedStyle(e);return {width:innerWidth,tracks:css.gridTemplateColumns.split(' ').length,content:e.textContent?.length,cards:document.querySelectorAll('.card').length,overflow:doc.scrollWidth-doc.clientWidth}})()");
+  const initial=await metrics();
+  if(initial.tracks!==2||initial.cards!==45||initial.content<3000)throw Error('Long-content desktop layout invalid '+JSON.stringify(initial));
+  await device('mobile');await untilFrame("innerWidth<=480",9000);
+  await click('[data-layout-scope=device]');
+  await until("document.querySelector('#canvas-breakpoint')?.checked===true",7000);
+  if(!await change(mobile))throw Error('Mobile long-content grid edit rejected');
+  await untilFrame("document.querySelector('#responsive-shell')?.style.gridTemplateColumns==='minmax(0px, 1fr)'",9000);
+  const phone=await metrics();
+  if(phone.tracks!==1||phone.overflow>5||phone.cards!==45)throw Error('Long-content mobile layout overflows '+JSON.stringify(phone));
+  await device('tablet');await untilFrame("innerWidth>=481&&innerWidth<=991",8500);
+  const tablet=await metrics();
+  if(tablet.tracks!==2||tablet.overflow>5||tablet.cards!==45)throw Error('Long-content tablet layout invalid '+JSON.stringify(tablet));
+  await device('desktop');await untilFrame("document.querySelector('#responsive-shell')?.style.gridTemplateColumns==="+JSON.stringify(desktop),9000);
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",8000);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-resume');
+  await untilFrame("document.querySelector('#responsive-shell')?.style.gridTemplateColumns==="+JSON.stringify(desktop),13000);
+  const before=new Map(await Promise.all((await readdir(out)).filter(n=>n.endsWith('.zip')).map(async n=>[n,(await stat(join(out,n))).mtimeMs])));
+  await click('#source-export');await until("document.querySelector('#source-export-dialog')?.open===true",7000);
+  await evaluate("(()=>{const field=document.querySelector('#source-export-mode');field.value='static';field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await click('#source-export-dialog [data-export-confirm]');
+  let filename;
+  for(let i=0;i<120;i++){
+   for(const n of (await readdir(out)).filter(n=>n.endsWith('.zip'))){
+    if(!before.has(n)||(await stat(join(out,n))).mtimeMs>before.get(n)){filename=n;break;}
+   }if(filename)break;await sleep(125);
+  }
+  if(!filename)throw Error('Long-content strict static ZIP not delivered');
+  const files=readStoredZip(new Uint8Array(await readFile(join(out,filename))));
+  const html=new TextDecoder().decode(files.get('index.html')||new Uint8Array());
+  const about=new TextDecoder().decode(files.get('about.html')||new Uint8Array());
+  const css=new TextDecoder().decode(files.get('style.css')||new Uint8Array());
+  const report=JSON.parse(new TextDecoder().decode(files.get('homepage-studio-export-report.json')));
+  if(!html.includes(desktop)||!html.includes(mobile)||!html.includes('data-studio-native-responsive')||
+     html.includes('data-studio-export-runtime')||report.warnings.length||
+     !about.includes('section-25'))throw Error('Long-content publication dropped CSS or pages '+JSON.stringify({warnings:report.warnings,about:about.length}));
+  const visual=await evaluate("(async()=>{const doc=new DOMParser().parseFromString("+JSON.stringify(html)+",'text/html');doc.querySelectorAll('link[rel=stylesheet]').forEach(n=>n.remove());const style=doc.createElement('style');style.textContent="+JSON.stringify(css)+";doc.head.append(style);const frame=document.createElement('iframe');frame.style.cssText='position:fixed;left:-10000px;top:0;width:375px;height:750px';frame.srcdoc='<!doctype html>'+doc.documentElement.outerHTML;document.body.append(frame);await new Promise(resolve=>frame.addEventListener('load',resolve,{once:true}));const read=()=>{const doc=frame.contentDocument,el=doc.querySelector('#responsive-shell');return {tracks:getComputedStyle(el).gridTemplateColumns.split(' ').length,cards:doc.querySelectorAll('.card').length,overflow:doc.documentElement.scrollWidth-doc.documentElement.clientWidth}};const phone=read();frame.style.width='800px';await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const tablet=read();frame.style.width='1100px';await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const desktop=read();frame.remove();return {phone,tablet,desktop}})()");
+  if(visual.phone.tracks!==1||visual.tablet.tracks!==2||visual.desktop.tracks!==2||
+     Object.values(visual).some(v=>v.overflow>5||v.cards!==45))
+   throw Error('Exported long content layout changed or overflowed '+JSON.stringify(visual));
+  await click('#source-export-dialog [data-export-cancel]');
+  return {initial,phone,tablet,visual,longCards:45,aboutSections:25,strictStatic:true,zeroWarnings:true};
  });}catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}

@@ -126,7 +126,7 @@ export function prepareProjectBindings(project,validate=()=>{}){
    const patches=project.patches[file.path]||{},aliases=new Map(),references=new Set(Object.keys(patches));
    for(const p of Object.values(patches)){
     for(const key of p.element?.members||[])references.add(key);
-    for(const key of [p.element?.source,p.element?.parent])if(key)references.add(key);
+    for(const key of [p.element?.source,p.element?.parent,p.domParent?.parent])if(key&&key!=='body')references.add(key);
    }
    for(const key of references){
     if(key.startsWith('@')||patches[key]?.element)continue;
@@ -136,6 +136,7 @@ export function prepareProjectBindings(project,validate=()=>{}){
     if(value.element?.members)value.element.members=value.element.members.map(k=>aliases.get(k)||k);
     if(value.element?.source)value.element.source=aliases.get(value.element.source)||value.element.source;
     if(value.element?.parent)value.element.parent=aliases.get(value.element.parent)||value.element.parent;
+    if(value.domParent?.parent)value.domParent.parent=aliases.get(value.domParent.parent)||value.domParent.parent;
     next[aliases.get(key)||key]=value;
    }project.patches[file.path]=next;
   }

@@ -64,6 +64,7 @@ export function validateSource(p){
      if(value.kind==='text'&&(typeof value.text!=='string'||value.text.length>20000))throw new Error('文字过长');
      if(value.kind==='clone'&&(typeof value.source!=='string'||value.source.length>3000||value.source===selector))throw new Error('复制来源无效');continue;
     }
+    if(key==='domParent'){if(patch.element||!( /^#[a-zA-Z_][a-zA-Z0-9_-]*$/.test(selector)||/^\[data-studio-node="[a-zA-Z0-9-]{1,90}"\]$/.test(selector)))throw Error('只有稳定标识的原始 HTML 节点可以跨容器移动');if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==1||typeof value.parent!=='string'||value.parent.length>3000||!(value.parent==='body'||/^#[a-zA-Z_][a-zA-Z0-9_-]*$/.test(value.parent)||/^\[data-studio-node="[a-zA-Z0-9-]{1,90}"\]$/.test(value.parent)||/^\[data-studio-added="[a-zA-Z0-9-]{1,90}"\]$/.test(value.parent)))throw Error('HTML 父容器地址无效');continue;}
     if(key==='binding'){if(!value||typeof value.tag!=='string'||!/^#text$|^[a-zA-Z][a-zA-Z0-9:_-]*$/.test(value.tag)||typeof value.namespace!=='string'||value.namespace.length>256||!/^https?:\/\//.test(value.namespace))throw Error('节点绑定无效');continue;}
     if(key==='attributes'){validateAttributes(value);continue;}
     if(key==='svgAttrs'){validateSVGAttributes(value);continue;}
@@ -78,7 +79,7 @@ export function validateSource(p){
     if(['color','background-color'].includes(key)&&!/^#[a-f\d]{6}$/i.test(value))throw new Error('颜色格式无效');
    }
   }
-  const done=new Set(),visit=(key,stack=new Set())=>{if(stack.has(key)||stack.size>12)throw new Error('图层编组存在循环或层级过深');if(done.has(key))return;const e=patches[key]?.element;if(e?.parent)visit(e.parent,new Set([...stack,key]));if(e?.kind==='group'){const next=new Set(stack);next.add(key);for(const child of e.members)visit(child,next);}done.add(key);};for(const key of Object.keys(patches))visit(key);
+  const done=new Set(),visit=(key,stack=new Set())=>{if(stack.has(key)||stack.size>12)throw new Error('图层编组存在循环或层级过深');if(done.has(key))return;const e=patches[key]?.element;const parent=e?.parent||patches[key]?.domParent?.parent;if(parent&&parent!=='body')visit(parent,new Set([...stack,key]));if(e?.kind==='group'){const next=new Set(stack);next.add(key);for(const child of e.members)visit(child,next);}done.add(key);};for(const key of Object.keys(patches))visit(key);
  }
  if(p.editorBindings){if(typeof p.editorBindings!=='object'||Array.isArray(p.editorBindings))throw Error('结构标识无效');for(const [path,b]of Object.entries(p.editorBindings)){if(!seen.has(path)||!b||typeof b.hash!=='string'||!/^\w{1,20}$/.test(b.hash)||typeof b.html!=='string'||b.html.length>10000000)throw Error('结构标识无效');}}
  if(p.editorStyleBoard)p.editorStyleBoard=normalizeBoardState(p.editorStyleBoard);if(p.editorPrecision)p.editorPrecision=normalizePrecision(p.editorPrecision);return p;

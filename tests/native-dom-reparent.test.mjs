@@ -69,3 +69,45 @@ test('locked ancestors prevent moving descendants into or out of protected subtr
  assert.throws(()=>stageNativeDOMReparent(before,lockedTarget,[c],a));
  assert.deepEqual(before,project());
 });
+test('imported stable image and text nodes can move between safe flow containers without copying imported markup',()=>{
+ const nodes=[
+  {key:'#site',tag:'main',parent:null,locked:false,name:'Site',position:'static'},
+  {key:'#left',tag:'div',parent:'#site',locked:false,name:'Left',position:'static'},
+  {key:'#right',tag:'div',parent:'#site',locked:false,name:'Right',position:'relative'},
+  {key:'#photo',tag:'img',parent:'#left',locked:false,name:'Photo',position:'static',transform:'none'},
+  {key:'[data-studio-node="sabc-1"]',tag:'p',parent:'#left',locked:false,name:'Copy',position:'static',transform:'none'}
+ ];
+ const original={'#photo':{css:{width:'60%'}}},copy=structuredClone(original);
+ const choice=nativeDOMDestinations(nodes,original,['#photo']);
+ assert.ok(choice.some(n=>n.key==='#right'));
+ assert.ok(choice.some(n=>n.key==='body'));
+ const next=stageNativeDOMReparent(original,nodes,['#photo'],'#right');
+ assert.deepEqual(next['#photo'].domParent,{parent:'#right'});
+ assert.equal(next['#photo'].css.width,'60%');
+ assert.deepEqual(original,copy);
+ const text=stageNativeDOMReparent(original,nodes,['[data-studio-node="sabc-1"]'],'#right');
+ assert.equal(text['[data-studio-node="sabc-1"]'].domParent.parent,'#right');
+ const back=stageNativeDOMReparent(next,nodes.map(n=>n.key==='#photo'?{...n,parent:'#right'}:n),['#photo'],'body');
+ assert.equal(back['#photo'].domParent.parent,'body');
+});
+test('imported positional selectors, absolute placement, transforms, smart objects and cyclic targets are rejected',()=>{
+ const nodes=[
+  {key:'#root',tag:'section',parent:null,locked:false,position:'static'},
+  {key:'#left',tag:'section',parent:'#root',locked:false,position:'static'},
+  {key:'#right',tag:'div',parent:'#root',locked:false,position:'static'},
+  {key:'#image',tag:'img',parent:'#left',locked:false,position:'static'},
+  {key:'html > body > div:nth-of-type(2)',tag:'img',parent:'#left',locked:false,position:'static'}
+ ];
+ assert.deepEqual(nativeDOMDestinations(nodes,{},['html > body > div:nth-of-type(2)']),[]);
+ for(const change of [
+  {position:'absolute'},{position:'fixed'},{transform:'matrix(1,0,0,1,4,5)'},
+  {rotate:'20deg'},{scale:'1.2 1.2'},{translate:'4px 2px'},{smart:true},{locked:true}
+ ]){
+  const altered=nodes.map(n=>n.key==='#image'?{...n,...change}:n);
+  assert.deepEqual(nativeDOMDestinations(altered,{},['#image']),[],JSON.stringify(change));
+ }
+ const locked=nodes.map(n=>n.key==='#left'?{...n,locked:true}:n);
+ assert.deepEqual(nativeDOMDestinations(locked,{},['#image']),[]);
+ const cycle=nodes.map(n=>n.key==='#root'?{...n,parent:'#image'}:n);
+ assert.deepEqual(nativeDOMDestinations(cycle,{},['#image']),[]);
+});
