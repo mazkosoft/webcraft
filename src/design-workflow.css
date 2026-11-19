@@ -829,3 +829,27 @@
 #source-workbench .dom-canvas-bar .dom-quick-add-panel button:focus-visible{
  background:#495c6f;border-color:#7c93a8;outline:none;
 }
+
+/* Non-destructive picture replacement and crop controls. */
+.image-fill-panel [data-raster-controls]{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:10px;
+ padding:12px 0 4px;border-top:1px solid var(--border,#455360);
+}
+.image-fill-panel [data-raster-controls][hidden]{display:none}
+.image-fill-panel [data-raster-controls] h3{font-size:12px;margin:0}
+.image-fill-panel [data-raster-controls] >label{
+ display:grid;gap:5px;font-size:12px;min-width:0;
+}
+.image-fill-panel [data-raster-controls] .dom-fields{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+}
+.image-fill-panel [data-raster-controls] .dom-fields label{
+ min-width:0;display:grid;gap:3px;font-size:11px;
+}
+.image-fill-panel [data-raster-controls] input,
+.image-fill-panel [data-raster-controls] select{
+ min-width:0;width:100%;max-width:100%;box-sizing:border-box;
+}
+.image-fill-panel [data-raster-controls] p{
+ color:var(--text-secondary,#aab5bf);font-size:11px;margin:0;line-height:1.5;
+}

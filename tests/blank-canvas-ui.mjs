@@ -216,6 +216,78 @@ try{
   await click('#source-export-dialog [data-export-cancel]');
   return {asset,bytes:expected.length,compiled:report.compiled.length,warnings:report.warnings.length};
  });
+ await run('selected image supports non-destructive cover crop with focus and undo/redo',async()=>{
+  await click('[data-category="appearance"]');
+  await until("!!document.querySelector('[data-module=image-fill]') && !document.querySelector('[data-module=image-fill]').hidden",9000);
+  await evaluate("document.querySelector('[data-module=image-fill]').open=true;true");
+  const panel=await evaluate("({shown:!document.querySelector('[data-raster-controls]')?.hidden,replace:!!document.querySelector('[data-raster-replace]'),fit:document.querySelector('[data-raster-fit]')?.value})");
+  if(!panel.shown||!panel.replace)throw Error('Image edit panel not visible '+JSON.stringify(panel));
+  const change=async(sel,value)=>evaluate(`(()=>{const el=document.querySelector(${JSON.stringify(sel)});if(!el||el.disabled)return false;el.value=String(${JSON.stringify(value)});el.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
+  if(!await change('[data-raster-fit]','cover'))throw Error('Crop fit rejected');
+  await untilFrame("getComputedStyle(document.querySelector('img[data-studio-added]')).objectFit==='cover'",8000);
+  if(!await change('[data-raster-x]',20))throw Error('Crop horizontal focus rejected');
+  await untilFrame("getComputedStyle(document.querySelector('img[data-studio-added]')).objectPosition.startsWith('20%')",8000);
+  if(!await change('[data-raster-y]',75))throw Error('Crop vertical focus rejected');
+  await untilFrame("getComputedStyle(document.querySelector('img[data-studio-added]')).objectPosition==='20% 75%'",8000);
+  await click('#source-undo');
+  await untilFrame("getComputedStyle(document.querySelector('img[data-studio-added]')).objectPosition!=='20% 75%'",8000);
+  await click('#source-redo');
+  await untilFrame("getComputedStyle(document.querySelector('img[data-studio-added]')).objectPosition==='20% 75%'",8000);
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("!document.querySelector('#studio-home').hidden",9000);
+  await click('#home-resume');
+  await untilFrame("(()=>{const css=getComputedStyle(document.querySelector('img[data-studio-added]'));return css.objectFit==='cover'&&css.objectPosition==='20% 75%'})()",12000);
+  return await frameEval("(()=>{const css=getComputedStyle(document.querySelector('img[data-studio-added]'));return {fit:css.objectFit,position:css.objectPosition}})()");
+ });
+ await run('replacing image retains crop, original asset and reversible undo history',async()=>{
+  const replacement=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQv8BD/kD/YURmXYAAAAASUVORK5CYII=','base64');
+  const file=join(out,'replaced-2x1.png');await writeFile(file,replacement);
+  await click('[data-category="appearance"]');
+  await until("!document.querySelector('[data-module=image-fill]')?.hidden",8000);
+  await evaluate("document.querySelector('[data-module=image-fill]').open=true;window.__replacerClicked=false;document.querySelector('#raster-replace-file').click=()=>{window.__replacerClicked=true};true");
+  await click('[data-raster-replace]');
+  if(!await evaluate('window.__replacerClicked'))throw Error('Visible replace button did not open image picker');
+  await fileInput('#raster-replace-file',[file]);
+  await untilFrame("(()=>{const img=document.querySelector('img[data-studio-added]');return img?.naturalWidth===2&&img?.naturalHeight===1})()",15000);
+  const beforeUndo=await frameEval("(()=>{const img=document.querySelector('img[data-studio-added]');const css=getComputedStyle(img);return {width:img.naturalWidth,fit:css.objectFit,position:css.objectPosition}})()");
+  if(beforeUndo.fit!=='cover'||beforeUndo.position!=='20% 75%')throw Error('Replacement destroyed crop '+JSON.stringify(beforeUndo));
+  await click('#source-undo');
+  await untilFrame("document.querySelector('img[data-studio-added]')?.naturalWidth===1",9000);
+  await click('#source-redo');
+  await untilFrame("document.querySelector('img[data-studio-added]')?.naturalWidth===2",9000);
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("!document.querySelector('#studio-home').hidden",9000);
+  await click('#home-resume');
+  await untilFrame("(()=>{const img=document.querySelector('img[data-studio-added]');return img?.naturalWidth===2&&getComputedStyle(img).objectPosition==='20% 75%'})()",13000);
+  return {beforeUndo,reversible:true,persisted:true};
+ });
+ await run('replaced image publishes as script-free cropped IMG with the unmodified new binary',async()=>{
+  const existing=new Map(await Promise.all((await readdir(out)).filter(name=>name.endsWith('.zip')).map(async name=>[name,(await stat(join(out,name))).mtimeMs])));
+  await click('#source-export');await until("document.querySelector('#source-export-dialog')?.open===true",7000);
+  await evaluate("(()=>{const field=document.querySelector('#source-export-mode');field.value='static';field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await click('#source-export-dialog [data-export-confirm]');
+  let filename;
+  for(let n=0;n<110;n++){
+   for(const name of (await readdir(out)).filter(name=>name.endsWith('.zip'))){
+    const t=(await stat(join(out,name))).mtimeMs;
+    if(!existing.has(name)||t>existing.get(name)){filename=name;break;}
+   }
+   if(filename)break;await sleep(125);
+  }
+  if(!filename)throw Error('Cropped image static export was not delivered');
+  const files=readStoredZip(new Uint8Array(await readFile(join(out,filename))));
+  const rasterPaths=[...files.keys()].filter(name=>/^assets\/studio-[\da-f-]+\.png$/i.test(name));
+  const newBytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8AAQv8BD/kD/YURmXYAAAAASUVORK5CYII=','base64');
+  const newPath=rasterPaths.find(path=>Buffer.compare(Buffer.from(files.get(path)),newBytes)===0);
+  const html=new TextDecoder().decode(files.get('index.html')||new Uint8Array());
+  const report=JSON.parse(new TextDecoder().decode(files.get('homepage-studio-export-report.json')));
+  if(!newPath||rasterPaths.length<2||!html.includes('src="'+newPath+'"')||
+    !/object-fit:\s*cover\s*!important/.test(html)||!/object-position:\s*20% 75%\s*!important/.test(html)||
+    html.includes('data-studio-export-runtime')||report.warnings.length)
+   throw Error('Static replaced/cropped asset incorrect '+JSON.stringify({newPath,files:rasterPaths,warning:report.warnings}));
+  await click('#source-export-dialog [data-export-cancel]');
+  return {newPath,keptOriginal:rasterPaths.length>1,bytes:newBytes.length,strictStatic:true};
+ });
  await run('nested-page image URL remains correct after strict static publication',async()=>{
   const result=await evaluate("(async()=>{const {sourceFiles}=await import('/src/source-project.js');const id='aabbccdd-1234-4abc-8abc-123456789abc';const page='pages/about.html';const source='assets/photo 01.png';const project={id:'nested-photo-publish',name:'Nested image',entry:page,runScripts:false,files:[{path:page,data:btoa('<!doctype html><html><body></body></html>')},{path:source,data:btoa('fixture')}],patches:{[page]:{['[data-studio-added=\"'+id+'\"]']:{element:{kind:'image',id,src:source,x:20,y:30,w:160,h:90,naturalWidth:160,naturalHeight:90},design:{rotation:15}}}}};const files=sourceFiles(project,{mode:'static'});const html=typeof files[page]==='string'?files[page]:new TextDecoder().decode(files[page]);const node=new DOMParser().parseFromString(html,'text/html').querySelector('img[data-studio-added]');const report=JSON.parse(new TextDecoder().decode(files['homepage-studio-export-report.json']));return {src:node?.getAttribute('src'),rotate:node?.style.rotate,warnings:report.warnings.length,hasRuntime:html.includes('data-studio-export-runtime'),asset:!!files[source]};})()");
   if(result.src!=='../assets/photo%2001.png'||result.rotate!=='15deg'||result.warnings||result.hasRuntime||!result.asset)
