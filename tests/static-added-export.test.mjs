@@ -17,7 +17,7 @@ const shapePatch=()=>({
 
 test('simple new text is eligible for static HTML with an exact identifier',()=>{
  const info=planStaticAddedElement(selector,textPatch());
- assert.deepEqual(info,{id:uuid,kind:'text',x:32,y:76,w:240,h:60,text:'Hello <World>',svg:undefined,z:10001});
+ assert.deepEqual(info,{id:uuid,kind:'text',x:32,y:76,w:240,h:60,text:'Hello <World>',svg:undefined,z:10001,translateX:undefined,translateY:undefined,rotation:undefined,scaleX:undefined,scaleY:undefined});
  assert.equal(planStaticAddedElement(`[data-studio-added="${uuid.slice(0,-1)}0"]`,textPatch()),null);
  assert.equal(planStaticAddedElement('#user-content',textPatch()),null);
 });
@@ -38,12 +38,29 @@ test('parametric rectangle and ellipse are eligible, custom or nested vector is 
  assert.equal(planStaticAddedElement(selector,gradient),null);
 });
 
+test('CSS transform longhands may be baked together for safe free text and shapes',()=>{
+ for(const original of [textPatch(),shapePatch()]){
+  const p=structuredClone(original);
+  p.design={...p.design,x:32.5,y:-19.25,rotation:38.75,scaleX:1.5,scaleY:.65};
+  const plan=planStaticAddedElement(selector,p);
+  assert.ok(plan);
+  assert.equal(plan.translateX,32.5);
+  assert.equal(plan.translateY,-19.25);
+  assert.equal(plan.rotation,38.75);
+  assert.equal(plan.scaleX,1.5);
+  assert.equal(plan.scaleY,.65);
+ }
+ const half=textPatch();half.design.x=-10;half.design.scaleX=2;
+ assert.equal(planStaticAddedElement(selector,half).translateY,undefined);
+});
 test('advanced workflows and unsafe dimensions always retain the previous runtime fallback',()=>{
  const additions=[
   p=>p.motion={frames:[]},p=>p.variants={mobile:{css:{}}},
   p=>p.appearance={before:{css:{}}},p=>p.states={hover:{opacity:.6}},
   p=>p.element.x=Infinity,p=>p.element.h=0,p=>p.element.w=-2,
-  p=>p.element.y=NaN,p=>p.design.rotation=45,
+  p=>p.element.y=NaN,p=>p.design.rotation=Infinity,
+  p=>p.design.scaleX=0,p=>p.design.scaleY=-1,
+  p=>p.css={translate:'40px 10px'},p=>p.css={rotate:'30deg'},p=>p.css={scale:'2 1'},
   p=>p.design.z=Infinity,p=>p.element.src='javascript:alert(1)',
   p=>p.element.text={value:'not-text'}
  ];

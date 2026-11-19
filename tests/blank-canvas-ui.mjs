@@ -107,6 +107,38 @@ try{
   await screenshot('quick-insert-on-existing-site');
   return state;
  });
+ await run('precise X/Y rotation and scale X/Y edit a selected free vector without losing it',async()=>{
+  const fields=await evaluate("({x:document.querySelector('[data-dom-prop=x]')?.value,y:document.querySelector('[data-dom-prop=y]')?.value,rotation:document.querySelector('[data-dom-prop=rotation]')?.value,scaleX:document.querySelector('[data-dom-prop=scaleX]')?.value,scaleY:document.querySelector('[data-dom-prop=scaleY]')?.value})");
+  if(!Number.isFinite(Number(fields.x))||!Number.isFinite(Number(fields.y))||fields.scaleX!=='1'||fields.scaleY!=='1')
+   throw Error('Precise transform controls not initialized: '+JSON.stringify(fields));
+  const apply=async(key,value)=>evaluate(`(()=>{const field=document.querySelector('[data-dom-prop=${key}]');if(!field||field.disabled)return false;field.value=String(${value});field.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
+  if(!await apply('x',Number(fields.x)+28)||!await apply('y',Number(fields.y)+16))
+   throw Error('Translation edit was rejected');
+  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>n.querySelector('svg'));return e&&getComputedStyle(e).translate!=='none'})()",7000);
+  if(!await apply('rotation',32))throw Error('Rotation edit was rejected');
+  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>n.querySelector('svg'));return e&&getComputedStyle(e).rotate==='32deg'})()",7000);
+  if(!await apply('scaleX',1.4))throw Error('Horizontal scale edit was rejected');
+  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>n.querySelector('svg'));return e&&getComputedStyle(e).scale.startsWith('1.4')})()",7000);
+  await sleep(220); // Wait for the authoritative source-change echo before editing the second axis.
+  if(!await apply('scaleY',.7))throw Error('Vertical scale edit was rejected');
+  try{await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>n.querySelector('svg'));if(!e)return false;const css=getComputedStyle(e);return css.rotate==='32deg'&&css.scale==='1.4 0.7'&&css.translate!=='none';})()",6000);}
+  catch(error){
+   const preview=await frameEval("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>n.querySelector('svg'));if(!e)return null;const c=getComputedStyle(e);return {rotate:c.rotate,scale:c.scale,translate:c.translate,style:e.getAttribute('style')}})()");
+   const editor=await evaluate("Object.fromEntries(['x','y','rotation','scaleX','scaleY'].map(k=>[k,document.querySelector('[data-dom-prop='+k+']')?.value]))");
+   throw Error(error.message+' '+JSON.stringify({preview,editor}));
+  }
+  const state=await frameEval("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>n.querySelector('svg'));const css=getComputedStyle(e);return {rotate:css.rotate,scale:css.scale,translate:css.translate,shape:e.getBoundingClientRect().width}})()");
+  await sleep(200);
+  await click('#source-undo');
+  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>n.querySelector('svg'));return e&&getComputedStyle(e).scale!=='1.4 0.7'})()",9000);
+  await click('#source-redo');
+  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>n.querySelector('svg'));return e&&getComputedStyle(e).scale==='1.4 0.7'})()",9000);
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("!document.querySelector('#studio-home').hidden",9000);
+  await click('#home-resume');
+  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>n.querySelector('svg'));return e&&getComputedStyle(e).rotate==='32deg'&&getComputedStyle(e).scale==='1.4 0.7'})()",13000);
+  return {...state,historyRoundtrip:true,reopened:true};
+ });
  await run('quick-added text and vector produce a script-free native static website ZIP',async()=>{
   const existing=new Map(await Promise.all((await readdir(out)).filter(name=>name.endsWith('.zip')).map(async name=>[name,(await stat(join(out,name))).mtimeMs])));
   await click('#source-export');
@@ -127,6 +159,8 @@ try{
   const html=files.get('index.html')&&new TextDecoder().decode(files.get('index.html'));
   if(!html||!html.includes('双击编辑文字')||!html.includes('Webcraft 立即输入')||!html.includes('data-studio-added')||!html.includes('<svg')||html.includes('data-studio-export-runtime')||html.includes('data-studio-project-patches'))
    throw Error('Native static HTML did not retain generated text/vector or contains a runtime patch');
+  if(!/rotate:\s*32deg\s*!important/.test(html)||!/scale:\s*1\.4\s+0\.7\s*!important/.test(html)||!/translate:\s*-?\d+(?:\.\d+)?px\s+-?\d+(?:\.\d+)?px\s*!important/.test(html))
+   throw Error('Edited translation / rotation / scale not baked into actual delivered HTML');
   await click('#source-export-dialog [data-export-cancel]');
   const reportFile=files.get('homepage-studio-export-report.json');
   const report=reportFile?JSON.parse(new TextDecoder().decode(reportFile)):null;

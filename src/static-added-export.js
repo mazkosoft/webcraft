@@ -8,7 +8,7 @@
  */
 const addedSelector=/^\[data-studio-added="([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})"\]$/i;
 const allowedPatch=new Set(['element','design','binding','text','css','attributes','color','background-color']);
-const allowedDesign=new Set(['name','label','locked','smart','z','width','height','fontSize','opacity','hidden','deleted']);
+const allowedDesign=new Set(['name','label','locked','smart','z','width','height','fontSize','opacity','hidden','deleted','x','y','rotation','scaleX','scaleY']);
 const allowedText=new Set(['kind','id','text','x','y','w','h']);
 const allowedVector=new Set(['kind','id','vector','shape','svg','x','y','w','h']);
 const simpleShapes=new Set(['rect','rounded','ellipse','line','polygon']);
@@ -23,6 +23,15 @@ export function planStaticAddedElement(selector,patch){
  if(!numeric(e.x,-100000,100000)||!numeric(e.y,-100000,100000)
    ||!numeric(e.w,1,100000)||!numeric(e.h,1,100000))return null;
  if(d.z!==undefined&&!numeric(d.z,-1000000,1000000))return null;
+ if(d.x!==undefined&&!numeric(d.x,-100000,100000))return null;
+ if(d.y!==undefined&&!numeric(d.y,-100000,100000))return null;
+ if(d.rotation!==undefined&&!numeric(d.rotation,-100000,100000))return null;
+ if(d.scaleX!==undefined&&!numeric(d.scaleX,.01,100))return null;
+ if(d.scaleY!==undefined&&!numeric(d.scaleY,.01,100))return null;
+ // The canvas applies design transforms after local CSS. Promoting a patch
+ // that separately overrides those CSS longhands would silently change the
+ // computed cascade, so retain the tested runtime fallback for such objects.
+ if(['translate','rotate','scale'].some(key=>Object.hasOwn(patch.css||{},key)))return null;
  if(d.width!==undefined&&!numeric(d.width,1,100000))return null;
  if(d.height!==undefined&&!numeric(d.height,1,100000))return null;
  if(d.fontSize!==undefined&&!numeric(d.fontSize,1,1000))return null;
@@ -39,5 +48,6 @@ export function planStaticAddedElement(selector,patch){
  // Other patches can still contain unsupported local CSS. They are baked by
  // the existing conservative CSS compiler, or kept as an explicit residual.
  return {id:e.id,kind:e.kind,x:e.x,y:e.y,w:e.w,h:e.h,
-  text:e.kind==='text'?e.text:undefined,svg:e.kind==='vector'?e.svg:undefined,z:d.z};
+  text:e.kind==='text'?e.text:undefined,svg:e.kind==='vector'?e.svg:undefined,z:d.z,
+  translateX:d.x,translateY:d.y,rotation:d.rotation,scaleX:d.scaleX,scaleY:d.scaleY};
 }

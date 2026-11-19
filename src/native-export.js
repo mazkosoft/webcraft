@@ -88,6 +88,14 @@ function staticAddedNode(doc,plan){
  for(const [key,value] of Object.entries({position:'absolute',left:plan.x+'px',top:plan.y+'px',width:plan.w+'px',height:plan.h+'px',margin:'0', 'box-sizing':'border-box'}))
   if(!style(node,key,value))return null;
  if(plan.z!==undefined&&!style(node,'z-index',String(plan.z)))return null;
+ // Match the canvas runtime's independent CSS transform longhands, rather
+ // than composing a transform: matrix() that would shift the transform origin
+ // or interfere with an existing authored transform declaration.
+ if(plan.translateX!==undefined||plan.translateY!==undefined)
+  if(!style(node,'translate',(plan.translateX??0)+'px '+(plan.translateY??0)+'px'))return null;
+ if(plan.rotation!==undefined&&!style(node,'rotate',plan.rotation+'deg'))return null;
+ if(plan.scaleX!==undefined||plan.scaleY!==undefined)
+  if(!style(node,'scale',(plan.scaleX??1)+' '+(plan.scaleY??1)))return null;
  if(plan.kind==='text'){
   node.textContent=plan.text||'文本';
   if(!style(node,'font','24px/1.4 system-ui')||!style(node,'white-space','pre-wrap'))return null;
@@ -127,10 +135,10 @@ export function compileNativePage(html,patches,{runtimeScript=null,strict=false,
   if(staticCreated){
    delete remaining.element;
    if(remaining.design){
-    delete remaining.design.z;
+    for(const key of ['z','x','y','rotation','scaleX','scaleY'])delete remaining.design[key];
     if(!Object.keys(remaining.design).length)delete remaining.design;
    }
-   for(const label of ['element','design.z']){
+   for(const label of ['element','design.z','design.x','design.y','design.rotation','design.scaleX','design.scaleY']){
     const i=notDone.indexOf(label);if(i>=0)notDone.splice(i,1);
    }
    if(!Object.keys(remaining).some(key=>key!=='binding'))delete remaining.binding;
