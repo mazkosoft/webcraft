@@ -112,6 +112,11 @@ export function layoutEdit(css={},action,value,context={}){
    if(!Number.isFinite(resolved)||resolved<=0)throw Error('无法安全推算当前尺寸。请先在画布上选中可见对象，再设置固定尺寸。');
    next[property]=Number(resolved.toFixed(2))+'px';
   }
+ }else if(action==='allow-shrink'){
+  // Grid/Flex children default to auto minimum sizes. Opt in to shrink without
+  // changing their authored width, height, tracks, or child order.
+  if(value!==true)throw Error('无效的最小尺寸恢复操作');
+  next['min-width']='0px';next['min-height']='0px';
  }else if(action==='overflow-both'){
   if(!['visible','auto'].includes(value))throw Error('仅支持同时恢复显示溢出或自动滚动');
   for(const axis of ['overflow-x','overflow-y']){

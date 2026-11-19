@@ -1064,10 +1064,17 @@ try{
   await untilFrame("(()=>{const e=document.querySelector('.layout');return e.style.overflowX==='auto'&&e.style.overflowY==='auto'})()",9000);
   await click('[data-layout-overflow-both="visible"]');
   await untilFrame("(()=>{const e=document.querySelector('.layout');return e.style.overflowX==='visible'&&e.style.overflowY==='visible'})()",9000);
+  const geometryBefore=await frameEval("(()=>{const e=document.querySelector('.layout');return {width:e.style.width,tracks:e.style.gridTemplateColumns,children:e.children.length}})()");
+  await click('[data-layout-allow-shrink]');
+  await untilFrame("(()=>{const e=document.querySelector('.layout');return e.style.minWidth==='0px'&&e.style.minHeight==='0px'})()",9000);
+  const geometryAfter=await frameEval("(()=>{const e=document.querySelector('.layout');return {width:e.style.width,tracks:e.style.gridTemplateColumns,children:e.children.length}})()");
+  if(JSON.stringify(geometryBefore)!==JSON.stringify(geometryAfter))throw Error('Shrink changed layout geometry '+JSON.stringify({geometryBefore,geometryAfter}));
+  await click('#source-undo');await untilFrame("document.querySelector('.layout')?.style.minWidth!=='0px'",9000);
+  await click('#source-redo');await untilFrame("document.querySelector('.layout')?.style.minWidth==='0px'",9000);
   await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
   await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",9000);
   await click('#home-resume');
-  await untilFrame("(()=>{const e=document.querySelector('.layout');return e.style.overflowX==='visible'&&e.style.overflowY==='visible'})()",10000);
+  await untilFrame("(()=>{const e=document.querySelector('.layout');return e.style.overflowX==='visible'&&e.style.overflowY==='visible'&&e.style.minWidth==='0px'&&e.style.minHeight==='0px'})()",10000);
   return {before,after,undoRedo:true,sourceChildrenPreserved:true,reopened:true};
  });
  await run('M4 canvas eyedropper samples editable SVG paint without switching target or losing history',async()=>{
