@@ -1542,5 +1542,117 @@ try{
   if(JSON.stringify(beforeFailure)!==JSON.stringify(afterFailure))throw Error('Incompatible target caused partial batch mutation');
   return {targets:ids,applied:true,oneUndo:true,oneRedo:true,saveReopen:true,incompatibleBatchNoMutation:true};
  });
+
+ await run('M4 SVG vector gradient and stroke adapt to editable text via paste preset and canvas sampler',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-new');await untilFrame('!!document.body',13000);
+  await click('.blank-canvas-guide [data-blank-action="rect"]');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",12000);
+  const vector=await frameEval("document.querySelector('[data-studio-added]')?.dataset.studioAdded");
+  const change=async(sel,val)=>evaluate("(()=>{const el=document.querySelector("+JSON.stringify(sel)+");if(!el||el.disabled)return false;el.value="+JSON.stringify(val)+";el.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  const select=async id=>{
+   const ok=await evaluate("(()=>{const row=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(el=>el.dataset.domSelect==='[data-studio-added=\"'+ "+JSON.stringify(id)+" +'\"]');if(!row)return false;row.click();return true})()");
+   if(!ok)throw Error('Cannot select layer '+id);
+   await until("document.querySelector('#source-selection')?.textContent!==''",9000);
+  };
+  if(!await change('#vector-fill-type','gradient')||
+    !await change('#dom-vector-stroke','#aabbcc')||
+    !await change('#dom-vector-width','3')||
+    !await change('[data-css="opacity"]','70')||
+    !await change('[data-css="box-shadow"]','0 8px 24px rgba(0,0,0,0.2)'))
+   throw Error('Cannot prepare editable SVG gradient/stroke/drop-shadow appearance');
+  await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(vector)+"] path')?.getAttribute('stroke-width')==='3'",10000);
+  const sourceBefore=await frameEval("(()=>{const el=document.querySelector('[data-studio-added="+JSON.stringify(vector)+"]'),p=el.querySelector('path');return {d:p.getAttribute('d'),fill:p.getAttribute('fill'),stroke:p.getAttribute('stroke'),filter:getComputedStyle(el).filter,opacity:getComputedStyle(el).opacity}})()");
+  if(!sourceBefore.fill.startsWith('url(#')||sourceBefore.stroke!=='#aabbcc'||!sourceBefore.filter.includes('drop-shadow('))
+   throw Error('Source vector paints not actually visible '+JSON.stringify(sourceBefore));
+  await click('[data-copy-layer-style]');
+  await evaluate("document.querySelector('.style-preset-library').open=true");
+  if(!await change('[data-style-preset-name]','Glyph chrome'))throw Error('Preset naming unavailable');
+  await click('[data-style-preset-save]');
+  await until("[...document.querySelectorAll('[data-style-preset-picker] option')].some(o=>o.textContent==='Glyph chrome')",9000);
+  const preset=await evaluate("[...document.querySelectorAll('[data-style-preset-picker] option')].find(o=>o.textContent==='Glyph chrome')?.value");
+  await evaluate("document.querySelector('.dom-quick-add').open=true");
+  await click('[data-quick-add="text"]');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===2",12000);
+  const target=await frameEval("([...document.querySelectorAll('[data-studio-added]')].find(el=>el.dataset.studioAdded!=="+JSON.stringify(vector)+"))?.dataset.studioAdded");
+  await select(target);
+  await until("document.querySelector('[data-paste-layer-style]')?.textContent==='粘贴为文字样式'",9000);
+  const read=()=>frameEval("(()=>{const el=document.querySelector('[data-studio-added="+JSON.stringify(target)+"]'),css=getComputedStyle(el);return {tag:el.localName,text:el.textContent,rect:el.getBoundingClientRect().toJSON(),font:css.fontSize,lineHeight:css.lineHeight,clip:css.backgroundClip,fill:css.webkitTextFillColor,stroke:css.webkitTextStrokeWidth,strokeColor:css.webkitTextStrokeColor,image:css.backgroundImage,filter:css.filter,opacity:css.opacity,children:el.children.length}})()");
+  const original=await read();
+  await click('[data-paste-layer-style]');
+  await untilFrame("getComputedStyle(document.querySelector('[data-studio-added="+JSON.stringify(target)+"]')).backgroundClip==='text'",11000);
+  const pasted=await read();
+  if(pasted.tag!=='div'||pasted.text!==original.text||pasted.font!==original.font||pasted.lineHeight!==original.lineHeight||
+   pasted.rect.width!==original.rect.width||pasted.rect.height!==original.rect.height||
+   !pasted.image.startsWith('linear-gradient(')||pasted.stroke!=='3px'||!pasted.filter.includes('drop-shadow(')||
+   pasted.opacity!=='0.7'||pasted.children!==0)
+   throw Error('SVG-to-text conversion silently lost style or changed text geometry '+JSON.stringify({original,pasted}));
+  await click('#source-undo');
+  await untilFrame("getComputedStyle(document.querySelector('[data-studio-added="+JSON.stringify(target)+"]')).backgroundClip!=='text'",11000);
+  await click('#source-redo');
+  await untilFrame("getComputedStyle(document.querySelector('[data-studio-added="+JSON.stringify(target)+"]')).backgroundClip==='text'",11000);
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-resume');
+  await untilFrame("getComputedStyle(document.querySelector('[data-studio-added="+JSON.stringify(target)+"]')).backgroundClip==='text'",13000);
+  const reopened=await read();
+  if(reopened.stroke!=='3px'||reopened.text!==original.text)throw Error('Gradient text lost editability on project reopen');
+  await select(vector);
+  if(!await change('#dom-vector-stroke','#00aaff'))throw Error('Cannot mutate source solid stroke');
+  await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(vector)+"] path')?.getAttribute('stroke')==='#00aaff'",9000);
+  await select(target);
+  await click('[data-sample-layer-style]');
+  await until("document.querySelector('[data-sample-layer-style]')?.textContent.includes('取消吸样')",9000);
+  await frameEval("(()=>{const p=document.querySelector('[data-studio-added="+JSON.stringify(vector)+"] path'),r=p.getBoundingClientRect();p.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:34,button:0,clientX:r.x+r.width/2,clientY:r.y+r.height/2}));return true})()");
+  await untilFrame("getComputedStyle(document.querySelector('[data-studio-added="+JSON.stringify(target)+"]')).webkitTextStrokeColor==='rgb(0, 170, 255)'",12000);
+  const sampled=await read();
+  if(sampled.strokeColor!=='rgb(0, 170, 255)'||sampled.text!==original.text)throw Error('Canvas style eyedropper failed editable text adaptation '+JSON.stringify(sampled));
+  await select(vector);
+  if(!await change('#vector-stroke-type','gradient'))throw Error('Cannot prepare incompatible SVG stroke gradient');
+  await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(vector)+"] path')?.getAttribute('stroke')?.startsWith('url(#')",9000);
+  await select(target);
+  await until("document.querySelector('[data-sample-layer-style]')?.disabled===false",9000);
+  await click('[data-sample-layer-style]');
+  await frameEval("(()=>{const p=document.querySelector('[data-studio-added="+JSON.stringify(vector)+"] path'),r=p.getBoundingClientRect();p.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:35,button:0,clientX:r.x+r.width/2,clientY:r.y+r.height/2}));return true})()");
+  await until("document.querySelector('[data-sample-layer-style]')?.textContent.includes('从画布吸取样式')",8000);
+  const rejected=await read();
+  if(JSON.stringify(rejected)!==JSON.stringify(sampled))throw Error('Unsupported gradient stroke partially mutated text '+JSON.stringify({sampled,rejected}));
+  await evaluate("document.querySelector('.style-preset-library').open=true");
+  if(!await change('[data-style-preset-picker]',preset))throw Error('Vector style preset missing after reopen');
+  await until("document.querySelector('[data-style-preset-apply]')?.disabled===false",8000);
+  await click('[data-style-preset-apply]');
+  await untilFrame("getComputedStyle(document.querySelector('[data-studio-added="+JSON.stringify(target)+"]')).webkitTextStrokeColor==='rgb(170, 187, 204)'",10000);
+  const presetResult=await read();
+  if(presetResult.strokeColor!=='rgb(170, 187, 204)'||presetResult.text!==original.text)throw Error('Saved SVG preset did not adapt to editable text');
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  const exportedBefore=new Map(await Promise.all((await readdir(out)).filter(name=>name.endsWith('.zip')).map(async name=>[name,(await stat(join(out,name))).mtimeMs])));
+  await click('#source-export');await until("document.querySelector('#source-export-dialog')?.open===true",8000);
+  await evaluate("(()=>{const field=document.querySelector('#source-export-mode');field.value='static';field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await click('#source-export-dialog [data-export-confirm]');
+  let exportFile;
+  for(let n=0;n<100;n++){
+   for(const name of (await readdir(out)).filter(name=>name.endsWith('.zip'))){
+    const time=(await stat(join(out,name))).mtimeMs;
+    if(!exportedBefore.has(name)||time>exportedBefore.get(name)){exportFile=name;break;}
+   }
+   if(exportFile)break;
+   await sleep(125);
+  }
+  if(!exportFile)throw Error('Strict static artwork/gradient-text ZIP not downloaded');
+  const zipped=readStoredZip(new Uint8Array(await readFile(join(out,exportFile))));
+  const html=new TextDecoder().decode(zipped.get('index.html')||new Uint8Array());
+  const report=JSON.parse(new TextDecoder().decode(zipped.get('homepage-studio-export-report.json')||new Uint8Array()));
+  if(!html.includes('data-studio-added="'+target+'"')||
+     !html.includes('-webkit-text-fill-color')||
+     !html.includes('background-clip')||
+     !html.includes('linear-gradient(')||
+     !html.includes('-webkit-text-stroke')||
+     html.includes('data-studio-export-runtime')||
+     report.warnings.length)
+   throw Error('Strict static gradient text export is not native or lost styling '+JSON.stringify({length:html.length,present:html.includes('data-studio-added="'+target+'"'),warnings:report.warnings,hasRuntime:html.includes('data-studio-export-runtime'),textClip:html.includes('-webkit-text-fill-color')}));
+  await click('#source-export-dialog [data-export-cancel]');
+  return {vector,editableText:target,copyPaste:true,undoRedo:true,reopen:true,canvasSampler:true,strokeGradientReject:true,preset:true,strictStatic:true,exportFile};
+ });
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}

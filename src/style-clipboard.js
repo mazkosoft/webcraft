@@ -8,7 +8,8 @@ export const transferableStyleKeys=new Set([
  'opacity','color','background-color','background-image','font-family',
  'font-size','font-weight','font-style','line-height','letter-spacing',
  'text-align','text-decoration','border-width','border-style','border-color',
- 'border-radius','box-shadow','filter','mix-blend-mode','fill','stroke','stroke-width'
+ 'border-radius','box-shadow','filter','mix-blend-mode','fill','stroke','stroke-width',
+ 'background-clip','-webkit-background-clip','-webkit-text-fill-color','-webkit-text-stroke'
 ]);
 const vectorPaintKeys=['fill','stroke','strokeWidth','opacity','gradient','strokeGradient','fillOpacity','strokeOpacity','lineCap','lineJoin','dash','dashOffset'];
 const validOpacity=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=1;

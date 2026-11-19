@@ -78,3 +78,10 @@
 修复关闭图层样式预设折叠面板时，内部网格仍然溢出并盖住后面变换参数的实际 GUI 缺陷。真实 GUI 检查其关闭后 display:none、展开后的按钮可以被物理鼠标点击。
 
 验收：新添 3 项纯函数测试、1 项 GUI 跨场景验收；Node **434/434**、Chrome GUI **49/49**、Edge GUI **49/49**、production build **PASS**。详细证据与边界见 `docs/webcraft-spec/M4_BATCH_STYLE_EVIDENCE.md`。未完成真实 Illustrator AT-13、复杂多外观层、共享组件与 M5–M7。
+## 2026-11-20 增量八：可编辑 SVG 外观转文字（AT-07 跨类型兼容）
+
+新增单路径 SVG → HTML 文字兼容转换：线性/径向填充渐变变成 CSS `background-clip:text`，实色描边变为 `-webkit-text-stroke`，保留适用的滤镜、阴影、混合与透明度，不改变目标文字内容、字体、排版、几何或原图层。可通过复制/粘贴样式、命名预设或画布吸样三种 UI 入口执行。
+
+拒绝不能安全等效的 SVG 描边渐变、虚线、路径数不一致、双通道 alpha 差异、伪元素额外外观和非法资源，无部分修改。新增 4 个纯函数测试和 1 个完整浏览器验收：独立文字可编辑、撤销/重做、保存重开、画布吸样、严格拒绝及脚本零依赖的静态站点 ZIP 均实测通过。
+
+最终验证：Node **438/438**、Chrome GUI **50/50**、Edge GUI **50/50**、构建 **PASS**。完整限制与新用例见 `docs/webcraft-spec/M4_VECTOR_TEXT_STYLE_EVIDENCE.md`。该增量不是 M4、AT-07 或真实 Illustrator AT-13 的最终验收。

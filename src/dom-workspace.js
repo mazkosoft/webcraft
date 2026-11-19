@@ -16,6 +16,7 @@ import {targetAppearance,projectAppearance} from './appearance-model.js';
 import {captureLayerStyle,applyLayerStyle} from './style-clipboard.js';
 import {stylePresetKey,stylePresetLimit,normalizeStylePresets,createStylePreset,addStylePreset,deleteStylePreset,mergeStylePresets} from './style-presets.js';
 import {stageStylePresetBatch} from './style-preset-batch.js';
+import {applyVectorStyleToText} from './vector-text-style.js';
 import {stageSampledLayerColor} from './layer-color-sampler.js';
 import {standaloneVectorAsset} from './graphic-asset-export.js';
 import {download} from './export.js';
@@ -351,17 +352,38 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
   sampleStatus=styleTransfer.querySelector('[data-sample-color-status]');
  const canSampleColor=()=>ready&&selected.length===1&&!sharedStyles?.active&&!appearanceLayers?.target&&
   !transforming&&lastSelectionInfo?.selector===selected[0]&&currentEditTarget().editable;
+ const isTextStyleTarget=()=>{
+  const patch=activePatch();
+  if(patch.element?.kind==='text')return true;
+  const info=lastSelectionInfo;
+  return !patch.element&&info?.selector===selected[0]&&
+   info.namespace==='http://www.w3.org/1999/xhtml'&&
+   ['h1','h2','h3','h4','h5','h6','p','span','label','button','a','strong','em'].includes(info.tag)&&
+   typeof info.text==='string';
+ };
+ const pasteCompatibleStyle=(target,style)=>{
+  if(style.vectorPaint!==undefined&&isTextStyleTarget()){
+   const bounds=lastSelectionInfo?.rect;
+   return applyVectorStyleToText(target,style,{
+    width:target.element?.w||bounds?.w||200,
+    height:target.element?.h||bounds?.h||100,
+    nativeText:target.element?.kind!=='text'
+   });
+  }
+  return applyLayerStyle(target,style);
+ };
  const refreshSampleColor=()=>{
   const svgTarget=!!activePatch().element?.vector||lastSelectionInfo?.namespace==='http://www.w3.org/2000/svg';
   for(const channel of ['fill','stroke'])sampleChannel.querySelector('[value='+channel+']').disabled=!svgTarget;
   if(sampleChannel.selectedOptions[0]?.disabled)sampleChannel.value='auto';
   sampleChannel.disabled=!pendingColorSample&&!canSampleColor()||!!pendingColorSample;
   sampleButton.disabled=pendingColorSample?.mode==='style'||!pendingColorSample&&!canSampleColor();
-  styleSampleButton.disabled=pendingColorSample?.mode==='color'||!pendingColorSample&&(!canSampleColor()||activePatch().element?.kind!=='vector');
+  styleSampleButton.disabled=pendingColorSample?.mode==='color'||!pendingColorSample&&(!canSampleColor()||activePatch().element?.kind!=='vector'&&!isTextStyleTarget());
   sampleButton.textContent=pendingColorSample?.mode==='color'?'取消吸色 · Esc':'从画布吸色';
   styleSampleButton.textContent=pendingColorSample?.mode==='style'?'取消吸样 · Esc':'从画布吸取样式';
   sampleStatus.hidden=!pendingColorSample;
-  sampleStatus.textContent=pendingColorSample?(pendingColorSample.mode==='style'?'点击其他可编辑矢量对象，复制整套渐变、描边、透明度和效果；Esc 取消':'点击网页里的实色形状、文字或背景；Esc 取消'):'';
+  sampleStatus.textContent=pendingColorSample?(pendingColorSample.mode==='style'?'点击可编辑 SVG 源图层；文字目标会转换兼容外观，不能转换的效果将明确拒绝 · Esc 取消':'点击网页里的实色形状、文字或背景；Esc 取消'):'';
+  pasteStyle.textContent=copiedLayerStyle?.vectorPaint&&isTextStyleTarget()?'粘贴为文字样式':'粘贴图层样式';
   refreshStylePresets();
  };
  const cancelColorSample=(notifyCanvas=true)=>{
@@ -373,8 +395,8 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  const startCanvasSample=mode=>{
   if(pendingColorSample){cancelColorSample();return;}
   if(!canSampleColor()){toast('请先选择一个未锁定且可编辑的目标图层');return;}
-  if(mode==='style'&&activePatch().element?.kind!=='vector'){
-   toast('完整样式吸取当前仅支持可编辑 SVG 图层；其它对象可使用实色吸管');return;
+  if(mode==='style'&&activePatch().element?.kind!=='vector'&&!isTextStyleTarget()){
+   toast('完整样式吸取仅支持可编辑 SVG 或文字目标；其它对象可使用实色吸管');return;
   }
   const request=crypto.randomUUID();
   pendingColorSample={request,mode,key:selected[0],page,projectId:getProject().id,channel:sampleChannel.value,pathIndex,tag:lastSelectionInfo.tag,namespace:lastSelectionInfo.namespace};
@@ -398,9 +420,10 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
   if(!copiedLayerStyle||selected.length!==1||sharedStyles?.active||lastSelectionInfo?.locked){toast('请选择一个未锁定的目标图层');return;}
   const key=selected[0],next=structuredClone(getProject().patches[page]||{});
   try{
-   next[key]=applyLayerStyle(next[key]||{},copiedLayerStyle);
+   next[key]=pasteCompatibleStyle(next[key]||{},copiedLayerStyle);
+   validateSource({...getProject(),patches:{...getProject().patches,[page]:next}});
    updatePatches(next);
-   toast('已粘贴图层样式，可撤销');
+   toast('已粘贴兼容外观，目标文字/路径与布局保持独立，可撤销');
   }catch(error){toast(error.message);}
  };
  const styleLibrary=document.createElement('details');
@@ -483,7 +506,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
    const next=batch?stageStylePresetBatch(original,keys,item.style,{
     isLocked:key=>nodes.find(node=>node.key===key)?.locked!==false
    }):structuredClone(original);
-   if(!batch)next[keys[0]]=applyLayerStyle(next[keys[0]]||{},item.style);
+   if(!batch)next[keys[0]]=pasteCompatibleStyle(next[keys[0]]||{},item.style);
    validateSource({...project,patches:{...project.patches,[page]:next}});
    if(JSON.stringify(next)===JSON.stringify(original)){
     presetMessage.textContent='对象已具有相同样式，无需重复写入。';return;
@@ -678,14 +701,16 @@ geometry.remove();appearanceRoot.remove();const selectionPath=document.createEle
    const project=getProject(),patches=project.patches[page]||{},source=patches[d.key];
    if(pending.projectId!==project.id||pending.page!==page||selected.length!==1||
     selected[0]!==pending.key||!canSampleColor()||!source||d.key===pending.key||
-    source.element?.kind!=='vector'||patches[pending.key]?.element?.kind!=='vector'){
+    source.element?.kind!=='vector'||
+    (patches[pending.key]?.element?.kind!=='vector'&&!isTextStyleTarget())){
     toast('吸取失败：源图层或目标图层不可编辑，或选择已发生变化');return;
    }
    try{
     const copied=captureLayerStyle(source),next=structuredClone(patches);
-    next[pending.key]=applyLayerStyle(next[pending.key],copied);
+    next[pending.key]=pasteCompatibleStyle(next[pending.key]||{},copied);
+    validateSource({...project,patches:{...project.patches,[page]:next}});
     updatePatches(next);
-    toast('已吸取完整矢量样式（渐变、描边、透明度与效果），原对象保持独立；可以撤销');
+    toast('已吸取兼容外观（文字保留可编辑、几何保持独立），可以撤销');
    }catch(error){toast('样式未应用：'+error.message);}
    return;
   }
