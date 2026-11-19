@@ -80,15 +80,18 @@ test('imported stable image and text nodes can move between safe flow containers
  const original={'#photo':{css:{width:'60%'}}},copy=structuredClone(original);
  const choice=nativeDOMDestinations(nodes,original,['#photo']);
  assert.ok(choice.some(n=>n.key==='#right'));
- assert.ok(!choice.some(n=>n.key==='body'),'imported body move must not be offered until live preview supports it');
+ assert.ok(choice.some(n=>n.key==='body'),'imported root move is supported by preview and export');
  const next=stageNativeDOMReparent(original,nodes,['#photo'],'#right');
  assert.deepEqual(next['#photo'].domParent,{parent:'#right'});
  assert.equal(next['#photo'].css.width,'60%');
  assert.deepEqual(original,copy);
  const text=stageNativeDOMReparent(original,nodes,['[data-studio-node="sabc-1"]'],'#right');
  assert.equal(text['[data-studio-node="sabc-1"]'].domParent.parent,'#right');
- assert.throws(()=>stageNativeDOMReparent(next,nodes.map(n=>n.key==='#photo'?{...n,parent:'#right'}:n),['#photo'],'body'));
+ const root=stageNativeDOMReparent(next,nodes.map(n=>n.key==='#photo'?{...n,parent:'#right'}:n),['#photo'],'body');
+ assert.deepEqual(root['#photo'].domParent,{parent:'body'});
+ assert.equal(root['#photo'].css.width,'60%');
  assert.equal(next['#photo'].domParent.parent,'#right');
+ assert.deepEqual(original,copy);
 });
 test('imported positional selectors, absolute placement, transforms, smart objects and cyclic targets are rejected',()=>{
  const nodes=[

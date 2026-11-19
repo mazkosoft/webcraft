@@ -53,9 +53,9 @@ export function nativeDOMDestinations(nodes,patches,selected){
   (!imported||((stableImportedSelector(node.key)||patches[node.key]?.element?.kind==='snapshot')&&
    !node.smart&&!node.hidden&&(!node.position||['static','relative'].includes(node.position)))))
   .map(node=>({key:node.key,name:node.name||node.tag}));
- // Imported root moves are not yet preview-safe: do not advertise a move
- // that can be saved but silently fails to change the live iframe DOM.
- if(source.parent&&!imported)destinations.unshift({key:'body',name:'网页根层（body）'});
+ // Imported nodes may also move to body: live preview, runtime export and
+ // static export now share the same root-container contract.
+ if(source.parent&&source.parent!=='body')destinations.unshift({key:'body',name:'网页根层（body）'});
  return destinations;
 }
 export function stageNativeDOMReparent(patches,nodes,selected,target){

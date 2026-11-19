@@ -101,7 +101,7 @@ export function applyDOMEffects(patches,rootRelative=false,gradientPaint,imageFi
    if(!target)continue;
    const el=locate(key),parent=target==='body'?document.body:locate(target);
    if(!el||!parent||el===parent||el.contains(parent)||
-      !['section','article','main','div','header','footer','nav','aside'].includes(parent.localName)||
+      !['body','section','article','main','div','header','footer','nav','aside'].includes(parent.localName)||
       !['section','article','main','div','header','footer','nav','aside','p','h1','h2','h3','h4','h5','h6','img','figure','figcaption','span','ul','ol','li'].includes(el.localName)||
       patch.binding&&(patch.binding.tag!==el.localName||patch.binding.namespace!==el.namespaceURI))continue;
    if(!originalImportedHomes.has(el))originalImportedHomes.set(el,{parent:el.parentNode,next:el.nextSibling});
