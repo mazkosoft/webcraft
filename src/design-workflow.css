@@ -895,3 +895,19 @@
 @media(max-width:640px){
  #source-workbench .layout-overflow-fields{grid-template-columns:1fr}
 }
+
+/* Accessible group membership control; virtual group changes do not move DOM nodes. */
+#source-workbench .layer-move-controls {
+ display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;
+ align-items:end;padding:9px 10px;border-top:1px solid #49545d;
+}
+#source-workbench .layer-move-controls label {
+ grid-column:1/-1;font-size:11px;color:#b8c8d5;
+}
+#source-workbench .layer-move-controls select {
+ min-width:0;max-width:100%;height:29px;font-size:11px;
+}
+#source-workbench .layer-move-controls button {
+ height:29px;min-width:48px;padding-inline:9px;
+}
+#source-workbench .layer-move-controls :disabled {opacity:.55}

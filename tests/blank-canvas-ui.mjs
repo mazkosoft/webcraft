@@ -543,5 +543,51 @@ try{
    throw Error('Static responsive media is not visually correct '+JSON.stringify(visual));
   await click('#source-export-dialog [data-export-cancel]');
   return {staticMobile:true,runtime:false,zeroWarnings:true,visual};
+ });
+ await run('layer panel moves a third rectangle into an existing group with undo redo and persistence',async()=>{
+  await click('#source-close');await until("!document.querySelector('#studio-home').hidden",9000);
+  await click('#home-new');await untilFrame("!!document.body",14000);
+  await until("!!document.querySelector('.blank-canvas-guide')&&!document.querySelector('.blank-canvas-guide').hidden",9000);
+  await click('.blank-canvas-guide [data-blank-action="rect"]');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",8000);
+  for(let count=2;count<=3;count++){
+   await click('.dom-quick-add>summary');
+   await click('.dom-quick-add [data-quick-add="rect"]');
+   await untilFrame("document.querySelectorAll('[data-studio-added]').length==="+count,8000);
+  }
+  const ids=await frameEval("[...document.querySelectorAll('[data-studio-added]')].map(el=>el.dataset.studioAdded)");
+  const keys=ids.map(id=>'[data-studio-added="'+id+'"]');
+  if(keys.length!==3||new Set(keys).size!==3)throw Error('Could not create three independent rectangles');
+  const select=async(key,ctrl=false)=>evaluate(`(()=>{const button=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(el=>el.dataset.domSelect===${JSON.stringify(key)});if(!button)return false;button.dispatchEvent(new MouseEvent('click',{bubbles:true,ctrlKey:${ctrl}}));return true})()`);
+  const depth=key=>evaluate(`(()=>{const row=[...document.querySelectorAll('#dom-layers [data-dom-layer]')].find(el=>el.dataset.domLayer===${JSON.stringify(key)});return row?parseFloat(row.style.paddingLeft):-1})()`);
+  if(!await select(keys[0]))throw Error('Layer 1 missing');
+  await until("document.querySelectorAll('#dom-layers .dom-layer.selected').length===1",7000);
+  if(!await select(keys[1],true))throw Error('Layer 2 missing');
+  await until("document.querySelectorAll('#dom-layers .dom-layer.selected').length===2",7000);
+  await click('.layer-footer [data-dom-action="group"]');
+  await until("[...document.querySelectorAll('#dom-layers [data-dom-layer]')].some(el=>el.dataset.domLayer.startsWith('@group:'))",9000);
+  const group=await evaluate("[...document.querySelectorAll('#dom-layers [data-dom-layer]')].find(el=>el.dataset.domLayer.startsWith('@group:'))?.dataset.domLayer");
+  if(!await select(keys[2]))throw Error('Third original rectangle no longer selectable');
+  await until("([...document.querySelectorAll('#dom-move-group-target option')].some(o=>o.value==="+JSON.stringify(group)+"))",8000);
+  const rootDepth=await depth(keys[2]);
+  const option=await evaluate(`(()=>{const field=document.querySelector('#dom-move-group-target');field.value=${JSON.stringify(group)};field.dispatchEvent(new Event('change',{bubbles:true}));return {selected:field.value,enabled:!document.querySelector('#dom-move-group-apply').disabled}})()`);
+  if(!option.enabled||option.selected!==group)throw Error('Group destination chooser rejected valid move');
+  await click('#dom-move-group-apply');
+  await until("document.querySelector('#dom-move-group-target')?.disabled===true",9000);
+  const nestedDepth=await depth(keys[2]);
+  if(!(nestedDepth>rootDepth))throw Error('Group move did not change layer hierarchy '+JSON.stringify({nestedDepth,rootDepth}));
+  await click('#source-undo');
+  await until("document.querySelector('#dom-move-group-target')?.disabled===false",9000);
+  if(await depth(keys[2])!==rootDepth)throw Error('Undo failed to restore independent layer');
+  await click('#source-redo');
+  await until("document.querySelector('#dom-move-group-target')?.disabled===true",9000);
+  if(await depth(keys[2])<=rootDepth)throw Error('Redo failed to restore group membership');
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("!document.querySelector('#studio-home').hidden",9000);
+  await click('#home-resume');
+  await until("[...document.querySelectorAll('#dom-layers [data-dom-layer]')].some(el=>el.dataset.domLayer.startsWith('@group:'))",14000);
+  const persisted=await depth(keys[2]);
+  if(!(persisted>rootDepth))throw Error('Group membership lost on reload');
+  return {group,rootDepth,nestedDepth,persisted,undoRedo:true};
  });}catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}
