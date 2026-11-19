@@ -409,3 +409,11 @@ Evidence: 5/5 pure navigation tests; real site-B three-page GUI through fresh br
 **响应式：** 对 FIX-B 三页站点及新增长内容双页夹具（45 个长卡片、25 个关于章节）完成桌面/平板/手机 Grid CSS 原始单位编辑、断点独立性、保存重开、静态发布重渲染和水平溢出检查；不强制换算 rem/%/minmax 单位。
 
 **验收：** `tests/blank-canvas-ui.mjs` Chrome **35/35**、Edge **35/35**；M0 Chrome **18/18**、M1 Chrome **39/39**；Node **413/413**；生产构建 PASS。完整操作和拒绝范围记录在 `docs/webcraft-spec/M3_ACCEPTANCE_EVIDENCE.md`。**M3 已满足此次定义的自动化工程 AT-03/AT-12 验收范围；不代表 M1/M2 已签收，不代表 M4–M7 完成，也不替代最终真实用户及部署验收。**
+
+### M4 incremental — visual layer style copy/paste (2026-11-19)
+
+**Product code:** `src/style-clipboard.js` and `src/dom-workspace.js` add visible **复制图层样式 / 粘贴图层样式** actions in the inspector. Clipboard is session-only, not the OS clipboard; copying never changes the project. Pasting is one normal source-patch history transaction and therefore supports undo/redo. The explicit allowlist transfers colors, typography, stroke, shadow, filters, blend, SVG paint, optional pseudo-element appearance and gradients; it does **not** copy layout, position, size, transforms, source HTML, layer identity, interaction, or files. Source/destination selection and locked targets are checked; malformed clipboard properties and unsafe CSS are rejected. The implementation is a first M4 style transfer increment, not complete M4/AT-07/AT-13 acceptance.
+
+**Validation:** `tests/style-clipboard.test.mjs` **2/2 PASS**, Node complete **415/415 PASS**, `node scripts/build.mjs` **PASS**. Targeted real Chrome browser GUI `WEBCRAFT_TEST_ONLY='M4 style copy and paste'` **1/1 PASS**: edited an imported page's main container paint, copied it to a distinct imported aside, checked unchanged destination x/y/width/height, then undo/redo restored the correct colors. Added this scenario to `tests/blank-canvas-ui.mjs` for future full browser runs.
+
+**Open regression:** A simultaneous full Chrome `tests/blank-canvas-ui.mjs` run yielded **32 PASS / 3 FAIL** before the new M4 scenario was added: group target chooser did not disable after a move, native source section return-to-body preview timed out, and imported image target chooser timed out. These M3 scenarios must be rerun in isolation and repaired if reproducible; this run does not certify full M3 regression green. Edge, M0/M1 and M4 complete AT remain unverified this increment. M1/M2 signoff and M4–M7 full exit criteria remain open.

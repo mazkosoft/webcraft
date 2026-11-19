@@ -13,6 +13,7 @@ import {installDesignerHelp} from './designer-help.js';
 import {breakpointFor} from './document-model.js';
 import {describeEditContext} from './edit-context.js';
 import {targetAppearance,projectAppearance} from './appearance-model.js';
+import {captureLayerStyle,applyLayerStyle} from './style-clipboard.js';
 import {cssFromGesture} from './css-gesture.js';
 import {createSharedStyles} from './shared-styles.js';
 import {gradientPaint} from './gradient-data.js';
@@ -297,6 +298,29 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
   updatePatches(next);
  }
  layoutPanel=createLayoutPanel({getState:layoutState,apply:setAppearanceCSS,command,insert:insertSkeleton,scope:layoutScope,reset:resetLayout,reorderChildren:reorderLayoutChildren,mobileStack:quickMobileSingleColumn,notice:toast});
+ // Session-only style clipboard: no OS clipboard permissions and no project
+ // mutation until Paste is explicitly confirmed as one undoable patch.
+ let copiedLayerStyle=null;
+ const styleTransfer=document.createElement('div');
+ styleTransfer.className='style-transfer-actions';
+ styleTransfer.innerHTML='<button type="button" data-copy-layer-style>复制图层样式</button><button type="button" data-paste-layer-style disabled>粘贴图层样式</button>';
+ $('.source-inspector').append(styleTransfer);
+ const copyStyle=styleTransfer.querySelector('[data-copy-layer-style]');
+ const pasteStyle=styleTransfer.querySelector('[data-paste-layer-style]');
+ copyStyle.onclick=()=>{
+  if(selected.length!==1||sharedStyles?.active||lastSelectionInfo?.locked){toast('请先选择一个未锁定的普通图层');return;}
+  try{copiedLayerStyle=captureLayerStyle(getProject().patches[page]?.[selected[0]]||{});pasteStyle.disabled=false;toast('已复制图层样式（不含位置、大小和布局）');}
+  catch(error){toast(error.message);}
+ };
+ pasteStyle.onclick=()=>{
+  if(!copiedLayerStyle||selected.length!==1||sharedStyles?.active||lastSelectionInfo?.locked){toast('请选择一个未锁定的目标图层');return;}
+  const key=selected[0],next=structuredClone(getProject().patches[page]||{});
+  try{
+   next[key]=applyLayerStyle(next[key]||{},copiedLayerStyle);
+   updatePatches(next);
+   toast('已粘贴图层样式，可撤销');
+  }catch(error){toast(error.message);}
+ };
  const appearanceRoot=document.createElement('section');$('.source-inspector').append(appearanceRoot);const appearance=createAppearancePanel(appearanceRoot,{get:()=>sharedStyles?.active?sharedStyles.getCSS():selected.length>1?{}:targetAppearance(activePatch(),appearanceLayers?.target).css||{},set:setAppearanceCSS,notice:toast,background:type=>{if(sharedStyles?.active&&type==='none'){sharedStyles.setCSS({...sharedStyles.getCSS(),'background-color':'transparent','background-image':'none'});return;}if(!selected.length&&!sharedStyles?.active)return;if(type==='solid'){const input=root.querySelector('[data-css="background-color"]');input.dataset.forceOpaque='true';input.nextElementSibling.click();delete input.dataset.forceOpaque;}else if(type==='gradient'){paintTarget=gradientTarget.value='fill';if(!getGradient())setGradient(defaultGradient());layout.show('gradient');gradientEditor.render();}else{const next=structuredClone(getProject().patches[page]||{}),p=next[selected[0]]??={};if(appearanceLayers?.target){const part=(p.appearance??={})[appearanceLayers.target]??={};part.css={...part.css,'background-image':'none','background-color':'transparent'};part.gradient=null;updatePatches(next);return;}p.css={...p.css,'background-image':'none','background-color':'transparent'};(p.design??={}).gradient=null;p.design.background='';delete p['background-color'];updatePatches(next);}}});
  const changeImageFill=(change)=>{if(selected.length!==1||sharedStyles?.active)return;const next=structuredClone(getProject().patches[page]||{}),element=next[selected[0]]?.element;if(!element?.vector)return;element.imageFill=change===null?null:{...activePatch().element?.imageFill,...change};updatePatches(next);};
  const maskImage=kind=>{const current=activePatch().element;if(current?.kind!=='image')return;const next=structuredClone(getProject().patches[page]||{}),p=next[selected[0]],{src,naturalWidth,naturalHeight,...element}=current;p.element={...element,kind:'vector',vector:shapeVector(kind),shape:{kind,radii:[20,20,20,20],sides:5,linked:true,cornerStyle:'round'},imageFill:{src,width:naturalWidth||current.w,height:naturalHeight||current.h,x:.5,y:.5,scale:1,fit:'cover'}};updatePatches(next);command('image-content',{active:true});};

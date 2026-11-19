@@ -914,5 +914,32 @@ try{
    throw Error('Exported long content layout changed or overflowed '+JSON.stringify(visual));
   await click('#source-export-dialog [data-export-cancel]');
   return {initial,phone,tablet,visual,longCards:45,aboutSections:25,strictStatic:true,zeroWarnings:true};
+ });
+ await run('M4 style copy and paste keeps imported layout geometry and supports undo redo',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await fileInput('#source-folder',[resolve('tests/fixtures/m0/site-b')]);
+  await untilFrame("!!document.querySelector('main.window')&&!!document.querySelector('aside.window')",14000);
+  const keys=await frameEval("(()=>{const a=document.querySelector('main.window'),b=document.querySelector('aside.window');return {a:'[data-studio-node=\"'+a.dataset.studioNode+'\"]',b:'[data-studio-node=\"'+b.dataset.studioNode+'\"]'}})()");
+  const select=async key=>evaluate("(()=>{const key="+JSON.stringify(keys.a)+";return true})()");
+  const pick=async key=>evaluate("(()=>{const key="+JSON.stringify(key)+";const row=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(el=>el.dataset.domSelect===key);if(!row)return false;row.click();return true})()");
+  if(!await pick(keys.a))throw Error('Cannot select source layer');
+  await until("document.querySelector('[data-category=appearance]')?.getBoundingClientRect().width>0",7000);
+  await click('[data-category=appearance]');
+  const setColor=await evaluate("(()=>{const input=document.querySelector('[data-css=background-color]');if(!input||input.disabled)return false;input.value='#aabbcc';input.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  if(!setColor)throw Error('Source background editor unavailable');
+  await untilFrame("getComputedStyle(document.querySelector('main.window')).backgroundColor==='rgb(170, 187, 204)'",8000);
+  await click('[data-copy-layer-style]');
+  if(!await pick(keys.b))throw Error('Cannot select destination layer');
+  const before=await frameEval("(()=>{const el=document.querySelector('aside.window'),r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,color:getComputedStyle(el).backgroundColor}})()");
+  await click('[data-paste-layer-style]');
+  await untilFrame("getComputedStyle(document.querySelector('aside.window')).backgroundColor==='rgb(170, 187, 204)'",8000);
+  const after=await frameEval("(()=>{const el=document.querySelector('aside.window'),r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,color:getComputedStyle(el).backgroundColor}})()");
+  if(['x','y','w','h'].some(k=>Math.abs(before[k]-after[k])>1))throw Error('Style paste moved destination geometry '+JSON.stringify({before,after}));
+  await click('#source-undo');
+  await untilFrame("getComputedStyle(document.querySelector('aside.window')).backgroundColor!== 'rgb(170, 187, 204)'",8000);
+  await click('#source-redo');
+  await untilFrame("getComputedStyle(document.querySelector('aside.window')).backgroundColor==='rgb(170, 187, 204)'",8000);
+  return {before,after,undoRedo:true};
  });}catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}
