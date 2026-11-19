@@ -19,7 +19,9 @@ export function captureLayerStyle(patch={}){
  if(appearance!==undefined)validateAppearance(appearance);
  const gradient=patch.design?.gradient===undefined?undefined:structuredClone(patch.design.gradient);
  if(gradient!==undefined&&gradient!==null)validateGradient(gradient);
- return structuredClone({css,appearance,gradient});
+ const strokeGradient=patch.design?.strokeGradient===undefined?undefined:structuredClone(patch.design.strokeGradient);
+ if(strokeGradient!==undefined&&strokeGradient!==null)validateGradient(strokeGradient);
+ return structuredClone({css,appearance,gradient,strokeGradient});
 }
 export function applyLayerStyle(patch={},clipboard){
  if(!clipboard||typeof clipboard!=='object'||Array.isArray(clipboard))throw Error('样式剪贴板无效');
@@ -29,9 +31,11 @@ export function applyLayerStyle(patch={},clipboard){
  validateCSSMap(clipboard.css);
  if(clipboard.appearance!==undefined)validateAppearance(clipboard.appearance);
  if(clipboard.gradient!==undefined&&clipboard.gradient!==null)validateGradient(clipboard.gradient);
+ if(clipboard.strokeGradient!==undefined&&clipboard.strokeGradient!==null)validateGradient(clipboard.strokeGradient);
  const next=structuredClone(patch);
  next.css={...next.css,...structuredClone(clipboard.css)};
  if(clipboard.appearance!==undefined)next.appearance=structuredClone(clipboard.appearance);
  if(clipboard.gradient!==undefined)(next.design??={}).gradient=structuredClone(clipboard.gradient);
+ if(clipboard.strokeGradient!==undefined)(next.design??={}).strokeGradient=structuredClone(clipboard.strokeGradient);
  return next;
 }

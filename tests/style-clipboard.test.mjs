@@ -20,3 +20,19 @@ test('style clipboard refuses unknown, executable and layout properties',()=>{
   assert.throws(()=>applyLayerStyle({}, {css}));
  assert.throws(()=>captureLayerStyle({css:{'background-color':'url(javascript:alert(1))'}}));
 });
+test('stroke gradient style transfer is reversible, deep copied, and never changes geometry',()=>{
+ const gradient={type:'linear',start:{x:0,y:0},end:{x:1,y:1},cx:.5,cy:.5,radius:1,stops:[
+  {position:0,color:'#ff0000',opacity:1},{position:1,color:'#0000ff',opacity:.75}
+ ]};
+ const source={design:{strokeGradient:gradient,x:22,y:18,width:140}};
+ const target={design:{x:4,y:5,width:70,rotation:15,strokeGradient:null},css:{width:'50%',gap:'1rem'}};
+ const clip=captureLayerStyle(source),before=structuredClone(target),after=applyLayerStyle(target,clip);
+ assert.deepEqual(after.design.strokeGradient,gradient);
+ assert.equal(after.design.x,4);assert.equal(after.design.y,5);
+ assert.equal(after.design.width,70);assert.equal(after.design.rotation,15);
+ assert.equal(after.css.width,'50%');assert.equal(after.css.gap,'1rem');
+ assert.deepEqual(target,before);
+ source.design.strokeGradient.stops[0].color='#00ff00';
+ assert.equal(after.design.strokeGradient.stops[0].color,'#ff0000');
+ assert.throws(()=>applyLayerStyle(target,{css:{},strokeGradient:{type:'radial',stops:[]}}));
+});
