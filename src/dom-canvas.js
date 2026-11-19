@@ -311,7 +311,22 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
   if(action==='hidden'||action==='locked'||action==='rename')for(const key of selected){const d=design(key);if(action==='rename')d.name=data.name;else{d[action]=data.value??!d[action];if(action==='hidden'&&d.hidden===false&&patches[key]?.css?.display==='none')delete patches[key].css.display;}}
   if(action==='replace-svg'){design(data.source).deleted=true;const e=data.element,key='[data-studio-added="'+e.id+'"]';patches[key]={element:e,design:{name:data.name,z:Math.max(10000,...Object.values(patches).map(p=>p.design?.z||0))+1}};selected=[key];tool='path';}
   if(action==='add'){const e=data.element;if(data.placement==='center'&&scope){const b=scopeBounds();if(b){const factor=Math.min(1,Math.max(1,b.w-24)/e.w,Math.max(1,b.h-24)/e.h);e.w*=factor;e.h*=factor;e.x=b.x+scrollX+(b.w-e.w)/2;e.y=b.y+scrollY+(b.h-e.h)/2;}}const key=`[data-studio-added="${e.id}"]`,parent=patches[selected[0]]?.element?.kind==='group'?selected[0]:groupParent(selected[0]);const patch={element:e,design:{z:Math.max(10000,...Object.values(patches).map(p=>p.design?.z||0))+1,name:data.name||e.kind}};if(!placeInScope(patch))return;patches[key]=patch;if(parent)patches[parent].element.members.push(key);else if(patches[scope]?.element?.kind==='group')patches[scope].element.members.push(key);selected=[key];tool='cursor';}
-  if(action==='reparent'){const {key,target}=data;if(key===target||locked(key)||patches[target]?.element?.kind!=='group'||members(key).includes(target))return;for(const p of Object.values(patches))if(p.element?.kind==='group')p.element.members=p.element.members.filter(k=>k!==key);patches[target].element.members.push(key);}
+  if(action==='reparent'){
+   const {key,target}=data;
+   // A group move must never silently mutate a locked destination or create a cycle.
+   // Reject unknown/ambiguous sources before touching any member array.
+   const sourceExists=typeof key==='string'&&(!!patches[key]||!!locate(key));
+   const destination=typeof target==='string'?patches[target]:null;
+   const destinationMembers=destination?.element?.kind==='group'?destination.element.members:null;
+   if(!sourceExists||!Array.isArray(destinationMembers)||key===target){send('source-notice',{message:'请选择存在的图层和目标文件夹'});return;}
+   if(locked(key)||locked(target)){send('source-notice',{message:'源图层或目标文件夹已锁定，无法移动'});return;}
+   let ancestor=target;const visited=new Set();
+   while(ancestor&&!visited.has(ancestor)){if(ancestor===key){send('source-notice',{message:'不能将文件夹移动到自身或子文件夹'});return;}visited.add(ancestor);ancestor=groupParent(ancestor);}
+   if(ancestor||members(key).includes(target)||locate(key)?.contains(locate(target))){send('source-notice',{message:'无法安全确定目标层级，已取消移动'});return;}
+   if(groupParent(key)===target)return; // No-op: avoid a spurious history entry.
+   for(const p of Object.values(patches))if(p.element?.kind==='group')p.element.members=p.element.members.filter(k=>k!==key);
+   patches[target].element.members.push(key);
+  }
   if(['left','right','up','down'].includes(action)){const amount=data.shift?10:1;for(const item of items)translate(item.el,item.key,action==='left'?-amount:action==='right'?amount:0,action==='up'?-amount:action==='down'?amount:0,item.design);}
   if(['forward','backward','bring-front','send-back','reorder'].includes(action)){
    tree();const incoming=action==='reorder'?(data.keys||[data.key]):selected,keys=incoming.filter(key=>!incoming.some(other=>other!==key&&(members(other).includes(key)||locate(other)?.contains(locate(key))))),moving=lastTree.filter(n=>keys.includes(n.key)).map(n=>n.key);if(!moving.length||moving.some(locked))return;
@@ -319,6 +334,8 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
    if(action!=='reorder'){const siblings=lastTree.filter(n=>n.parent===first.parent),indexes=siblings.map((n,i)=>moving.includes(n.key)?i:-1).filter(i=>i>=0);if(lastTree.some(n=>moving.includes(n.key)&&n.parent!==first.parent)){send('source-notice',{message:'跨容器图层请拖入同一文件夹后整体排序'});return;}const index=action==='bring-front'?0:action==='send-back'?siblings.length-1:action==='forward'?Math.min(...indexes)-1:Math.max(...indexes)+1;target=siblings[index]?.key;mode=['forward','bring-front'].includes(action)?'before':'after';}
    if(!target||moving.includes(target))return;const targetRow=lastTree.find(n=>n.key===target);if(!targetRow)return;const parent=mode==='inside'?target:groupParent(target)||null;
    if(mode==='inside'&&patches[target]?.element?.kind!=='group')return;
+   // Dropping into a locked folder must not bypass the normal edit lock via the layer tree.
+   if((parent&&locked(parent))||(mode==='inside'&&locked(target))){send('source-notice',{message:'目标文件夹已锁定，无法移动图层'});return;}
    for(const key of moving){if(members(key).includes(target)||locate(key)?.contains(locate(target))){send('source-notice',{message:'不能把图层移入自己的子层'});return;}for(let p=target,seen=new Set();p&&!seen.has(p);p=groupParent(p)){if(p===key)return;seen.add(p);}}
    let siblings=lastTree.filter(n=>!moving.includes(n.key)&&(parent?n.parent===parent:n.parent===targetRow.parent)).map(n=>n.key),index=mode==='inside'?0:siblings.indexOf(target)+(mode==='after'?1:0);if(index<0)index=0;siblings.splice(index,0,...moving);
    for(const p of Object.values(patches))if(p.element?.kind==='group')p.element.members=p.element.members.filter(k=>!moving.includes(k));if(parent)patches[parent].element.members=siblings;
