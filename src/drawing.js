@@ -77,9 +77,9 @@ export function importSVG(source){
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');g.stops=[...el.querySelectorAll('stop')].map(stop=>{const raw=stop.getAttribute('offset')||'0',color=value(stop,'stop-color')||'#000000';ctx.fillStyle='#000000';ctx.fillStyle=safePaint(color);let hex=ctx.fillStyle;if(!/^#[a-f\d]{6}$/i.test(hex))hex='#000000';return {position:Math.min(1,Math.max(0,raw.endsWith('%')?parseFloat(raw)/100:Number(raw))),color:hex,opacity:opacityValue(value(stop,'stop-opacity'))};});if(g.stops.length<2)return null;return validateGradient(g);
  }
  function walk(el,inherited,matrix,opacity){
-  const tag=el.localName;if(['defs','title','desc','metadata'].includes(tag))return;if(['script','foreignObject','image','use','text','style','animate','animateTransform','set','filter','clipPath','mask'].includes(tag)){warnings.add(`未导入 <${tag}>：仅导入静态矢量图形。`);return;}
-  const style={...inherited};for(const key of ['color','fill','stroke','stroke-width','fill-opacity','stroke-opacity','fill-rule','stroke-linecap','stroke-linejoin','display','visibility']){const v=value(el,key);if(v)style[key]=v;}if(style.display==='none'||style.visibility==='hidden')return;
-  if(el.hasAttribute('stroke-dasharray')||el.style?.getPropertyValue('stroke-dasharray'))warnings.add('虚线描边暂以实线显示。');if(tag==='svg'&&el!==svg)warnings.add('嵌套 SVG 的独立视口未保留。');
+  const tag=el.localName;if(['defs','title','desc','metadata','style'].includes(tag))return;if(['script','foreignObject','image','use','text','animate','animateTransform','set','filter','clipPath','mask'].includes(tag)){warnings.add(`未导入 <${tag}>：仅导入静态矢量图形。`);return;}
+  const style={...inherited};for(const key of ['color','fill','stroke','stroke-width','fill-opacity','stroke-opacity','fill-rule','stroke-linecap','stroke-linejoin','stroke-dasharray','stroke-dashoffset','display','visibility']){const v=value(el,key);if(v)style[key]=v;}if(style.display==='none'||style.visibility==='hidden')return;
+  if(tag==='svg'&&el!==svg)warnings.add('嵌套 SVG 的独立视口未保留。');
   for(const a of el.attributes)if(/^on/i.test(a.name)||/href/i.test(a.name))warnings.add('已忽略脚本事件和外部引用。');if(el.hasAttribute('filter')||el.hasAttribute('clip-path')||el.hasAttribute('mask'))warnings.add('滤镜、裁切和蒙版未保留。');
   const local=el.transform?.baseVal?.consolidate()?.matrix;if(local)matrix=mul(matrix,[local.a,local.b,local.c,local.d,local.e,local.f]);opacity*=opacityValue(value(el,'opacity'));
   let d='';const n=(key,fallback=0)=>Number(el.getAttribute(key)??fallback);
@@ -89,7 +89,34 @@ export function importSVG(source){
   else if(tag==='line')d=`M${n('x1')} ${n('y1')}L${n('x2')} ${n('y2')}`;
   else if(tag==='polygon'||tag==='polyline'){const pts=(el.getAttribute('points')||'').trim().split(/[ ,]+/).map(Number);if(pts.length%2||pts.length<4||!pts.every(Number.isFinite))fail('多边形坐标无效');d='M'+pts.slice(0,2).join(' ')+' '+pts.slice(2).reduce((s,v,i)=>s+(i%2?' '+v:' L'+v),'')+(tag==='polygon'?' Z':'');}
   else if(!['svg','g','a'].includes(tag)){warnings.add(`未支持的 SVG 元素：${tag}`);return;}
-  if(d){let fill=style.fill||'#000000',g=null;const ref=fill.match(/^url\(\s*["']?#([\w.-]+)["']?\s*\)$/);if(ref){g=gradient(ref[1]);fill='#000000';if(!g)warnings.add('未解析的渐变已使用纯色替代。');}else if(/url\s*\(/i.test(fill)){warnings.add('外部填充引用已移除。');fill='none';}const color=value=>value==='currentColor'?style.color||'#000000':value;paths.push({name:el.id||tag,commands:parsePath(d),fill:safePaint(color(fill)),stroke:safePaint(color(style.stroke||'none')),strokeWidth:parseFloat(style['stroke-width']||1),opacity,gradient:g,matrix:[...matrix],fillRule:style['fill-rule']||'nonzero',lineCap:style['stroke-linecap']||'butt',lineJoin:style['stroke-linejoin']||'miter',fillOpacity:opacityValue(style['fill-opacity']),strokeOpacity:opacityValue(style['stroke-opacity'])});}
+  if(d){
+   const color=paint=>paint==='currentColor'?style.color||'#000000':paint;
+   const resolvePaint=(raw,role)=>{
+    let paint=color(raw||(role==='fill'?'#000000':'none')),g=null;
+    // Only SVG-local gradient fragments are supported; no network fetches.
+    const ref=paint.match(/^url\(\s*["']?#([\w.-]+)["']?\s*\)$/);
+    if(ref){g=gradient(ref[1]);paint=role==='fill'?'#000000':'none';if(!g)warnings.add('未解析的'+(role==='fill'?'填充':'描边')+'渐变已使用安全替代色。');}
+    else if(/url\s*\(/i.test(paint)){warnings.add('外部'+(role==='fill'?'填充':'描边')+'引用已移除。');paint='none';}
+    return {paint:safePaint(paint),gradient:g};
+   };
+   const fill=resolvePaint(style.fill||'#000000','fill'),stroke=resolvePaint(style.stroke||'none','stroke');
+   const dashRaw=(style['stroke-dasharray']||'none').trim(),dashOffsetRaw=(style['stroke-dashoffset']||'0').trim();
+   const number=/^\+?(?:\d+\.?\d*|\.\d+)$/;
+   const signedNumber=/^[+-]?(?:\d+\.?\d*|\.\d+)$/;
+   let dash=[],dashOffset=0;
+   if(dashRaw!=='none'&&dashRaw){
+    const parts=dashRaw.split(/[\s,]+/).filter(Boolean);
+    if(parts.length<=16&&parts.every(part=>number.test(part))&&parts.some(part=>Number(part)>0))dash=parts.map(Number);
+    else warnings.add('虚线描边包含尚不支持的长度单位或语法，已改为实线。');
+   }
+   if(signedNumber.test(dashOffsetRaw))dashOffset=Number(dashOffsetRaw);
+   else warnings.add('虚线偏移包含尚不支持的单位，已用 0 替代。');
+   paths.push({name:el.id||tag,commands:parsePath(d),fill:fill.paint,stroke:stroke.paint,
+    strokeWidth:parseFloat(style['stroke-width']||1),opacity,gradient:fill.gradient,strokeGradient:stroke.gradient,
+    dash,dashOffset,matrix:[...matrix],fillRule:style['fill-rule']||'nonzero',
+    lineCap:style['stroke-linecap']||'butt',lineJoin:style['stroke-linejoin']||'miter',
+    fillOpacity:opacityValue(style['fill-opacity']),strokeOpacity:opacityValue(style['stroke-opacity'])});
+  }
   for(const child of el.children)walk(child,style,matrix,opacity);
  }walk(svg,{},[1,0,0,1,0,0],1);if(!paths.length)fail('没有可编辑的 SVG 路径');
  const vector=validateVector({viewBox,paths});return {vector,width:Math.min(5000,Math.max(1,width)),height:Math.min(12000,Math.max(1,height)),warnings:[...warnings]};

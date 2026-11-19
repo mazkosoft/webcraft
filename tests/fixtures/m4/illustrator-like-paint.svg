@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200">
+ <title>Editable vector paint round trip</title>
+ <defs>
+  <linearGradient id="fillPaint" x1="0%" y1="10%" x2="100%" y2="90%">
+   <stop offset="0%" stop-color="#ff3366"/>
+   <stop offset="100%" stop-color="#2244aa" stop-opacity="0.6"/>
+  </linearGradient>
+  <radialGradient id="strokePaint" cx="50%" cy="50%" r="50%">
+   <stop offset="0%" stop-color="#11bbcc" stop-opacity="1"/>
+   <stop offset="100%" stop-color="#115577" stop-opacity=".35"/>
+  </radialGradient>
+ </defs>
+ <style>
+  .painted { fill: url(#fillPaint); stroke: url(#strokePaint); stroke-width: 6; }
+  #outline { stroke-dasharray:8,4; stroke-dashoffset: 2; stroke-linecap: round; stroke-linejoin: bevel; }
+ </style>
+ <g id="layer1" opacity="0.75" stroke-dasharray="12 6">
+  <path id="outline" class="painted" d="M 20 20 L 280 20 C 290 40 280 100 250 140 Z"/>
+  <path id="accent" d="M 40 180 L 230 160" fill="none" stroke="#339966" stroke-width="5"/>
+ </g>
+</svg>

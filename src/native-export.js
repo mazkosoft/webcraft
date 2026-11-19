@@ -1,6 +1,7 @@
 import {stateCSS} from './interaction-model.js';
 import {planStaticAddedElement} from './static-added-export.js';
 import {planResponsiveLayout} from './native-responsive-layout.js';
+import {parsePath} from './drawing.js';
 /**
  * Source-faithful export compiler.
  * Visual changes that can be described as persistent HTML attributes or inline CSS
@@ -64,23 +65,63 @@ const nativeAttr=(element,name,value)=>{
 // the serialized SVG anyway: imported/custom SVG with executable content must
 // never be silently promoted into a script-free static page.
 function safeStaticShape(doc,source){
+ if(typeof source!=='string'||source.length>500000)return null;
  const xml=new DOMParser().parseFromString(source,'image/svg+xml');
  const svg=xml.documentElement;
  if(svg.localName!=='svg'||svg.namespaceURI!=='http://www.w3.org/2000/svg'||xml.querySelector('parsererror'))return null;
  const rootAttrs=new Set(['xmlns','viewBox','preserveAspectRatio','style']);
  const pathAttrs=new Set(['data-vector-path','d','fill','stroke','stroke-dasharray','stroke-dashoffset','stroke-width','opacity','fill-rule','stroke-linecap','stroke-linejoin','fill-opacity','stroke-opacity','transform']);
- const list=[svg,...svg.querySelectorAll('*')];
- if(list.length>8||list.filter(n=>n.localName==='path').length!==1)return null;
+ const linearAttrs=new Set(['id','x1','y1','x2','y2']),radialAttrs=new Set(['id','cx','cy','r']);
+ const stopAttrs=new Set(['offset','stop-color','stop-opacity']);
+ const list=[svg,...svg.querySelectorAll('*')],tags=new Map([['svg',0],['defs',0],['linearGradient',0],['radialGradient',0],['stop',0],['path',0]]);
+ if(list.length>2200)return null;
+ const number=/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
+ const numeric=(s,min=-1e6,max=1e6)=>number.test(s)&&Number.isFinite(Number(s))&&Number(s)>=min&&Number(s)<=max;
+ const tuple=(s,n,min=-1e6,max=1e6)=>{const a=s.trim().split(/[\s,]+/);return a.length===n&&a.every(value=>numeric(value,min,max));};
+ const gradients=new Set(),references=[],pathIndices=new Set();
  for(const node of list){
-  const tag=node.localName;
-  if(node===svg?tag!=='svg':!['defs','path'].includes(tag))return null;
-  const allowed=node===svg?rootAttrs:tag==='path'?pathAttrs:new Set();
+  const tag=node.localName,parent=node.parentElement?.localName;
+  if(node.namespaceURI!=='http://www.w3.org/2000/svg'||!tags.has(tag))return null;
+  tags.set(tag,tags.get(tag)+1);
+  if(node!==svg&&!(tag==='defs'&&parent==='svg'||['linearGradient','radialGradient'].includes(tag)&&parent==='defs'||tag==='stop'&&['linearGradient','radialGradient'].includes(parent)||tag==='path'&&parent==='svg'))return null;
+  if(tag==='defs'&&tags.get(tag)>1||tag==='path'&&tags.get(tag)>200||tag==='linearGradient'&&tags.get(tag)>200||tag==='radialGradient'&&tags.get(tag)>200)return null;
+  const allowed=node===svg?rootAttrs:tag==='path'?pathAttrs:tag==='linearGradient'?linearAttrs:tag==='radialGradient'?radialAttrs:tag==='stop'?stopAttrs:new Set();
   for(const attr of node.attributes){
-   if(!allowed.has(attr.name)||/[<>]|(?:javascript|data):|url\s*\(|expression\s*\(/i.test(attr.value))return null;
-   if(attr.name==='style'&&attr.value.replace(/\s/g,'')!=='width:100%;height:100%;display:block;overflow:visible')return null;
-   if(attr.name==='d'&&!/^[MmLlHhVvCcQqSsTtAaZz0-9+.,eE\s-]+$/.test(attr.value))return null;
+   const key=attr.name,value=attr.value;
+   if(!allowed.has(key)||/[<>\x00-\x1f]/.test(value)||value.length>100000)return null;
+   if(key==='style'&&value.replace(/\s/g,'')!=='width:100%;height:100%;display:block;overflow:visible')return null;
+   if(key==='xmlns'&&value!=='http://www.w3.org/2000/svg')return null;
+   if(key==='viewBox'&&(!tuple(value,4)||Number(value.trim().split(/[\s,]+/)[2])<=0||Number(value.trim().split(/[\s,]+/)[3])<=0))return null;
+   if(key==='preserveAspectRatio'&&value!=='none')return null;
+   if(key==='id'&&!/^[a-zA-Z][a-zA-Z0-9_.-]{0,127}$/.test(value))return null;
+   if(['x1','y1','x2','y2','cx','cy'].includes(key)&&!numeric(value,-4,4)||key==='r'&&!numeric(value,.001,4))return null;
+   if(['offset','stop-opacity','opacity','fill-opacity','stroke-opacity'].includes(key)&&!numeric(value,0,1))return null;
+   if(key==='stroke-width'&&!numeric(value,0,10000)||key==='stroke-dashoffset'&&!numeric(value,-100000,100000))return null;
+   if(key==='stroke-dasharray'&&value!=='none'&&(!value.trim()||value.trim().split(/[\s,]+/).length>16||!value.trim().split(/[\s,]+/).every(n=>numeric(n,0,10000))))return null;
+   if(key==='data-vector-path'&&(!/^(?:0|[1-9]\d{0,2})$/.test(value)||pathIndices.has(value)))return null;
+   if(key==='d'&&(value.length>100000||!/^[MmLlHhVvCcQqSsTtAaZz0-9+.,eE\s-]+$/.test(value)))return null;
+   if(key==='transform'&&(!/^matrix\(([^)]+)\)$/.test(value)||!tuple(value.slice(7,-1),6)))return null;
+   if(key==='stop-color'&&!/^#[0-9a-f]{6}$/i.test(value))return null;
+   if(key==='fill-rule'&&!['evenodd','nonzero'].includes(value)||key==='stroke-linecap'&&!['butt','round','square'].includes(value)||key==='stroke-linejoin'&&!['miter','round','bevel'].includes(value))return null;
+   if(['fill','stroke'].includes(key)){
+    const match=/^url\(#([a-zA-Z][a-zA-Z0-9_.-]{0,127})\)$/.exec(value);
+    if(match)references.push(match[1]);
+    else if(!/^(?:none|currentColor|[a-z]+|#[0-9a-f]{3,8}|(?:rgb|hsl)a?\([\d\s.,%/+\-]+\))$/i.test(value))return null;
+   }
   }
+  if(tag==='path'){
+   if(!node.hasAttribute('d')||!node.hasAttribute('data-vector-path'))return null;
+   pathIndices.add(node.getAttribute('data-vector-path'));
+   try{parsePath(node.getAttribute('d'));}catch{return null;}
+  }
+  if(['linearGradient','radialGradient'].includes(tag)){
+   const gid=node.getAttribute('id');
+   if(!gid||gradients.has(gid)||node.children.length<2||node.children.length>16)return null;
+   gradients.add(gid);
+  }
+  if(tag==='stop'&&(!node.hasAttribute('offset')||!node.hasAttribute('stop-color')||!node.hasAttribute('stop-opacity')))return null;
  }
+ if(!tags.get('path')||references.some(id=>!gradients.has(id)))return null;
  return doc.importNode(svg,true);
 }
 function staticSnapshotNode(doc,model){

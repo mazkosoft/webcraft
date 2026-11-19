@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {planStaticAddedElement} from '../src/static-added-export.js';
+import {shapeVector,vectorSVG} from '../src/drawing.js';
 
 const uuid='12345678-1234-4abc-8abc-123456789abc';
 const selector=`[data-studio-added="${uuid}"]`;
@@ -9,11 +10,9 @@ const textPatch=()=>({
  design:{name:'Text',z:10001},
  binding:{tag:'div',namespace:'http://www.w3.org/1999/xhtml'}
 });
-const shapePatch=()=>({
- element:{kind:'vector',id:uuid,shape:{kind:'rect'},vector:{paths:[{fill:'#000000'}]},
-  svg:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" preserveAspectRatio="none" style="width:100%;height:100%;display:block;overflow:visible"><defs></defs><path data-vector-path="0" d="M0 0 L200 0 L200 100 Z" fill="#000000" stroke="none"/></svg>',
-  x:40,y:90,w:200,h:100},design:{z:10001}
-});
+const shapePatch=()=>{const vector=shapeVector('rect');return {
+ element:{kind:'vector',id:uuid,shape:{kind:'rect'},vector,svg:vectorSVG({id:uuid,vector}),x:40,y:90,w:200,h:100},design:{z:10001}
+};};
 
 test('simple new text is eligible for static HTML with an exact identifier',()=>{
  const info=planStaticAddedElement(selector,textPatch());
@@ -22,7 +21,7 @@ test('simple new text is eligible for static HTML with an exact identifier',()=>
  assert.equal(planStaticAddedElement('#user-content',textPatch()),null);
 });
 
-test('parametric rectangle and ellipse are eligible, custom or nested vector is not',()=>{
+test('parametric and imported editable paths are eligible; nested or unsafe vectors stay blocked',()=>{
  assert.equal(planStaticAddedElement(selector,shapePatch()).kind,'vector');
  for(const kind of ['ellipse','rounded','polygon','line']){
   const p=shapePatch();p.element.shape.kind=kind;
@@ -31,7 +30,11 @@ test('parametric rectangle and ellipse are eligible, custom or nested vector is 
  const bindingMismatch=shapePatch();bindingMismatch.binding={tag:'svg',namespace:'http://www.w3.org/2000/svg'};
  assert.equal(planStaticAddedElement(selector,bindingMismatch),null);
  const custom=shapePatch();delete custom.element.shape;
- assert.equal(planStaticAddedElement(selector,custom),null);
+ custom.element.vector.paths.push(structuredClone(shapeVector('ellipse').paths[0]));
+ custom.element.svg=vectorSVG({id:uuid,vector:custom.element.vector});
+ assert.equal(planStaticAddedElement(selector,custom)?.kind,'vector');
+ const unsafe=structuredClone(custom);unsafe.element.vector.paths[1].strokeWidth=-4;
+ assert.equal(planStaticAddedElement(selector,unsafe),null);
  const nested=shapePatch();nested.element.parent='#hero';
  assert.equal(planStaticAddedElement(selector,nested),null);
  const gradient=shapePatch();gradient.design.gradient={};

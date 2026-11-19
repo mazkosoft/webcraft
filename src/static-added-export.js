@@ -7,6 +7,7 @@
  * without reproducing the entire runtime/layout engine.
  */
 import {planResponsiveLayout,safeLayoutSnapshot} from './native-responsive-layout.js';
+import {validateVector} from './drawing.js';
 const addedSelector=/^\[data-studio-added="([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})"\]$/i;
 const allowedPatch=new Set(['element','design','binding','text','css','attributes','color','background-color','variants']);
 const allowedDesign=new Set(['name','label','locked','smart','z','width','height','fontSize','opacity','hidden','deleted','x','y','rotation','scaleX','scaleY']);
@@ -70,9 +71,10 @@ export function planStaticAddedElement(selector,patch,{path='index.html',assets=
   if(!portableImageURL(e.src,path,assets))return null;
  }else if(e.kind==='vector'){
   if(Object.keys(e).some(key=>!allowedVector.has(key))
-    ||!simpleShapes.has(e.shape?.kind)
+    ||e.shape!==undefined&&!simpleShapes.has(e.shape?.kind)
     ||typeof e.svg!=='string'||e.svg.length>500000
-    ||!e.vector||!Array.isArray(e.vector.paths)||e.vector.paths.length!==1)return null;
+    ||!e.vector||!Array.isArray(e.vector.paths))return null;
+  try{validateVector(e.vector);}catch{return null;}
  }else return null;
  // Other patches can still contain unsupported local CSS. They are baked by
  // the existing conservative CSS compiler, or kept as an explicit residual.
