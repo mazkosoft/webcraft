@@ -482,11 +482,11 @@ try{
   await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');return e&&getComputedStyle(e).gridTemplateColumns.split(' ').length===1})()",13000);
   return {desktopColumns:desktop.columns,mobileColumns:(await layout()).columns,historyReversible:true,persisted:true};
  });
- await run('mobile-only layout override is included in the delivered hybrid website ZIP',async()=>{
+ await run('mobile-only layout publishes as independent static HTML and responsive CSS',async()=>{
   const existing=new Map(await Promise.all((await readdir(out)).filter(name=>name.endsWith('.zip')).map(async name=>[name,(await stat(join(out,name))).mtimeMs])));
   await click('#source-export');
   await until("document.querySelector('#source-export-dialog')?.open===true",7000);
-  await evaluate("(()=>{const field=document.querySelector('#source-export-mode');field.value='hybrid';field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await evaluate("(()=>{const field=document.querySelector('#source-export-mode');field.value='static';field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
   await click('#source-export-dialog [data-export-confirm]');
   let filename;
   for(let i=0;i<120;i++){
@@ -497,14 +497,17 @@ try{
    if(filename)break;
    await sleep(125);
   }
-  if(!filename)throw Error('Mobile responsive website ZIP was not delivered');
+  if(!filename){const error=await evaluate("({result:document.querySelector('#source-export-dialog .export-result')?.textContent,status:document.querySelector('#source-status')?.textContent,dialog:document.querySelector('#source-export-dialog')?.innerText?.slice(-900)})");throw Error('Mobile responsive website ZIP was not delivered '+JSON.stringify(error));}
   const files=readStoredZip(new Uint8Array(await readFile(join(out,filename))));
   const html=new TextDecoder().decode(files.get('index.html')||new Uint8Array());
   const report=JSON.parse(new TextDecoder().decode(files.get('homepage-studio-export-report.json')));
-  const preserved=html.includes('"mobile"')&&html.includes('grid-template-columns')&&html.includes('minmax(0, 1fr)');
-  if(!preserved||!html.includes('data-studio-export-runtime')||report.mode!=='hybrid'||!report.warnings.length)
-   throw Error('Responsive runtime fallback lost or unreported '+JSON.stringify({preserved,mode:report.mode,warnings:report.warnings.length}));
+  const preserved=html.includes('@media (max-width:480px)')&&html.includes('minmax(0, 1fr)')&&html.includes('data-studio-native-responsive');
+  if(!preserved||html.includes('data-studio-export-runtime')||report.mode!=='static'||report.warnings.length)
+   throw Error('Responsive static CSS not compiled '+JSON.stringify({preserved,mode:report.mode,warnings:report.warnings}));
+  const visual=await evaluate("(async()=>{const frame=document.createElement('iframe');frame.style.cssText='position:fixed;left:-10000px;top:0;width:375px;height:450px';frame.srcdoc="+JSON.stringify(html)+";document.body.append(frame);await new Promise(resolve=>frame.addEventListener('load',resolve,{once:true}));const grid=[...frame.contentDocument.querySelectorAll('section[data-studio-added]')].find(e=>getComputedStyle(e).display==='grid');if(!grid)throw Error('Static layout grid missing');const style=()=>getComputedStyle(grid).gridTemplateColumns;const mobile=style();frame.style.width='1100px';await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const desktop=style();frame.remove();return {mobile,desktop}})()");
+  if(visual.mobile.split(' ').length!==1||visual.desktop.split(' ').length!==2)
+   throw Error('Static responsive media is not visually correct '+JSON.stringify(visual));
   await click('#source-export-dialog [data-export-cancel]');
-  return {mobileVariantPreserved:true,compatibilityReported:true,pages:files.size};
+  return {staticMobile:true,runtime:false,zeroWarnings:true,visual};
  });}catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}

@@ -17,7 +17,7 @@ const shapePatch=()=>({
 
 test('simple new text is eligible for static HTML with an exact identifier',()=>{
  const info=planStaticAddedElement(selector,textPatch());
- assert.deepEqual(info,{id:uuid,kind:'text',x:32,y:76,w:240,h:60,text:'Hello <World>',svg:undefined,z:10001,translateX:undefined,translateY:undefined,rotation:undefined,scaleX:undefined,scaleY:undefined,src:undefined});
+ assert.deepEqual(info,{id:uuid,kind:'text',x:32,y:76,w:240,h:60,text:'Hello <World>',svg:undefined,z:10001,translateX:undefined,translateY:undefined,rotation:undefined,scaleX:undefined,scaleY:undefined,src:undefined,snapshot:undefined,parent:undefined});
  assert.equal(planStaticAddedElement(`[data-studio-added="${uuid.slice(0,-1)}0"]`,textPatch()),null);
  assert.equal(planStaticAddedElement('#user-content',textPatch()),null);
 });

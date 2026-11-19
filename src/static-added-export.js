@@ -6,12 +6,14 @@
  * Only trivial root-level text, raster images and parametric vector shapes can be baked
  * without reproducing the entire runtime/layout engine.
  */
+import {planResponsiveLayout,safeLayoutSnapshot} from './native-responsive-layout.js';
 const addedSelector=/^\[data-studio-added="([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})"\]$/i;
-const allowedPatch=new Set(['element','design','binding','text','css','attributes','color','background-color']);
+const allowedPatch=new Set(['element','design','binding','text','css','attributes','color','background-color','variants']);
 const allowedDesign=new Set(['name','label','locked','smart','z','width','height','fontSize','opacity','hidden','deleted','x','y','rotation','scaleX','scaleY']);
 const allowedText=new Set(['kind','id','text','x','y','w','h']);
 const allowedVector=new Set(['kind','id','vector','shape','svg','x','y','w','h']);
 const allowedImage=new Set(['kind','id','src','x','y','w','h','naturalWidth','naturalHeight']);
+const allowedSnapshot=new Set(['kind','id','snapshot','parent','x','y','w','h']);
 const safeImageExtension=/\.(?:png|jpe?g|gif|webp|avif)$/i;
 function portableImageURL(src,page,assets){
  if(typeof src!=='string'||src.length>520||!assets||!assets.size||
@@ -36,7 +38,8 @@ export function planStaticAddedElement(selector,patch,{path='index.html',assets=
  const match=addedSelector.exec(selector),e=patch?.element,d=patch?.design||{};
  if(!match||!e||e.id!==match[1]||!patch||typeof patch!=='object')return null;
  if(Object.keys(patch).some(key=>!allowedPatch.has(key)))return null;
- if(patch.binding&&(patch.binding.tag!==(e.kind==='image'?'img':'div')||patch.binding.namespace!=='http://www.w3.org/1999/xhtml'))return null;
+ if(patch.variants&&!planResponsiveLayout(patch.variants))return null;
+ if(patch.binding&&(patch.binding.tag!==(e.kind==='image'?'img':e.kind==='snapshot'?e.snapshot?.tag:'div')||patch.binding.namespace!=='http://www.w3.org/1999/xhtml'))return null;
  if(Object.keys(d).some(key=>!allowedDesign.has(key)))return null;
  if(!numeric(e.x,-100000,100000)||!numeric(e.y,-100000,100000)
    ||!numeric(e.w,1,100000)||!numeric(e.h,1,100000))return null;
@@ -57,6 +60,9 @@ export function planStaticAddedElement(selector,patch,{path='index.html',assets=
  if(e.kind==='text'){
   if(Object.keys(e).some(key=>!allowedText.has(key))
     ||typeof e.text!=='string'||e.text.length>20000)return null;
+ }else if(e.kind==='snapshot'){
+  if(Object.keys(e).some(key=>!allowedSnapshot.has(key))||!safeLayoutSnapshot(e.snapshot)||
+   e.parent!==undefined&&(typeof e.parent!=='string'||e.parent.length>3000||e.parent===selector||e.parent.startsWith('@text/')))return null;
  }else if(e.kind==='image'){
   if(Object.keys(e).some(key=>!allowedImage.has(key)))return null;
   if(e.naturalWidth!==undefined&&!numeric(e.naturalWidth,1,100000))return null;
@@ -73,5 +79,7 @@ export function planStaticAddedElement(selector,patch,{path='index.html',assets=
  return {id:e.id,kind:e.kind,x:e.x,y:e.y,w:e.w,h:e.h,
   text:e.kind==='text'?e.text:undefined,svg:e.kind==='vector'?e.svg:undefined,z:d.z,
   translateX:d.x,translateY:d.y,rotation:d.rotation,scaleX:d.scaleX,scaleY:d.scaleY,
-  src:e.kind==='image'?portableImageURL(e.src,path,assets):undefined};
+  src:e.kind==='image'?portableImageURL(e.src,path,assets):undefined,
+  snapshot:e.kind==='snapshot'?e.snapshot:undefined,
+  parent:e.kind==='snapshot'?e.parent:undefined};
 }
