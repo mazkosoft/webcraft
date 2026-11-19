@@ -1272,5 +1272,96 @@ try{
   if(newCount!==4)throw Error('Downloaded SVG did not reimport both gradients '+newCount);
   return {svgFile,pngFile,svgData,png:{width:320,height:200,colorType:bytes[25]},reimported:true};
  });
+ await run('M4 vector appearance eyedropper copies both gradients shadow opacity and independently edits target',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-new');await untilFrame('!!document.body',14000);
+  await click('.blank-canvas-guide [data-blank-action="rect"]');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",13000);
+  const source=await frameEval("document.querySelector('[data-studio-added]').dataset.studioAdded");
+  const change=async(s,value)=>evaluate("(()=>{const el=document.querySelector("+JSON.stringify(s)+");if(!el||el.disabled)return false;el.value="+JSON.stringify(value)+";el.dispatchEvent(new Event('change',{bubbles:true}));return true;})()");
+  if(!await change('#vector-fill-type','gradient')||!await change('#vector-stroke-type','gradient')||
+    !await change('#dom-vector-width','8')||!await change('[data-css="opacity"]','72')||
+    !await change('[data-css="box-shadow"]','0 8px 24px rgba(0,0,0,0.2)'))
+   throw Error('Cannot edit original SVG gradients, stroke, opacity or shadow');
+  await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(source)+"] path')?.getAttribute('stroke-width')==='8'",9000);
+  const sourceStyle=await frameEval("(()=>{const root=document.querySelector('[data-studio-added="+JSON.stringify(source)+"]'),path=root.querySelector('path');return {fill:path.getAttribute('fill'),stroke:path.getAttribute('stroke'),width:path.getAttribute('stroke-width'),first:[...root.querySelectorAll('stop')].map(s=>s.getAttribute('stop-color')),shadow:getComputedStyle(root).boxShadow,opacity:getComputedStyle(root).opacity,d:path.getAttribute('d')}})()");
+  if(!sourceStyle.fill?.startsWith('url(#')||!sourceStyle.stroke?.startsWith('url(#')||sourceStyle.first.length<4)
+   throw Error('Source SVG gradient appearance was not applied '+JSON.stringify(sourceStyle));
+  await evaluate("document.querySelector('.dom-quick-add').open=true");
+  await click('[data-quick-add="ellipse"]');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===2",12000);
+  const target=await frameEval("([...document.querySelectorAll('[data-studio-added]')].find(el=>el.dataset.studioAdded!=="+JSON.stringify(source)+"))?.dataset.studioAdded");
+  const inspect=()=>frameEval("(()=>{const a=document.querySelector('[data-studio-added="+JSON.stringify(source)+"]'),b=document.querySelector('[data-studio-added="+JSON.stringify(target)+"]');const read=r=>{const p=r.querySelector('path');return {fill:p.getAttribute('fill'),stroke:p.getAttribute('stroke'),width:p.getAttribute('stroke-width'),d:p.getAttribute('d'),colors:[...r.querySelectorAll('stop')].map(s=>s.getAttribute('stop-color')),shadow:getComputedStyle(r).boxShadow,opacity:getComputedStyle(r).opacity}};return {a:read(a),b:read(b)}})()");
+  const before=await inspect();
+  if(before.a.d===before.b.d)throw Error('Source and target have identical geometry');
+  await until("document.querySelector('[data-sample-layer-style]')?.disabled===false",10000);
+  await click('[data-sample-layer-style]');
+  await until("document.querySelector('[data-sample-layer-style]')?.textContent.includes('取消吸样')",6000);
+  await frameEval("(()=>{const el=document.querySelector('[data-studio-added="+JSON.stringify(source)+"] path'),r=el.getBoundingClientRect();el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:10,button:0,clientX:r.x+r.width/2,clientY:r.y+r.height/2}));return true})()");
+  await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(target)+"] path')?.getAttribute('stroke-width')==='8'",14000);
+  const sampled=await inspect();
+  if(sampled.b.d!==before.b.d||sampled.b.colors.length!==4||JSON.stringify(sampled.b.colors)!==JSON.stringify(before.a.colors)||
+    sampled.b.shadow!==before.a.shadow||sampled.b.opacity!==before.a.opacity)
+   throw Error('Appearance eyedropper lost paint or changed destination geometry '+JSON.stringify({before,sampled}));
+  await click('#source-undo');
+  await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(target)+"] path')?.getAttribute('stroke-width')!=='8'",11000);
+  await click('#source-redo');
+  await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(target)+"] path')?.getAttribute('stroke-width')==='8'",11000);
+  await until("document.querySelector('[data-grad-value=color]')!==null",9000);
+  await change('#gradient-target','fill');
+  if(!await change('[data-grad-value="color"]','#00bb99'))throw Error('Target fill gradient stop edit unavailable');
+  await untilFrame("(()=>{const root=document.querySelector('[data-studio-added="+JSON.stringify(target)+"]');return root.querySelector('linearGradient stop')?.getAttribute('stop-color')==='#00bb99'})()",11000);
+  const independentlyEdited=await inspect();
+  if(independentlyEdited.a.colors[0]!==before.a.colors[0]||independentlyEdited.b.colors[0]==before.a.colors[0]||
+    independentlyEdited.a.d!==before.a.d||independentlyEdited.b.d!==before.b.d)
+   throw Error('Target gradient edits unexpectedly changed source '+JSON.stringify(independentlyEdited));
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-resume');
+  await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(target)+"] linearGradient stop')?.getAttribute('stop-color')==='#00bb99'",13000);
+  const reopened=await inspect();
+  if(reopened.a.colors[0]!==before.a.colors[0]||reopened.b.colors[0]!=='#00bb99'||reopened.b.shadow!==before.a.shadow)
+   throw Error('Copied appearance failed persistence '+JSON.stringify(reopened));
+  return {source:sourceStyle,before:before.b,sampled:sampled.b,edited:independentlyEdited.b,reopened:reopened.b,undoRedo:true};
+ });
+ await run('M4 appearance eyedropper rejects incompatible multipath and Escape without mutation',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-new');await untilFrame('!!document.body',12000);
+  await click('.blank-canvas-guide [data-blank-action="rect"]');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",11000);
+  const target=await frameEval("document.querySelector('[data-studio-added]').dataset.studioAdded");
+  await fileInput('#dom-svg-import-file',[resolve('tests/fixtures/m4/illustrator-like-paint.svg')]);
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===2",13000);
+  const source=await frameEval("([...document.querySelectorAll('[data-studio-added]')].find(el=>el.dataset.studioAdded!=="+JSON.stringify(target)+"))?.dataset.studioAdded");
+  const key='[data-studio-added="'+target+'"]';
+  const row=await evaluate("(()=>{const row=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(el=>el.dataset.domSelect==="+JSON.stringify(key)+");if(!row)return false;row.click();return true})()");
+  if(!row)throw Error('Destination rectangle cannot be selected');
+  await until("document.querySelector('[data-sample-layer-style]')?.disabled===false",11000);
+  const read=()=>frameEval("(()=>{const a=document.querySelector('[data-studio-added="+JSON.stringify(source)+"]'),b=document.querySelector('[data-studio-added="+JSON.stringify(target)+"]');return {sourcePaths:a?.querySelectorAll('path[data-vector-path]').length,targetPaths:b?.querySelectorAll('path[data-vector-path]').length,target:b?.querySelector('path')?.getAttribute('d'),fill:b?.querySelector('path')?.getAttribute('fill'),stroke:b?.querySelector('path')?.getAttribute('stroke'),sourceGradient:a?.querySelectorAll('linearGradient,radialGradient').length}})()");
+  const before=await read();
+  if(before.sourcePaths!==2||before.targetPaths!==1||before.sourceGradient!==2)
+   throw Error('Incorrect incompatible fixture '+JSON.stringify(before));
+  await click('[data-sample-layer-style]');
+  await until("document.querySelector('[data-sample-layer-style]')?.textContent.includes('取消吸样')",6000);
+  await frameEval("(()=>{const el=document.querySelector('[data-studio-added="+JSON.stringify(source)+"] path'),r=el.getBoundingClientRect();el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:1,button:0,clientX:r.x+r.width/2,clientY:r.y+r.height/2}));return true})()");
+  await until("document.querySelector('[data-sample-layer-style]')?.textContent.includes('从画布吸取样式')",11000);
+  const rejected=await read();
+  if(JSON.stringify(rejected)!==JSON.stringify(before))throw Error('Incompatible style sampled partial destination paint '+JSON.stringify({before,rejected}));
+  await click('[data-sample-layer-style]');
+  await until("document.querySelector('[data-sample-layer-style]')?.textContent.includes('取消吸样')",6000);
+  await frameEval("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+  await until("document.querySelector('[data-sample-layer-style]')?.textContent.includes('从画布吸取样式')",9000);
+  const canceled=await read();
+  if(JSON.stringify(canceled)!==JSON.stringify(before))throw Error('Escape changed destination paint');
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-resume');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===2",10000);
+  const reopened=await read();
+  if(JSON.stringify(reopened)!==JSON.stringify(before))throw Error('Rejected style transfer persisted phantom change');
+  return {incompatibleRejected:true,escapeCanceled:true,reopened:true,before};
+ });
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}

@@ -9,7 +9,7 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
  document.head.append(sampleCursorStyle);
  const apply=applyEffects(patches,true),send=(type,data={})=>parent.postMessage({type:type==='source-scope'&&styleDesignSession?'source-style-scope':type,page,...data},parentOrigin),copy=v=>structuredClone(v);
  let layoutOverlay=false;let polygonSides=5;const gridTracks=createGridTrackEditor();
- let styleRuleEditing=false,styleDesignSession=false,styleDesignIsolated=true,styleDesignKeys=[],styleDesignBase=null,styleOriginalScroll=null,styleOriginalScope=null,styleOriginalSelection=[];let activeAppearance=null;let editContext=null;let selected=[],tool='cursor',editing=true,space=false,gesture=null,transformStart=null,textEdit=null,treeTimer,pen=[],clipboard=[],scope=null,rawStructure=false,adjustStart=null,gradientView=null,gradientTarget='fill',gradientPath=0,lastTree=[],resizeMode='bounds';let sampleColorRequest=null;let precision={snap:true,objects:true,canvas:true,guideSnap:true,gridSnap:false,grid:false,gridSize:8,subdivisions:4,guides:[]},viewScale=1,snapLines=[],distanceHint=null,guideClick=null;
+ let styleRuleEditing=false,styleDesignSession=false,styleDesignIsolated=true,styleDesignKeys=[],styleDesignBase=null,styleOriginalScroll=null,styleOriginalScope=null,styleOriginalSelection=[];let activeAppearance=null;let editContext=null;let selected=[],tool='cursor',editing=true,space=false,gesture=null,transformStart=null,textEdit=null,treeTimer,pen=[],clipboard=[],scope=null,rawStructure=false,adjustStart=null,gradientView=null,gradientTarget='fill',gradientPath=0,lastTree=[],resizeMode='bounds';let sampleColorRequest=null,sampleMode='color';let precision={snap:true,objects:true,canvas:true,guideSnap:true,gridSnap:false,grid:false,gridSize:8,subdivisions:4,guides:[]},viewScale=1,snapLines=[],distanceHint=null,guideClick=null;
  const host=document.createElement('studio-overlay');host.dataset.studioUi='true';host.style.cssText='position:fixed!important;inset:0!important;z-index:2147483647!important;pointer-events:none!important;display:block!important;';document.documentElement.append(host);
  const shadow=host.attachShadow({mode:'open'});shadow.innerHTML=`<style>:host{all:initial}.box,.marquee{position:fixed;border:1px solid #a4b4d1;box-sizing:border-box;pointer-events:none}.marquee{background:#9cb9ff22}.handle{position:absolute;width:8px;height:8px;border:1px solid #91a3c0;background:#222a35;box-sizing:border-box;pointer-events:auto;padding:0}.rotate{position:absolute;left:calc(50% - 5px);top:-28px;width:10px;height:10px;border:1px solid #91a3c0;border-radius:50%;background:#222a35;pointer-events:auto;cursor:grab}.hint{position:absolute;left:0;top:-19px;font:10px system-ui;background:#25282e;color:#eee;padding:1px 4px;white-space:nowrap}</style><div id="frames"></div>`;const frames=shadow.querySelector('#frames');
  const tags='*:not(script):not(style):not(link):not(meta):not(template):not(noscript):not(br)' ;
@@ -216,7 +216,7 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
  function command(action,data={}){
   if(action==='sample-color'){
    sampleColorRequest=data.enabled&&editing&&!textEdit&&typeof data.request==='string'&&data.request.length<=80?data.request:null;
-   if(sampleColorRequest)document.documentElement.dataset.studioSampling='true';
+   if(sampleColorRequest){sampleMode=data.mode==='style'?'style':'color';document.documentElement.dataset.studioSampling='true';}
    else delete document.documentElement.dataset.studioSampling;
    return;
   }
@@ -360,11 +360,18 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
  document.addEventListener('pointerdown',e=>{
   if(sampleColorRequest&&e.button===0){
    e.preventDefault();e.stopImmediatePropagation();
-   const request=sampleColorRequest;sampleColorRequest=null;
+   const request=sampleColorRequest,mode=sampleMode;sampleColorRequest=null;sampleMode='color';
    delete document.documentElement.dataset.studioSampling;
    const source=e.target instanceof Element?e.target:null;
-   const fail=error=>send('source-color-sample',{request,error});
-   if(!source||source.closest('[data-studio-ui]')){fail('请选择网页中的可见颜色对象');return;}
+   const eventType=mode==='style'?'source-style-sample':'source-color-sample';
+   const fail=error=>send(eventType,{request,error});
+   if(!source||source.closest('[data-studio-ui]')){fail('请选择网页中的可见对象');return;}
+   if(mode==='style'){
+    const original=source.closest('[data-studio-added]');
+    if(!original){fail('完整样式吸取仅支持 Webcraft 可编辑的矢量图层；网页对象可使用实色吸管');return;}
+    send('source-style-sample',{request,key:selector(original)});
+    return;
+   }
    if(source.closest('img,video,canvas,iframe,svg image')){fail('图片与视频像素请使用颜色面板的系统屏幕取色；画布吸管只读取实色样式');return;}
    const svg=source.closest('path,rect,circle,ellipse,line,polygon,polyline');
    const isShape=svg?.namespaceURI==='http://www.w3.org/2000/svg';
@@ -480,7 +487,7 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
  document.addEventListener('dblclick',e=>{if(!editing)return;if(styleDesignSession&&tool==='text'){send('source-notice',{message:'文字内容请在网页标签修改'});return;}const guideId=e.composedPath()[0]?.dataset?.guideId;if(guideId){e.preventDefault();e.stopImmediatePropagation();send('source-guide',{id:guideId,remove:true});return;}e.preventDefault();e.stopImmediatePropagation();if(styleDesignSession){const key=pick(e.target,true),el=key&&locate(key);if(el?.children.length)command('scope',{key});else if(key){selected=[key];announce(true);}return;}if(tool==='pen'){command('confirm');return;}if(!['cursor','path','text'].includes(tool))return;let key=pick(e.target,rawStructure);const caret=document.caretPositionFromPoint?.(e.clientX,e.clientY),range=!caret&&document.caretRangeFromPoint?.(e.clientX,e.clientY),node=caret?.offsetNode||range?.startContainer;if(node?.nodeType===3&&node.parentElement?.children.length&&!outerSmart(node.parentElement)){key=textKey(node.parentElement,[...node.parentElement.childNodes].indexOf(node));selected=[key];announce(true);send('source-edit-content');return;}if(key){const el=locate(key);if(key!==scope&&(patches[key]?.element?.kind==='group'||el&&(el.querySelector(tags)||hasTextStructure(el)))){command('scope',{key});return;}selected=[key];announce();editText(el);}},true);
  document.addEventListener('focusout',()=>{if(textEdit)setTimeout(()=>{if(textEdit&&document.activeElement!==textEdit.el)finishText();},0);},true);
  document.addEventListener('keydown',e=>{
-  if(sampleColorRequest){if(e.key==='Escape'){const request=sampleColorRequest;sampleColorRequest=null;delete document.documentElement.dataset.studioSampling;send('source-color-sample',{request,canceled:true});}if(e.key!=='Control'&&e.key!=='Shift'&&e.key!=='Alt'&&e.key!=='Meta'){e.preventDefault();e.stopImmediatePropagation();}return;}
+  if(sampleColorRequest){if(e.key==='Escape'){const request=sampleColorRequest,mode=sampleMode;sampleColorRequest=null;sampleMode='color';delete document.documentElement.dataset.studioSampling;send(mode==='style'?'source-style-sample':'source-color-sample',{request,canceled:true});}if(e.key!=='Control'&&e.key!=='Shift'&&e.key!=='Alt'&&e.key!=='Meta'){e.preventDefault();e.stopImmediatePropagation();}return;}
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='k'){e.preventDefault();e.stopImmediatePropagation();send('source-command',{action:'command-palette'});return;}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();e.stopImmediatePropagation();command('save');return;}
   if(!editing)return;if(textEdit){if(e.key==='Escape'){e.preventDefault();finishText(true);}else if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();finishText();announce();}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();finishText();send('source-command',{action:'save'});}return;}
@@ -497,7 +504,7 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
  addEventListener('message',e=>{if(e.source!==parent||e.origin!==parentOrigin)return;const d=e.data;
   if(['style-declarations','style-sheets','style-target','style-references','style-samples','style-sample-playback'].includes(d?.type)){styleCanvas.receive(d);return;}
   if(d?.type==='source-assets'){for(const asset of (d.assets||[]).slice(0,100)){if(typeof asset.path!=='string'||typeof asset.data!=='string'||asset.data.length>14e6||!/^image\/(png|jpeg|gif|webp|avif)$/.test(asset.mime))continue;try{const old=imageAssets.get(asset.path);if(old?.data===asset.data)continue;if(old)URL.revokeObjectURL(old.url);const bytes=Uint8Array.from(atob(asset.data),c=>c.charCodeAt(0));imageAssets.set(asset.path,{data:asset.data,url:URL.createObjectURL(new Blob([bytes],{type:asset.mime}))});}catch{}}return;}
-  if(d?.type==='source-mode'){if(!d.selecting){sampleColorRequest=null;delete document.documentElement.dataset.studioSampling;}if(!d.selecting&&transformStart)command('confirm');editing=d.selecting;if(editing)document.documentElement.dataset.studioEditing='true';else delete document.documentElement.dataset.studioEditing;manualPlayback=false;freezeAnimations(editing);draw();}
+  if(d?.type==='source-mode'){if(!d.selecting){sampleColorRequest=null;sampleMode='color';delete document.documentElement.dataset.studioSampling;}if(!d.selecting&&transformStart)command('confirm');editing=d.selecting;if(editing)document.documentElement.dataset.studioEditing='true';else delete document.documentElement.dataset.studioEditing;manualPlayback=false;freezeAnimations(editing);draw();}
   if(d?.type==='source-patches'){for(const patch of Object.values(d.patches||{})){if(patch.element?.svg)patch.element.svg=patch.element.svg.replace(/studio-asset:([^"\s]+)/g,(all,path)=>{try{return imageAssets.get(decodeURIComponent(path))?.url||all;}catch{return all;}});}if(gesture&&!['guide','pan','marquee'].includes(gesture.kind)){const identity=p=>JSON.stringify([p?.element?.vector,p?.element?.shape,p?.element?.imageFill,p?.design?.width,p?.design?.height,p?.design?.gradient]);let updated=false;for(const [key,next]of Object.entries(d.patches||{})){const current=patches[key];if(current?.element?.kind==='vector'&&next.element?.svg&&identity(current)===identity(next)){current.element.svg=next.element.svg;updated=true;}}if(updated){apply();draw();}return;}restore(d.patches);if(editing&&!manualPlayback)freezeAnimations(true);}
   if(d?.type==='canvas-command'){const previous=editContext;editContext=d.editContext;try{command(d.action,d);}finally{editContext=previous;}}
  });

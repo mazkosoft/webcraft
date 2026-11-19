@@ -87,3 +87,37 @@ test('editable vector path style copy transfers gradients, stroke and alpha with
   assert.throws(()=>applyLayerStyle(b,malicious),undefined,JSON.stringify(change));
  }
 });
+
+test('pseudo appearance transfer preserves destination geometry, visibility, name, transform and independent gradient stops',()=>{
+ const gradient=defaultGradient();gradient.stops[0].color='#ff8800';
+ const a={appearance:{before:{name:'源伪元素',hidden:false,css:{left:'100px',top:'20px',width:'200px',height:'70px',transform:'rotate(20deg)',opacity:'0.4','background-color':'#ff9900','box-shadow':'0 4px 6px #000'},gradient}}};
+ const b={appearance:{before:{name:'目标标签',hidden:true,css:{left:'3px',top:'10px',width:'40px',height:'36px',transform:'rotate(0deg)',opacity:'0.9','border-radius':'12px'}},after:{css:{left:'5px',color:'#123456'},name:'背层'}}};
+ const original=structuredClone(b),clipboard=captureLayerStyle(a);
+ assert.deepEqual(clipboard.appearance.before.css,{opacity:'0.4','background-color':'#ff9900','box-shadow':'0 4px 6px #000'});
+ assert.equal(clipboard.appearance.before.name,undefined);
+ assert.equal(clipboard.appearance.before.hidden,undefined);
+ assert.equal(clipboard.appearance.before.gradient.stops[0].color,'#ff8800');
+ const applied=applyLayerStyle(b,clipboard),pseudo=applied.appearance.before;
+ assert.equal(pseudo.name,'目标标签');
+ assert.equal(pseudo.hidden,true);
+ for(const property of ['left','top','width','height','transform'])
+  assert.equal(pseudo.css[property],original.appearance.before.css[property],property+' must belong to destination');
+ assert.equal(pseudo.css.opacity,'0.4');
+ assert.equal(pseudo.css['background-color'],'#ff9900');
+ assert.equal(pseudo.css['border-radius'],'12px');
+ assert.deepEqual(applied.appearance.after,original.appearance.after);
+ clipboard.appearance.before.gradient.stops[0].color='#000000';
+ assert.equal(applied.appearance.before.gradient.stops[0].color,'#ff8800');
+ assert.deepEqual(b,original);
+ for(const bad of [
+  {css:{width:'100px'}},
+  {css:{left:'40px'}},
+  {name:'改掉目标标签'},
+  {hidden:false},
+  {css:{'background-color':'url(javascript:alert(1))'}}
+ ]){
+  const poisoned=structuredClone(captureLayerStyle(a));
+  poisoned.appearance.before={...poisoned.appearance.before,...bad};
+  assert.throws(()=>applyLayerStyle(b,poisoned));
+ }
+});

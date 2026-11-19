@@ -338,10 +338,11 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  let copiedLayerStyle=null,pendingColorSample=null;
  const styleTransfer=document.createElement('div');
  styleTransfer.className='style-transfer-actions';
- styleTransfer.innerHTML='<button type="button" data-copy-layer-style>复制图层样式</button><button type="button" data-paste-layer-style disabled>粘贴图层样式</button><label class="layer-color-channel">吸色目标 <select data-sample-color-channel aria-label="画布吸色目标"><option value="auto">智能选择</option><option value="fill">SVG 填充</option><option value="stroke">SVG 描边</option><option value="text">文字颜色</option><option value="background">背景颜色</option></select></label><button type="button" data-sample-layer-color>从画布吸色</button><small data-sample-color-status role="status" hidden></small>';
+ styleTransfer.innerHTML='<button type="button" data-copy-layer-style>复制图层样式</button><button type="button" data-paste-layer-style disabled>粘贴图层样式</button><label class="layer-color-channel">吸色目标 <select data-sample-color-channel aria-label="画布吸色目标"><option value="auto">智能选择</option><option value="fill">SVG 填充</option><option value="stroke">SVG 描边</option><option value="text">文字颜色</option><option value="background">背景颜色</option></select></label><button type="button" data-sample-layer-color>从画布吸色</button><button type="button" data-sample-layer-style>从画布吸取样式</button><small data-sample-color-status role="status" hidden></small>';
  $('.source-inspector').append(styleTransfer);
  const copyStyle=styleTransfer.querySelector('[data-copy-layer-style]');
  const pasteStyle=styleTransfer.querySelector('[data-paste-layer-style]');
+ const styleSampleButton=styleTransfer.querySelector('[data-sample-layer-style]');
  const sampleButton=styleTransfer.querySelector('[data-sample-layer-color]'),
   sampleChannel=styleTransfer.querySelector('[data-sample-color-channel]'),
   sampleStatus=styleTransfer.querySelector('[data-sample-color-status]');
@@ -352,10 +353,12 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
   for(const channel of ['fill','stroke'])sampleChannel.querySelector('[value='+channel+']').disabled=!svgTarget;
   if(sampleChannel.selectedOptions[0]?.disabled)sampleChannel.value='auto';
   sampleChannel.disabled=!pendingColorSample&&!canSampleColor()||!!pendingColorSample;
-  sampleButton.disabled=!pendingColorSample&&!canSampleColor();
-  sampleButton.textContent=pendingColorSample?'取消吸色 · Esc':'从画布吸色';
+  sampleButton.disabled=pendingColorSample?.mode==='style'||!pendingColorSample&&!canSampleColor();
+  styleSampleButton.disabled=pendingColorSample?.mode==='color'||!pendingColorSample&&(!canSampleColor()||activePatch().element?.kind!=='vector');
+  sampleButton.textContent=pendingColorSample?.mode==='color'?'取消吸色 · Esc':'从画布吸色';
+  styleSampleButton.textContent=pendingColorSample?.mode==='style'?'取消吸样 · Esc':'从画布吸取样式';
   sampleStatus.hidden=!pendingColorSample;
-  sampleStatus.textContent=pendingColorSample?'点击网页里的实色形状、文字或背景；Esc 取消':'';
+  sampleStatus.textContent=pendingColorSample?(pendingColorSample.mode==='style'?'点击其他可编辑矢量对象，复制整套渐变、描边、透明度和效果；Esc 取消':'点击网页里的实色形状、文字或背景；Esc 取消'):'';
  };
  const cancelColorSample=(notifyCanvas=true)=>{
   if(!pendingColorSample)return;
@@ -363,15 +366,20 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
   if(notifyCanvas&&ready)command('sample-color',{enabled:false});
   refreshSampleColor();
  };
- sampleButton.onclick=()=>{
+ const startCanvasSample=mode=>{
   if(pendingColorSample){cancelColorSample();return;}
   if(!canSampleColor()){toast('请先选择一个未锁定且可编辑的目标图层');return;}
+  if(mode==='style'&&activePatch().element?.kind!=='vector'){
+   toast('完整样式吸取当前仅支持可编辑 SVG 图层；其它对象可使用实色吸管');return;
+  }
   const request=crypto.randomUUID();
-  pendingColorSample={request,key:selected[0],page,projectId:getProject().id,channel:sampleChannel.value,pathIndex,tag:lastSelectionInfo.tag,namespace:lastSelectionInfo.namespace};
+  pendingColorSample={request,mode,key:selected[0],page,projectId:getProject().id,channel:sampleChannel.value,pathIndex,tag:lastSelectionInfo.tag,namespace:lastSelectionInfo.namespace};
   refreshSampleColor();
-  command('sample-color',{enabled:true,request});
+  command('sample-color',{enabled:true,request,mode});
   frame.focus();
  };
+ sampleButton.onclick=()=>startCanvasSample('color');
+ styleSampleButton.onclick=()=>startCanvasSample('style');
  const sampleEscape=event=>{
   if(event.key!=='Escape'||!pendingColorSample)return;
   event.preventDefault();event.stopImmediatePropagation();cancelColorSample();
@@ -537,9 +545,29 @@ geometry.remove();appearanceRoot.remove();const selectionPath=document.createEle
    for(const p of Object.values(d.payload?.patches||{})){if(p.element?.src)paths.add(p.element.src);if(p.element?.imageFill)paths.add(p.element.imageFill.src);for(const variant of Object.values(p.variants||{}))if(variant.imageFill)paths.add(variant.imageFill.src);if(p.element?.snapshot)visit(p.element.snapshot);}layerClipboard={...d.payload,assets:[...getProject().files.filter(f=>paths.has(f.path)).map(f=>({...f})),...extra]};finishCopy(true);
   }
   if(d.type==='source-path-anchor'){lastPathAnchor=d.anchor;const module=$('[data-module=anchors]');if(module&&d.anchor){module.open=true;module.classList.remove('category-excluded');}renderEditFeedback();}
+  if(d.type==='source-style-sample'){
+   const pending=pendingColorSample;
+   if(!pending||pending.mode!=='style'||d.request!==pending.request)return;
+   cancelColorSample(false);
+   if(d.canceled)return;
+   if(d.error){toast(d.error);return;}
+   const project=getProject(),patches=project.patches[page]||{},source=patches[d.key];
+   if(pending.projectId!==project.id||pending.page!==page||selected.length!==1||
+    selected[0]!==pending.key||!canSampleColor()||!source||d.key===pending.key||
+    source.element?.kind!=='vector'||patches[pending.key]?.element?.kind!=='vector'){
+    toast('吸取失败：源图层或目标图层不可编辑，或选择已发生变化');return;
+   }
+   try{
+    const copied=captureLayerStyle(source),next=structuredClone(patches);
+    next[pending.key]=applyLayerStyle(next[pending.key],copied);
+    updatePatches(next);
+    toast('已吸取完整矢量样式（渐变、描边、透明度与效果），原对象保持独立；可以撤销');
+   }catch(error){toast('样式未应用：'+error.message);}
+   return;
+  }
   if(d.type==='source-color-sample'){
    const pending=pendingColorSample;
-   if(!pending||d.request!==pending.request)return;
+   if(!pending||pending.mode!=='color'||d.request!==pending.request)return;
    cancelColorSample(false);
    if(d.canceled)return;
    if(d.error){toast(d.error);return;}
