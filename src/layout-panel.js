@@ -57,6 +57,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
  <section class="layout-block layout-responsive"><div class="layout-block-heading"><strong>响应式修改范围</strong><small>避免误改其它屏幕</small></div>
   <p data-layout-range></p><div class="layout-responsive-options" role="group" aria-label="布局修改生效范围"><button type="button" data-layout-scope="base">所有屏幕</button><button type="button" data-layout-scope="device">仅当前宽度档</button></div><button type="button" data-layout-stack-mobile title="仅影响手机宽度（≤480px），桌面和原始 CSS 保持不变">手机端一键单列</button><button type="button" data-layout-reset>恢复当前宽度档的继承布局</button>
  </section>
+ <details class="layout-overflow-controls"><summary>溢出与滚动</summary><div class="layout-overflow-fields"><label>水平内容<select data-layout-overflow="x" aria-label="水平溢出处理"><option value="visible">显示超出</option><option value="auto">自动滚动</option><option value="hidden">隐藏超出</option><option value="scroll">始终可滚动</option><option value="clip">裁切（不滚动）</option></select></label><label>垂直内容<select data-layout-overflow="y" aria-label="垂直溢出处理"><option value="visible">显示超出</option><option value="auto">自动滚动</option><option value="hidden">隐藏超出</option><option value="scroll">始终可滚动</option><option value="clip">裁切（不滚动）</option></select></label></div><p class="layout-overflow-note" role="status">调整显示范围不会删除图层；修改前请确认上方的断点作用范围。</p></details>
  <details class="layout-insert"><summary>添加页面结构</summary><p>选择一个容器后添加为子项；没有选择时添加到页面。</p><div>${[['section','内容区'],['header','页头'],['footer','页脚'],['nav','导航'],['columns','双栏'],['cards','卡片网格']].map(([v,n])=>`<button type="button" data-layout-insert="${v}">${n}</button>`).join('')}</div></details>`;
  // One stable inspector: common edits remain visible, secondary controls fold away.
  // Fold preferences are local UI state, never CSS or project undo history.
@@ -262,6 +263,12 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   event.preventDefault();input.value=next;input.dispatchEvent(new Event('change',{bubbles:true}));
  });
  element.addEventListener('change',event=>{
+  const overflow=event.target.closest('[data-layout-overflow]');
+  if(overflow){
+   const s=valid();if(!s||s.shared||s.locked)return;
+   applyAction('overflow-'+overflow.dataset.layoutOverflow,overflow.value);
+   return;
+  }
   const expression=event.target.closest('[data-grid-expression]');
   if(expression){
    const s=valid();if(!s||s.shared||s.locked||layoutDescription({...s.css,...s.own}).mode!=='grid')return;
@@ -283,6 +290,19 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   state=getState();const s=state,css={...s.css,...s.own},d=layoutDescription(css);
   if(s.targetKey!==lastTarget){lastTarget=s.targetKey;linked=d.paddingSides.every(v=>v===d.paddingSides[0]);const link=element.querySelector('[data-layout-padding-link]');link.setAttribute('aria-pressed',String(linked));link.textContent=linked?'四边联动':'分别编辑';}
   element.querySelector('.layout-impact').textContent=s.shared?'共享样式 · 多对象生效':s.local?'当前对象 · 仅此宽度档':'当前对象 · 所有宽度';
+  const overflowControls=element.querySelector('.layout-overflow-controls');
+  for(const field of overflowControls.querySelectorAll('[data-layout-overflow]')){
+   const prop='overflow-'+field.dataset.layoutOverflow;
+   field.disabled=!s.enabled||s.shared||s.locked;
+   if(field!==document.activeElement)field.value=s.own?.[prop]??s.css?.[prop]??'visible';
+  }
+  const overflowX=css['overflow-x']??'visible',overflowY=css['overflow-y']??'visible';
+  overflowControls.querySelector('.layout-overflow-note').textContent=
+   ['hidden','clip'].includes(overflowX)||['hidden','clip'].includes(overflowY)
+    ?'超出内容会被隐藏或裁切，但源图层不删除；可撤销或切回“显示超出”。'
+    :[overflowX,overflowY].some(value=>['auto','scroll'].includes(value))
+    ?'滚动范围只对当前容器生效，切换设备宽度时可能有所不同。'
+    :'设置水平、垂直的超出内容处理；请先确认断点作用范围。';
   const current=breakpointFor(s.width||1440),range={mobile:'≤ 480 px',tablet:'481–991 px',desktop:'≥ 992 px'}[current];
   element.dataset.layoutMode=d.mode;element.dataset.layoutEnabled=String(!!s.enabled);
   element.querySelector('.layout-target-note').textContent=s.enabled?'直接调整所选容器的子项排列':'请选择 HTML 容器；图片或文字需先选择父容器';

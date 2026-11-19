@@ -474,6 +474,12 @@ try{
   if(!await changeGrid('columns','1fr; color:red'))throw Error('Grid invalid-input guard unavailable');
   const rejected=await evaluate("({value:document.querySelector('[data-grid-expression=columns]')?.value,invalid:document.querySelector('[data-grid-expression=columns]')?.validationMessage})");
   if(rejected.value!==columns)throw Error('Invalid Grid input overwrote authored CSS: '+JSON.stringify(rejected));
+  await evaluate("document.querySelector('.layout-overflow-controls').open=true;true");
+  const changeOverflow=async(axis,value)=>evaluate(`(()=>{const el=document.querySelector('[data-layout-overflow=${axis}]');if(!el||el.disabled)return false;el.value=${JSON.stringify(value)};el.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
+  if(!await changeOverflow('x','auto'))throw Error('Desktop horizontal overflow setting unavailable');
+  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');return e&&e.style.overflowX==='auto'})()",9000);
+  if(!await changeOverflow('y','hidden'))throw Error('Desktop vertical overflow setting unavailable');
+  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');return e&&e.style.overflowX==='auto'&&e.style.overflowY==='hidden'})()",9000);
   if(!await setDevice('mobile'))throw Error('Mobile viewport selector unavailable');
   await until("!document.querySelector('[data-layout-stack-mobile]')?.hidden",10000);
   await until("document.querySelector('[data-layout-stack-mobile]')?.disabled===false",10000);
@@ -483,8 +489,13 @@ try{
   await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');return e&&getComputedStyle(e).gridTemplateColumns.split(' ').length===2})()",10000);
   await click('#source-redo');
   await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');return e&&getComputedStyle(e).gridTemplateColumns.split(' ').length===1})()",10000);
+  // A mobile-only overflow treatment must not affect the desktop.
+  if(!await changeOverflow('x','hidden'))throw Error('Mobile horizontal overflow edit unavailable');
+  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');return e&&getComputedStyle(e).overflowX==='hidden'})()",9000);
+  if(!await changeOverflow('y','scroll'))throw Error('Mobile vertical overflow edit unavailable');
+  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');return e&&getComputedStyle(e).overflowX==='hidden'&&getComputedStyle(e).overflowY==='scroll'})()",9000);
   if(!await setDevice('desktop'))throw Error('Desktop viewport selector unavailable');
-  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');return e&&e.style.gridTemplateColumns==='minmax(12rem, 2fr) minmax(30%, 1fr)'})()",10000);
+  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');return e&&e.style.gridTemplateColumns==='minmax(12rem, 2fr) minmax(30%, 1fr)'&&getComputedStyle(e).overflowX==='auto'&&getComputedStyle(e).overflowY==='hidden'})()",10000);
   if(!await setDevice('tablet'))throw Error('Tablet viewport selector unavailable');
   await until("document.querySelector('[data-layout-scope=device]')?.disabled===false",9000);
   await click('[data-layout-scope=device]');
@@ -524,11 +535,11 @@ try{
   const files=readStoredZip(new Uint8Array(await readFile(join(out,filename))));
   const html=new TextDecoder().decode(files.get('index.html')||new Uint8Array());
   const report=JSON.parse(new TextDecoder().decode(files.get('homepage-studio-export-report.json')));
-  const preserved=html.includes('@media (max-width:480px)')&&html.includes('minmax(0, 1fr)')&&html.includes('data-studio-native-responsive')&&html.includes('minmax(12rem, 2fr) minmax(30%, 1fr)')&&html.includes('minmax(8rem, auto)')&&html.includes('@media (min-width:481px) and (max-width:991px)')&&html.includes('repeat(2, minmax(8rem, 1fr))');
+  const preserved=html.includes('@media (max-width:480px)')&&html.includes('minmax(0, 1fr)')&&html.includes('data-studio-native-responsive')&&html.includes('minmax(12rem, 2fr) minmax(30%, 1fr)')&&html.includes('minmax(8rem, auto)')&&html.includes('@media (min-width:481px) and (max-width:991px)')&&html.includes('repeat(2, minmax(8rem, 1fr))')&&/overflow-x:\s*var\(--wc-responsive-\d+-\d+,\s*auto\)/.test(html)&&/overflow-y:\s*var\(--wc-responsive-\d+-\d+,\s*hidden\)/.test(html)&&/--wc-responsive-\d+-\d+:hidden !important;/.test(html)&&/--wc-responsive-\d+-\d+:scroll !important;/.test(html);
   if(!preserved||html.includes('data-studio-export-runtime')||report.mode!=='static'||report.warnings.length)
    throw Error('Responsive static CSS not compiled '+JSON.stringify({preserved,mode:report.mode,warnings:report.warnings}));
-  const visual=await evaluate("(async()=>{const frame=document.createElement('iframe');frame.style.cssText='position:fixed;left:-10000px;top:0;width:375px;height:450px';frame.srcdoc="+JSON.stringify(html)+";document.body.append(frame);await new Promise(resolve=>frame.addEventListener('load',resolve,{once:true}));const grid=[...frame.contentDocument.querySelectorAll('section[data-studio-added]')].find(e=>getComputedStyle(e).display==='grid');if(!grid)throw Error('Static layout grid missing');const style=()=>getComputedStyle(grid).gridTemplateColumns;const mobile=style();frame.style.width='800px';await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const tablet=style();frame.style.width='1100px';await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const desktop=style();frame.remove();return {mobile,tablet,desktop}})()");
-  if(visual.mobile.split(' ').length!==1||visual.tablet.split(' ').length!==2||visual.desktop.split(' ').length!==2)
+  const visual=await evaluate("(async()=>{const frame=document.createElement('iframe');frame.style.cssText='position:fixed;left:-10000px;top:0;width:375px;height:450px';frame.srcdoc="+JSON.stringify(html)+";document.body.append(frame);await new Promise(resolve=>frame.addEventListener('load',resolve,{once:true}));const grid=[...frame.contentDocument.querySelectorAll('section[data-studio-added]')].find(e=>getComputedStyle(e).display==='grid');if(!grid)throw Error('Static layout grid missing');const style=()=>{const s=getComputedStyle(grid);return {columns:s.gridTemplateColumns,overflowX:s.overflowX,overflowY:s.overflowY}};const mobile=style();frame.style.width='800px';await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const tablet=style();frame.style.width='1100px';await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const desktop=style();frame.remove();return {mobile,tablet,desktop}})()");
+  if(visual.mobile.columns.split(' ').length!==1||visual.tablet.columns.split(' ').length!==2||visual.desktop.columns.split(' ').length!==2||visual.mobile.overflowX!=='hidden'||visual.mobile.overflowY!=='scroll'||visual.tablet.overflowX!=='auto'||visual.tablet.overflowY!=='hidden'||visual.desktop.overflowX!=='auto'||visual.desktop.overflowY!=='hidden')
    throw Error('Static responsive media is not visually correct '+JSON.stringify(visual));
   await click('#source-export-dialog [data-export-cancel]');
   return {staticMobile:true,runtime:false,zeroWarnings:true,visual};

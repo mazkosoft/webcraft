@@ -2,7 +2,7 @@
  * Layout edits intentionally preserve imported CSS expressions and unrelated declarations.
  * A computed style is not the same thing as the authored CSS. Nothing is coerced on read.
  */
-export const layoutProperties='display flex-direction flex-wrap justify-content align-items align-content justify-items gap row-gap column-gap grid-template-columns grid-template-rows grid-auto-flow padding padding-top padding-right padding-bottom padding-left width height min-width max-width min-height max-height box-sizing'.split(' ');
+export const layoutProperties='display flex-direction flex-wrap justify-content align-items align-content justify-items gap row-gap column-gap grid-template-columns grid-template-rows grid-auto-flow padding padding-top padding-right padding-bottom padding-left width height min-width max-width min-height max-height box-sizing overflow-x overflow-y'.split(' ');
 const number=(value,min,max)=>{const n=Number(value);if(value===''||value===null||value===undefined||!Number.isFinite(n)||n<min||n>max)throw Error(`请输入 ${min}–${max} 之间的数值`);return n;};
 const positions=['flex-start','center','flex-end'];
 const px=value=>{if(typeof value==='number'&&Number.isFinite(value))return value;if(typeof value!=='string'||!/^\s*-?(?:\d+\.?\d*|\.\d+)px\s*$/i.test(value))return null;return Number.parseFloat(value);};
@@ -112,6 +112,10 @@ export function layoutEdit(css={},action,value,context={}){
    if(!Number.isFinite(resolved)||resolved<=0)throw Error('无法安全推算当前尺寸。请先在画布上选中可见对象，再设置固定尺寸。');
    next[property]=Number(resolved.toFixed(2))+'px';
   }
+ }else if(['overflow-x','overflow-y'].includes(action)){
+  if(!['visible','hidden','clip','auto','scroll'].includes(value))throw Error('不支持的溢出处理模式');
+  if(typeof CSS!=='undefined'&&typeof CSS.supports==='function'&&!CSS.supports(action,value))throw Error('当前浏览器不支持该溢出处理模式');
+  next[action]=value;
  }else if(['justify-content','align-items','justify-items'].includes(action)){
   if(!['flex-start','center','flex-end','space-between','stretch'].includes(value))throw Error('未知对齐方式');next[action]=value;
  }else throw Error('未知布局操作');

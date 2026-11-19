@@ -870,3 +870,28 @@
 #source-workbench .layout-grid-expressions small{
  font-size:10px;line-height:1.5;color:#abb8c0;
 }
+
+/* M3: independent, responsive overflow and scroll controls. */
+#source-workbench .layout-overflow-controls{
+ margin-top:10px;padding:10px 12px;border:1px solid #4b5963;border-radius:6px;
+ background:#303b44;
+}
+#source-workbench .layout-overflow-controls>summary{
+ cursor:pointer;font-size:12px;font-weight:600;color:#e0e9f1;
+}
+#source-workbench .layout-overflow-fields{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;
+ margin:12px 0 8px;
+}
+#source-workbench .layout-overflow-fields label{
+ display:grid;min-width:0;gap:5px;color:#d7e1e9;font-size:11px;
+}
+#source-workbench .layout-overflow-fields select{
+ display:block;width:100%;min-width:0;box-sizing:border-box;font-size:11px;
+}
+#source-workbench .layout-overflow-note{
+ margin:6px 0 0;color:#b7c6d1;font-size:11px;line-height:1.45;
+}
+@media(max-width:640px){
+ #source-workbench .layout-overflow-fields{grid-template-columns:1fr}
+}
