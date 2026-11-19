@@ -775,6 +775,57 @@ try{
   await click('#source-export-dialog [data-export-cancel]');
   return {imported,paragraph,geometry:moved,dragCanceled:true,dragCommitted:true,undoRedo:true,persisted:true,staticSite:result,assetPreserved:true};
  });
+ await run('M3 imported image returns to body in actual GUI with undo redo reopen and static ZIP',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await fileInput('#source-folder',[resolve('tests/fixtures/m0/site-b')]);
+  await untilFrame("!!document.querySelector('img.cover')&&!!document.querySelector('aside.window')",15000);
+  const imported=await frameEval("(()=>{const img=document.querySelector('img.cover'),aside=document.querySelector('aside.window');return {photo:img?.dataset.studioNode,aside:aside?.dataset.studioNode,parent:img?.parentElement?.dataset.studioNode}})()");
+  if(!imported.photo||!imported.aside)throw Error('Missing stable imported image or HTML target');
+  const key='[data-studio-node="'+imported.photo+'"]',asideKey='[data-studio-node="'+imported.aside+'"]';
+  const pick=await evaluate("(()=>{const key="+JSON.stringify(key)+";const row=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(el=>el.dataset.domSelect===key);if(!row)return false;row.click();return true})()");
+  if(!pick)throw Error('Cannot select imported source image');
+  const choose=async target=>evaluate("(()=>{const el=document.querySelector('#dom-move-native-target');el.value="+JSON.stringify(target)+";el.dispatchEvent(new Event('change',{bubbles:true}));return {value:el.value,enabled:!document.querySelector('#dom-move-native-apply').disabled}})()");
+  await until("[...document.querySelectorAll('#dom-move-native-target option')].some(o=>o.value==="+JSON.stringify(asideKey)+")",9000);
+  if(!(await choose(asideKey)).enabled)throw Error('Aside target disabled');
+  await click('#dom-move-native-apply');
+  await untilFrame("document.querySelector('img.cover')?.parentElement?.dataset.studioNode==="+JSON.stringify(imported.aside),12000);
+  await until("[...document.querySelectorAll('#dom-move-native-target option')].some(o=>o.value==='body')",9000);
+  const rootPlan=await choose('body');
+  if(!rootPlan.enabled)throw Error('Body root destination was not offered '+JSON.stringify(rootPlan));
+  await click('#dom-move-native-apply');
+  await untilFrame("document.querySelector('img.cover')?.parentElement===document.body",12000);
+  const moved=await frameEval("(()=>{const img=document.querySelector('img.cover'),css=getComputedStyle(img);return {tag:img.parentElement.tagName,position:css.position,transform:css.transform,nodeId:img.dataset.studioNode}})()");
+  if(moved.position!=='static'||moved.transform!=='none'||moved.nodeId!==imported.photo)throw Error('Root move lost flow/identity '+JSON.stringify(moved));
+  await click('#source-undo');
+  await untilFrame("document.querySelector('img.cover')?.parentElement?.dataset.studioNode==="+JSON.stringify(imported.aside),10000);
+  await click('#source-redo');
+  await untilFrame("document.querySelector('img.cover')?.parentElement===document.body",10000);
+  await click('#source-save');
+  await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-resume');await untilFrame("document.querySelector('img.cover')?.parentElement===document.body",10000);
+  const seen=new Map(await Promise.all((await readdir(out)).filter(name=>name.endsWith('.zip')).map(async name=>[name,(await stat(join(out,name))).mtimeMs])));
+  await click('#source-export');await until("document.querySelector('#source-export-dialog')?.open===true",9000);
+  await evaluate("(()=>{const el=document.querySelector('#source-export-mode');el.value='static';el.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await click('#source-export-dialog [data-export-confirm]');
+  let filename;
+  for(let i=0;i<120;i++){
+   for(const name of (await readdir(out)).filter(name=>name.endsWith('.zip'))){
+    const date=(await stat(join(out,name))).mtimeMs;
+    if(!seen.has(name)||date>seen.get(name)){filename=name;break;}
+   }if(filename)break;await sleep(125);
+  }
+  if(!filename)throw Error('Root static ZIP download missing');
+  const published=readStoredZip(new Uint8Array(await readFile(join(out,filename))));
+  const html=new TextDecoder().decode(published.get('index.html')||new Uint8Array());
+  const report=JSON.parse(new TextDecoder().decode(published.get('homepage-studio-export-report.json')));
+  const structure=await evaluate("(()=>{const doc=new DOMParser().parseFromString("+JSON.stringify(html)+",'text/html'),img=doc.querySelector('img.cover');return {parent:img?.parentElement?.tagName,runtime:!!doc.querySelector('script[data-studio-export-runtime]'),identity:img?.dataset.studioNode}})()");
+  if(structure.parent!=='BODY'||structure.identity!==imported.photo||structure.runtime||report.warnings.length)
+   throw Error('Root static ZIP differs from live preview '+JSON.stringify({structure,warnings:report.warnings}));
+  await click('#source-export-dialog [data-export-cancel]');
+  return {imported,moved,rootVisible:true,undoRedo:true,reopened:true,static:structure};
+ });
  await run('M3 FIX-B responsive multipage preserves rem percent minmax layouts at three widths',async()=>{
   if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))
    await click('#source-close');
@@ -941,5 +992,51 @@ try{
   await click('#source-redo');
   await untilFrame("getComputedStyle(document.querySelector('aside.window')).backgroundColor==='rgb(170, 187, 204)'",8000);
   return {before,after,undoRedo:true};
+ });
+ await run('M4 editable SVG path paint style paste keeps independent geometry and history',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-new');await untilFrame('!!document.body',14000);
+  await click('.blank-canvas-guide [data-blank-action="rect"]');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",11000);
+  const first=await frameEval("document.querySelector('[data-studio-added]')?.dataset.studioAdded");
+  if(!first)throw Error('Source vector not inserted');
+  await until("document.querySelector('#dom-vector-panel')?.hidden===false",9000);
+  const change=async(selector,value)=>evaluate("(()=>{const el=document.querySelector("+JSON.stringify(selector)+");if(!el||el.disabled)return false;el.value="+JSON.stringify(value)+";el.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  if(!await change('#dom-vector-fill','#ab3456'))throw Error('Source fill field unavailable');
+  if(!await change('#dom-vector-stroke','#3456ab'))throw Error('Source stroke field unavailable');
+  if(!await change('#dom-vector-width','7'))throw Error('Source stroke width field unavailable');
+  if(!await change('#vector-fill-opacity','54'))throw Error('Source alpha field unavailable');
+  await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(first)+"] path')?.getAttribute('stroke-width')==='7'",11000);
+  const source=await frameEval("(()=>{const p=document.querySelector('[data-studio-added="+JSON.stringify(first)+"] path');return {fill:p?.getAttribute('fill'),stroke:p?.getAttribute('stroke'),width:p?.getAttribute('stroke-width'),alpha:p?.getAttribute('fill-opacity'),d:p?.getAttribute('d')}})()");
+  if(source.fill!=='#ab3456'||source.stroke!=='#3456ab'||source.width!=='7'||source.alpha!=='0.54')
+   throw Error('Source SVG paint was not editable '+JSON.stringify(source));
+  await click('[data-copy-layer-style]');
+  await evaluate("document.querySelector('.dom-quick-add').open=true");
+  await click('[data-quick-add="ellipse"]');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===2",11000);
+  const second=await frameEval("([...document.querySelectorAll('[data-studio-added]')].find(n=>n.dataset.studioAdded!=="+JSON.stringify(first)+"))?.dataset.studioAdded");
+  if(!second)throw Error('Destination vector was not inserted');
+  const inspect=()=>frameEval("(()=>{const s=document.querySelector('[data-studio-added="+JSON.stringify(first)+"] path'),d=document.querySelector('[data-studio-added="+JSON.stringify(second)+"] path');return {source:{fill:s?.getAttribute('fill'),stroke:s?.getAttribute('stroke'),width:s?.getAttribute('stroke-width'),alpha:s?.getAttribute('fill-opacity'),d:s?.getAttribute('d')},dest:{fill:d?.getAttribute('fill'),stroke:d?.getAttribute('stroke'),width:d?.getAttribute('stroke-width'),alpha:d?.getAttribute('fill-opacity'),d:d?.getAttribute('d')}}})()");
+  const original=await inspect();
+  if(original.source.d===original.dest.d)throw Error('SVG vector fixtures have identical geometry');
+  await click('[data-paste-layer-style]');
+  await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(second)+"] path')?.getAttribute('stroke-width')==='7'",11000);
+  const pasted=await inspect();
+  if(pasted.dest.fill!==pasted.source.fill||pasted.dest.stroke!==pasted.source.stroke||
+   pasted.dest.alpha!==pasted.source.alpha||pasted.dest.d!==original.dest.d)
+   throw Error('SVG style paste copied geometry or lost paint '+JSON.stringify({original,pasted}));
+  await click('#source-undo');
+  await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(second)+"] path')?.getAttribute('stroke-width')!=='7'",11000);
+  await click('#source-redo');
+  await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(second)+"] path')?.getAttribute('stroke-width')==='7'",11000);
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",10000);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",10000);
+  await click('#home-resume');
+  await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(second)+"] path')?.getAttribute('stroke-width')==='7'",11000);
+  const restored=await inspect();
+  if(restored.dest.fill!==source.fill||restored.dest.alpha!==source.alpha||restored.dest.d!==original.dest.d)
+   throw Error('SVG paste did not persist after reopen '+JSON.stringify(restored));
+  return {source,original:original.dest,pasted:pasted.dest,restored:restored.dest,undoRedo:true};
  });}catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}

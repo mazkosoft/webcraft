@@ -1,6 +1,6 @@
 import {validateCSSMap} from './structural-model.js';
 import {validateAppearance} from './appearance-model.js';
-import {validateGradient} from './drawing.js';
+import {validateGradient,validateVector} from './drawing.js';
 
 // Only visual paint/type/effects travel. Never copy geometry, DOM ownership,
 // asset paths, scripts, responsive constraints, interaction or layer identity.
@@ -10,6 +10,9 @@ export const transferableStyleKeys=new Set([
  'text-align','text-decoration','border-width','border-style','border-color',
  'border-radius','box-shadow','filter','mix-blend-mode','fill','stroke','stroke-width'
 ]);
+const vectorPaintKeys=['fill','stroke','strokeWidth','opacity','gradient','strokeGradient','fillOpacity','strokeOpacity','lineCap','lineJoin','dash','dashOffset'];
+const validOpacity=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=1;
+const pickVectorPaint=path=>Object.fromEntries(vectorPaintKeys.map(key=>[key,structuredClone(path[key])]));
 export function captureLayerStyle(patch={}){
  const css={};
  for(const [key,value] of Object.entries(patch.css||{}))
@@ -21,7 +24,16 @@ export function captureLayerStyle(patch={}){
  if(gradient!==undefined&&gradient!==null)validateGradient(gradient);
  const strokeGradient=patch.design?.strokeGradient===undefined?undefined:structuredClone(patch.design.strokeGradient);
  if(strokeGradient!==undefined&&strokeGradient!==null)validateGradient(strokeGradient);
- return structuredClone({css,appearance,gradient,strokeGradient});
+ const opacity=patch.design?.opacity;
+ if(opacity!==undefined&&!validOpacity(opacity))throw Error('图层透明度无效');
+ // The editor's design opacity overrides CSS. Do not copy contradictory
+ // opacity declarations that would clear the design field on commit.
+ if(opacity!==undefined)delete css.opacity;
+ // Transfer only editable SVG path paints, not anchors, path commands,
+ // transforms, viewBox, image masks or any source-owned identity.
+ const vectorPaint=patch.element?.kind==='vector'&&patch.element.vector?
+  validateVector(patch.element.vector).paths.map(pickVectorPaint):undefined;
+ return structuredClone({css,appearance,gradient,strokeGradient,opacity,vectorPaint});
 }
 export function applyLayerStyle(patch={},clipboard){
  if(!clipboard||typeof clipboard!=='object'||Array.isArray(clipboard))throw Error('样式剪贴板无效');
@@ -32,10 +44,25 @@ export function applyLayerStyle(patch={},clipboard){
  if(clipboard.appearance!==undefined)validateAppearance(clipboard.appearance);
  if(clipboard.gradient!==undefined&&clipboard.gradient!==null)validateGradient(clipboard.gradient);
  if(clipboard.strokeGradient!==undefined&&clipboard.strokeGradient!==null)validateGradient(clipboard.strokeGradient);
+ if(clipboard.opacity!==undefined&&!validOpacity(clipboard.opacity))throw Error('图层透明度无效');
  const next=structuredClone(patch);
  next.css={...next.css,...structuredClone(clipboard.css)};
  if(clipboard.appearance!==undefined)next.appearance=structuredClone(clipboard.appearance);
  if(clipboard.gradient!==undefined)(next.design??={}).gradient=structuredClone(clipboard.gradient);
  if(clipboard.strokeGradient!==undefined)(next.design??={}).strokeGradient=structuredClone(clipboard.strokeGradient);
+ if(clipboard.opacity!==undefined){(next.design??={}).opacity=clipboard.opacity;delete next.css.opacity;}
+ else if(Object.hasOwn(clipboard.css,'opacity')&&next.design)delete next.design.opacity;
+ if(clipboard.vectorPaint!==undefined){
+  const target=next.element?.vector?.paths,paints=clipboard.vectorPaint;
+  if(next.element?.kind!=='vector'||!Array.isArray(target)||!Array.isArray(paints)||
+   target.length!==paints.length||!paints.length)throw Error('矢量图层不兼容：仅支持相同路径数的可编辑 SVG');
+  for(let i=0;i<paints.length;i++){
+   const paint=paints[i];
+   if(!paint||typeof paint!=='object'||Array.isArray(paint)||
+    Object.keys(paint).some(key=>!vectorPaintKeys.includes(key)))throw Error('矢量样式包含非法字段');
+   next.element.vector.paths[i]={...target[i],...structuredClone(paint)};
+  }
+  validateVector(next.element.vector);
+ }
  return next;
 }

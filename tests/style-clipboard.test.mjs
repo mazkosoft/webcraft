@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {captureLayerStyle,applyLayerStyle} from '../src/style-clipboard.js';
+import {shapeVector,defaultGradient} from '../src/drawing.js';
 
 test('copy/paste paint is immutable and preserves destination geometry, layout and interactions',()=>{
  const source={css:{'background-color':'#aabbcc','border-radius':'12px','box-shadow':'0 2px 5px #000',width:'50%',display:'grid',gap:'1rem',transform:'rotate(20deg)'},design:{x:123,y:45,locked:false}};
@@ -35,4 +36,54 @@ test('stroke gradient style transfer is reversible, deep copied, and never chang
  source.design.strokeGradient.stops[0].color='#00ff00';
  assert.equal(after.design.strokeGradient.stops[0].color,'#ff0000');
  assert.throws(()=>applyLayerStyle(target,{css:{},strokeGradient:{type:'radial',stops:[]}}));
+});
+
+
+test('style copy includes inspector opacity and CSS opacity wins over stale target design opacity',()=>{
+ const source={css:{color:'#aabbcc',opacity:'0.88'},design:{opacity:.37,x:150}};
+ const target={css:{color:'#000000',opacity:'0.66'},design:{opacity:.95,x:19,width:250}};
+ const copy=captureLayerStyle(source),after=applyLayerStyle(target,copy);
+ assert.equal(Object.hasOwn(copy.css,'opacity'),false);
+ assert.equal(Object.hasOwn(after.css,'opacity'),false);
+ assert.equal(after.design.opacity,.37);
+ assert.equal(after.design.x,19);
+ assert.equal(after.design.width,250);
+ assert.equal(target.design.opacity,.95);
+ const cssOnly=captureLayerStyle({css:{opacity:'0.24'}});
+ const reset=applyLayerStyle(target,cssOnly);
+ assert.equal(reset.css.opacity,'0.24');
+ assert.equal(Object.hasOwn(reset.design,'opacity'),false);
+ for(const opacity of [-.1,1.01,NaN,Infinity,'1'])
+  assert.throws(()=>applyLayerStyle(target,{css:{},opacity}));
+});
+
+test('editable vector path style copy transfers gradients, stroke and alpha without copying geometry',()=>{
+ const gradient=defaultGradient(),strokeGradient=defaultGradient('radial');
+ gradient.stops[0].color='#aa3355';
+ const a={element:{kind:'vector',id:'source',x:10,y:20,w:200,h:160,vector:shapeVector('ellipse')},design:{opacity:.75,x:10},css:{'box-shadow':'0 2px 4px #000'}};
+ const b={element:{kind:'vector',id:'target',x:30,y:50,w:120,h:90,vector:shapeVector('rect')},design:{opacity:1,x:30},css:{width:'50%',transform:'scale(1.3)'}};
+ Object.assign(a.element.vector.paths[0],{
+  fill:'#aa3355',stroke:'#112233',strokeWidth:8,opacity:.63,gradient,strokeGradient,
+  fillOpacity:.8,strokeOpacity:.3,lineCap:'round',lineJoin:'bevel',dash:[8,3],dashOffset:4
+ });
+ const before=structuredClone(b),styles=captureLayerStyle(a);
+ const result=applyLayerStyle(b,styles);
+ const bp=before.element.vector.paths[0],rp=result.element.vector.paths[0],ap=a.element.vector.paths[0];
+ for(const key of ['name','commands','matrix'])assert.deepEqual(rp[key],bp[key],key+' must retain target geometry');
+ assert.deepEqual(result.element.vector.viewBox,before.element.vector.viewBox);
+ for(const key of ['fill','stroke','strokeWidth','opacity','gradient','strokeGradient','fillOpacity','strokeOpacity','lineCap','lineJoin','dash','dashOffset'])
+  assert.deepEqual(rp[key],ap[key],key+' paint must copy');
+ assert.equal(result.design.opacity,.75);
+ assert.deepEqual(result.css,{...before.css,'box-shadow':'0 2px 4px #000'});
+ assert.deepEqual(b,before);
+ styles.vectorPaint[0].gradient.stops[0].color='#000000';
+ assert.equal(result.element.vector.paths[0].gradient.stops[0].color,'#aa3355');
+ assert.equal(a.element.vector.paths[0].gradient.stops[0].color,'#aa3355');
+ const badCount=structuredClone(b);badCount.element.vector.paths.push(structuredClone(bp));
+ assert.throws(()=>applyLayerStyle(badCount,captureLayerStyle(a)),/路径数/);
+ assert.throws(()=>applyLayerStyle({element:{kind:'snapshot',id:'x'}},captureLayerStyle(a)),/不兼容/);
+ for(const change of [{commands:[]},{strokeWidth:-4},{fill:'url(javascript:alert(1))'},{opacity:5}]){
+  const malicious=structuredClone(captureLayerStyle(a));Object.assign(malicious.vectorPaint[0],change);
+  assert.throws(()=>applyLayerStyle(b,malicious),undefined,JSON.stringify(change));
+ }
 });
