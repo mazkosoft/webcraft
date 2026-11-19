@@ -125,7 +125,7 @@ export function sourceFiles(input,options={}){
    // vector SVG. The source manifest intentionally does not contain these.
    const portable=preparedByPath.get(path);
    if(!portable)throw new Error('未找到可静态编译的网页补丁：'+path);
-   const result=compileNativePage(originalHTML,portable,{path,strict:options.mode==='static',runtimeScript:remaining=>`(${applyDOMEffects.toString()})(${scriptJSON(remaining)},false,${gradientPaint.toString()},${imageFillGeometry.toString()})`});
+   const result=compileNativePage(originalHTML,portable,{path,assets:new Set(Object.keys(files)),strict:options.mode==='static',runtimeScript:remaining=>`(${applyDOMEffects.toString()})(${scriptJSON(remaining)},false,${gradientPaint.toString()},${imageFillGeometry.toString()})`});
    files[path]=result.html;
    report.compiled.push(...result.applied.map(item=>({path,operation:item})));
    report.warnings.push(...result.warnings);

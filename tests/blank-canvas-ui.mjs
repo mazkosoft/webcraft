@@ -167,6 +167,61 @@ try{
   if(report?.mode!=='static'||report.warnings.length||report.compiled.length<2)throw Error('Native static compiler did not report both objects');
   return {files:[...files.keys()],quickTextInHTML:html.includes('双击编辑文字'),vectorInHTML:html.includes('<svg'),compiled:report.compiled.length};
  });
+ await run('quick insert photo picker uploads a real local PNG and survives close/reopen',async()=>{
+  const pixels=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a/WQAAAAASUVORK5CYII=','base64');
+  const path=join(out,'quick-image-fixture.png');await writeFile(path,pixels);
+  const uploadSelector='#source-workbench input[type=file][accept*="avif"]';
+  const picker=await evaluate("(()=>{const input=document.querySelector('#source-workbench input[type=file][accept*=avif]');if(!input)return false;window.__imagePickerOpened=false;input.click=()=>{window.__imagePickerOpened=true};return !!document.querySelector('.dom-quick-add [data-quick-add=image]')})()");
+  if(!picker)throw Error('Quick image insertion picker missing');
+  await click('.dom-quick-add>summary');
+  await click('.dom-quick-add [data-quick-add=image]');
+  if(!await evaluate('window.__imagePickerOpened'))throw Error('Quick image menu did not activate upload chooser');
+  await fileInput(uploadSelector,[path]);
+  await untilFrame("(()=>{const img=document.querySelector('img[data-studio-added]');return !!img&&img.complete&&img.naturalWidth===1&&img.naturalHeight===1})()",16000);
+  await evaluate("(()=>{const field=document.querySelector('[data-dom-prop=rotation]');if(!field||field.disabled)return false;field.value='25';field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await untilFrame("(()=>{const img=document.querySelector('img[data-studio-added]');return img&&getComputedStyle(img).rotate==='25deg'})()",9000);
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("!document.querySelector('#studio-home').hidden",9000);
+  await click('#home-resume');
+  await untilFrame("(()=>{const img=document.querySelector('img[data-studio-added]');return img&&img.complete&&img.naturalWidth===1&&getComputedStyle(img).rotate==='25deg'})()",14000);
+  const actual=await frameEval("(()=>{const img=document.querySelector('img[data-studio-added]');return {src:img.getAttribute('src'),w:img.naturalWidth,rotate:getComputedStyle(img).rotate}})()");
+  if(!actual.src.startsWith('data:image/png;base64,')||actual.w!==1)throw Error('Uploaded image preview is missing or corrupt: '+JSON.stringify(actual));
+  return actual;
+ });
+ await run('uploaded image exports as independent static IMG plus byte-identical local asset',async()=>{
+  const existing=new Map(await Promise.all((await readdir(out)).filter(name=>name.endsWith('.zip')).map(async name=>[name,(await stat(join(out,name))).mtimeMs])));
+  await click('#source-export');await until("document.querySelector('#source-export-dialog')?.open===true",7000);
+  await evaluate("(()=>{const field=document.querySelector('#source-export-mode');field.value='static';field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await click('#source-export-dialog [data-export-confirm]');
+  let filename;
+  for(let n=0;n<110;n++){
+   for(const name of (await readdir(out)).filter(name=>name.endsWith('.zip'))){
+    const changed=(await stat(join(out,name))).mtimeMs;
+    if(!existing.has(name)||changed>existing.get(name)){filename=name;break;}
+   }
+   if(filename)break;await sleep(125);
+  }
+  if(!filename)throw Error('Static ZIP with placed image was not downloaded');
+  const files=readStoredZip(new Uint8Array(await readFile(join(out,filename))));
+  const asset=[...files.keys()].find(name=>/^assets\/studio-[\da-f-]+\.png$/i.test(name));
+  const html=new TextDecoder().decode(files.get('index.html')||new Uint8Array());
+  const expected=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a/WQAAAAASUVORK5CYII=','base64');
+  const report=JSON.parse(new TextDecoder().decode(files.get('homepage-studio-export-report.json')));
+  if(!asset||Buffer.compare(Buffer.from(files.get(asset)),expected)!==0)
+   throw Error('Original image binary was lost or modified on export');
+  if(!html.includes('<img data-studio-added=')||!html.includes('src="'+asset+'"')||
+    !html.includes('rotate: 25deg')||html.includes('data-studio-export-runtime')||
+    report.mode!=='static'||report.warnings.length)
+   throw Error('Static IMG output incorrect: '+JSON.stringify({asset,hasImage:html.includes('<img data-studio-added='),compiled:report.compiled.length,warnings:report.warnings}));
+  await click('#source-export-dialog [data-export-cancel]');
+  return {asset,bytes:expected.length,compiled:report.compiled.length,warnings:report.warnings.length};
+ });
+ await run('nested-page image URL remains correct after strict static publication',async()=>{
+  const result=await evaluate("(async()=>{const {sourceFiles}=await import('/src/source-project.js');const id='aabbccdd-1234-4abc-8abc-123456789abc';const page='pages/about.html';const source='assets/photo 01.png';const project={id:'nested-photo-publish',name:'Nested image',entry:page,runScripts:false,files:[{path:page,data:btoa('<!doctype html><html><body></body></html>')},{path:source,data:btoa('fixture')}],patches:{[page]:{['[data-studio-added=\"'+id+'\"]']:{element:{kind:'image',id,src:source,x:20,y:30,w:160,h:90,naturalWidth:160,naturalHeight:90},design:{rotation:15}}}}};const files=sourceFiles(project,{mode:'static'});const html=typeof files[page]==='string'?files[page]:new TextDecoder().decode(files[page]);const node=new DOMParser().parseFromString(html,'text/html').querySelector('img[data-studio-added]');const report=JSON.parse(new TextDecoder().decode(files['homepage-studio-export-report.json']));return {src:node?.getAttribute('src'),rotate:node?.style.rotate,warnings:report.warnings.length,hasRuntime:html.includes('data-studio-export-runtime'),asset:!!files[source]};})()");
+  if(result.src!=='../assets/photo%2001.png'||result.rotate!=='15deg'||result.warnings||result.hasRuntime||!result.asset)
+   throw Error('Nested image static publication was not portable '+JSON.stringify(result));
+  return result;
+ });
  await run('untrusted SVG markup cannot silently enter strict static exports',async()=>{
   const result=await evaluate(`(async()=>{
    const {compileNativePage}=await import('/src/native-export.js');

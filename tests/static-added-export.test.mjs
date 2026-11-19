@@ -17,7 +17,7 @@ const shapePatch=()=>({
 
 test('simple new text is eligible for static HTML with an exact identifier',()=>{
  const info=planStaticAddedElement(selector,textPatch());
- assert.deepEqual(info,{id:uuid,kind:'text',x:32,y:76,w:240,h:60,text:'Hello <World>',svg:undefined,z:10001,translateX:undefined,translateY:undefined,rotation:undefined,scaleX:undefined,scaleY:undefined});
+ assert.deepEqual(info,{id:uuid,kind:'text',x:32,y:76,w:240,h:60,text:'Hello <World>',svg:undefined,z:10001,translateX:undefined,translateY:undefined,rotation:undefined,scaleX:undefined,scaleY:undefined,src:undefined});
  assert.equal(planStaticAddedElement(`[data-studio-added="${uuid.slice(0,-1)}0"]`,textPatch()),null);
  assert.equal(planStaticAddedElement('#user-content',textPatch()),null);
 });
@@ -52,6 +52,41 @@ test('CSS transform longhands may be baked together for safe free text and shape
  }
  const half=textPatch();half.design.x=-10;half.design.scaleX=2;
  assert.equal(planStaticAddedElement(selector,half).translateY,undefined);
+});
+test('project-owned raster images can compile with portable nested-page URLs',()=>{
+ const asset='assets/photo 01.png',image={kind:'image',id:uuid,src:'../'+asset,
+  x:24,y:42,w:160,h:120,naturalWidth:640,naturalHeight:480};
+ const original={element:image,design:{z:1001,rotation:20,scaleX:1.25,scaleY:.8},
+  binding:{tag:'img',namespace:'http://www.w3.org/1999/xhtml'}};
+ const prepared=planStaticAddedElement(selector,original,{path:'pages/about.html',assets:new Set([asset])});
+ assert.equal(prepared.kind,'image');
+ assert.equal(prepared.src,'../assets/photo%2001.png');
+ assert.equal(prepared.rotation,20);
+ assert.equal(prepared.scaleX,1.25);
+ assert.equal(prepared.scaleY,.8);
+ assert.equal(planStaticAddedElement(selector,original),null,'no asset manifest must not promote');
+ assert.equal(planStaticAddedElement(selector,original,{path:'pages/about.html',assets:new Set(['assets/other.png'])}),null);
+});
+
+test('image publishing refuses traversal, remote URLs, SVG and unmatched or unsafe dimensions',()=>{
+ const base={element:{kind:'image',id:uuid,src:'assets/image.png',x:20,y:10,w:160,h:90,
+  naturalWidth:320,naturalHeight:180},design:{}};
+ const opts={path:'index.html',assets:new Set(['assets/image.png','assets/image.svg'])};
+ assert.equal(planStaticAddedElement(selector,base,opts)?.src,'assets/image.png');
+ for(const src of ['https://example.com/image.png','//example.com/image.png',
+  '/assets/image.png','../assets/image.png','data:image/png;base64,abc',
+  'assets/image.svg','assets/missing.png','assets/image.png?x=1',
+  'assets/../image.png','assets//image.png','assets/image%2f.png']){
+  const p=structuredClone(base);p.element.src=src;
+  assert.equal(planStaticAddedElement(selector,p,opts),null,src);
+ }
+ for(const patch of [
+  {...base,element:{...base.element,naturalWidth:Infinity}},
+  {...base,element:{...base.element,naturalHeight:0}},
+  {...base,element:{...base.element,previewSrc:'data:image/png;base64,abc'}},
+  {...base,binding:{tag:'div',namespace:'http://www.w3.org/1999/xhtml'}},
+  {...base,motion:{frames:[]}}
+ ])assert.equal(planStaticAddedElement(selector,patch,opts),null);
 });
 test('advanced workflows and unsafe dimensions always retain the previous runtime fallback',()=>{
  const additions=[

@@ -3,7 +3,7 @@
  * into a stand-alone HTML element during site export.
  *
  * New layers are normally portable editor patches, not source DOM nodes.
- * Only trivial root-level text and parametric vector shapes can be baked
+ * Only trivial root-level text, raster images and parametric vector shapes can be baked
  * without reproducing the entire runtime/layout engine.
  */
 const addedSelector=/^\[data-studio-added="([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})"\]$/i;
@@ -11,14 +11,32 @@ const allowedPatch=new Set(['element','design','binding','text','css','attribute
 const allowedDesign=new Set(['name','label','locked','smart','z','width','height','fontSize','opacity','hidden','deleted','x','y','rotation','scaleX','scaleY']);
 const allowedText=new Set(['kind','id','text','x','y','w','h']);
 const allowedVector=new Set(['kind','id','vector','shape','svg','x','y','w','h']);
+const allowedImage=new Set(['kind','id','src','x','y','w','h','naturalWidth','naturalHeight']);
+const safeImageExtension=/\.(?:png|jpe?g|gif|webp|avif)$/i;
+function portableImageURL(src,page,assets){
+ if(typeof src!=='string'||src.length>520||!assets||!assets.size||
+  /[\\?#:\x00-\x1f]/.test(src)||src.startsWith('/'))return null;
+ const parts=page.split('/').slice(0,-1);
+ for(const segment of src.split('/')){
+  if(segment==='..'){
+   if(!parts.length)return null;
+   parts.pop();
+  }else if(segment==='.'||segment===''||segment==='node_modules'||segment==='__MACOSX')return null;
+  else parts.push(segment);
+ }
+ const asset=parts.join('/');
+ if(!safeImageExtension.test(asset)||!assets.has(asset))return null;
+ // Normalize URLs without altering the editor's own binary project paths.
+ return src.split('/').map(s=>s==='..'?s:encodeURIComponent(s)).join('/');
+}
 const simpleShapes=new Set(['rect','rounded','ellipse','line','polygon']);
 const numeric=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 
-export function planStaticAddedElement(selector,patch){
+export function planStaticAddedElement(selector,patch,{path='index.html',assets=null}={}){
  const match=addedSelector.exec(selector),e=patch?.element,d=patch?.design||{};
  if(!match||!e||e.id!==match[1]||!patch||typeof patch!=='object')return null;
  if(Object.keys(patch).some(key=>!allowedPatch.has(key)))return null;
- if(patch.binding&&(patch.binding.tag!=='div'||patch.binding.namespace!=='http://www.w3.org/1999/xhtml'))return null;
+ if(patch.binding&&(patch.binding.tag!==(e.kind==='image'?'img':'div')||patch.binding.namespace!=='http://www.w3.org/1999/xhtml'))return null;
  if(Object.keys(d).some(key=>!allowedDesign.has(key)))return null;
  if(!numeric(e.x,-100000,100000)||!numeric(e.y,-100000,100000)
    ||!numeric(e.w,1,100000)||!numeric(e.h,1,100000))return null;
@@ -39,6 +57,11 @@ export function planStaticAddedElement(selector,patch){
  if(e.kind==='text'){
   if(Object.keys(e).some(key=>!allowedText.has(key))
     ||typeof e.text!=='string'||e.text.length>20000)return null;
+ }else if(e.kind==='image'){
+  if(Object.keys(e).some(key=>!allowedImage.has(key)))return null;
+  if(e.naturalWidth!==undefined&&!numeric(e.naturalWidth,1,100000))return null;
+  if(e.naturalHeight!==undefined&&!numeric(e.naturalHeight,1,100000))return null;
+  if(!portableImageURL(e.src,path,assets))return null;
  }else if(e.kind==='vector'){
   if(Object.keys(e).some(key=>!allowedVector.has(key))
     ||!simpleShapes.has(e.shape?.kind)
@@ -49,5 +72,6 @@ export function planStaticAddedElement(selector,patch){
  // the existing conservative CSS compiler, or kept as an explicit residual.
  return {id:e.id,kind:e.kind,x:e.x,y:e.y,w:e.w,h:e.h,
   text:e.kind==='text'?e.text:undefined,svg:e.kind==='vector'?e.svg:undefined,z:d.z,
-  translateX:d.x,translateY:d.y,rotation:d.rotation,scaleX:d.scaleX,scaleY:d.scaleY};
+  translateX:d.x,translateY:d.y,rotation:d.rotation,scaleX:d.scaleX,scaleY:d.scaleY,
+  src:e.kind==='image'?portableImageURL(e.src,path,assets):undefined};
 }

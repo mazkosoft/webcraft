@@ -91,13 +91,14 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
   root.dataset.blankGuideDismissed=String(blankGuideDismissed);
   blankGuide.hidden=blankGuideDismissed||!empty;
  };
- const bar=document.createElement('div');bar.className='dom-canvas-bar';bar.innerHTML='<details class="dom-quick-add"><summary title="不需要先切换绘制工具">＋ 快速插入</summary><div class="dom-quick-add-panel"><button type="button" data-quick-add="text">文字</button><button type="button" data-quick-add="rect">矩形</button><button type="button" data-quick-add="rounded">圆角矩形</button><button type="button" data-quick-add="ellipse">椭圆</button><button type="button" data-quick-add="section">内容区</button></div></details><span id="dom-selection-info">选择、拖动或绘制</span><button data-dom-action="zoom-out">−</button><button id="dom-zoom" data-dom-action="actual">100%</button><button data-dom-action="zoom-in">+</button><button data-dom-action="fit">适应</button>';$('.source-center').append(bar);
+ const bar=document.createElement('div');bar.className='dom-canvas-bar';bar.innerHTML='<details class="dom-quick-add"><summary title="不需要先切换绘制工具">＋ 快速插入</summary><div class="dom-quick-add-panel"><button type="button" data-quick-add="text">文字</button><button type="button" data-quick-add="rect">矩形</button><button type="button" data-quick-add="rounded">圆角矩形</button><button type="button" data-quick-add="ellipse">椭圆</button><button type="button" data-quick-add="image">置入图片</button><button type="button" data-quick-add="section">内容区</button></div></details><span id="dom-selection-info">选择、拖动或绘制</span><button data-dom-action="zoom-out">−</button><button id="dom-zoom" data-dom-action="actual">100%</button><button data-dom-action="zoom-in">+</button><button data-dom-action="fit">适应</button>';$('.source-center').append(bar);
  bar.addEventListener('click',event=>{
   const kind=event.target.closest('[data-quick-add]')?.dataset.quickAdd;
   if(!kind)return;
   const menu=bar.querySelector('.dom-quick-add');
   menu.open=false;
-  if(kind==='section')command('insert-layout',{kind:'section'});
+  if(kind==='image')$('#dom-add-image')?.click();
+  else if(kind==='section')command('insert-layout',{kind:'section'});
   else command('insert-quick',{kind});
  });
  const files=$('.source-files'),fileContents=document.createElement('details');fileContents.className='dom-file-details';fileContents.innerHTML='<summary>项目文件与源码</summary>';while(files.firstChild)fileContents.append(files.firstChild);files.append(fileContents);$('#source-file').size=8;
