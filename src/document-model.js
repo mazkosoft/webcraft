@@ -14,6 +14,12 @@ export function mergeBreakpointEdit(base,next,width,local){
   if(edited.element?.vector&&original.element?.vector&&JSON.stringify(edited.element.vector)!==JSON.stringify(effective.element.vector)){variant.vector=structuredClone(edited.element.vector);result[key].element.vector=structuredClone(original.element.vector);}
   if(edited.element&&original.element&&JSON.stringify(edited.element.imageFill)!==JSON.stringify(effective.element?.imageFill)){variant.imageFill=structuredClone(edited.element.imageFill??null);result[key].element.imageFill=structuredClone(original.element.imageFill??null);}
   if(edited.element?.shape&&original.element?.shape&&JSON.stringify(edited.element.shape)!==JSON.stringify(effective.element.shape)){variant.shape=structuredClone(edited.element.shape);result[key].element.shape=structuredClone(original.element.shape);}
+  // Do not manufacture no-op breakpoint overrides on untouched objects:
+  // those are semantically empty but block strict static publication.
+  for(const name of ['css','design','attributes','svgAttrs','appearance','properties'])
+   if(variant[name]&&typeof variant[name]==='object'&&!Object.keys(variant[name]).length)delete variant[name];
+  if(!Object.keys(variant).length)delete variants[bp];
+  if(!Object.keys(variants).length)delete result[key].variants;
  }return result;
 }
 export function validateMotion(m){

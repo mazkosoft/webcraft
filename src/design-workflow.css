@@ -853,3 +853,20 @@
 .image-fill-panel [data-raster-controls] p{
  color:var(--text-secondary,#aab5bf);font-size:11px;margin:0;line-height:1.5;
 }
+
+/* M3: explicit Grid track expressions retain the authored CSS units. */
+#source-workbench .layout-grid-expressions{
+ display:grid;gap:8px;margin-top:11px;padding:12px;
+ border:1px solid #4a535a;border-radius:6px;background:#303639;
+}
+#source-workbench .layout-grid-expressions[hidden]{display:none}
+#source-workbench .layout-grid-expressions label{
+ display:grid;min-width:0;gap:5px;font-size:11px;font-weight:600;color:#dce3e8;
+}
+#source-workbench .layout-grid-expressions input{
+ min-width:0;width:100%;box-sizing:border-box;
+ font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11px;
+}
+#source-workbench .layout-grid-expressions small{
+ font-size:10px;line-height:1.5;color:#abb8c0;
+}

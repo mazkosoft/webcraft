@@ -2,6 +2,7 @@ import {layoutDescription,layoutEdit} from './layout-model.js';
 import {breakpointFor} from './document-model.js';
 import {visualChildren,reorderCapability,planVisualReorder} from './layout-reorder.js';
 import {createGridTrackEditor} from './grid-track-editor.js';
+import {gridTrackExpression} from './grid-track-expression.js';
 import {nudgeCSSLength} from './css-length-nudge.js';
 import {layoutSectionDefaults,normalizeLayoutSections,setLayoutSection,expandLayoutSections,allLayoutSectionsExpanded,relevantLayoutSections} from './inspector-sections.js';
 const gridTracks=createGridTrackEditor();
@@ -26,7 +27,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   </div>
   <div class="layout-preview-card"><div class="layout-preview-header"><span>子项顺序</span><small class="layout-preview-caption">拖动排列 · 点击选择</small></div><div class="layout-diagram" aria-label="容器内的直接子项"></div><p class="layout-order-note" role="status"></p></div>
   <div class="layout-grid-options"><label>固定列数<input type="number" data-layout-input="columns" min="1" max="24" step="1" placeholder="自动"></label><label>最小列宽<input type="number" data-layout-input="auto-columns" min="20" max="2000" step="1" value="220"><small>px</small></label><button type="button" data-layout-auto title="根据容器宽度自动调整列数">使用自适应列</button></div>
-  <div class="layout-track-editor" hidden><div class="layout-preview-header"><span>网格轨道 · 直接调整</span><div class="layout-track-axis" role="group" aria-label="轨道方向"><button type="button" data-track-axis="column" aria-pressed="true">列</button><button type="button" data-track-axis="row" aria-pressed="false">行</button></div><small>拖动分界线 / 方向键微调</small></div><div class="layout-track-diagram" data-axis="column" role="group" aria-label="Grid 轨道编辑"><div class="layout-track-bars"></div><div class="layout-track-dividers"></div></div><p class="layout-track-note" role="status"></p></div>
+  <div class="layout-grid-expressions" data-layout-grid-expressions hidden><label>列宽 CSS（原样保留单位）<input type="text" data-grid-expression="columns" spellcheck="false" autocomplete="off" placeholder="minmax(12rem, 2fr) minmax(30%, 1fr)" aria-label="Grid 列宽原始 CSS"></label><label>行高 CSS（可选）<input type="text" data-grid-expression="rows" spellcheck="false" autocomplete="off" placeholder="auto minmax(5rem, 1fr)" aria-label="Grid 行高原始 CSS"></label><small>直接输入 rem / % / fr / repeat() / minmax() 等原始 CSS；修改前确认上方的响应式生效范围。</small></div><div class="layout-track-editor" hidden><div class="layout-preview-header"><span>网格轨道 · 直接调整</span><div class="layout-track-axis" role="group" aria-label="轨道方向"><button type="button" data-track-axis="column" aria-pressed="true">列</button><button type="button" data-track-axis="row" aria-pressed="false">行</button></div><small>拖动分界线 / 方向键微调</small></div><div class="layout-track-diagram" data-axis="column" role="group" aria-label="Grid 轨道编辑"><div class="layout-track-bars"></div><div class="layout-track-dividers"></div></div><p class="layout-track-note" role="status"></p></div>
  </section>
  <section class="layout-block layout-alignment-section"><div class="layout-block-heading"><strong>对齐与分布</strong><small class="layout-align-context">请选择排列方式</small></div>
   <div class="layout-align-workspace"><div class="layout-align-matrix" role="group" aria-label="可视化九宫格对齐">${positionNames.map((name,i)=>`<button type="button" data-layout-align="${i}" title="${name}对齐" aria-label="${name}对齐"><span></span></button>`).join('')}</div>
@@ -261,6 +262,17 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   event.preventDefault();input.value=next;input.dispatchEvent(new Event('change',{bubbles:true}));
  });
  element.addEventListener('change',event=>{
+  const expression=event.target.closest('[data-grid-expression]');
+  if(expression){
+   const s=valid();if(!s||s.shared||s.locked||layoutDescription({...s.css,...s.own}).mode!=='grid')return;
+   const property=expression.dataset.gridExpression==='rows'?'grid-template-rows':'grid-template-columns';
+   try{
+    const source=expression.value.trim();
+    const accepted=source||property!=='grid-template-rows'?gridTrackExpression(source,{property}):'none';
+    if(accepted!==(s.own?.[property]??s.css?.[property]))apply({...s.own,[property]:accepted});
+   }catch(error){notice(error.message);expression.value=s.own?.[property]??s.css?.[property]??'';}
+   return;
+  }
   if(event.target.hasAttribute('data-layout-wrap'))applyAction('wrap',event.target.checked);
   const key=event.target.dataset.layoutInput;if(!key||key==='auto-columns')return;
   if(key.startsWith('padding-'))setPadding(key.slice(8),event.target.value);
@@ -304,6 +316,13 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   }
   const wrap=element.querySelector('[data-layout-wrap]');wrap.checked=d.wrap;wrap.disabled=!s.enabled||!['row','column'].includes(d.mode);
   element.querySelector('.layout-grid-options').hidden=d.mode!=='grid';
+  const expressions=element.querySelector('[data-layout-grid-expressions]');
+  expressions.hidden=d.mode!=='grid';
+  if(!expressions.hidden)for(const field of expressions.querySelectorAll('[data-grid-expression]')){
+   const property=field.dataset.gridExpression==='rows'?'grid-template-rows':'grid-template-columns';
+   field.disabled=!s.enabled||s.shared||s.locked;
+   if(field!==document.activeElement)field.value=s.own?.[property]??s.css?.[property]??(property==='grid-template-rows'?'none':'');
+  }
   const trackSection=element.querySelector('.layout-track-editor');trackSection.hidden=d.mode!=='grid'||!s.enabled;
   if(!trackSection.hidden){
    const key=gridProperty(),source=gridSource(s),measured=s.css?.[key]||'',info=gridTracks.describe(source,measured);

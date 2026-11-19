@@ -461,6 +461,19 @@ try{
   const layout=()=>frameEval("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');if(!e)return null;const c=getComputedStyle(e);return {display:c.display,columns:c.gridTemplateColumns,children:e.children.length}})()");
   const desktop=await layout();
   if(desktop?.display!=='grid'||desktop.children!==2)throw Error('Two-column starter not ready '+JSON.stringify(desktop));
+  // M3: direct Grid CSS expressions preserve units and every breakpoint,
+  // rather than deriving px from the measured rendered tracks.
+  const columns='minmax(12rem, 2fr) minmax(30%, 1fr)';
+  const rows='minmax(8rem, auto)';
+  await until("document.querySelector('[data-grid-expression=columns]')?.disabled===false",9000);
+  const changeGrid=async(axis,value)=>evaluate(`(()=>{const field=document.querySelector('[data-grid-expression=${axis}]');if(!field||field.disabled)return false;field.value=${JSON.stringify(value)};field.dispatchEvent(new Event('change',{bubbles:true}));return true})()`);
+  if(!await changeGrid('columns',columns))throw Error('Direct Grid columns CSS input was unavailable');
+  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');return e&&e.style.gridTemplateColumns==='minmax(12rem, 2fr) minmax(30%, 1fr)'})()",9000);
+  if(!await changeGrid('rows',rows))throw Error('Direct Grid rows CSS input was unavailable');
+  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');return e&&e.style.gridTemplateColumns==='minmax(12rem, 2fr) minmax(30%, 1fr)'&&e.style.gridTemplateRows==='minmax(8rem, auto)'})()",9000);
+  if(!await changeGrid('columns','1fr; color:red'))throw Error('Grid invalid-input guard unavailable');
+  const rejected=await evaluate("({value:document.querySelector('[data-grid-expression=columns]')?.value,invalid:document.querySelector('[data-grid-expression=columns]')?.validationMessage})");
+  if(rejected.value!==columns)throw Error('Invalid Grid input overwrote authored CSS: '+JSON.stringify(rejected));
   if(!await setDevice('mobile'))throw Error('Mobile viewport selector unavailable');
   await until("!document.querySelector('[data-layout-stack-mobile]')?.hidden",10000);
   await until("document.querySelector('[data-layout-stack-mobile]')?.disabled===false",10000);
@@ -471,7 +484,17 @@ try{
   await click('#source-redo');
   await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');return e&&getComputedStyle(e).gridTemplateColumns.split(' ').length===1})()",10000);
   if(!await setDevice('desktop'))throw Error('Desktop viewport selector unavailable');
-  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');return e&&getComputedStyle(e).gridTemplateColumns.split(' ').length===2})()",10000);
+  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');return e&&e.style.gridTemplateColumns==='minmax(12rem, 2fr) minmax(30%, 1fr)'})()",10000);
+  if(!await setDevice('tablet'))throw Error('Tablet viewport selector unavailable');
+  await until("document.querySelector('[data-layout-scope=device]')?.disabled===false",9000);
+  await click('[data-layout-scope=device]');
+  await until("document.querySelector('#canvas-breakpoint')?.checked===true",9000);
+  await until("document.querySelector('[data-grid-expression=columns]')?.disabled===false",9000);
+  const tabletColumns='repeat(2, minmax(8rem, 1fr))';
+  if(!await changeGrid('columns',tabletColumns))throw Error('Tablet-scoped Grid columns edit was unavailable');
+  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');return e&&e.style.gridTemplateColumns==='repeat(2, minmax(8rem, 1fr))'})()",11000);
+  if(!await setDevice('desktop'))throw Error('Desktop viewport selector unavailable');
+  await untilFrame("(()=>{const e=[...document.querySelectorAll('[data-studio-added]')].find(n=>getComputedStyle(n).display==='grid');return e&&e.style.gridTemplateColumns==='minmax(12rem, 2fr) minmax(30%, 1fr)'})()",10000);
   await click('#source-save');
   await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",10000);
   await click('#source-close');
@@ -501,11 +524,11 @@ try{
   const files=readStoredZip(new Uint8Array(await readFile(join(out,filename))));
   const html=new TextDecoder().decode(files.get('index.html')||new Uint8Array());
   const report=JSON.parse(new TextDecoder().decode(files.get('homepage-studio-export-report.json')));
-  const preserved=html.includes('@media (max-width:480px)')&&html.includes('minmax(0, 1fr)')&&html.includes('data-studio-native-responsive');
+  const preserved=html.includes('@media (max-width:480px)')&&html.includes('minmax(0, 1fr)')&&html.includes('data-studio-native-responsive')&&html.includes('minmax(12rem, 2fr) minmax(30%, 1fr)')&&html.includes('minmax(8rem, auto)')&&html.includes('@media (min-width:481px) and (max-width:991px)')&&html.includes('repeat(2, minmax(8rem, 1fr))');
   if(!preserved||html.includes('data-studio-export-runtime')||report.mode!=='static'||report.warnings.length)
    throw Error('Responsive static CSS not compiled '+JSON.stringify({preserved,mode:report.mode,warnings:report.warnings}));
-  const visual=await evaluate("(async()=>{const frame=document.createElement('iframe');frame.style.cssText='position:fixed;left:-10000px;top:0;width:375px;height:450px';frame.srcdoc="+JSON.stringify(html)+";document.body.append(frame);await new Promise(resolve=>frame.addEventListener('load',resolve,{once:true}));const grid=[...frame.contentDocument.querySelectorAll('section[data-studio-added]')].find(e=>getComputedStyle(e).display==='grid');if(!grid)throw Error('Static layout grid missing');const style=()=>getComputedStyle(grid).gridTemplateColumns;const mobile=style();frame.style.width='1100px';await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const desktop=style();frame.remove();return {mobile,desktop}})()");
-  if(visual.mobile.split(' ').length!==1||visual.desktop.split(' ').length!==2)
+  const visual=await evaluate("(async()=>{const frame=document.createElement('iframe');frame.style.cssText='position:fixed;left:-10000px;top:0;width:375px;height:450px';frame.srcdoc="+JSON.stringify(html)+";document.body.append(frame);await new Promise(resolve=>frame.addEventListener('load',resolve,{once:true}));const grid=[...frame.contentDocument.querySelectorAll('section[data-studio-added]')].find(e=>getComputedStyle(e).display==='grid');if(!grid)throw Error('Static layout grid missing');const style=()=>getComputedStyle(grid).gridTemplateColumns;const mobile=style();frame.style.width='800px';await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const tablet=style();frame.style.width='1100px';await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));const desktop=style();frame.remove();return {mobile,tablet,desktop}})()");
+  if(visual.mobile.split(' ').length!==1||visual.tablet.split(' ').length!==2||visual.desktop.split(' ').length!==2)
    throw Error('Static responsive media is not visually correct '+JSON.stringify(visual));
   await click('#source-export-dialog [data-export-cancel]');
   return {staticMobile:true,runtime:false,zeroWarnings:true,visual};
