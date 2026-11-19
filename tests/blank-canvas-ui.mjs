@@ -1461,5 +1461,86 @@ try{
   if(afterReload.count!==1||!afterReload.picker.includes(id))throw Error('Styles did not survive browser reload '+JSON.stringify(afterReload));
   return {saved:stored[0].name,applied:{original,applied,reopened},portable:exportedFile,imported:true,rejectedHostile:true,afterReload};
  });
+ await run('M4 batch style preset applies atomically to three shapes and refuses incompatible source',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-new');await untilFrame('!!document.body',15000);
+  await click('.blank-canvas-guide [data-blank-action="rect"]');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",13000);
+  const first=await frameEval("document.querySelector('[data-studio-added]')?.dataset.studioAdded");
+  const change=async(sel,val)=>evaluate("(()=>{const element=document.querySelector("+JSON.stringify(sel)+");if(!element||element.disabled)return false;element.value="+JSON.stringify(val)+";element.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  if(!await change('#vector-fill-type','gradient')||!await change('#vector-stroke-type','gradient')||
+   !await change('#dom-vector-width','9')||!await change('[data-css="opacity"]','67')||
+   !await change('[data-css="box-shadow"]','0 8px 24px rgba(0,0,0,0.2)'))
+   throw Error('Failed to prepare multi-target gradient source');
+  await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(first)+"] path')?.getAttribute('stroke-width')==='9'",9000);
+  await evaluate("document.querySelector('.style-preset-library').open=true");
+  await until("document.querySelector('[data-style-preset-save]')?.disabled===false",9000);
+  if(!await change('[data-style-preset-name]','Multi chroma'))throw Error('No preset naming field');
+  await click('[data-style-preset-save]');
+  await until("[...document.querySelectorAll('[data-style-preset-picker] option')].some(o=>o.textContent==='Multi chroma')",9000);
+  const presetId=await evaluate("[...document.querySelectorAll('[data-style-preset-picker] option')].find(o=>o.textContent==='Multi chroma')?.value");
+  const ids=[];
+  for(const kind of ['ellipse','rect','ellipse']){
+   await evaluate("document.querySelector('.dom-quick-add').open=true");
+   await click('[data-quick-add="'+kind+'"]');
+   await untilFrame("document.querySelectorAll('[data-studio-added]').length==="+(ids.length+2),12000);
+   const id=await frameEval("([...document.querySelectorAll('[data-studio-added]')].map(el=>el.dataset.studioAdded).filter(id=>id!=="+JSON.stringify(first)+"&&!"+JSON.stringify(ids)+".includes(id))).at(0)");
+   if(!id||ids.includes(id))throw Error('Target quick insert failed '+JSON.stringify({kind,ids,id}));
+   ids.push(id);
+  }
+  const inspect=()=>frameEval("(()=>{const ids="+JSON.stringify(ids)+",source="+JSON.stringify(first)+";const read=id=>{const el=document.querySelector('[data-studio-added=\"'+id+'\"]'),path=el?.querySelector('path');return {id,d:path?.getAttribute('d'),width:path?.getAttribute('stroke-width'),fill:path?.getAttribute('fill'),stroke:path?.getAttribute('stroke'),defs:el?.querySelectorAll('linearGradient,radialGradient').length,filter:getComputedStyle(el).filter,opacity:getComputedStyle(el).opacity}};return {source:read(source),targets:ids.map(read)}})()");
+  const before=await inspect();
+  if(before.targets.some(t=>t.width==='9'||t.defs!==0))throw Error('A target unexpectedly inherited source style');
+  const select=async idList=>{
+   const ok=await evaluate("(()=>{const ids="+JSON.stringify(idList)+";for(let i=0;i<ids.length;i++){const key='[data-studio-added=\"'+ids[i]+'\"]',el=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(n=>n.dataset.domSelect===key);if(!el)return false;el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,ctrlKey:i>0}));}return true})()");
+   if(!ok)throw Error('Missing layer row for multi-selection '+JSON.stringify(idList));
+   await until("document.querySelector('#source-selection')?.textContent.includes('已选择 "+idList.length+" 个对象')",10000);
+  };
+  await select(ids);
+  await evaluate("document.querySelector('.style-preset-library').open=true");
+  if(!await change('[data-style-preset-picker]',presetId))throw Error('Cannot choose style preset in multi-selection');
+  await until("document.querySelector('[data-style-preset-apply]')?.disabled===false",10000);
+  const label=await evaluate("document.querySelector('[data-style-preset-apply]').textContent");
+  if(!label.includes('3 个图层'))throw Error('Batch intent not disclosed by button '+label);
+  await click('[data-style-preset-apply]');
+  await untilFrame("([...document.querySelectorAll('[data-studio-added]')].filter(e=>"+JSON.stringify(ids)+".includes(e.dataset.studioAdded))).every(el=>el.querySelector('path')?.getAttribute('stroke-width')==='9')",13000);
+  const applied=await inspect();
+  if(applied.source.width!=='9'||JSON.stringify(applied.source)!==JSON.stringify(before.source)||
+    applied.targets.some((t,i)=>t.d!==before.targets[i].d||t.defs!==2||
+    !t.fill.startsWith('url(#')||!t.stroke.startsWith('url(#')||!t.filter.includes('drop-shadow(')||t.opacity!=='0.67'))
+   throw Error('Batch copied geometry or lost source paint '+JSON.stringify({before,applied}));
+  await click('#source-undo');
+  await untilFrame("([...document.querySelectorAll('[data-studio-added]')].filter(e=>"+JSON.stringify(ids)+".includes(e.dataset.studioAdded))).every(el=>el.querySelector('path')?.getAttribute('stroke-width')!=='9')",13000);
+  const undone=await inspect();
+  if(JSON.stringify(undone)!==JSON.stringify(before))throw Error('One undo did not revert all three shapes '+JSON.stringify(undone));
+  await click('#source-redo');
+  await untilFrame("([...document.querySelectorAll('[data-studio-added]')].filter(e=>"+JSON.stringify(ids)+".includes(e.dataset.studioAdded))).every(el=>el.querySelector('path')?.getAttribute('stroke-width')==='9')",13000);
+  const redone=await inspect();
+  if(JSON.stringify(redone)!==JSON.stringify(applied))throw Error('Redo changed batch appearance');
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",10000);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-resume');
+  await untilFrame("([...document.querySelectorAll('[data-studio-added]')].filter(e=>"+JSON.stringify(ids)+".includes(e.dataset.studioAdded))).every(el=>el.querySelector('path')?.getAttribute('stroke-width')==='9')",14000);
+  const reloaded=await inspect();
+  if(JSON.stringify(reloaded)!==JSON.stringify(applied))throw Error('Batch styles changed after save and reopen');
+  await fileInput('#dom-svg-import-file',[resolve('tests/fixtures/m4/illustrator-like-paint.svg')]);
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===5",13000);
+  const imported=await frameEval("([...document.querySelectorAll('[data-studio-added]')].find(el=>!"+JSON.stringify([first,...ids])+".includes(el.dataset.studioAdded)))?.dataset.studioAdded");
+  if(!imported)throw Error('Did not import multi-path rejection fixture');
+  await select([ids[0],imported]);
+  await evaluate("document.querySelector('.style-preset-library').open=false");
+  const collapsed=await evaluate("getComputedStyle(document.querySelector('.style-preset-fields')).display");
+  if(collapsed!=='none')throw Error('Collapsed preset library is still interactable under transform controls: '+collapsed);
+  await evaluate("document.querySelector('.style-preset-library').open=true");
+  if(!await change('[data-style-preset-picker]',presetId))throw Error('Stored preset unavailable for incompatible batch');
+  await until("document.querySelector('[data-style-preset-apply]')?.disabled===false",10000);
+  const beforeFailure=await frameEval("(()=>{const ids="+JSON.stringify([ids[0],imported])+";return ids.map(id=>{const el=document.querySelector('[data-studio-added=\"'+id+'\"]');return {id,html:el?.outerHTML}})})()");
+  await click('[data-style-preset-apply]');
+  await sleep(500);
+  const afterFailure=await frameEval("(()=>{const ids="+JSON.stringify([ids[0],imported])+";return ids.map(id=>{const el=document.querySelector('[data-studio-added=\"'+id+'\"]');return {id,html:el?.outerHTML}})})()");
+  if(JSON.stringify(beforeFailure)!==JSON.stringify(afterFailure))throw Error('Incompatible target caused partial batch mutation');
+  return {targets:ids,applied:true,oneUndo:true,oneRedo:true,saveReopen:true,incompatibleBatchNoMutation:true};
+ });
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}

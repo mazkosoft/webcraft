@@ -955,3 +955,6 @@
 #source-workbench .style-preset-actions{display:flex;gap:5px;flex-wrap:wrap}
 #source-workbench .style-preset-actions>button{flex:1 1 88px;min-width:0;min-height:30px;padding:5px;font-size:11px}
 #source-workbench .style-preset-fields>[data-style-preset-message]{color:var(--s-muted);line-height:1.5}
+
+/* A collapsed native details must not leave its CSS-grid content clickable outside the 25px summary. */
+#source-workbench .style-preset-library:not([open])>.style-preset-fields{display:none}

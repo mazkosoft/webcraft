@@ -15,6 +15,7 @@ import {describeEditContext} from './edit-context.js';
 import {targetAppearance,projectAppearance} from './appearance-model.js';
 import {captureLayerStyle,applyLayerStyle} from './style-clipboard.js';
 import {stylePresetKey,stylePresetLimit,normalizeStylePresets,createStylePreset,addStylePreset,deleteStylePreset,mergeStylePresets} from './style-presets.js';
+import {stageStylePresetBatch} from './style-preset-batch.js';
 import {stageSampledLayerColor} from './layer-color-sampler.js';
 import {standaloneVectorAsset} from './graphic-asset-export.js';
 import {download} from './export.js';
@@ -424,6 +425,13 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
   if(stored!==null)savedPresets=normalizeStylePresets(JSON.parse(stored));
  }catch{presetFault=true;}
  let presetSignature='';
+ const batchPresetReady=()=>ready&&selected.length>1&&selected.length<=100&&
+  !sharedStyles?.active&&!appearanceLayers?.target&&!transforming&&!pendingColorSample&&
+  selected.every(key=>{
+   const row=nodes.find(node=>node.key===key),patch=getProject().patches?.[page]?.[key];
+   return !!row&&!row.locked&&!!patch&&!patch.design?.locked&&!patch.design?.deleted&&
+    !key.startsWith('@text/')&&patch.element?.kind!=='group';
+  });
  refreshStylePresets=()=>{
   const signature=JSON.stringify(savedPresets.map(item=>[item.id,item.name]));
   if(signature!==presetSignature){
@@ -437,7 +445,8 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
   const editable=canSampleColor()&&!pendingColorSample;
   presetChoose.disabled=presetFault||!savedPresets.length;
   presetSave.disabled=presetFault||!editable||savedPresets.length>=stylePresetLimit;
-  presetApply.disabled=presetFault||!editable||!presetChoose.value;
+  presetApply.disabled=presetFault||!(editable||batchPresetReady())||!presetChoose.value;
+  presetApply.textContent=selected.length>1?'应用到 '+selected.length+' 个图层':'应用到图层';
   presetDelete.disabled=presetFault||!presetChoose.value;
   presetExport.disabled=presetFault||!savedPresets.length;
   presetImport.disabled=presetFault;
@@ -464,14 +473,23 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  };
  presetApply.onclick=()=>{
   try{
-   if(!canSampleColor()||pendingColorSample)throw Error('先选择未锁定的目标图层');
+   const batch=selected.length>1;
+   if(!(batch?batchPresetReady():canSampleColor())||pendingColorSample)
+    throw Error(batch?'批量操作需要 2–100 个未锁定且可编辑的普通图层':'先选择未锁定的目标图层');
    const item=savedPresets.find(entry=>entry.id===presetChoose.value);
    if(!item)throw Error('请选择一个已保存的预设');
-   const project=getProject(),key=selected[0],next=structuredClone(project.patches[page]||{});
-   next[key]=applyLayerStyle(next[key]||{},item.style);
+   const project=getProject(),original=project.patches[page]||{};
+   const keys=[...selected];
+   const next=batch?stageStylePresetBatch(original,keys,item.style,{
+    isLocked:key=>nodes.find(node=>node.key===key)?.locked!==false
+   }):structuredClone(original);
+   if(!batch)next[keys[0]]=applyLayerStyle(next[keys[0]]||{},item.style);
    validateSource({...project,patches:{...project.patches,[page]:next}});
+   if(JSON.stringify(next)===JSON.stringify(original)){
+    presetMessage.textContent='对象已具有相同样式，无需重复写入。';return;
+   }
    updatePatches(next);
-   presetMessage.textContent='已应用 '+item.name+'；不改变对象几何与位置，可撤销。';
+   presetMessage.textContent='已将 '+item.name+' 应用到 '+keys.length+' 个图层；保持原有几何，整批可一次撤销。';
   }catch(e){toast('预设未应用：'+e.message);}
  };
  presetDelete.onclick=()=>{
@@ -638,7 +656,7 @@ geometry.remove();appearanceRoot.remove();const selectionPath=document.createEle
   if(d.type==='source-flushed'){flushes.get(d.request)?.();flushes.delete(d.request);}
   if(d.page)page=d.page;
   if(d.type==='source-scope'){if(d.key&&!$('#source-select-mode').checked){$('#source-select-mode').checked=true;$('#source-select-mode').dispatchEvent(new Event('change',{bubbles:true}));}lastLayerClick={key:null,time:0};if(viewportControl)scopeViews.set(scopeKey,viewportControl.capture());scopeKey=d.key;const index=scopeTabs.findIndex(t=>t.key===scopeKey);scopeTabs=index>=0?scopeTabs.slice(0,index+1):[...scopeTabs,{key:scopeKey,name:d.name}];tabs();if(scopeViews.has(scopeKey))viewportControl.restore(scopeViews.get(scopeKey));else if(d.bounds)viewportControl.focus(d.bounds);else viewportControl.fit();}
-  if(d.type==='source-tree'){if(!Array.isArray(d.nodes)||d.nodes.length>10000)return;nodes=d.nodes.filter(n=>n&&typeof n.key==='string'&&n.key.length<=3000).map(n=>({...n,name:String(n.name||n.tag).slice(0,120)}));revealSelection();renderLayers();refreshBlankGuide();}
+  if(d.type==='source-tree'){if(!Array.isArray(d.nodes)||d.nodes.length>10000)return;nodes=d.nodes.filter(n=>n&&typeof n.key==='string'&&n.key.length<=3000).map(n=>({...n,name:String(n.name||n.tag).slice(0,120)}));revealSelection();renderLayers();refreshBlankGuide();refreshStylePresets();}
   if(d.type==='source-selection'&&!Array.isArray(d.selected))return;
   if(d.type==='source-selection'&&pendingColorSample&&(d.selected.length!==1||d.selected[0]!==pendingColorSample.key))cancelColorSample();
   if(d.type==='source-selection'){lastPathAnchor=d.pathAnchor||null;if(d.imageEditing&&!imageEditing){const module=$('[data-module=image-fill]');if(module){module.open=true;module.classList.remove('category-excluded');}}imageEditing=!!d.imageEditing;if(!sharedStyles.active)appearanceLayers.syncTarget(d.appearanceTarget||null);$('.source-inspector').dataset.hasSelection=String(d.selected.length>0);if(d.selected.length!==1)appearanceLayers.receive(null);const previousSelection=selected.join('|');selected=d.selected;if(selected.length!==1)$('#source-selection').textContent=selected.length?`已选择 ${selected.length} 个对象 · 可整体变换、对齐和分布`:'请选择对象';if(previousSelection!==selected.join('|')){animationPanel.clear();pendingReveal=true;pendingLayerFocus=true;revealSelection();selectionPath.replaceChildren();}bounds=d.bounds;scroll=d.scroll||{x:0,y:0};precisionUI.receiveScroll(scroll);$('#source-export').disabled=d.transforming;for(const el of rail.querySelectorAll('[data-dom-tool]'))el.classList.toggle('active',el.dataset.domTool===d.tool);$('#dom-selection-info').textContent=d.transforming?'自由变换 · Enter 确认 / Esc 取消':({text:'文字',rect:'矩形',rounded:'圆角矩形',ellipse:'椭圆',line:'直线',polygon:'多边形'})[d.tool]?`${({text:'文字',rect:'矩形',rounded:'圆角矩形',ellipse:'椭圆',line:'直线',polygon:'多边形'})[d.tool]} · 单击创建 / 拖拽定尺寸`:selected.length?`已选择 ${selected.length} 个图层`:'选择、拖动或绘制';if(bounds)for(const key of ['x','y','w','h'])if($(`[data-dom-prop="${key}"]`)!==document.activeElement&&!root.classList.contains('is-scrubbing'))$(`[data-dom-prop="${key}"]`).value=Math.round((bounds[key]+(key==='x'?scroll.x:key==='y'?scroll.y:0))*100)/100;if($('[data-dom-prop=rotation]')!==document.activeElement&&!root.classList.contains('is-scrubbing'))$('[data-dom-prop=rotation]').value=Math.round((d.appearanceTarget?d.appearanceRotation:activePatch().design?.rotation||0)*100)/100;renderLayers();}
