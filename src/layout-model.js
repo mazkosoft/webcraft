@@ -112,6 +112,12 @@ export function layoutEdit(css={},action,value,context={}){
    if(!Number.isFinite(resolved)||resolved<=0)throw Error('无法安全推算当前尺寸。请先在画布上选中可见对象，再设置固定尺寸。');
    next[property]=Number(resolved.toFixed(2))+'px';
   }
+ }else if(action==='overflow-both'){
+  if(!['visible','auto'].includes(value))throw Error('仅支持同时恢复显示溢出或自动滚动');
+  for(const axis of ['overflow-x','overflow-y']){
+   if(typeof CSS!=='undefined'&&typeof CSS.supports==='function'&&!CSS.supports(axis,value))throw Error('浏览器不支持当前溢出设置');
+   next[axis]=value;
+  }
  }else if(['overflow-x','overflow-y'].includes(action)){
   if(!['visible','hidden','clip','auto','scroll'].includes(value))throw Error('不支持的溢出处理模式');
   if(typeof CSS!=='undefined'&&typeof CSS.supports==='function'&&!CSS.supports(action,value))throw Error('当前浏览器不支持该溢出处理模式');

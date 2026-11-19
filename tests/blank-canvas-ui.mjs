@@ -1038,5 +1038,36 @@ try{
   if(restored.dest.fill!==source.fill||restored.dest.alpha!==source.alpha||restored.dest.d!==original.dest.d)
    throw Error('SVG paste did not persist after reopen '+JSON.stringify(restored));
   return {source,original:original.dest,pasted:pasted.dest,restored:restored.dest,undoRedo:true};
+ });
+ await run('M3 overflow dual-axis recovery is one undoable scoped GUI edit',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await fileInput('#source-folder',[resolve('tests/fixtures/m0/site-b')]);
+  await untilFrame("!!document.querySelector('.layout')",14000);
+  const id=await frameEval("document.querySelector('.layout')?.dataset.studioNode");
+  const key='[data-studio-node="'+id+'"]';
+  const chosen=await evaluate("(()=>{const key="+JSON.stringify(key)+";const el=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(x=>x.dataset.domSelect===key);if(!el)return false;el.click();return true})()");
+  if(!chosen)throw Error('Imported layout cannot be selected');
+  await until("document.querySelector('[data-category=layout]')?.getBoundingClientRect().width>0",9000);
+  await click('[data-category=layout]');
+  await until("document.querySelector('[data-layout-overflow-both=auto]')?.disabled===false",9000);
+  await click('.layout-overflow-controls > summary');
+  await until("document.querySelector('.layout-overflow-controls')?.open===true",5000);
+  const before=await frameEval("(()=>{const e=document.querySelector('.layout');return {x:e.style.overflowX,y:e.style.overflowY,grid:e.style.gridTemplateColumns,children:e.children.length}})()");
+  await click('[data-layout-overflow-both="auto"]');
+  await untilFrame("(()=>{const e=document.querySelector('.layout');return e.style.overflowX==='auto'&&e.style.overflowY==='auto'})()",9000);
+  const after=await frameEval("(()=>{const e=document.querySelector('.layout');return {x:e.style.overflowX,y:e.style.overflowY,grid:e.style.gridTemplateColumns,children:e.children.length}})()");
+  if(after.grid!==before.grid||after.children!==before.children)throw Error('Overflow preset changed source geometry '+JSON.stringify({before,after}));
+  await click('#source-undo');
+  await untilFrame("(()=>{const e=document.querySelector('.layout');return e.style.overflowX==="+JSON.stringify(before.x)+"&&e.style.overflowY==="+JSON.stringify(before.y)+"})()",9000);
+  await click('#source-redo');
+  await untilFrame("(()=>{const e=document.querySelector('.layout');return e.style.overflowX==='auto'&&e.style.overflowY==='auto'})()",9000);
+  await click('[data-layout-overflow-both="visible"]');
+  await untilFrame("(()=>{const e=document.querySelector('.layout');return e.style.overflowX==='visible'&&e.style.overflowY==='visible'})()",9000);
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-resume');
+  await untilFrame("(()=>{const e=document.querySelector('.layout');return e.style.overflowX==='visible'&&e.style.overflowY==='visible'})()",10000);
+  return {before,after,undoRedo:true,sourceChildrenPreserved:true,reopened:true};
  });}catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}

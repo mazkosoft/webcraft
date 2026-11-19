@@ -445,3 +445,13 @@ Evidence: 5/5 pure navigation tests; real site-B three-page GUI through fresh br
 **Not completed:** This M4 increment does not claim complete AT-07 eyedropper, full multi-appearance editor, comprehensive Illustrator SVG AT-13, M5 components, M6 publishing, M7 release or human signoff.
 
 **Additional clean-server acceptance:** `node tests/m0-acceptance-browser.mjs` Chrome **18/18 PASS**; `node tests/m1-multipage-workbench-browser.mjs` Chrome **39/39 PASS**, including native document backup/checkpoint reimport into a clean browser profile, independent project preservation, and atomic rollback on quota failure. These are engineering regressions, not the missing M1/M2 human signoff.
+
+### M3 incremental · atomic two-axis overflow recovery controls (2026-11-19)
+
+**Product increment:** The advanced Layout > Overflow & Scroll panel now has two explicit one-click controls: **两个方向显示内容** and **两个方向按需滚动**. Each updates `overflow-x` and `overflow-y` in a *single* editor transaction, retaining imported Grid/Flex expressions (`rem`, `%`, `minmax()`), children, source HTML, and the chosen responsive scope. Shared/locked or unavailable targets disable these actions. The controls are reversible through normal Undo/Redo and persist across Save/Close/Reopen. This avoids a half-updated axis when recovering clipped content; it does not automatically repair fundamentally oversized child elements.
+
+**Verification:** `tests/layout-overflow-both.test.mjs` 2/2 PASS, including mobile-only scope and preservation of desktop/tablet. Node full 420/420 PASS; `node scripts/build.mjs` PASS. Fresh-server Chrome GUI `WEBCRAFT_TEST_ONLY='M3 overflow dual-axis'` 1/1 PASS: imported Grid selected in real layer panel, both axes set in one action, no child/track mutation, undo/redo, visible recovery and save/reopen. Edge GUI result must be checked separately; a successful launch alone is not acceptance.
+
+**Remaining:** M3 full AT-03/12 human signoff and additional edge cases, M1/M2 signoff, M4–M7. No M7 completion, live deployment, or user acceptance claimed.
+
+**Additional browser confirmation:** Fresh-server Edge targeted GUI `WEBCRAFT_TEST_ONLY='M3 overflow dual-axis'` **1/1 PASS** (same source import, single-transaction recovery, undo/redo and persistence). Chrome and Edge were both executed against the current checkout at `127.0.0.1:43337`, not a stale server.

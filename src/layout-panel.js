@@ -57,7 +57,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
  <section class="layout-block layout-responsive"><div class="layout-block-heading"><strong>响应式修改范围</strong><small>避免误改其它屏幕</small></div>
   <p data-layout-range></p><div class="layout-responsive-options" role="group" aria-label="布局修改生效范围"><button type="button" data-layout-scope="base">所有屏幕</button><button type="button" data-layout-scope="device">仅当前宽度档</button></div><button type="button" data-layout-stack-mobile title="仅影响手机宽度（≤480px），桌面和原始 CSS 保持不变">手机端一键单列</button><button type="button" data-layout-reset>恢复当前宽度档的继承布局</button>
  </section>
- <details class="layout-overflow-controls"><summary>溢出与滚动</summary><div class="layout-overflow-fields"><label>水平内容<select data-layout-overflow="x" aria-label="水平溢出处理"><option value="visible">显示超出</option><option value="auto">自动滚动</option><option value="hidden">隐藏超出</option><option value="scroll">始终可滚动</option><option value="clip">裁切（不滚动）</option></select></label><label>垂直内容<select data-layout-overflow="y" aria-label="垂直溢出处理"><option value="visible">显示超出</option><option value="auto">自动滚动</option><option value="hidden">隐藏超出</option><option value="scroll">始终可滚动</option><option value="clip">裁切（不滚动）</option></select></label></div><p class="layout-overflow-note" role="status">调整显示范围不会删除图层；修改前请确认上方的断点作用范围。</p></details>
+ <details class="layout-overflow-controls"><summary>溢出与滚动</summary><div class="layout-overflow-fields"><label>水平内容<select data-layout-overflow="x" aria-label="水平溢出处理"><option value="visible">显示超出</option><option value="auto">自动滚动</option><option value="hidden">隐藏超出</option><option value="scroll">始终可滚动</option><option value="clip">裁切（不滚动）</option></select></label><label>垂直内容<select data-layout-overflow="y" aria-label="垂直溢出处理"><option value="visible">显示超出</option><option value="auto">自动滚动</option><option value="hidden">隐藏超出</option><option value="scroll">始终可滚动</option><option value="clip">裁切（不滚动）</option></select></label></div><div class="layout-overflow-actions"><button type="button" data-layout-overflow-both="visible" title="同时恢复两个方向的内容显示，不删除或移动任何子元素">两个方向显示内容</button><button type="button" data-layout-overflow-both="auto" title="两个方向都使用按需滚动，保留子元素及其布局">两个方向按需滚动</button></div><p class="layout-overflow-note" role="status">调整显示范围不会删除图层；修改前请确认上方的断点作用范围。</p></details>
  <details class="layout-insert"><summary>添加页面结构</summary><p>选择一个容器后添加为子项；没有选择时添加到页面。</p><div>${[['section','内容区'],['header','页头'],['footer','页脚'],['nav','导航'],['columns','双栏'],['cards','卡片网格']].map(([v,n])=>`<button type="button" data-layout-insert="${v}">${n}</button>`).join('')}</div></details>`;
  // One stable inspector: common edits remain visible, secondary controls fold away.
  // Fold preferences are local UI state, never CSS or project undo history.
@@ -122,6 +122,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
     ['columns','auto-columns'].includes(action)?['display','grid-template-columns']:
     action==='wrap'?['flex-wrap',...(next.display!==before.display?['display']:[])]:
     action==='gap-preset'?['column-gap','row-gap']:
+    action==='overflow-both'?['overflow-x','overflow-y']:
     action==='alignment'?(layoutDescription(before).mode==='grid'?['justify-items','align-items']:['justify-content','align-items']):
     action.endsWith('-mode')?[action.split('-')[0],...(value==='fill'?['box-sizing']:[])]:[action];
    const delta=Object.fromEntries(keys.filter(k=>next[k]!==undefined&&next[k]!==before[k]).map(k=>[k,next[k]]));
@@ -147,6 +148,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   else if(button.dataset.layoutInsert)insert(button.dataset.layoutInsert);
   else if(button.hasAttribute('data-layout-auto'))applyAction('auto-columns',element.querySelector('[data-layout-input="auto-columns"]').value);
   else if(button.dataset.layoutScope)scope(button.dataset.layoutScope==='device');
+  else if(button.hasAttribute('data-layout-overflow-both')){const s=valid();if(s&&!s.shared&&!s.locked)applyAction('overflow-both',button.dataset.layoutOverflowBoth);}
   else if(button.hasAttribute('data-layout-stack-mobile'))mobileStack();
   else if(button.hasAttribute('data-layout-reset'))reset();
   else if(button.hasAttribute('data-layout-padding-link')){linked=!linked;button.setAttribute('aria-pressed',String(linked));button.textContent=linked?'四边联动':'分别编辑';}
@@ -296,6 +298,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
    field.disabled=!s.enabled||s.shared||s.locked;
    if(field!==document.activeElement)field.value=s.own?.[prop]??s.css?.[prop]??'visible';
   }
+  for(const button of overflowControls.querySelectorAll('[data-layout-overflow-both]'))button.disabled=!s.enabled||s.shared||s.locked;
   const overflowX=css['overflow-x']??'visible',overflowY=css['overflow-y']??'visible';
   overflowControls.querySelector('.layout-overflow-note').textContent=
    ['hidden','clip'].includes(overflowX)||['hidden','clip'].includes(overflowY)
