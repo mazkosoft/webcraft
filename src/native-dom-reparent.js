@@ -21,7 +21,7 @@ export function nativeDOMDestinations(nodes,patches,selected){
  const safeChain=key=>{
   const visited=new Set();
   for(let cursor=key;cursor;){
-   if(cursor===source.key||visited.has(cursor)||!map.has(cursor))return false;
+   if(cursor===source.key||visited.has(cursor)||!map.has(cursor)||map.get(cursor).locked)return false;
    visited.add(cursor);cursor=map.get(cursor).parent;
   }
   return true;
@@ -29,7 +29,7 @@ export function nativeDOMDestinations(nodes,patches,selected){
  // An existing malformed tree cannot be used as the basis for a safe move.
  const sourceVisited=new Set();
  for(let cursor=source.key;cursor;){
-  if(sourceVisited.has(cursor)||!map.has(cursor))return [];
+  if(sourceVisited.has(cursor)||!map.has(cursor)||map.get(cursor).locked)return [];
   sourceVisited.add(cursor);cursor=map.get(cursor).parent;
  }
  const destinations=nodes.filter(node=>contentTags.has(node.tag)&&

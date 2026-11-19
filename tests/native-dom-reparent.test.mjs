@@ -57,3 +57,15 @@ test('malformed ancestor chains are rejected before producing a patch',()=>{
  const missing=nodes();missing.find(n=>n.key===b).parent='#missing';
  assert.deepEqual(nativeDOMDestinations(missing,project(),[c]),[]);
 });
+
+test('locked ancestors prevent moving descendants into or out of protected subtrees',()=>{
+ const before=project();
+ const lockedSource=nodes();lockedSource.find(n=>n.key===b).locked=true;
+ assert.deepEqual(nativeDOMDestinations(lockedSource,before,[c]),[]);
+ assert.throws(()=>stageNativeDOMReparent(before,lockedSource,[c],a));
+ const lockedTarget=nodes();lockedTarget.find(n=>n.key===a).locked=true;
+ const targets=nativeDOMDestinations(lockedTarget,before,[c]);
+ assert.ok(!targets.some(n=>n.key===b||n.key===a));
+ assert.throws(()=>stageNativeDOMReparent(before,lockedTarget,[c],a));
+ assert.deepEqual(before,project());
+});
