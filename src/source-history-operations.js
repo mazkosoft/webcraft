@@ -1,12 +1,14 @@
 import {applySourcePathRenameHistory} from './source-rename-history.js';
 import {applyM1RebindHistoryProject} from './m1-reviewed-dom-rebind.js';
+import {applyM5History} from './m5-project-ops.js';
 
 /** Apply an editor action as one reversible document operation.
  * Returns effects for the UI to perform after the source model is valid.
  * Never changes the active entry point when editing a different HTML file.
  */
 export function applySourceHistoryChange(project,change,{forward=false}={}){
- if(!project||!change||!['styles','file','precision','patch','rename','rebind'].includes(change.kind))throw Error('无法识别的历史操作');
+ if(!project||!change||!['styles','file','precision','patch','rename','rebind','m5'].includes(change.kind))throw Error('无法识别的历史操作');
+ if(change.kind==='m5')return applyM5History(project,change,{forward});
  if(change.kind==='rename')return applySourcePathRenameHistory(project,change,{forward});
  if(change.kind==='rebind')return applyM1RebindHistoryProject(project,change,{forward});
  const value=structuredClone(forward?change.after:change.before);

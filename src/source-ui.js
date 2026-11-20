@@ -31,6 +31,8 @@ import {applySourceHistoryChange} from './source-history-operations.js';
 import {scanProjectAssets,scanPublishedSiteAssets} from './project-preflight.js';
 import {listProjects} from './storage.js';
 import {freeformToSource} from './freeform-to-source.js';
+import {installM5Workbench} from './m5-ui.js';
+import {stageM5} from './m5-project-ops.js';
 
 const textTypes=/\.(html?|css|[mc]?js|json|txt|svg|md)$/i;
 const encode=bytes=>{let s='';for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(s);};
@@ -74,6 +76,7 @@ export function bindSourceEditor({saveCanvas,toast}){
  home.querySelector('.home-import-actions').append(m1SavedHome);
  let stopTargetFeedback=null;let project=null,session=null,selected=null,history=[],redo=[],loadTicket=0,switching=false,dirty=false,documentPhase='saved',queue=Promise.resolve(),timer,revision=0,workspace=null,paletteKeyHandler=null,undoClickHandler=null,designFlow=null,commandPalette=null,codeBaseline=null,pendingSelection=null;
  let authorityToken=null; // Confirmed M1 and JSON-backup forks use one CAS source authority.
+ let m5Workbench=null;
  const $=s=>dialog.querySelector(s),status=message=>{if($('#source-status')){$('#source-status').textContent=message;$('#source-status').title=message;}};
  const sourceHasDraft=()=>!!$('#source-code')?.closest('.source-code-panel')?.classList.contains('has-unapplied-code');
  function updateDocumentBadge(){const element=$('#source-save-state');if(!element)return;
@@ -348,10 +351,10 @@ export function bindSourceEditor({saveCanvas,toast}){
  async function chooseSaved(){if(!safeFlushCodeEditor().ok)return;await workspace?.flush();if(!await save())return;const picker=document.createElement('dialog');picker.id='source-project-picker';picker.innerHTML='<h2>已保存文档</h2><div class="saved-document-list"></div><button class="picker-close">关闭</button>';document.body.append(picker);picker.querySelector('.picker-close').onclick=()=>{picker.close();picker.remove();};picker.addEventListener('cancel',()=>picker.remove());const items=Object.entries(await readRecord('projects')||{}).sort((a,b)=>b[1].updatedAt-a[1].updatedAt);for(const [id,meta]of items){const button=document.createElement('button');button.textContent=meta.name+' · '+new Date(meta.updatedAt).toLocaleString('zh-CN');button.onclick=async()=>{try{const next=validateSource(await readRecord('project:'+id));await release();project=next;await restoreJournal();picker.close();picker.remove();workbench();}catch(error){onError(error);}};picker.querySelector('.saved-document-list').append(button);}if(!items.length)picker.querySelector('.saved-document-list').textContent='还没有保存的文档';picker.showModal();}
  async function blank(){if(!safeFlushCodeEditor().ok)return;switching=true;dialog.inert=true;try{await workspace?.flush();if(project&&!await save())return;await release();project={id:crypto.randomUUID(),name:'未命名网页',entry:'index.html',runScripts:false,patches:{},files:[{path:'index.html',data:encode(new TextEncoder().encode('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>未命名网页</title><style>html{height:100%}html,body{margin:0;min-height:100%;font-family:Arial,sans-serif;background:#fff}*{box-sizing:border-box}</style></head><body></body></html>'))}]};history=[];redo=[];revision++;await save();if(!dialog.open)dialog.showModal();workbench();}finally{switching=false;dialog.inert=false;}}
  function workbench(){
-  stopTargetFeedback?.();stopTargetFeedback=null;designFlow?.destroy();workspace?.destroy();home.hidden=true;if(!dialog.open)dialog.showModal();
-  dialog.classList.add('source-full');dialog.innerHTML=`<header class="source-header"><div class="header-brand"><strong>Webcraft <small class="workbench-version">${runtimeVersion} · 设计工作区</small></strong></div><div class="header-doc"><button id="source-project-name" title="重命名文档">${esc(project.name)}</button><span id="source-save-state" data-state="saved" aria-live="polite">已保存</span><span id="source-active-target" role="status" title="当前画布所选目标与编辑范围">未选对象</span><span id="source-status" role="status"></span></div><div class="header-actions"><button id="source-new">打开文件夹</button><button id="source-save" class="doc-primary">保存</button><button id="source-export">导出网站 ZIP</button><button id="source-close">关闭文档</button></div>
+  stopTargetFeedback?.();stopTargetFeedback=null;m5Workbench?.destroy();m5Workbench=null;designFlow?.destroy();workspace?.destroy();home.hidden=true;if(!dialog.open)dialog.showModal();
+  dialog.classList.add('source-full');dialog.innerHTML=`<header class="source-header"><div class="header-brand"><strong>Webcraft <small class="workbench-version">${runtimeVersion} · 设计工作区</small></strong></div><div class="header-doc"><button id="source-project-name" title="重命名文档">${esc(project.name)}</button><span id="source-save-state" data-state="saved" aria-live="polite">已保存</span><span id="source-active-target" role="status" title="当前画布所选目标与编辑范围">未选对象</span><span id="source-status" role="status"></span></div><div class="header-actions"><button id="source-new">打开文件夹</button><button id="m5-open" type="button">组件与资源</button><button id="source-save" class="doc-primary">保存</button><button id="source-export">导出网站 ZIP</button><button id="source-close">关闭文档</button></div>
   </header>
-  <div class="source-controls studio-modebar"><label>页面 <select id="source-entry">${sourcePages(project).map(p=>`<option ${p===project.entry?'selected':''}>${esc(p)}</option>`).join('')}</select></label><label><input id="source-scripts" type="checkbox" ${project.runScripts?'checked':''}> 原站交互</label><label class="design-mode-toggle"><input id="source-select-mode" type="checkbox" checked> 设计模式</label><button id="source-preview-mode" type="button" title="临时停用画布选择，测试页面行为；不会自动开启网站脚本">测试交互</button><span id="source-mode-feedback" role="status">选择和修改网页对象</span><button id="source-refresh">重新加载</button><button type="button" id="source-compare" title="按住查看当前源文件：临时隐藏画布修改；松开立即恢复，不改变文件和历史" aria-label="按住对比当前源文件">按住看原稿</button><span class="modebar-spacer"></span><button id="source-undo" disabled>撤销</button><button id="source-redo" disabled>重做</button></div>
+  <div class="source-controls studio-modebar"><label>页面 <select id="source-entry">${sourcePages(project).map(p=>`<option ${p===project.entry?'selected':''}>${esc(p)}</option>`).join('')}</select></label><button type="button" id="m5-new-page" title="创建空白、关联或独立页面">＋ 新建页面</button><label><input id="source-scripts" type="checkbox" ${project.runScripts?'checked':''}> 原站交互</label><label class="design-mode-toggle"><input id="source-select-mode" type="checkbox" checked> 设计模式</label><button id="source-preview-mode" type="button" title="临时停用画布选择，测试页面行为；不会自动开启网站脚本">测试交互</button><span id="source-mode-feedback" role="status">选择和修改网页对象</span><button id="source-refresh">重新加载</button><button type="button" id="source-compare" title="按住查看当前源文件：临时隐藏画布修改；松开立即恢复，不改变文件和历史" aria-label="按住对比当前源文件">按住看原稿</button><span class="modebar-spacer"></span><button id="source-undo" disabled>撤销</button><button id="source-redo" disabled>重做</button></div>
   <main class="source-layout"><aside class="source-files"><h3>项目文件</h3><input id="source-search" placeholder="搜索文件路径" aria-label="搜索文件路径"><select id="source-file" size="24" aria-label="项目文件">${project.files.map(f=>`<option value="${esc(f.path)}">${esc(f.path)}</option>`).join('')}</select><p>保留原目录；修改只保存到浏览器和导出的 ZIP。</p></aside><section class="source-center"><div class="source-preview"><iframe id="source-frame" title="网页编辑画布" sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer"></iframe></div><details class="source-code-panel"><summary>编辑选中文件的源代码</summary><textarea id="source-code" spellcheck="false" aria-label="文件源代码"></textarea><button id="source-apply-file">应用文件并重新加载</button><span>修改前可撤销；此处直接编辑原文件内容。</span></details></section><aside class="source-inspector"><h3>属性</h3><p id="source-selection">属性检查器</p><div id="inspector-empty" class="inspector-empty"><b>从画布开始</b><p>点击网页元素直接选择。或者选择工具，在画布上创建新内容。</p><div class="inspector-starters"><button type="button" data-inspector-tool="cursor">选择 V</button><button type="button" data-inspector-tool="text" data-inspector-insert="text">＋ 插入文字</button><button type="button" data-inspector-tool="rect" data-inspector-insert="rect">＋ 插入矩形</button></div></div><div id="source-properties" hidden><label>文字内容<textarea id="source-text" rows="5"></textarea></label><p id="source-text-note"></p><button id="source-text-parent" hidden>选择父元素修改样式</button><label>文字颜色<input id="source-color" type="color"></label><label><span><input id="source-background-enabled" type="checkbox"> 覆盖背景颜色</span><input id="source-background" type="color"></label><label id="source-image-row">图片资源<select id="source-image"><option value="">保持原图</option>${project.files.filter(f=>/\.(png|jpe?g|gif|webp|svg|avif)$/i.test(f.path)).map(f=>`<option>${esc(f.path)}</option>`).join('')}</select></label><label>CSS 类<input id="source-class" type="text" placeholder="多个类名用空格分隔" aria-label="元素CSS类名"></label><button id="source-apply-element">应用元素修改</button></div><p>V 移动 · Shift 多选 · Ctrl T 变换 · 空格抓手。切换至“测试交互”可检验网页行为。</p></aside></main>`;
   stopTargetFeedback=designSession.subscribe(target=>{const indicator=$('#source-active-target');if(!indicator)return;if(target.engine!=='html'||target.documentId!==project?.id){indicator.textContent='未选对象';return;}const scope={shared:'共享样式',appearance:'外观层',multiple:'多选',instance:'当前对象',empty:'未选择'}[target.scope];indicator.textContent=target.keys.length?`${target.name} · ${scope}`:'未选对象';indicator.title=[target.path.join(' / '),target.reason].filter(Boolean).join(' · ')||'画布、图层及属性检查器使用同一对象状态';},{immediate:true});
   $('#source-project-name').onclick=()=>{const name=prompt('文档名称',project.name);if(name?.trim()){project.name=name.trim().slice(0,100);$('#source-project-name').textContent=project.name;changed();save();}};
@@ -465,7 +468,12 @@ export function bindSourceEditor({saveCanvas,toast}){
    const from=forward?redo:history,to=forward?history:redo,change=from.at(-1);if(!change)return;
    try{
     const effect=applySourceHistoryChange(project,change,{forward});
-    from.pop();to.push(change);changed();fileEditor($('#source-file').value,{discard:true});
+    from.pop();to.push(change);changed();
+    if(effect.kind==='m5'){
+     synchronizeM5PageLists();fileEditor(project.entry,{discard:true});
+     await refresh();m5Workbench?.refresh();return;
+    }
+    fileEditor($('#source-file').value,{discard:true});
     if(effect.refreshStyles){workspace.refreshStyles();if(effect.refreshPatches)send({type:'source-patches',patches:project.patches[project.entry]||{}});return;}
     if(effect.refreshPrecision){workspace.refreshPrecision();return;}
     if(effect.refresh){await refresh();return;}
@@ -481,6 +489,38 @@ export function bindSourceEditor({saveCanvas,toast}){
   $('#source-undo').onclick=()=>undo(false);$('#source-redo').onclick=()=>undo(true);
   if(undoClickHandler)document.removeEventListener('click',undoClickHandler,true);undoClickHandler=event=>{const button=event.target.closest?.('#source-undo,#source-redo');if(button){event.preventDefault();event.stopPropagation();undo(button.id==='source-redo');}};document.addEventListener('click',undoClickHandler,true);
   workspace=bindDOMWorkspace({root:dialog,send,getProject:()=>project,save,toast,commitFiles:(before,after,label)=>{record({label,kind:'styles',path:project.entry,before,after});fileEditor($('#source-file').value);},commitPrecision:(page,before,after)=>record({kind:'precision',path:page,before,after}),commit:(page,before,after)=>record({kind:'patch',path:page,before,after})});
+
+ function synchronizeM5PageLists(){
+  const pageSelect=$('#source-entry'),fileSelect=$('#source-file');
+  if(!pageSelect||!fileSelect)return;
+  const pages=sourcePages(project);
+  pageSelect.replaceChildren(...pages.map(path=>{
+   const option=document.createElement('option');option.value=path;option.textContent=path;return option;
+  }));
+  pageSelect.value=project.entry;
+  const old=fileSelect.value;
+  fileSelect.replaceChildren(...project.files.map(file=>{
+   const option=document.createElement('option');option.value=file.path;option.textContent=file.path;return option;
+  }));
+  const next=project.files.some(file=>file.path===old)?old:project.entry;
+  fileSelect.value=next;
+  $('#source-search').value='';
+ }
+ async function commitM5Change(label,mutate){
+  const sourceDraft=safeFlushCodeEditor();
+  if(!sourceDraft.ok)throw Error('请先处理当前 HTML 源码草稿');
+  await workspace?.flush();
+  const transaction=stageM5(project,mutate);
+  if(JSON.stringify(transaction.before)===JSON.stringify(transaction.after))return transaction.output;
+  record({kind:'m5',label,path:project.entry,before:transaction.before,after:transaction.after});
+  synchronizeM5PageLists();
+  fileEditor(project.entry,{discard:true});
+  await refresh();
+  return transaction.output;
+ }
+  m5Workbench=installM5Workbench({root:dialog,getProject:()=>project,
+   getSelection:()=>selected,commit:commitM5Change,download,toast});
+  $('#m5-new-page').onclick=()=>{m5Workbench.open();$('#m5-page-name')?.focus();};
   // The DOM workspace installs its own Save handler; keep one authoritative document save action.
   $('#source-save').onclick=async()=>{const flushed=safeFlushCodeEditor();if(!flushed.ok)return;const changedCode=flushed.changed;status('正在保存…');await workspace.flush();if(await save()&&changedCode)await refresh();};
   const compareButton=$('#source-compare');let comparisonPointer=null;const endCompare=()=>{if(comparisonPointer===null)return;comparisonPointer=null;workspace?.compareOriginal(false);compareButton.setAttribute('aria-pressed','false');compareButton.blur();};compareButton.addEventListener('pointerdown',event=>{if(event.button!==0||comparisonPointer!==null)return;if(!workspace?.compareOriginal(true)){toast('请等待画布完成加载或当前调整结束');return;}comparisonPointer=event.pointerId;compareButton.setPointerCapture(event.pointerId);compareButton.setAttribute('aria-pressed','true');event.preventDefault();});for(const name of ['pointerup','pointercancel','lostpointercapture'])compareButton.addEventListener(name,endCompare);compareButton.addEventListener('keydown',event=>{if((event.code==='Space'||event.code==='Enter')&&comparisonPointer===null){if(!workspace?.compareOriginal(true))return;comparisonPointer='keyboard';compareButton.setAttribute('aria-pressed','true');event.preventDefault();}});compareButton.addEventListener('keyup',event=>{if(comparisonPointer==='keyboard'&&(event.code==='Space'||event.code==='Enter')){endCompare();event.preventDefault();}});compareButton.addEventListener('blur',endCompare);
@@ -1090,13 +1130,13 @@ export function bindSourceEditor({saveCanvas,toast}){
   try{workspace?.receive(d);}catch(error){onError(error);return;}
   if(d?.type==='source-selection'){designFlow?.updateCount(d.selected?.length||0);}
   if(d?.type==='source-selection'&&(d.selected.length!==1||d.selected[0].startsWith('@group:'))){selected=null;$('#source-properties').hidden=true;}
-  if(d?.type==='source-ready'){updateDocumentBadge();send({type:'source-mode',selecting:$('#source-select-mode').checked});if(pendingSelection){send({type:'canvas-command',action:'select',key:pendingSelection});pendingSelection=null;}const unresolved=project.bindingDiagnostics?.[project.entry]?.unresolved||[];status(unresolved.length?`⚠ ${unresolved.length} 个对象绑定需检查，未自动匹配`:dirty?'有未保存的修改':'已保存到本地 · 可继续编辑');$('#source-resources')?.remove();}
+  if(d?.type==='source-ready'){m5Workbench?.refresh();updateDocumentBadge();send({type:'source-mode',selecting:$('#source-select-mode').checked});if(pendingSelection){send({type:'canvas-command',action:'select',key:pendingSelection});pendingSelection=null;}const unresolved=project.bindingDiagnostics?.[project.entry]?.unresolved||[];status(unresolved.length?`⚠ ${unresolved.length} 个对象绑定需检查，未自动匹配`:dirty?'有未保存的修改':'已保存到本地 · 可继续编辑');$('#source-resources')?.remove();}
   if(d?.type==='source-resources'&&Array.isArray(d.missing)){
    let list=$('#source-resources');if(!list){list=document.createElement('details');list.id='source-resources';list.innerHTML='<summary>资源加载诊断</summary><ul></ul>';$('.source-inspector').append(list);}const ul=list.querySelector('ul');ul.replaceChildren();for(const path of d.missing.slice(0,50)){const li=document.createElement('li');li.textContent=String(path).slice(0,500);ul.append(li);}
   }
   if(d?.type!=='source-select'||!sourcePages(project).includes(d.page)||typeof d.selector!=='string'||d.selector.length>3000)return;
   designFlow?.updateSelection(d);
-  if(selected?.selector!==d.selector||selected?.page!==d.page)delete $('#source-text').dataset.dirty;selected=d;if($('#source-class')!==document.activeElement)$('#source-class').value=d.attributes?.class||'';$('#source-class').dataset.original=d.attributes?.class||'';$('#source-class').disabled=d.nodeType===3||!!d.locked;$('#source-class').closest('label').hidden=d.nodeType===3;$('#source-selection').textContent=d.name||d.design?.name||d.tag;$('#source-properties').hidden=false;$('#source-text').disabled=d.text===null||!!d.runtimeOnly;if($('#source-text')!==document.activeElement&&!$('#source-text').dataset.dirty)$('#source-text').value=d.text===null?'':d.text;$('#source-text').placeholder=d.text===null?'请先选择具体文字图层':'输入文字内容';$('#source-text-note').textContent=d.runtimeOnly?'这是运行时替换的文本；请选择父对象或编辑源码。':d.nodeType===3?'这段文字与父元素共用样式。':d.text===null?'展开容器并选择具体文字节点后编辑。':'';$('#source-text-parent').hidden=!d.owner;
+  if(selected?.selector!==d.selector||selected?.page!==d.page)delete $('#source-text').dataset.dirty;selected=d;m5Workbench?.refresh();if($('#source-class')!==document.activeElement)$('#source-class').value=d.attributes?.class||'';$('#source-class').dataset.original=d.attributes?.class||'';$('#source-class').disabled=d.nodeType===3||!!d.locked;$('#source-class').closest('label').hidden=d.nodeType===3;$('#source-selection').textContent=d.name||d.design?.name||d.tag;$('#source-properties').hidden=false;$('#source-text').disabled=d.text===null||!!d.runtimeOnly;if($('#source-text')!==document.activeElement&&!$('#source-text').dataset.dirty)$('#source-text').value=d.text===null?'':d.text;$('#source-text').placeholder=d.text===null?'请先选择具体文字图层':'输入文字内容';$('#source-text-note').textContent=d.runtimeOnly?'这是运行时替换的文本；请选择父对象或编辑源码。':d.nodeType===3?'这段文字与父元素共用样式。':d.text===null?'展开容器并选择具体文字节点后编辑。':'';$('#source-text-parent').hidden=!d.owner;
   for(const [id,value]of [['source-color',d.color],['source-background',d.background]]){const el=$('#'+id);el.value=hex(String(value));el.dataset.original=el.value;}
   $('#source-background-enabled').checked=false;
   $('#source-image-row').hidden=!['img','image'].includes(d.tag);$('#source-image').value='';

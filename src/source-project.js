@@ -16,6 +16,7 @@ import {validateSnapshot} from './snapshot.js';
 import {planPages} from './html-import.js';
 import {validateVector,vectorSVG,validateGradient,parsePath} from './drawing.js';
 import {validatePreservedSVG} from './svg-preserve.js';
+import {validateComponents,validateProjectStyles,validateComponentRef} from './m5-component-model.js';
 import {gradientPaint} from './gradient-data.js';
 import {cleanStyle} from './model.js';
 import {applyDOMEffects} from './dom-effects.js';
@@ -38,6 +39,9 @@ export function validateSource(p){
  }
  if(!seen.has(p.entry)||!p.entry.match(/\.html?$/i))throw new Error('请选择有效 HTML 入口');
  if(!p.patches||typeof p.patches!=='object'||Array.isArray(p.patches)||JSON.stringify(p.patches).length>8e6)throw new Error('编辑记录不正确');
+ const masters=validateComponents(p.components||[]),library=validateProjectStyles(p.componentStyles||[]);
+ if(p.components!==undefined)p.components=masters;
+ if(p.componentStyles!==undefined)p.componentStyles=library;
  for(const [page,patches]of Object.entries(p.patches)){
   if(!seen.has(page)||!/^.*\.html?$/i.test(page)||!patches||typeof patches!=='object'||Array.isArray(patches))throw new Error('编辑记录页面无效');
   for(const [selector,patch]of Object.entries(patches)){
@@ -77,6 +81,8 @@ export function validateSource(p){
      if(value.kind==='text'&&(typeof value.text!=='string'||value.text.length>20000))throw new Error('文字过长');
      if(value.kind==='clone'&&(typeof value.source!=='string'||value.source.length>3000||value.source===selector))throw new Error('复制来源无效');continue;
     }
+    if(key==='componentRef'){validateComponentRef(value,masters,patch);continue;}
+    if(key==='componentStyleSource'){if(typeof value!=='string'||!library.some(style=>style.id===value))throw Error('工程样式来源丢失');continue;}
     if(key==='domParent'){if(patch.element||!( /^#[a-zA-Z_][a-zA-Z0-9_-]*$/.test(selector)||/^\[data-studio-node="[a-zA-Z0-9-]{1,90}"\]$/.test(selector)))throw Error('只有稳定标识的原始 HTML 节点可以跨容器移动');if(!value||typeof value!=='object'||Array.isArray(value)||Object.keys(value).length!==1||typeof value.parent!=='string'||value.parent.length>3000||!(value.parent==='body'||/^#[a-zA-Z_][a-zA-Z0-9_-]*$/.test(value.parent)||/^\[data-studio-node="[a-zA-Z0-9-]{1,90}"\]$/.test(value.parent)||/^\[data-studio-added="[a-zA-Z0-9-]{1,90}"\]$/.test(value.parent)))throw Error('HTML 父容器地址无效');continue;}
     if(key==='binding'){if(!value||typeof value.tag!=='string'||!/^#text$|^[a-zA-Z][a-zA-Z0-9:_-]*$/.test(value.tag)||typeof value.namespace!=='string'||value.namespace.length>256||!/^https?:\/\//.test(value.namespace))throw Error('节点绑定无效');continue;}
     if(key==='attributes'){validateAttributes(value);continue;}

@@ -9,7 +9,7 @@
 import {planResponsiveLayout,safeLayoutSnapshot} from './native-responsive-layout.js';
 import {validateVector} from './drawing.js';
 const addedSelector=/^\[data-studio-added="([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})"\]$/i;
-const allowedPatch=new Set(['element','design','binding','text','css','attributes','color','background-color','variants']);
+const allowedPatch=new Set(['element','design','binding','text','css','attributes','color','background-color','variants','componentRef','componentStyleSource']);
 const allowedDesign=new Set(['name','label','locked','smart','z','width','height','fontSize','opacity','hidden','deleted','x','y','rotation','scaleX','scaleY']);
 const allowedText=new Set(['kind','id','text','x','y','w','h']);
 const allowedVector=new Set(['kind','id','vector','shape','svg','x','y','w','h']);

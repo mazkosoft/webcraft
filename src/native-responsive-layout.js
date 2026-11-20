@@ -25,16 +25,18 @@ export function planResponsiveLayout(variants){
  return rules;
 }
 
-const snapshotTags=new Set('section article main header footer nav aside div p span h1 h2 h3 h4 h5 h6 ul ol li strong em b i small'.split(' '));
+const snapshotTags=new Set('section article main header footer nav aside div p span h1 h2 h3 h4 h5 h6 ul ol li strong em b i small a'.split(' '));
 const snapshotStyles=new Set([...layoutProperties,
  'position','left','right','top','bottom','margin','margin-top','margin-right','margin-bottom','margin-left',
- 'background-color','color','border','border-radius','font-size','font-weight','line-height','text-align','overflow']);
+ 'background-color','color','border','border-radius','font-size','font-family','font-weight','line-height','text-align','overflow','min-height','box-sizing','white-space','text-decoration']);
 /** Deliberately narrow: plain passive content containers, not imported DOM. */
 export function safeLayoutSnapshot(node,depth=0,count={value:0}){
  if(++count.value>40||depth>6||!node||typeof node!=='object'||Array.isArray(node))return false;
  if(Object.hasOwn(node,'text'))return Object.keys(node).length===1&&typeof node.text==='string'&&node.text.length<=10000;
  if(!snapshotTags.has(node.tag)||Object.keys(node).some(key=>!['tag','attrs','styles','children'].includes(key))||
- !node.attrs||Object.keys(node.attrs).length||!node.styles||!Array.isArray(node.children)||node.children.length>30)return false;
+ !node.attrs||Object.keys(node.attrs).some(key=>node.tag!=='a'||key!=='href')||
+ (node.tag==='a'&&(!node.attrs.href||!(/^(?:#[A-Za-z0-9_-]{1,80}|\/?(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.html?(?:#[A-Za-z0-9_-]{1,80})?|https:\/\/[a-z0-9.-]+(?:\/[^\s<>\"'\\]*)?)$/i.test(node.attrs.href))))||
+ !node.styles||!Array.isArray(node.children)||node.children.length>30)return false;
  for(const [key,value]of Object.entries(node.styles)){
   if(!snapshotStyles.has(key)||typeof value!=='string'||value.length>1000||
    /[<>{};\x00-\x1f]/.test(value)||(typeof CSS!=='undefined'&&typeof CSS.supports==='function'&&!CSS.supports(key,value)))return false;

@@ -24,6 +24,9 @@ export function nativePatchPlan(patch={}){
    }
    if(Object.keys(baked).length)native.design=baked;
    if(Object.keys(left).length)residual.design=left;
+  }else if(['componentRef','componentStyleSource'].includes(key)){
+   // M5 editor-only provenance is already materialized into the validated
+   // standalone element; never publish an editor master ID to public HTML.
   }else if(key==='binding')residual.binding=clone(value);
   else {residual[key]=clone(value);uncompiled.push(key);}
  }
@@ -132,6 +135,7 @@ function safeStaticShape(doc,source){
 function staticSnapshotNode(doc,model){
  if(Object.hasOwn(model,'text'))return doc.createTextNode(model.text);
  const node=doc.createElement(model.tag);
+ if(model.tag==='a'&&model.attrs?.href)node.setAttribute('href',model.attrs.href);
  for(const [key,value] of Object.entries(model.styles))
   if(!style(node,key,value,''))return null;
  for(const child of model.children){

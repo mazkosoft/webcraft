@@ -2101,5 +2101,252 @@ try{
   await click('#source-export-dialog [data-export-cancel]');
   return {sourceVersions:['Adobe Illustrator 25.2.1','Adobe Illustrator 19.2.0'],images:assets.map(a=>a.id),reopen:true,byteIdentical:true,strictStatic:true};
  });
+ await run('M5 AT-08 shared navigation three pages instance override detached independence and static publishing',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",10000);
+  await click('#home-new');await untilFrame('!!document.body',13000);
+  await click('#m5-open');await until("document.querySelector('#m5-dialog')?.open===true",7000);
+  const set=async(selector,value)=>evaluate("(()=>{const el=document.querySelector("+JSON.stringify(selector)+");if(!el)return false;el.value="+JSON.stringify(String(value))+";el.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await set('#m5-new-name','Navigation Shared');
+  await click('#m5-create-nav');
+  await until("document.querySelector('[data-m5-insert]')!==null",12000);
+  const master=await evaluate("document.querySelector('[data-m5-insert]').dataset.m5Insert");
+  await click('[data-m5-insert="'+master+'"]');
+  await untilFrame("document.querySelectorAll('nav[data-studio-added]').length===1",14000);
+  if(await frameEval("document.querySelector('nav[data-studio-added] a')?.getAttribute('href')")!=='index.html')
+   throw Error('M5 navigation links not real DOM anchors');
+  await set('#m5-page-name','Works');await set('#m5-page-slug','works');
+  await set('#m5-page-mode','shared');
+  await set('#m5-page-master',master);
+  await click('#m5-page-create');
+  await until("document.querySelector('#source-entry')?.value==='works.html'",15000);
+  await untilFrame("document.querySelectorAll('nav[data-studio-added]').length===1",15000);
+  const workId=await frameEval("document.querySelector('nav[data-studio-added]')?.dataset.studioAdded");
+  await click('#m5-close');
+  await click('[data-dom-select="[data-studio-added=\\"'+workId+'\\"]"]');
+  await click('#m5-open');
+  await until("document.querySelector('#m5-instance-status')?.textContent.includes('Navigation Shared')",8000);
+  await set('#m5-local-height',118);
+  await click('#m5-height-apply');
+  await untilFrame("Math.abs(parseFloat(getComputedStyle(document.querySelector('nav[data-studio-added]')).height)-118)<2",13000);
+  await set('#m5-page-name','About');await set('#m5-page-slug','about');
+  await set('#m5-page-mode','shared');await set('#m5-page-master',master);
+  await click('#m5-page-create');
+  await until("document.querySelector('#source-entry')?.value==='about.html'",13000);
+  await untilFrame("document.querySelectorAll('nav[data-studio-added]').length===1",15000);
+  const aboutId=await frameEval("document.querySelector('nav[data-studio-added]')?.dataset.studioAdded");
+  await click('#m5-close');
+  await click('[data-dom-select="[data-studio-added=\\"'+aboutId+'\\"]"]');
+  await click('#m5-open');
+  await until("document.querySelector('#m5-detach')?.disabled===false",9000);
+  await click('#m5-detach');
+  await until("document.querySelector('#m5-detach')?.disabled===true",13000);
+  // Edit master while About remains detached. Its nav snapshot is preserved.
+  await click('[data-m5-pick="'+master+'"]');
+  await until("document.querySelector('#m5-nav-editor')?.open===true",9000);
+  await set('#m5-nav-bg','#194466');
+  await set('#m5-nav-font',22);
+  await set('#m5-nav-links','首页|index.html\n作品|works.html\n关于|about.html\n动态|news.html');
+  await click('#m5-nav-save');
+  await until("document.querySelector('#m5-status')?.textContent.includes('更新导航主件')",13000);
+  await untilFrame("document.querySelector('nav[data-studio-added]')?.querySelectorAll('a').length===3",10000);
+  await click('#m5-close');
+  // Confirm other pages now see the new menu, while the detached About does not.
+  await set('#source-entry','works.html');
+  await untilFrame("document.querySelector('nav[data-studio-added]')?.querySelectorAll('a').length===4",15000);
+  const workState=await frameEval("(()=>{const node=document.querySelector('nav[data-studio-added]');return {height:parseFloat(getComputedStyle(node).height),background:getComputedStyle(node).backgroundColor,links:[...node.querySelectorAll('a')].map(a=>a.getAttribute('href'))}})()");
+  if(Math.abs(workState.height-118)>2||workState.background!=='rgb(25, 68, 102)'||
+   workState.links.at(-1)!=='news.html')throw Error('M5 shared override or master synchronization failed '+JSON.stringify(workState));
+  await set('#source-entry','index.html');
+  await untilFrame("document.querySelector('nav[data-studio-added]')?.querySelectorAll('a').length===4",15000);
+  await set('#source-entry','about.html');
+  await untilFrame("document.querySelector('nav[data-studio-added]')?.querySelectorAll('a').length===3",15000);
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",12000);
+  await click('#home-resume');
+  await until("document.querySelector('#source-entry')?.value==='about.html'",15000);
+  await untilFrame("document.querySelector('nav[data-studio-added]')?.querySelectorAll('a').length===3",15000);
+  const seen=new Map(await Promise.all((await readdir(out)).filter(name=>name.endsWith('.zip')).map(async name=>[name,(await stat(join(out,name))).mtimeMs])));
+  await click('#source-export');await until("document.querySelector('#source-export-dialog')?.open===true",8000);
+  await set('#source-export-mode','static');await click('#source-export-dialog [data-export-confirm]');
+  let filename;
+  for(let j=0;j<140;j++){
+   for(const file of (await readdir(out)).filter(name=>name.endsWith('.zip'))){
+    const time=(await stat(join(out,file))).mtimeMs;
+    if(!seen.has(file)||time>seen.get(file)){filename=file;break;}
+   }
+   if(filename)break;await sleep(135);
+  }
+  if(!filename)throw Error('M5 static ZIP did not download: '+await evaluate("document.querySelector('#source-export-dialog .export-result')?.textContent"));
+  const files=readStoredZip(new Uint8Array(await readFile(join(out,filename))));
+  const html=Object.fromEntries(['index.html','works.html','about.html'].map(name=>
+   [name,new TextDecoder().decode(files.get(name)||new Uint8Array())]));
+  const report=JSON.parse(new TextDecoder().decode(files.get('homepage-studio-export-report.json')||new Uint8Array()));
+  if(!html['index.html'].includes('href="news.html"')||
+   !html['works.html'].includes('href="news.html"')||
+   html['about.html'].includes('href="news.html"')||
+   Object.values(html).some(text=>text.includes('data-studio-export-runtime'))||
+   report.warnings.length)
+   throw Error('M5 static website lost linked/detached nav '+JSON.stringify({sizes:Object.fromEntries(Object.entries(html).map(([k,v])=>[k,v.length])),warnings:report.warnings}));
+  await click('#source-export-dialog [data-export-cancel]');
+  return {master,workId,aboutId,threePages:true,localHeight118:true,masterUpdates:true,detachedIndependence:true,reopened:true,staticZIP:filename};
+ });
+ await run('M5 AT-09 project and my libraries default private exclusion portable imports and explicit conflict resolution',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",10000);
+  await click('#home-new');await untilFrame('!!document.body',13000);
+  const set=async(selector,value)=>evaluate("(()=>{const field=document.querySelector("+JSON.stringify(selector)+");if(!field)return false;field.value="+JSON.stringify(String(value))+";field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await click('#m5-open');await until("document.querySelector('#m5-dialog')?.open===true",8000);
+  await set('#m5-new-name','Portable Navigation');await click('#m5-create-nav');
+  await until("document.querySelector('[data-m5-insert]')!==null",12000);
+  const master=await evaluate("document.querySelector('[data-m5-insert]').dataset.m5Insert");
+  await click('[data-m5-insert="'+master+'"]');
+  await untilFrame("document.querySelectorAll('nav[data-studio-added]').length===1",15000);
+  await click('[data-m5-save-mine-component="'+master+'"]');
+  await until("document.querySelectorAll('[data-m5-use-mine]').length===1",9000);
+  await click('#m5-close');
+  await evaluate("document.querySelector('.dom-quick-add').open=true");
+  await click('[data-quick-add="rect"]');
+  await untilFrame("document.querySelector('[data-vector-path]')!==null",14000);
+  await click('#m5-open');
+  await set('#m5-style-name','Published Appearance');await click('#m5-style-save');
+  await until("document.querySelector('[data-m5-apply-style]')!==null",12000);
+  const style=await evaluate("document.querySelector('[data-m5-apply-style]').dataset.m5ApplyStyle");
+  await click('[data-m5-apply-style="'+style+'"]');
+  await until("document.querySelector('#m5-status')?.textContent.includes('应用可独立编辑')",12000);
+  await click('[data-m5-save-mine-style="'+style+'"]');
+  await until("document.querySelectorAll('[data-m5-use-mine]').length===2",9000);
+  await set('#m5-style-name','Unused Private Style');
+  await click('#m5-style-save');
+  await until("document.querySelectorAll('[data-m5-apply-style]').length===2",12000);
+  const before=new Map(await Promise.all((await readdir(out)).filter(n=>n.endsWith('.json')).map(async n=>[n,(await stat(join(out,n))).mtimeMs])));
+  await click('#m5-export-pack');
+  let packageFile;
+  for(let i=0;i<100;i++){
+   for(const name of (await readdir(out)).filter(n=>/^webcraft-components(?: \(\d+\))?\.json$/.test(n))){
+    const timestamp=(await stat(join(out,name))).mtimeMs;
+    if(!before.has(name)||timestamp>before.get(name)){packageFile=name;break;}
+   }
+   if(packageFile)break;await sleep(100);
+  }
+  if(!packageFile)throw Error('Portable M5 component package was not downloaded');
+  const packed=JSON.parse(await readFile(join(out,packageFile),'utf8'));
+  if(packed.format!=='webcraft-m5-component-package'||packed.components?.length!==1||
+    packed.styles.length!==1||packed.styles[0].name!=='Published Appearance'||
+    packed.components[0].license!=='原创'||packed.files.length)
+   throw Error('M5 used dependency closure leaked unused private resources '+JSON.stringify({components:packed.components.map(c=>c.name),styles:packed.styles.map(s=>s.name)}));
+  const beforeMine=new Map(await Promise.all((await readdir(out)).filter(n=>n.endsWith('.json')).map(async n=>[n,(await stat(join(out,n))).mtimeMs])));
+  await click('#m5-my-backup');
+  let myFile;
+  for(let i=0;i<110;i++){
+   for(const name of (await readdir(out)).filter(n=>/^webcraft-my-resources(?: \(\d+\))?\.json$/.test(n))){
+    const timestamp=(await stat(join(out,name))).mtimeMs;
+    if(!beforeMine.has(name)||timestamp>beforeMine.get(name)){myFile=name;break;}
+   }
+   if(myFile)break;await sleep(100);
+  }
+  if(!myFile)throw Error('M5 personal library backup missing');
+  const backup=JSON.parse(await readFile(join(out,myFile),'utf8'));
+  if(backup.items?.length!==2)throw Error('M5 personal library backup lost entries in '+myFile+' ['+backup.format+']');
+  await click('#m5-close');
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",11000);
+  // Emulate a different browser with no personal resources but an exported file.
+  await evaluate("localStorage.removeItem('webcraft-m5-my-resources-v1')");
+  await click('#home-new');await untilFrame('!!document.body',13000);
+  await click('#m5-open');await until("document.querySelector('#m5-dialog')?.open===true",8000);
+  if(await evaluate("document.querySelectorAll('[data-m5-use-mine]').length")!==0)
+   throw Error('New browser simulation still has private library contents');
+  await fileInput('#m5-pack-file',[join(out,packageFile)]);
+  await until("document.querySelectorAll('[data-m5-insert]').length===1&&document.querySelectorAll('[data-m5-apply-style]').length===1",12000);
+  const imported=await evaluate("document.querySelector('[data-m5-insert]').dataset.m5Insert");
+  if(imported===master)throw Error('Portable import reused source master ID');
+  await set('#m5-page-name','Restored Site');await set('#m5-page-slug','restored');
+  await set('#m5-page-mode','shared');await set('#m5-page-master',imported);
+  await click('#m5-page-create');
+  await until("document.querySelector('#source-entry')?.value==='restored.html'",15000);
+  await untilFrame("document.querySelectorAll('nav[data-studio-added] a').length===3",15000);
+  await click('#m5-close');
+  await evaluate("document.querySelector('.dom-quick-add').open=true");
+  await click('[data-quick-add="rect"]');
+  await untilFrame("document.querySelector('[data-vector-path]')!==null",14000);
+  await click('#m5-open');
+  const importedStyle=await evaluate("document.querySelector('[data-m5-apply-style]').dataset.m5ApplyStyle");
+  if(importedStyle===style)throw Error('Imported reusable style kept source ID');
+  await click('[data-m5-apply-style="'+importedStyle+'"]');
+  await until("document.querySelector('#m5-status')?.textContent.includes('应用可独立编辑')",12000);
+  // Duplicate import must ask to create new names, never overwrite.
+  await evaluate("window.confirm=()=>false");
+  await fileInput('#m5-pack-file',[join(out,packageFile)]);
+  await sleep(550);
+  if(await evaluate("document.querySelectorAll('[data-m5-insert]').length")!==1)
+   throw Error('Declined M5 conflict import unexpectedly modified project');
+  await evaluate("window.confirm=()=>true");
+  await fileInput('#m5-pack-file',[join(out,packageFile)]);
+  await until("document.querySelectorAll('[data-m5-insert]').length===2",14000);
+  const names=await evaluate("[...document.querySelectorAll('#m5-master-list .m5-library-row b')].map(el=>el.textContent)");
+  if(!names.some(name=>name.includes('导入')))throw Error('Same-name project resource overwritten silently');
+  await fileInput('#m5-library-file',[join(out,myFile)]);
+  await until("document.querySelectorAll('[data-m5-use-mine]').length===2",12000);
+  await click('#m5-close');
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",12000);
+  await click('#home-resume');
+  await until("document.querySelector('#source-entry')?.value==='restored.html'",14000);
+  await untilFrame("document.querySelectorAll('nav[data-studio-added] a').length===3",14000);
+  return {sourceMaster:master,importedMaster:imported,usedOnly:true,privateStyleExcluded:true,
+   personalLibraryBackup:2,personalLibraryRestored:2,conflictRequiresConfirmation:true,
+   importedIDsIndependent:true,styleIndependent:true,reopen:true};
+ });
+ await run('M5 AT-02 blank shared independent page creation and reversible page history',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",10000);
+  await click('#home-new');await untilFrame('!!document.body',13000);
+  const set=async(selector,value)=>evaluate("(()=>{const el=document.querySelector("+JSON.stringify(selector)+");if(!el)return false;el.value="+JSON.stringify(String(value))+";el.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await click('#m5-open');await until("document.querySelector('#m5-dialog')?.open===true",8000);
+  await set('#m5-new-name','Structure Navigation');await click('#m5-create-nav');
+  await until("document.querySelector('[data-m5-insert]')!==null",12000);
+  const master=await evaluate("document.querySelector('[data-m5-insert]').dataset.m5Insert");
+  await set('#m5-page-name','Contact');await set('#m5-page-slug','contact');
+  await set('#m5-page-mode','blank');await click('#m5-page-create');
+  await until("document.querySelector('#source-entry')?.value==='contact.html'",13000);
+  await untilFrame("document.querySelectorAll('nav[data-studio-added]').length===0",13000);
+  await click('#m5-close');
+  await click('#source-undo');
+  await until("document.querySelector('#source-entry')?.value==='index.html'",15000);
+  if(await evaluate("[...document.querySelector('#source-entry').options].some(o=>o.value==='contact.html')"))
+   throw Error('M5 undo did not remove newly added HTML page');
+  await until("document.querySelector('#source-redo')?.disabled===false",12000);
+  await click('#source-redo');
+  await until("document.querySelector('#source-entry')?.value==='contact.html'",15000);
+  await until("document.querySelector('#m5-open')?.disabled===false",15000);
+  await click('#m5-open');
+  await set('#m5-page-name','Independent');await set('#m5-page-slug','independent');
+  await set('#m5-page-mode','independent');await set('#m5-page-master',master);
+  await click('#m5-page-create');
+  await until("document.querySelector('#source-entry')?.value==='independent.html'",14000);
+  await untilFrame("document.querySelectorAll('nav[data-studio-added] a').length===3",15000);
+  await set('#m5-page-name','Shared');await set('#m5-page-slug','shared');
+  await set('#m5-page-mode','shared');await set('#m5-page-master',master);
+  await click('#m5-page-create');
+  await until("document.querySelector('#source-entry')?.value==='shared.html'",14000);
+  await untilFrame("document.querySelectorAll('nav[data-studio-added] a').length===3",15000);
+  await click('[data-m5-pick="'+master+'"]');
+  await set('#m5-nav-links','首页|index.html\n联系|contact.html\n独立|independent.html\n共享|shared.html');
+  await click('#m5-nav-save');
+  await untilFrame("document.querySelectorAll('nav[data-studio-added] a').length===4",14000);
+  await click('#m5-close');
+  await set('#source-entry','independent.html');
+  await untilFrame("document.querySelectorAll('nav[data-studio-added] a').length===3",15000);
+  await set('#source-entry','contact.html');
+  await untilFrame("document.querySelectorAll('nav[data-studio-added]').length===0",15000);
+  await set('#source-entry','shared.html');
+  await untilFrame("document.querySelectorAll('nav[data-studio-added] a').length===4",15000);
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",11000);
+  await click('#home-resume');await until("document.querySelector('#source-entry')?.value==='shared.html'",15000);
+  await untilFrame("document.querySelectorAll('nav[data-studio-added] a').length===4",15000);
+  return {blank:true,shared:true,independent:true,pageUndoRedo:true,reopen:true};
+ });
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}
