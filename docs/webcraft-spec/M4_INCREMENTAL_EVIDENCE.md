@@ -113,3 +113,10 @@
 新增构造的 SVG 样本、3 组 Node 测试与 1 个 Chrome/Edge GUI 验收，详见 `docs/webcraft-spec/M4_SVG_PATTERN_SYMBOL_EVIDENCE.md`。现有 Edge 独立 SVG 下载测试曾在并行全量回归中超时；单独运行通过，延长文件到达探针并加入诊断后独立全量 Edge **54/54 通过**。
 
 **最终验收：Node 447/447 PASS、Chrome GUI 54/54 PASS、Edge GUI 54/54 PASS、build PASS。** 本轮仍不是实际 Adobe Illustrator 导出 SVG 的 AT-13 全部验收，也未宣布 M4 整体验收。
+## 2026-11-20 增量：M4-02 有序多层 SVG 投影
+
+新增真正的「多重投影」外观列表：SVG 图层最多可增加 8 层独立投影，每层可调整 X/Y、模糊、颜色，支持列表上下排序和删除。以标准 CSS `filter: drop-shadow(...) drop-shadow(...)` 持久化，不修改形状路径、尺寸、渐变与独立混合模式。已有普通单阴影可读入，多种非投影滤镜不会被自动覆盖。每个操作仍是原生可撤销的工程编辑；样式复制粘贴及无运行时静态导出保持独立效果顺序。
+
+自动化包括 4 组纯单元测试及 1 组 Chrome/Edge 真正画布验收；检查添加、编辑、重新排序、非法输入不修改、删除/撤销、保存重开、跨图形复制与静态网站 ZIP。**最终 Node 451/451、Chrome 55/55、Edge 55/55、生产构建全部 PASS。**
+
+详细证据：`docs/webcraft-spec/M4_ORDERED_SHADOW_STACK_EVIDENCE.md`。这不等于 M4-02 的全部多层填充/描边/分组外观或 M4 整体验收通过。

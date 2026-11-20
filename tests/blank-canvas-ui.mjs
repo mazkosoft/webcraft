@@ -1882,5 +1882,93 @@ try{
    throw Error('No explicit cancelable pattern lossy warning '+warning);
   return {image:id,tiled:true,symbolClones:true,saveReopen:true,staticAsset:asset,byteIdentical:true,scriptFree:true,recursiveRejected:true,lossyCancel:true};
  });
+ await run('M4 ordered editable SVG shadow stack adds edits reorders preserves history clipboard and native export',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-new');await untilFrame('!!document.body',13000);
+  await click('.blank-canvas-guide [data-blank-action="rect"]');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",13000);
+  const source=await frameEval("document.querySelector('[data-studio-added]').dataset.studioAdded");
+  const sourceD=await frameEval("document.querySelector('[data-studio-added] path')?.getAttribute('d')");
+  await click('[data-category="appearance"]');
+  await evaluate("document.querySelector('[data-module=\"effects\"]').open=true");
+  await until("document.querySelector('.shadow-stack-editor')?.hidden===false",9000);
+  const change=async(selector,value)=>evaluate("(()=>{const e=document.querySelector("+JSON.stringify(selector)+");if(!e||e.disabled)return false;e.value="+JSON.stringify(String(value))+";e.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  const sourceFilter=()=>frameEval("getComputedStyle(document.querySelector('[data-studio-added="+JSON.stringify(source)+"]')).filter");
+  await click('[data-shadow-action="add"]');
+  await untilFrame("(getComputedStyle(document.querySelector('[data-studio-added="+JSON.stringify(source)+"]')).filter.match(/drop-shadow\\(/g)||[]).length===1",10000);
+  await click('[data-shadow-action="add"]');
+  await untilFrame("(getComputedStyle(document.querySelector('[data-studio-added="+JSON.stringify(source)+"]')).filter.match(/drop-shadow\\(/g)||[]).length===2",10000);
+  if(!await change('[data-shadow-index="1"] [data-shadow-field="x"]',-15)||
+     !await change('[data-shadow-index="1"] [data-shadow-field="blur"]',9)||
+     !await change('[data-shadow-index="1"] [data-shadow-field="color"]','#00bbee'))
+   throw Error('Vector shadow stack field editing disabled');
+  await untilFrame("getComputedStyle(document.querySelector('[data-studio-added="+JSON.stringify(source)+"]')).filter.includes('rgb(0, 187, 238)')",13000);
+  const beforeOrder=await evaluate("[...document.querySelectorAll('.shadow-stack-item [data-shadow-field=color]')].map(e=>e.value)");
+  if(beforeOrder.length!==2||beforeOrder[1]!=='#00bbee')throw Error('Shadow layers or RGBA parsing lost '+JSON.stringify(beforeOrder));
+  await click('[data-shadow-index="1"] [data-shadow-delta="-1"]');
+  await until("document.querySelector('[data-shadow-index=\"0\"] [data-shadow-field=color]')?.value==='#00bbee'",8500);
+  const ordered=await sourceFilter();
+  if(ordered.indexOf('rgb(0, 187, 238)')<0||ordered.indexOf('rgb(0, 187, 238)')>ordered.lastIndexOf('drop-shadow('))
+   throw Error('Shadow order was not serialized to browser CSS '+ordered);
+  await click('#source-undo');
+  await until("document.querySelector('[data-shadow-index=\"1\"] [data-shadow-field=color]')?.value==='#00bbee'",9000);
+  await click('#source-redo');
+  await until("document.querySelector('[data-shadow-index=\"0\"] [data-shadow-field=color]')?.value==='#00bbee'",9000);
+  await screenshot('m4-ordered-svg-shadow-stack');
+  const beforeInvalid=await sourceFilter();
+  await change('[data-shadow-index="0"] [data-shadow-field="blur"]',1001);
+  await until("document.querySelector('[data-shadow-index=\"0\"] [data-shadow-field=blur]')?.getAttribute('aria-invalid')==='true'",6500);
+  if(await sourceFilter()!==beforeInvalid)throw Error('Invalid blur changed SVG appearance');
+  await click('[data-shadow-index="1"] [data-shadow-action="remove"]');
+  await untilFrame("(getComputedStyle(document.querySelector('[data-studio-added="+JSON.stringify(source)+"]')).filter.match(/drop-shadow\\(/g)||[]).length===1",9000);
+  await click('#source-undo');
+  await untilFrame("(getComputedStyle(document.querySelector('[data-studio-added="+JSON.stringify(source)+"]')).filter.match(/drop-shadow\\(/g)||[]).length===2",9000);
+  if(await frameEval("document.querySelector('[data-studio-added="+JSON.stringify(source)+"] path').getAttribute('d')")!==sourceD)
+   throw Error('Effects editor changed vector path geometry');
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-resume');
+  await untilFrame("(getComputedStyle(document.querySelector('[data-studio-added="+JSON.stringify(source)+"]')).filter.match(/drop-shadow\\(/g)||[]).length===2",13000);
+  await click('[data-copy-layer-style]');
+  await evaluate("document.querySelector('.dom-quick-add').open=true");
+  await click('[data-quick-add="ellipse"]');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===2",13000);
+  const target=await frameEval("([...document.querySelectorAll('[data-studio-added]')].find(e=>e.dataset.studioAdded!=="+JSON.stringify(source)+"))?.dataset.studioAdded");
+  const geometry=await frameEval("document.querySelector('[data-studio-added="+JSON.stringify(target)+"] path')?.getAttribute('d')");
+  await until("document.querySelector('[data-paste-layer-style]')?.disabled===false",9000);
+  await click('[data-paste-layer-style]');
+  await untilFrame("(getComputedStyle(document.querySelector('[data-studio-added="+JSON.stringify(target)+"]')).filter.match(/drop-shadow\\(/g)||[]).length===2",12000);
+  if(await frameEval("document.querySelector('[data-studio-added="+JSON.stringify(target)+"] path')?.getAttribute('d')")!==geometry)
+   throw Error('Shadow clipboard changed target geometry');
+  await click('#source-undo');
+  await untilFrame("(getComputedStyle(document.querySelector('[data-studio-added="+JSON.stringify(target)+"]')).filter.match(/drop-shadow\\(/g)||[]).length===0",12000);
+  await click('#source-redo');
+  await untilFrame("(getComputedStyle(document.querySelector('[data-studio-added="+JSON.stringify(target)+"]')).filter.match(/drop-shadow\\(/g)||[]).length===2",12000);
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  const oldZip=new Map(await Promise.all((await readdir(out)).filter(name=>name.endsWith('.zip')).map(async name=>[name,(await stat(join(out,name))).mtimeMs])));
+  await click('#source-export');await until("document.querySelector('#source-export-dialog')?.open===true",8000);
+  await evaluate("(()=>{const input=document.querySelector('#source-export-mode');input.value='static';input.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await click('#source-export-dialog [data-export-confirm]');
+  let exportFile;
+  for(let n=0;n<120;n++){
+   for(const name of (await readdir(out)).filter(x=>x.endsWith('.zip'))){
+    const m=(await stat(join(out,name))).mtimeMs;
+    if(!oldZip.has(name)||m>oldZip.get(name)){exportFile=name;break;}
+   }
+   if(exportFile)break;
+   await sleep(125);
+  }
+  if(!exportFile)throw Error('Native static ZIP with ordered shadows did not download');
+  const zip=readStoredZip(new Uint8Array(await readFile(join(out,exportFile))));
+  const html=new TextDecoder().decode(zip.get('index.html')||new Uint8Array());
+  const report=JSON.parse(new TextDecoder().decode(zip.get('homepage-studio-export-report.json')||new Uint8Array()));
+  const count=(html.match(/drop-shadow\(/g)||[]).length;
+  if(count<4||!html.includes('data-studio-added="'+source+'"')||!html.includes('data-studio-added="'+target+'"')||
+     html.includes('data-studio-export-runtime')||report.warnings.length)
+   throw Error('Pure HTML/CSS export lost ordered shadow layers '+JSON.stringify({count,warnings:report.warnings,source:html.includes('data-studio-added="'+source+'"'),target:html.includes('data-studio-added="'+target+'"')}));
+  await click('#source-export-dialog [data-export-cancel]');
+  return {source,target,shadows:2,edited:true,reordered:true,undoRedo:true,reopened:true,clipboard:true,exportFile,staticShadowFunctions:count};
+ });
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}
