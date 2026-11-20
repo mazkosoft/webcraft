@@ -104,3 +104,12 @@
 新增一份**构造的 Illustrator 风格样本（并非 Adobe 软件真实导出）**，3 组 Node 单元测试和 1 组 Chrome/Edge 实际 GUI 验收覆盖原始元数据/文字/CDATA、保存重开、无运行时的静态 ZIP 原文件字节保真、有损取消和恶意内容拒绝。
 
 最终：**Node 444/444 PASS；Chrome 53/53 PASS；Edge 53/53 PASS；build PASS**。详细证据：`docs/webcraft-spec/M4_ILLUSTRATOR_METADATA_TEXT_EVIDENCE.md`。真实 Illustrator 样本矩阵、M4 和 AT-13 全部签收仍未完成。
+## 2026-11-20 增量：SVG 平铺图案、Symbol/Use 局部引用及循环保护
+
+新支持完整保留模式下的 `<pattern>`、`<symbol>`、`<use>`，包括图案重复、变换、继承、本地符号多次引用；智能导入不再将它们悄悄损坏为少量路径。图层继续支持移动缩放、撤销、保存重开和无运行时静态 ZIP 导出，导出的 SVG 文件与源文件字节一致。
+
+安全实现增加“目标必须是可绘制图形或同类 pattern”校验，并检测通过图案引用、符号复用、子图层样式构成的直接和间接循环。外链、脚本、动画、未知标签和嵌入动态内容仍拒绝。有损转路径增加明确的“图案填充、符号复用”损失警告，取消不修改图层。
+
+新增构造的 SVG 样本、3 组 Node 测试与 1 个 Chrome/Edge GUI 验收，详见 `docs/webcraft-spec/M4_SVG_PATTERN_SYMBOL_EVIDENCE.md`。现有 Edge 独立 SVG 下载测试曾在并行全量回归中超时；单独运行通过，延长文件到达探针并加入诊断后独立全量 Edge **54/54 通过**。
+
+**最终验收：Node 447/447 PASS、Chrome GUI 54/54 PASS、Edge GUI 54/54 PASS、build PASS。** 本轮仍不是实际 Adobe Illustrator 导出 SVG 的 AT-13 全部验收，也未宣布 M4 整体验收。

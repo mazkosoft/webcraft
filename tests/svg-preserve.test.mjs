@@ -125,3 +125,54 @@ test('strict XML scanner treats Adobe SVG styling CDATA as static CSS only',()=>
  ];
  for(const str of bads)assert.throws(()=>validatePreservedSVG(str,undefined));
 });
+
+const patternSource=readFileSync(new URL('./fixtures/m4/illustrator-pattern-symbol.svg',import.meta.url),'utf8');
+test('local pattern fills, inherited patterns and symbol/use clones remain byte-identical as a project resource',()=>{
+ const info=validatePreservedSVG(patternSource,undefined);
+ assert.deepEqual([info.width,info.height,info.hasComplexEffects],[320,200,true]);
+ const tree=scanSafeSVGXML(patternSource).list;
+ assert.equal(tree.filter(n=>n.localName==='pattern').length,2);
+ assert.equal(tree.filter(n=>n.localName==='use').length,2);
+ assert.equal(tree.find(n=>n.localName==='pattern')?.getAttribute('patternTransform'),'rotate(10)');
+ const p=project(patternSource);
+ assert.strictEqual(validateSource(p),p);
+ assert.equal(Buffer.from(p.files[1].data,'base64').toString(),patternSource);
+});
+test('pattern/use only accept internal drawable links and disallow executable or cross-origin references',()=>{
+ const mutations=[
+  patternSource.replace('xlink:href="#cornerIcon"','xlink:href="https://bad.example/icon"'),
+  patternSource.replace('xlink:href="#cornerIcon"','xlink:href="//bad.example/icon"'),
+  patternSource.replace('xlink:href="#cornerIcon"','xlink:href="data:image/svg+xml;base64,AAAA"'),
+  patternSource.replace('href="#cornerIcon"','href="javascript:alert(1)"'),
+  patternSource.replace('href="#cornerIcon"','href="#chrome"'),
+  patternSource.replace('href="#cornerIcon"','href="#metalTile"'),
+  patternSource.replace('href="#cornerIcon"','href="#missingDrawable"'),
+  patternSource.replace('xlink:href="#metalTile"','xlink:href="#cornerIcon"'),
+  patternSource.replace('xlink:href="#metalTile"','xlink:href="https://bad.example/pattern"'),
+  patternSource.replace('<use href="#cornerIcon"','<use onclick="alert(1)" href="#cornerIcon"'),
+  patternSource.replace('<use href="#cornerIcon"','<use style="fill:url(https://bad.example)" href="#cornerIcon"'),
+  patternSource.replace('<symbol id="cornerIcon"','<symbol id="cornerIcon" xmlns="http://www.w3.org/1999/xhtml"'),
+  patternSource.replace('</svg>','<script>alert(1)</script></svg>'),
+  patternSource.replace('patternTransform="rotate(10)"','patternTransform="url(javascript:alert(1))"'),
+  patternSource.replace('<pattern id="metalTile"','<pattern id="metalTile" href="#metalTile"'),
+  patternSource.replace('<pattern id="metalTile"','<pattern id="metalTile" href="#shiftedTile"'),
+  patternSource.replace('</symbol>','<use href="#cornerIcon" x="0" y="0" width="26" height="26"/></symbol>'),
+  patternSource.replace('<path d="M3 3','<path fill="url(#shiftedTile)" d="M3 3'),
+  patternSource.replace('<use href="#cornerIcon" x="130"','<use href="#cornerIcon" id="iconClone"><use href="#cornerIcon"/></use><use x="130"'),
+ ];
+ for(const [index,mutated] of mutations.entries()){
+  assert.notEqual(mutated,patternSource,'effective mutation '+index);
+  assert.throws(()=>validatePreservedSVG(mutated,undefined),undefined,'Reject unsafe pattern/use variant '+index);
+  assert.throws(()=>validateSource(project(mutated)),undefined,'Reject unsafe pattern/use project variant '+index);
+ }
+});
+test('deep local symbol and pattern chains cannot bypass graph cycle checks',()=>{
+ let aliases='';
+ for(let i=0;i<12;i++)aliases+='<pattern id="alias'+i+'" href="#'+(i===11?'metalTile':'alias'+(i+1))+'" />';
+ const acyclic=patternSource.replace('</defs>',aliases+'</defs>');
+ assert.doesNotThrow(()=>validatePreservedSVG(acyclic,undefined));
+ const cyclic=acyclic.replace('href="#metalTile" />','href="#alias0" />');
+ assert.throws(()=>validatePreservedSVG(cyclic,undefined),/循环引用|递归/);
+ const sourceWithLongChain=patternSource.replace('xlink:href="#metalTile"','xlink:href="#alias0"').replace('</defs>',aliases+'</defs>');
+ assert.doesNotThrow(()=>validatePreservedSVG(sourceWithLongChain,undefined));
+});

@@ -1257,7 +1257,7 @@ try{
   await untilFrame("document.querySelector('[data-studio-added]')?.querySelectorAll('path[data-vector-path]').length===2",14000);
   await until("document.querySelector('[data-export-graphic-svg]')?.disabled===false",10000);
   const fresh=async ext=>{const seen=new Map(await Promise.all((await readdir(out)).filter(n=>n.endsWith(ext)).map(async n=>[n,(await stat(join(out,n))).mtimeMs])));
-   return async()=>{for(let i=0;i<100;i++){for(const name of (await readdir(out)).filter(n=>n.endsWith(ext))){const time=(await stat(join(out,name))).mtimeMs;if(!seen.has(name)||time>seen.get(name))return name;}await sleep(120);}throw Error('Missing download '+ext);};
+   return async()=>{for(let i=0;i<200;i++){for(const name of (await readdir(out)).filter(n=>n.endsWith(ext))){const time=(await stat(join(out,name))).mtimeMs;if(!seen.has(name)||time>seen.get(name))return name;}await sleep(140);}throw Error('Missing download '+ext+'; download directory contains '+JSON.stringify((await readdir(out)).filter(n=>n.endsWith(ext)||n.endsWith('.crdownload')||n.endsWith('.tmp')).slice(-20)));};
   };
   const svgArrival=await fresh('.svg');
   await click('[data-export-graphic-svg]');
@@ -1815,6 +1815,72 @@ try{
     await frameEval("document.querySelectorAll('[data-studio-added]').length")!==1)
    throw Error('Explicit lossy conversion did not warn about dropping typographic metadata '+JSON.stringify(warning));
   return {image,originalFormat:true,metadataPreserved:true,cssCDATA:true,typographyPreserved:true,reopen:true,strictStatic:true,asset,lossyCancelled:true};
+ });
+ await run('M4 AT-13 SVG pattern symbol use local references retain native static visual and reject recursion',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-new');await untilFrame('!!document.body',13000);
+  const fixture=resolve('tests/fixtures/m4/illustrator-pattern-symbol.svg');
+  const source=await readFile(fixture,'utf8');
+  const details=await evaluate("(async()=>{const {validatePreservedSVG}=await import('/src/svg-preserve.js');return validatePreservedSVG("+JSON.stringify(source)+")})()");
+  if(details.width!==320||details.height!==200||!details.hasComplexEffects)throw Error('Pattern/symbol graphic wrongly classified '+JSON.stringify(details));
+  await evaluate("window.confirm=()=>true");
+  await fileInput('#dom-svg-import-file',[fixture]);
+  await untilFrame("document.querySelector('img[data-studio-added]')?.naturalWidth===320",15000);
+  const id=await frameEval("document.querySelector('img[data-studio-added]')?.dataset.studioAdded");
+  const first=await frameEval("(()=>{const el=document.querySelector('img[data-studio-added]');return {src:el.getAttribute('src').slice(0,26),width:el.naturalWidth,height:el.naturalHeight,complete:el.complete,tag:el.localName}})()");
+  if(first.tag!=='img'||!first.complete||first.height!==200||!first.src.startsWith('data:image/svg+xml;base64,'))
+    throw Error('SVG pattern/symbol failed image decoding '+JSON.stringify(first));
+  await until("document.querySelector('.preserved-svg-notice')?.hidden===false",9000);
+  const notice=await evaluate("document.querySelector('.preserved-svg-notice')?.textContent");
+  if(!notice.includes('图案填充')||!notice.includes('符号复用')||
+    !await evaluate("document.querySelector('#dom-vector-panel')?.hidden===true"))
+    throw Error('SVG tiled pattern was presented as editable paths '+notice);
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9500);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-resume');
+  await untilFrame("document.querySelector('img[data-studio-added]')?.naturalWidth===320",15000);
+  await until("document.querySelector('.preserved-svg-notice')?.hidden===false",9000);
+  const seen=new Map(await Promise.all((await readdir(out)).filter(name=>name.endsWith('.zip')).map(async name=>[name,(await stat(join(out,name))).mtimeMs])));
+  await click('#source-export');await until("document.querySelector('#source-export-dialog')?.open===true",8000);
+  await evaluate("(()=>{const input=document.querySelector('#source-export-mode');input.value='static';input.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await click('#source-export-dialog [data-export-confirm]');
+  let name;
+  for(let i=0;i<100;i++){
+   for(const file of (await readdir(out)).filter(n=>n.endsWith('.zip'))){
+    const modified=(await stat(join(out,file))).mtimeMs;
+    if(!seen.has(file)||modified>seen.get(file)){name=file;break;}
+   }
+   if(name)break;
+   await sleep(125);
+  }
+  if(!name)throw Error('Static site with tiled pattern did not download');
+  const archive=readStoredZip(new Uint8Array(await readFile(join(out,name))));
+  const asset='assets/studio-'+id+'.svg',bin=archive.get(asset);
+  const html=new TextDecoder().decode(archive.get('index.html')||new Uint8Array());
+  const report=JSON.parse(new TextDecoder().decode(archive.get('homepage-studio-export-report.json')||new Uint8Array()));
+  if(!bin||Buffer.compare(Buffer.from(bin),Buffer.from(source,'utf8'))!==0||
+   !html.includes('src="'+asset+'"')||html.includes('data-studio-export-runtime')||report.warnings.length)
+   throw Error('Native SVG pattern lost during strict static ZIP '+JSON.stringify({bin:!!bin,src:html.includes('src="'+asset+'"'),warnings:report.warnings}));
+  await click('#source-export-dialog [data-export-cancel]');
+  const invalid=source.replace('<pattern id="metalTile"','<pattern id="metalTile" href="#shiftedTile"');
+  const refused=await evaluate("(async()=>{const {validatePreservedSVG}=await import('/src/svg-preserve.js');try{validatePreservedSVG("+JSON.stringify(invalid)+");return null}catch(e){return e.message}})()");
+  if(!refused?.includes('循环引用'))throw Error('Browser accepted recursive pattern '+String(refused));
+  const maliciousFile=join(out,'recursive-svg-pattern.svg');await writeFile(maliciousFile,invalid);
+  await evaluate("window.confirm=()=>false");
+  await fileInput('#dom-svg-import-file',[maliciousFile]);
+  await sleep(700);
+  if(await frameEval("document.querySelectorAll('[data-studio-added]').length")!==1)
+   throw Error('Recursive invalid pattern imported despite rejection/cancel');
+  await evaluate("(()=>{window.__patternWarnings=[];window.confirm=m=>{window.__patternWarnings.push(m);return false}})()");
+  await click('#dom-svg-paths');
+  await fileInput('#dom-svg-import-file',[fixture]);
+  await until("window.__patternWarnings.length>0",9000);
+  const warning=await evaluate("window.__patternWarnings[0]");
+  if(!warning.includes('图案填充')||!warning.includes('符号复用')||
+   await frameEval("document.querySelectorAll('[data-studio-added]').length")!==1)
+   throw Error('No explicit cancelable pattern lossy warning '+warning);
+  return {image:id,tiled:true,symbolClones:true,saveReopen:true,staticAsset:asset,byteIdentical:true,scriptFree:true,recursiveRejected:true,lossyCancel:true};
  });
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}

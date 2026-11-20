@@ -121,7 +121,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  const preservedSVGNotice=document.createElement('section');
  preservedSVGNotice.className='preserved-svg-notice';
  preservedSVGNotice.hidden=true;
- preservedSVGNotice.innerHTML='<strong>完整 SVG 图形</strong><p>滤镜、蒙版和裁切等原始内容以单个图像资源保留。支持移动、缩放、保存与网站导出；暂不支持逐个锚点修改。可使用工具栏的“SVG 转路径”重新导入简化版本。</p>';
+ preservedSVGNotice.innerHTML='<strong>完整 SVG 图形</strong><p>滤镜、蒙版、裁切、图案填充和符号复用等原始内容以单个图像资源保留。支持移动、缩放、保存与网站导出；暂不支持逐个锚点修改。可使用工具栏的“SVG 转路径”重新导入简化版本。</p>';
  $('.source-inspector').prepend(preservedSVGNotice);
  const refreshPreservedSVGNotice=()=>{
   const element=activePatch().element;
@@ -196,10 +196,10 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
    const source=await file.text(),forcePaths=svgInput.dataset.importMode==='paths';
    let parsed=null,parseError=null;
    try{parsed=importSVG(source);}catch(error){parseError=error;}
-   const complex=/<(?:clipPath|mask|filter|fe[A-Z][\w-]*|metadata|text|tspan|textPath)\b|\b(?:filter|clip-path|mask)\s*(?:=|:)/i.test(source);
+   const complex=/<(?:clipPath|mask|filter|fe[A-Z][\w-]*|metadata|text|tspan|textPath|pattern|symbol|use)\b|\b(?:filter|clip-path|mask)\s*(?:=|:)/i.test(source);
    if(forcePaths){
     if(!parsed)throw parseError||Error('无法转换 SVG 路径');
-    if((parsed.warnings.length||complex)&&!confirm('转换为可编辑路径将丢失部分 SVG 内容（例如滤镜、文字、元数据）：\n'+(parsed.warnings.slice(0,5).join('；')||'原始结构不能完整映射到可编辑路径')+'\n\n仍导入简化路径吗？'))return;
+    if((parsed.warnings.length||complex)&&!confirm('转换为可编辑路径将丢失部分 SVG 内容（例如图案填充、符号复用、滤镜、文字、元数据）：\n'+(parsed.warnings.slice(0,5).join('；')||'原始结构不能完整映射到可编辑路径')+'\n\n仍导入简化路径吗？'))return;
     await addVector(parsed.vector,{x:100,y:100,w:parsed.width,h:parsed.height},file.name,true);
     if(parsed.warnings.length)toast('已确认简化路径，原有滤镜或裁切可能丢失');
     return;

@@ -4,6 +4,7 @@ import {scanSafeSVGXML} from './safe-svg-xml.js';
 // SVG bytes only after a strict positive allowlist rejects active/external data.
 const tags=new Set([
  'svg','g','defs','path','rect','circle','ellipse','line','polyline','polygon',
+ 'pattern','symbol','use',
  'linearGradient','radialGradient','stop','clipPath','mask','filter',
  'feGaussianBlur','feOffset','feColorMatrix','feBlend','feComposite','feFlood',
  'feMerge','feMergeNode','feDropShadow','feComponentTransfer','feFuncR',
@@ -21,6 +22,7 @@ const globalAttrs=new Set([
  'x','y','x1','x2','y1','y2','cx','cy','r','rx','ry','width','height','d','points',
  'viewBox','preserveAspectRatio','xmlns','xmlns:xlink','version','xml:space',
  'gradientUnits','gradientTransform','spreadMethod','offset','stop-color',
+ 'patternUnits','patternContentUnits','patternTransform',
  'stop-opacity','filterUnits','primitiveUnits','maskUnits','maskContentUnits',
  'clipPathUnits','type','in','in2','result','stdDeviation','dx','dy','mode',
  'operator','k1','k2','k3','k4','values','flood-color','flood-opacity',
@@ -130,7 +132,7 @@ export function validatePreservedSVG(source,parserCtor=globalThis.DOMParser){
    if(key==='style')validateDeclarations(value,unresolved);
    else if(key==='href'||key==='xlink:href'){
     if(!/^#[A-Za-z_][\w.:-]{0,127}$/.test(value)||
-       !['linearGradient','radialGradient','textPath'].includes(node.localName))
+       !['linearGradient','radialGradient','textPath','pattern','use'].includes(node.localName))
      bad('不允许外部链接或非法本地引用');
     unresolved.push(value.slice(1));
    }else references(value,ids,unresolved);
@@ -142,6 +144,48 @@ export function validatePreservedSVG(source,parserCtor=globalThis.DOMParser){
   if(!href||nodesById.get(href.slice(1))?.localName!=='path')
    bad('文字路径必须引用当前 SVG 内的 path 对象');
  }
+ // Only local, appropriate targets are allowed for cloned shapes and
+ // inheriting pattern definitions. A URL to a filter or a pattern is not a
+ // drawable <use> source; unsupported references must not silently render empty.
+ const drawable=new Set(['path','rect','circle','ellipse','line','polyline','polygon','g','svg','symbol','text','use']);
+ for(const node of list){
+  if(node.localName!=='use'&&node.localName!=='pattern')continue;
+  if(node.localName==='use'&&node.children.length)bad('SVG use 不允许携带子节点');
+  const href=node.getAttribute('href')||node.getAttribute('xlink:href');
+  if(node.localName==='use'&&!href)bad('SVG use 必须引用本文件图形');
+  if(!href)continue;
+  const target=nodesById.get(href.slice(1));
+  if(!target||target.namespaceURI!=='http://www.w3.org/2000/svg'||
+     !(node.localName==='pattern'?target.localName==='pattern':drawable.has(target.localName)))
+   bad('SVG 局部复用必须指向可绘制图形或同类 pattern');
+ }
+ // Build a dependency graph from the actual XML tree. An id-bearing group
+ // inherits references made by its children; this catches indirect cycles
+ // such as pattern -> use(symbol) -> fill(pattern), not just href="#self".
+ const localURL=/url\s*\(\s*(['"]?)#([A-Za-z_][\w.:-]{0,127})\1\s*\)/gi;
+ const dependency=new Map();
+ const subtreeRefs=node=>{
+  const refs=new Set();
+  for(const {name,value} of node.attributes){
+   if(['href','xlink:href'].includes(name)&&value.startsWith('#'))refs.add(value.slice(1));
+   for(const m of value.matchAll(localURL))refs.add(m[2]);
+  }
+  if(node.localName==='style'&&node.namespaceURI==='http://www.w3.org/2000/svg')
+   for(const m of node.textContent.matchAll(localURL))refs.add(m[2]);
+  for(const child of node.children)for(const ref of subtreeRefs(child))refs.add(ref);
+  if(node.getAttribute('id'))dependency.set(node.getAttribute('id'),refs);
+  return refs;
+ };
+ subtreeRefs(svg);
+ const visiting=new Set(),done=new Set();
+ const checkCycle=id=>{
+  if(done.has(id))return;
+  if(visiting.has(id))bad('SVG pattern/use 存在递归或循环引用：#'+id);
+  visiting.add(id);
+  for(const to of dependency.get(id)||[])if(dependency.has(to))checkCycle(to);
+  visiting.delete(id);done.add(id);
+ };
+ for(const id of dependency.keys())checkCycle(id);
  const vb=svg.getAttribute('viewBox')?.trim().split(/[\s,]+/).map(Number);
  const n=s=>{
   const m=/^\s*(\d*\.?\d+(?:e[+-]?\d+)?)(px|pt|pc|in|cm|mm|q)?\s*$/i.exec(s||'');
@@ -152,5 +196,5 @@ export function validatePreservedSVG(source,parserCtor=globalThis.DOMParser){
  const width=n(svg.getAttribute('width'))||(vb?.length===4?n(vb[2]):0);
  const height=n(svg.getAttribute('height'))||(vb?.length===4?n(vb[3]):0);
  if(!width||!height||width*height>1e8)bad('无法读取合理的 SVG 宽高');
- return {width,height,elementCount:list.length,hasComplexEffects:list.some(node=>['filter','mask','clipPath','metadata','text','tspan','textPath'].includes(node.localName))};
+ return {width,height,elementCount:list.length,hasComplexEffects:list.some(node=>['filter','mask','clipPath','metadata','text','tspan','textPath','pattern','symbol','use'].includes(node.localName))};
 }

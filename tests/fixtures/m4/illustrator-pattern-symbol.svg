@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic Illustrator-style tiled fills, repeated internal symbols. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="320" height="200" viewBox="0 0 320 200">
+ <defs>
+  <linearGradient id="chrome"><stop offset="0" stop-color="#e6fcff"/><stop offset="1" stop-color="#2a5679"/></linearGradient>
+  <symbol id="cornerIcon" viewBox="0 0 26 26" preserveAspectRatio="xMidYMid meet">
+   <path d="M3 3 L23 3 L23 23 L3 23 Z" fill="url(#chrome)"/>
+   <circle cx="13" cy="13" r="7" fill="#7ad9df"/>
+  </symbol>
+  <pattern id="metalTile" x="0" y="0" width="42" height="42" patternUnits="userSpaceOnUse" patternContentUnits="userSpaceOnUse" patternTransform="rotate(10)">
+   <rect x="0" y="0" width="42" height="42" fill="#102a47"/>
+   <use xlink:href="#cornerIcon" x="7" y="7" width="26" height="26"/>
+  </pattern>
+  <pattern id="shiftedTile" xlink:href="#metalTile" patternTransform="translate(3 3)"/>
+  <clipPath id="artboardClip"><rect x="10" y="10" width="300" height="180"/></clipPath>
+ </defs>
+ <g clip-path="url(#artboardClip)">
+  <rect x="0" y="0" width="320" height="200" fill="url(#shiftedTile)"/>
+  <use href="#cornerIcon" x="130" y="45" width="60" height="60" opacity=".86"/>
+  <path d="M20 175 H300" fill="none" stroke="#aaffee" stroke-width="3"/>
+ </g>
+</svg>
