@@ -6,7 +6,8 @@ import {packProjectComponents,importComponentPack,inspectPackConflicts,
  normalizeComponentPack} from './m5-resource-pack.js';
 import {addNavigationMaster,promoteSelectedMaster,addInstance,addHTMLPage,
  editNavigationMaster,applyInstanceOverride,detachInstance,updateMasterFromInstance,
- saveProjectStyle,applyProjectStyle} from './m5-project-ops.js';
+ saveProjectStyle,applyProjectStyle,moveHTMLPage,renameHTMLPage} from './m5-project-ops.js';
+import {sourcePages} from './source-project.js';
 const str=value=>String(value??'');
 const fileBytesLimit=8*1024*1024;
 const utf8=bytes=>new TextDecoder('utf-8',{fatal:true}).decode(bytes);
@@ -19,7 +20,8 @@ export function installM5Workbench({root,getProject,getSelection,commit,download
  '<section class="m5-section" data-m5-section="component"><h3>项目 · 共享组件</h3><div class="m5-fieldrow"><label>新组件名称<input id="m5-new-name" value="网站导航" maxlength="70"></label><label>许可证<input id="m5-new-license" value="原创" maxlength="100"></label></div><div class="m5-toolbar"><button id="m5-create-nav">创建共享导航主件</button><button id="m5-promote">将选中图层设为共享主件</button></div><div id="m5-master-list"></div>'+
  '<details id="m5-nav-editor"><summary>编辑导航主件：颜色、字体和链接</summary><label>选择主件<select id="m5-master-picker"></select></label><div class="m5-fieldrow"><label>背景色 <input type="color" id="m5-nav-bg"></label><label>文字色 <input type="color" id="m5-nav-color"></label><label>字号 px <input type="number" id="m5-nav-font" min="10" max="80"></label><label>字体 <select id="m5-nav-family"><option value="system-ui">系统字体</option><option>Arial</option><option>sans-serif</option><option>serif</option><option>monospace</option></select></label></div><label>导航项（一行「名称|页面文件.html」，最多 20 项）<textarea id="m5-nav-links" rows="5" spellcheck="false"></textarea></label><button id="m5-nav-save">保存主件并同步所有已关联页面</button><small>允许本地 HTML 路径、站内锚点和 HTTPS；不允许 JavaScript、外部脚本及循环组件。</small></details></section>'+
  '<section class="m5-section"><h3>实例 · 本页局部覆盖</h3><p id="m5-instance-status"></p><div class="m5-fieldrow"><label>本页高度覆盖 px <input type="number" id="m5-local-height" min="1" max="5000" value="72"></label><button id="m5-height-apply">只覆盖当前实例高度</button><button id="m5-height-reset">重置高度覆盖</button><button id="m5-detach">解除关联（保留当前外观）</button><button id="m5-push-master">将此实例外观更新到主件</button></div></section>'+
- '<section class="m5-section"><h3>创建新页面</h3><div class="m5-fieldrow"><label>页面名称<input id="m5-page-name" value="作品页面"></label><label>路径名（英文）<input id="m5-page-slug" value="works"></label><label>模式<select id="m5-page-mode"><option value="blank">空白页面</option><option value="shared">关联共享组件</option><option value="independent">复制独立布局</option></select></label><label>来源主件<select id="m5-page-master"></select></label></div><button id="m5-page-create">创建页面并切换</button><small>“关联”将随主件同步；“独立”复制一份当前内容，此后不会同步修改。</small></section>'+
+ '<section class="m5-section"><h3>创建新页面</h3><div class="m5-fieldrow"><label>页面名称<input id="m5-page-name" value="作品页面"></label><label>路径名（英文）<input id="m5-page-slug" value="works"></label><label>模式<select id="m5-page-mode"><option value="blank">空白页面</option><option value="shared">关联共享组件</option><option value="independent">复制主组件（解除关联）</option><option value="duplicate">复制当前整页（独立副本）</option></select></label><label>来源主件<select id="m5-page-master"></select></label></div><button id="m5-page-create">创建页面并切换</button><small>“关联”会随主件同步；“复制主组件”仅复制选中主件；“复制当前整页”会复制本页 HTML 和所有图层，脱离组件关联。</small></section>'+
+ '<section class="m5-section"><h3>页面管理 · 排序与更名</h3><div id="m5-page-list" class="m5-page-list"></div><div class="m5-fieldrow"><label>更名页面<select id="m5-rename-from"></select></label><label>新路径（不含 .html）<input id="m5-rename-slug" placeholder="portfolio"></label><button id="m5-page-rename">安全更名并修复共享导航链接</button></div><small>排序保留实际 URL；更名会更新共享组件的本地链接。若导入的源码/脚本直接引用旧路径，为防止坏链会阻止操作并说明原因。</small></section>'+
  '<section class="m5-section" data-m5-section="style"><h3>项目 · 可编辑样式</h3><div class="m5-fieldrow"><label>样式名<input id="m5-style-name" value="我的外观" maxlength="70"></label><label>分类<input id="m5-style-category" value="外观" maxlength="32"></label><label>许可证<input id="m5-style-license" value="原创" maxlength="100"></label></div><button id="m5-style-save">从选中图层保存到工程样式</button><div id="m5-style-list"></div><small>应用时复制独立的填充、描边与效果，不会把对象位置或尺寸关联起来。</small></section>'+
  '<section class="m5-section" data-m5-section="mine"><h3>我的资源库 · 个人浏览器</h3><div id="m5-my-list"></div><div class="m5-toolbar"><button id="m5-my-backup">下载个人资源库备份</button><button id="m5-my-restore">从 JSON 恢复个人资源库</button></div><small>资源留在当前浏览器，导出备份或组件包后才能搬到其他设备。重复名称必须确认，不会覆盖旧资源。</small></section>'+
  '<section class="m5-section"><h3>可移植组件包</h3><label><input type="checkbox" id="m5-include-private"> 同时包含尚未在项目中使用的私有主件和样式（默认不包含）</label><div class="m5-toolbar"><button id="m5-export-pack">导出项目组件包 JSON</button><button id="m5-import-pack">导入组件包 JSON</button></div><small>自动收集所需资源及许可证。冲突创建独立 ID 和明确命名的新副本；导入前验证所有依赖和安全边界。</small></section>'+
@@ -123,7 +125,31 @@ export function installM5Workbench({root,getProject,getSelection,commit,download
   $('#m5-push-master').disabled=!linked||!!owner?.nav||!!current?.locked;
   const ownHeight=current?.patch?.componentRef?.overrides?.css?.height;
   showField('#m5-local-height',ownHeight?parseFloat(ownHeight):current?.patch?.element?.h||72);
-  $('#m5-page-master').disabled=$('#m5-page-mode').value==='blank'||!masters.length;
+  $('#m5-page-master').disabled=['blank','duplicate'].includes($('#m5-page-mode').value)||!masters.length;
+  const pageOrder=sourcePages(project()),pageList=$('#m5-page-list'),
+   renameFrom=$('#m5-rename-from'),previousRename=renameFrom.value;
+  pageList.replaceChildren();
+  renameFrom.replaceChildren();
+  for(const [index,path]of pageOrder.entries()){
+   const row=document.createElement('div');row.className='m5-library-row m5-page-row';
+   const heading=document.createElement('strong');heading.textContent=path;
+   if(path===project().entry)heading.textContent+=' · 当前';
+   row.append(heading);
+   const actions=document.createElement('div');actions.className='m5-inline-actions';
+   for(const [label,direction]of [['上移',-1],['下移',1]]){
+    const button=document.createElement('button');button.type='button';button.textContent=label;
+    button.dataset.m5PageMove=String(direction);button.dataset.m5PagePath=path;
+    button.disabled=index+direction<0||index+direction>=pageOrder.length;
+    actions.append(button);
+   }
+   row.append(actions);pageList.append(row);
+   const option=document.createElement('option');option.value=path;option.textContent=path;
+   renameFrom.append(option);
+  }
+  renameFrom.value=pageOrder.includes(previousRename)?previousRename:project().entry;
+  if(!pageOrder.includes(previousRename)||!$('#m5-rename-slug').value)
+   $('#m5-rename-slug').value=renameFrom.value.replace(/\.html?$/i,'');
+  $('#m5-page-rename').disabled=!pageOrder.length;
   const styleList=$('#m5-style-list');styleList.replaceChildren();
   for(const item of styles.filter(x=>filtered(x,'style'))){
    const row=document.createElement('div');row.className='m5-library-row';
@@ -181,6 +207,18 @@ export function installM5Workbench({root,getProject,getSelection,commit,download
    const name=$('#m5-page-name').value,slug=$('#m5-page-slug').value.trim(),
     mode=$('#m5-page-mode').value,source=$('#m5-page-master').value;
    await wrap('创建并切换页面',p=>addHTMLPage(p,{name,slug,mode,masterId:source}));
+   return;
+  }
+  if(button.dataset.m5PageMove){
+   const path=button.dataset.m5PagePath,direction=Number(button.dataset.m5PageMove);
+   await wrap('调整页面顺序',p=>moveHTMLPage(p,path,direction));
+   return;
+  }
+  if(id==='m5-page-rename'){
+   const from=$('#m5-rename-from').value,to=$('#m5-rename-slug').value.trim();
+   if(!from||!to){failure(Error('选择页面和新的英文路径名'));return;}
+   if(!confirm('将 '+from+' 更名为 '+to+'.html？将同步更新共享导航链接并保留撤销记录。'))return;
+   await wrap('更名页面并同步导航',p=>renameHTMLPage(p,from,to));
    return;
   }
   if(id==='m5-height-apply'||id==='m5-height-reset'||id==='m5-detach'||id==='m5-push-master'){
@@ -258,7 +296,8 @@ export function installM5Workbench({root,getProject,getSelection,commit,download
  }
  body.addEventListener('click',e=>{void (async()=>{try{await dispatch(e);}catch(error){failure(error);}})();});
  $('#m5-master-picker').onchange=e=>{masterId=e.target.value;fillNavFields();};
- $('#m5-page-mode').onchange=()=>{$('#m5-page-master').disabled=$('#m5-page-mode').value==='blank';};
+ $('#m5-page-mode').onchange=()=>{$('#m5-page-master').disabled=['blank','duplicate'].includes($('#m5-page-mode').value);};
+ $('#m5-rename-from').onchange=()=>{$('#m5-rename-slug').value=$('#m5-rename-from').value.replace(/\.html?$/i,'');};
  $('#m5-search').oninput=()=>render();
  $('#m5-type-filter').onchange=()=>render();
  $('#m5-pack-file').onchange=async e=>{

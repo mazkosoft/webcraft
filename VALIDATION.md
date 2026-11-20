@@ -583,3 +583,14 @@ Evidence: 5/5 pure navigation tests; real site-B three-page GUI through fresh br
 - New code: `src/m5-component-model.js`, `src/m5-project-ops.js`, `src/m5-resource-pack.js`, `src/m5-ui.js`; integration `src/source-project.js`, `src/source-ui.js`, `src/source-history-operations.js`, `src/history-journal.js`, `src/native-export.js`, `src/static-added-export.js`, `src/native-responsive-layout.js`, `src/design-workflow.css`.
 - New tests: `tests/m5-component-model.test.mjs`, `tests/m5-ops-pack.test.mjs`, three full GUI cases in `tests/blank-canvas-ui.mjs` with real Chrome and Edge. Full regressions 59/59 each, plus AT-09 separately rerun in both browsers **after** final package CSS asset remapping changes: both PASS.
 - See `docs/webcraft-spec/M5_EXIT_HANDOFF.md` for supported feature boundary, user-facing workflows and remaining advanced extensions. Supported M5 core workflows are development-closed; arbitrary nested component composition, complex dynamic HTML templates and cloud personal-library sync are **not claimed**. Begin M6 next.
+
+## M5 baseline closure — 2026-11-20
+
+**Node full suite: 476/476 PASS; production build PASS. Chrome/Edge M5 AT-02/08/09: 3/3 PASS each. Chrome/Edge full-page duplicate, independent instance, reorder, safe path rename, Undo/Redo, save/reopen and strict static ZIP: PASS each.**
+
+- Existing M5: shared masters, three-page navigation, linked local height override, detaching, synchronized updates and script-free static website confirmed on both browsers.
+- AT-09: project and browser-local libraries, portable JSON component/style packs, default private exclusion, source-independent imported UUIDs, explicit conflict approval, dependency closure and offline personal library restore confirmed on both browsers.
+- Final M5 extension: full current-page duplication (copies HTML + all editor-owned patch layers with new IDs and detached master links), separate from pre-existing single-master independent copy. Exposes explicit page order and root-level page safe rename, retargets M5-owned master/instance navigation links, preserves state through history, blocks unreviewed raw HTML/CSS/JS source links from unsafe renames.
+- Unit tests `tests/m5-component-model.test.mjs` and `tests/m5-ops-pack.test.mjs` validate 13 M5 cases (total suite 476). `tests/m5-full-page-ui.mjs` independently confirms whole-page copy, reorder, rename and no-runtime export in Chrome and Edge. Existing M5 AT-02/08/09 browser scenarios also pass in both browsers.
+- Limitations: whole-page copy restricted to root-level HTML and shares project CSS/asset bytes; independent means editor-owned layers and master instance references, not independent duplicated CSS/assets. Complex nested compound masters and arbitrary source-link renaming are rejected. See `docs/webcraft-spec/M5_EXIT_HANDOFF.md`.
+- M6 concurrent uncommitted files were **not** included in this M5 commit; third-party unrelated song-list Markdown was untouched.

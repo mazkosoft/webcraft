@@ -101,9 +101,15 @@ export function validateSource(p){
   const done=new Set(),visit=(key,stack=new Set())=>{if(stack.has(key)||stack.size>12)throw new Error('图层编组存在循环或层级过深');if(done.has(key))return;const e=patches[key]?.element;const parent=e?.parent||patches[key]?.domParent?.parent;if(parent&&parent!=='body')visit(parent,new Set([...stack,key]));if(e?.kind==='group'){const next=new Set(stack);next.add(key);for(const child of e.members)visit(child,next);}done.add(key);};for(const key of Object.keys(patches))visit(key);
  }
  if(p.editorBindings){if(typeof p.editorBindings!=='object'||Array.isArray(p.editorBindings))throw Error('结构标识无效');for(const [path,b]of Object.entries(p.editorBindings)){if(!seen.has(path)||!b||typeof b.hash!=='string'||!/^\w{1,20}$/.test(b.hash)||typeof b.html!=='string'||b.html.length>10000000)throw Error('结构标识无效');}}
+ if(p.pageOrder!==undefined){
+  const paths=p.files.map(f=>f.path).filter(f=>/\.html?$/i.test(f.path));
+  if(!Array.isArray(p.pageOrder)||p.pageOrder.length!==paths.length||
+    new Set(p.pageOrder).size!==paths.length||p.pageOrder.some(path=>!paths.includes(path)))
+   throw Error('M5 页面排序包含不存在或重复的网页路径');
+ }
  if(p.editorStyleBoard)p.editorStyleBoard=normalizeBoardState(p.editorStyleBoard);if(p.editorPrecision)p.editorPrecision=normalizePrecision(p.editorPrecision);return p;
 }
-export const sourcePages=p=>planPages(p.files.map(f=>f.path).filter(f=>/\.html?$/i.test(f))).map(p=>p.source);
+export const sourcePages=p=>p.pageOrder?[...p.pageOrder]:planPages(p.files.map(f=>f.path).filter(f=>/\.html?$/i.test(f))).map(p=>p.source);
 const decode=data=>Uint8Array.from(atob(data),c=>c.charCodeAt(0));
 const scriptJSON=value=>JSON.stringify(value).replace(/</g,'\\u003c');
 export function compilePatches(patches,files=[],width=1440,resourceURLs=null){
