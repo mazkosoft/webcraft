@@ -11,7 +11,7 @@ export const transferableStyleKeys=new Set([
  'border-radius','box-shadow','filter','mix-blend-mode','fill','stroke','stroke-width',
  'background-clip','-webkit-background-clip','-webkit-text-fill-color','-webkit-text-stroke'
 ]);
-const vectorPaintKeys=['fill','stroke','strokeWidth','opacity','gradient','strokeGradient','fillOpacity','strokeOpacity','lineCap','lineJoin','dash','dashOffset'];
+const vectorPaintKeys=['fill','stroke','strokeWidth','opacity','gradient','strokeGradient','fillOpacity','strokeOpacity','lineCap','lineJoin','dash','dashOffset','fillLayers','strokeLayers'];
 const validOpacity=value=>typeof value==='number'&&Number.isFinite(value)&&value>=0&&value<=1;
 const pickVectorPaint=path=>Object.fromEntries(vectorPaintKeys.map(key=>[key,structuredClone(path[key])]));
 // Pseudo-element appearances can contain their own width, position, transform,

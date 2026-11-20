@@ -9,7 +9,19 @@ export function siteFiles(input){
  files['README.txt']='打开 index.html 即可浏览。自由定位使用固定宽度；横向滚动属于所选展示策略。项目备份请在编辑器单独下载 JSON。';return files;
 }
 export function exportZip(p){return new Blob([zipBytes(siteFiles(p))],{type:'application/zip'});}
-export function download(blob,name){const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+export function download(blob,name){
+ // Edge may discard clicks on a detached download anchor during a busy
+ // editing session. Keep the link connected until the browser has accepted
+ // the transfer; revoke the object URL only after downloads can start.
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=name;a.style.display='none';
+ (document.body||document.documentElement).append(a);
+ try{a.click();}
+ finally{
+  setTimeout(()=>a.remove(),5000);
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+ }
+}
 export function previewHTML(project,page){
  const files=siteFiles(project);let html=files[page.path].replace('<link rel="stylesheet" href="style.css">',`<style>${files['style.css']}</style>`).replace('<script src="site.js" defer></script>','');
  html=html.replaceAll('assets/landscape.svg','data:image/svg+xml;charset=utf-8,'+encodeURIComponent(landscape));

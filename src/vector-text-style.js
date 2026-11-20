@@ -26,6 +26,7 @@ export function vectorStyleForText(clipboard,{width=200,height=100}={}){
  if(!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0||width>100000||height>100000)
   throw Error('文字尺寸无效，无法转换 SVG 渐变');
  const p=clipboard.vectorPaint[0],stroke=safePaint(p.stroke),fill=safePaint(p.fill);
+ if(p.fillLayers?.length||p.strokeLayers?.length)throw Error('SVG 多层填充和描边不能直接映射到 HTML 文字，请先合并为单层');
  if(p.strokeGradient||clipboard.strokeGradient)throw Error('SVG 描边渐变无法等效转为文字描边；请先改成实色描边');
  if(p.dash?.length||p.dashOffset)throw Error('SVG 虚线描边无法等效转为文字描边，请先改为实线');
  if(clipboard.appearance&&Object.keys(clipboard.appearance).length)

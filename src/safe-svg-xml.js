@@ -98,7 +98,7 @@ export function scanSafeSVGXML(source){
    const a=xmlAttr.exec(remainder);
    if(!a||a[1].split(':').length>2||keys.has(a[1])||attrs.length>=80)
     fail('SVG XML 属性重复或格式无效');
-   keys.add(a[1]);attrs.push({name:a[1],value:decodeEntity(a[2]??a[3])});
+   keys.add(a[1]);attrs.push({name:a[1],value:decodeEntity(a[2]??a[3]).replace(/[\t\n\r]/g,' ')});
    remainder=remainder.slice(a[0].length);
   }
   const parent=stack.at(-1);

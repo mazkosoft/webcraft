@@ -1,5 +1,6 @@
 import {imageFillGeometry,validateImageFill} from './image-fill.js';
 import {gradientPaint} from './gradient-data.js';
+import {validatePaintLayers} from './vector-paint-layers.js';
 const fail=message=>{throw new Error(message||'无效的矢量或渐变数据');};
 const finite=(v,min=-1e6,max=1e6)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 const counts={M:2,L:2,H:1,V:1,C:6,S:4,Q:4,T:2,A:7,Z:0};
@@ -56,12 +57,36 @@ export function validateVector(v){
   if(p.fillRule&&!['nonzero','evenodd'].includes(p.fillRule)||p.lineCap&&!['butt','round','square'].includes(p.lineCap)||p.lineJoin&&!['miter','round','bevel'].includes(p.lineJoin))fail('路径描边参数无效');
   if(p.dash!==undefined&&(!Array.isArray(p.dash)||p.dash.length>16||p.dash.some(n=>!finite(n,0,10000))||p.dash.length&&!p.dash.some(n=>n>0)))fail('虚线参数无效');if(p.dashOffset!==undefined&&!finite(p.dashOffset,-100000,100000))fail('虚线偏移无效');
   for(const key of ['fillOpacity','strokeOpacity'])if(p[key]!==undefined&&!finite(p[key],0,1))fail('路径透明度无效');
-  return {name:String(p.name||'路径').slice(0,100),commands,fill:safePaint(p.fill),stroke:safePaint(p.stroke),strokeWidth:p.strokeWidth,opacity:p.opacity,matrix:[...p.matrix],gradient:validateGradient(p.gradient),fillRule:p.fillRule||'nonzero',lineCap:p.lineCap||'butt',lineJoin:p.lineJoin||'miter',fillOpacity:p.fillOpacity??1,strokeOpacity:p.strokeOpacity??1,strokeGradient:validateGradient(p.strokeGradient),dash:p.dash||[],dashOffset:p.dashOffset||0};
+  return {name:String(p.name||'路径').slice(0,100),commands,fill:safePaint(p.fill),stroke:safePaint(p.stroke),strokeWidth:p.strokeWidth,opacity:p.opacity,matrix:[...p.matrix],gradient:validateGradient(p.gradient),fillRule:p.fillRule||'nonzero',lineCap:p.lineCap||'butt',lineJoin:p.lineJoin||'miter',fillOpacity:p.fillOpacity??1,strokeOpacity:p.strokeOpacity??1,strokeGradient:validateGradient(p.strokeGradient),dash:p.dash||[],dashOffset:p.dashOffset||0,fillLayers:validatePaintLayers(p.fillLayers,'fill'),strokeLayers:validatePaintLayers(p.strokeLayers,'stroke')};
  })};
 }
 const escape=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export function gradientSVG(g,id){g=validateGradient(g);const common=`id="${id}"`;return g.type==='linear'?`<linearGradient ${common} x1="${g.start.x}" y1="${g.start.y}" x2="${g.end.x}" y2="${g.end.y}">${gradientPaint(g,200,100,true).map(s=>`<stop offset="${s.position}" stop-color="${s.color}" stop-opacity="${s.opacity}"/>`).join('')}</linearGradient>`:`<radialGradient ${common} cx="${g.cx}" cy="${g.cy}" r="${g.radius}">${gradientPaint(g,200,100,true).map(s=>`<stop offset="${s.position}" stop-color="${s.color}" stop-opacity="${s.opacity}"/>`).join('')}</radialGradient>`;}
-export function vectorSVG(node){const v=validateVector(node.vector),defs=[];const paths=v.paths.map((p,i)=>{const g=node.gradient||p.gradient,id='paint-'+node.id+'-'+i;if(g)defs.push(gradientSVG(g,id));const sg=p.strokeGradient,sid=id+'-stroke';if(sg)defs.push(gradientSVG(sg,sid));return `<path data-vector-path="${i}" d="${pathString(p.commands)}" fill="${node.imageFill?'none':g?'url(#'+id+')':escape(p.fill)}" stroke="${sg?'url(#'+sid+')':escape(p.stroke)}" stroke-dasharray="${p.dash.length?p.dash.join(' '):'none'}" stroke-dashoffset="${p.dashOffset}" stroke-width="${p.strokeWidth}" opacity="${p.opacity}" fill-rule="${p.fillRule}" stroke-linecap="${p.lineCap}" stroke-linejoin="${p.lineJoin}" fill-opacity="${p.fillOpacity}" stroke-opacity="${p.strokeOpacity}" transform="matrix(${p.matrix.join(' ')})"/>`;});let image='';if(node.imageFill){const fill=validateImageFill(node.imageFill),b=imageFillGeometry(fill,v.viewBox,node.renderSize),id='clip-'+node.id;defs.push('<clipPath id="'+id+'" clipPathUnits="userSpaceOnUse">'+v.paths.map(p=>'<path d="'+pathString(p.commands)+'" fill-rule="'+p.fillRule+'" clip-rule="'+p.fillRule+'" transform="matrix('+p.matrix.join(' ')+')"/>').join('')+'</clipPath>');image='<image data-vector-image="true" href="'+escape(node.imageHref||'/'+fill.src)+'" x="'+b.x+'" y="'+b.y+'" width="'+b.w+'" height="'+b.h+'" preserveAspectRatio="none" clip-path="url(#'+id+')"/>';}return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${v.viewBox.join(' ')}" preserveAspectRatio="none" style="width:100%;height:100%;display:block;overflow:visible"><defs>${defs.join('')}</defs>${image}${paths.join('')}</svg>`;}
+export function vectorSVG(node){
+ const v=validateVector(node.vector),defs=[],paths=[];
+ for(const [i,p] of v.paths.entries()){
+  const gradient=node.gradient||p.gradient,id='paint-'+node.id+'-'+i;
+  if(gradient)defs.push(gradientSVG(gradient,id));
+  const sg=p.strokeGradient,sid=id+'-stroke';
+  if(sg)defs.push(gradientSVG(sg,sid));
+  const geometry='d="'+pathString(p.commands)+'" fill-rule="'+p.fillRule+'" transform="matrix('+p.matrix.join(' ')+')"';
+  paths.push('<path data-vector-path="'+i+'" '+geometry+' fill="'+(node.imageFill?'none':gradient?'url(#'+id+')':escape(p.fill))+'" stroke="'+(sg?'url(#'+sid+')':escape(p.stroke))+'" stroke-dasharray="'+(p.dash.length?p.dash.join(' '):'none')+'" stroke-dashoffset="'+p.dashOffset+'" stroke-width="'+p.strokeWidth+'" opacity="'+p.opacity+'" stroke-linecap="'+p.lineCap+'" stroke-linejoin="'+p.lineJoin+'" fill-opacity="'+p.fillOpacity+'" stroke-opacity="'+p.strokeOpacity+'"/>');
+  for(const [j,layer] of p.fillLayers.entries()){
+   const fid=id+'-extra-'+j;
+   if(layer.gradient)defs.push(gradientSVG(layer.gradient,fid));
+   paths.push('<path data-vector-fill-layer="'+i+'-'+j+'" pointer-events="none" '+geometry+' fill="'+(layer.gradient?'url(#'+fid+')':escape(layer.color))+'" fill-opacity="'+layer.opacity+'" stroke="none"/>');
+  }
+  for(const [j,layer] of p.strokeLayers.entries())
+   paths.push('<path data-vector-stroke-layer="'+i+'-'+j+'" pointer-events="none" '+geometry+' fill="none" stroke="'+escape(layer.color)+'" stroke-width="'+layer.width+'" stroke-opacity="'+layer.opacity+'" stroke-linecap="'+p.lineCap+'" stroke-linejoin="'+p.lineJoin+'"/>');
+ }
+ let image='';
+ if(node.imageFill){
+  const fill=validateImageFill(node.imageFill),b=imageFillGeometry(fill,v.viewBox,node.renderSize),id='clip-'+node.id;
+  defs.push('<clipPath id="'+id+'" clipPathUnits="userSpaceOnUse">'+v.paths.map(p=>'<path d="'+pathString(p.commands)+'" fill-rule="'+p.fillRule+'" clip-rule="'+p.fillRule+'" transform="matrix('+p.matrix.join(' ')+')"/>').join('')+'</clipPath>');
+  image='<image data-vector-image="true" href="'+escape(node.imageHref||'/'+fill.src)+'" x="'+b.x+'" y="'+b.y+'" width="'+b.w+'" height="'+b.h+'" preserveAspectRatio="none" clip-path="url(#'+id+')"/>';
+ }
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+v.viewBox.join(' ')+'" preserveAspectRatio="none" style="width:100%;height:100%;display:block;overflow:visible"><defs>'+defs.join('')+'</defs>'+image+paths.join('')+'</svg>';
+}
 
 export function importSVG(source){
  if(source.length>2e6)fail('SVG 文件最多 2 MB');if(/<!DOCTYPE|<!ENTITY/i.test(source))fail('SVG 不能包含 DTD 或实体声明');

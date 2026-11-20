@@ -70,7 +70,7 @@ function safeStaticShape(doc,source){
  const svg=xml.documentElement;
  if(svg.localName!=='svg'||svg.namespaceURI!=='http://www.w3.org/2000/svg'||xml.querySelector('parsererror'))return null;
  const rootAttrs=new Set(['xmlns','viewBox','preserveAspectRatio','style']);
- const pathAttrs=new Set(['data-vector-path','d','fill','stroke','stroke-dasharray','stroke-dashoffset','stroke-width','opacity','fill-rule','stroke-linecap','stroke-linejoin','fill-opacity','stroke-opacity','transform']);
+ const pathAttrs=new Set(['data-vector-path','data-vector-fill-layer','data-vector-stroke-layer','pointer-events','d','fill','stroke','stroke-dasharray','stroke-dashoffset','stroke-width','opacity','fill-rule','stroke-linecap','stroke-linejoin','fill-opacity','stroke-opacity','transform']);
  const linearAttrs=new Set(['id','x1','y1','x2','y2']),radialAttrs=new Set(['id','cx','cy','r']);
  const stopAttrs=new Set(['offset','stop-color','stop-opacity']);
  const list=[svg,...svg.querySelectorAll('*')],tags=new Map([['svg',0],['defs',0],['linearGradient',0],['radialGradient',0],['stop',0],['path',0]]);
@@ -84,7 +84,7 @@ function safeStaticShape(doc,source){
   if(node.namespaceURI!=='http://www.w3.org/2000/svg'||!tags.has(tag))return null;
   tags.set(tag,tags.get(tag)+1);
   if(node!==svg&&!(tag==='defs'&&parent==='svg'||['linearGradient','radialGradient'].includes(tag)&&parent==='defs'||tag==='stop'&&['linearGradient','radialGradient'].includes(parent)||tag==='path'&&parent==='svg'))return null;
-  if(tag==='defs'&&tags.get(tag)>1||tag==='path'&&tags.get(tag)>200||tag==='linearGradient'&&tags.get(tag)>200||tag==='radialGradient'&&tags.get(tag)>200)return null;
+  if(tag==='defs'&&tags.get(tag)>1||tag==='path'&&tags.get(tag)>1800||tag==='linearGradient'&&tags.get(tag)>1200||tag==='radialGradient'&&tags.get(tag)>1200)return null;
   const allowed=node===svg?rootAttrs:tag==='path'?pathAttrs:tag==='linearGradient'?linearAttrs:tag==='radialGradient'?radialAttrs:tag==='stop'?stopAttrs:new Set();
   for(const attr of node.attributes){
    const key=attr.name,value=attr.value;
@@ -99,6 +99,8 @@ function safeStaticShape(doc,source){
    if(key==='stroke-width'&&!numeric(value,0,10000)||key==='stroke-dashoffset'&&!numeric(value,-100000,100000))return null;
    if(key==='stroke-dasharray'&&value!=='none'&&(!value.trim()||value.trim().split(/[\s,]+/).length>16||!value.trim().split(/[\s,]+/).every(n=>numeric(n,0,10000))))return null;
    if(key==='data-vector-path'&&(!/^(?:0|[1-9]\d{0,2})$/.test(value)||pathIndices.has(value)))return null;
+   if(['data-vector-fill-layer','data-vector-stroke-layer'].includes(key)&&!/^(?:0|[1-9]\d{0,2})-[0-3]$/.test(value))return null;
+   if(key==='pointer-events'&&value!=='none')return null;
    if(key==='d'&&(value.length>100000||!/^[MmLlHhVvCcQqSsTtAaZz0-9+.,eE\s-]+$/.test(value)))return null;
    if(key==='transform'&&(!/^matrix\(([^)]+)\)$/.test(value)||!tuple(value.slice(7,-1),6)))return null;
    if(key==='stop-color'&&!/^#[0-9a-f]{6}$/i.test(value))return null;
@@ -110,8 +112,11 @@ function safeStaticShape(doc,source){
    }
   }
   if(tag==='path'){
-   if(!node.hasAttribute('d')||!node.hasAttribute('data-vector-path'))return null;
-   pathIndices.add(node.getAttribute('data-vector-path'));
+   if(!node.hasAttribute('d'))return null;
+   const extra=node.hasAttribute('data-vector-fill-layer')||node.hasAttribute('data-vector-stroke-layer');
+   if(extra===node.hasAttribute('data-vector-path')||node.hasAttribute('data-vector-fill-layer')&&node.hasAttribute('data-vector-stroke-layer'))return null;
+   if(extra&&node.getAttribute('pointer-events')!=='none')return null;
+   if(!extra)pathIndices.add(node.getAttribute('data-vector-path'));
    try{parsePath(node.getAttribute('d'));}catch{return null;}
   }
   if(['linearGradient','radialGradient'].includes(tag)){

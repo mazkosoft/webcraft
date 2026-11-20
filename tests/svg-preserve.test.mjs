@@ -176,3 +176,16 @@ test('deep local symbol and pattern chains cannot bypass graph cycle checks',()=
  const sourceWithLongChain=patternSource.replace('xlink:href="#metalTile"','xlink:href="#alias0"').replace('</defs>',aliases+'</defs>');
  assert.doesNotThrow(()=>validatePreservedSVG(sourceWithLongChain,undefined));
 });
+
+test('actual Illustrator-style legacy enable-background and line-wrapped path attributes remain safe',()=>{
+ const svg='<?xml version="1.0" encoding="utf-8"?>'+
+  '<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" style="enable-background:new 0 0 48 48;">'+
+  '<style>.st0{fill:#28a8ea;stroke-miterlimit:10;overflow:visible;}</style>'+
+  '<g><path class="st0" d="M0 0 L48 0\n L48 48 L0 48 Z"/></g></svg>';
+ const parsed=validatePreservedSVG(svg,undefined);
+ assert.equal(parsed.width,48);assert.equal(parsed.height,48);
+ assert.equal(scanSafeSVGXML(svg).list.find(n=>n.localName==='path').getAttribute('d').includes('\n'),false);
+ assert.throws(()=>validatePreservedSVG(svg.replace('enable-background:new 0 0 48 48','enable-background:url(https://bad.example/a)'),undefined));
+ assert.throws(()=>validatePreservedSVG(svg.replace('overflow:visible','overflow:expression(alert(1))'),undefined));
+ assert.throws(()=>validatePreservedSVG(svg.replace('stroke-miterlimit:10','stroke-miterlimit:10;behavior:url(javascript:evil)'),undefined));
+});

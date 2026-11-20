@@ -1913,6 +1913,7 @@ try{
    throw Error('Shadow order was not serialized to browser CSS '+ordered);
   await click('#source-undo');
   await until("document.querySelector('[data-shadow-index=\"1\"] [data-shadow-field=color]')?.value==='#00bbee'",9000);
+  await until("document.querySelector('#source-redo')?.disabled===false",10000);
   await click('#source-redo');
   await until("document.querySelector('[data-shadow-index=\"0\"] [data-shadow-field=color]')?.value==='#00bbee'",9000);
   await screenshot('m4-ordered-svg-shadow-stack');
@@ -1943,6 +1944,7 @@ try{
    throw Error('Shadow clipboard changed target geometry');
   await click('#source-undo');
   await untilFrame("(getComputedStyle(document.querySelector('[data-studio-added="+JSON.stringify(target)+"]')).filter.match(/drop-shadow\\(/g)||[]).length===0",12000);
+  await until("document.querySelector('#source-redo')?.disabled===false",10000);
   await click('#source-redo');
   await untilFrame("(getComputedStyle(document.querySelector('[data-studio-added="+JSON.stringify(target)+"]')).filter.match(/drop-shadow\\(/g)||[]).length===2",12000);
   await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
@@ -1969,6 +1971,135 @@ try{
    throw Error('Pure HTML/CSS export lost ordered shadow layers '+JSON.stringify({count,warnings:report.warnings,source:html.includes('data-studio-added="'+source+'"'),target:html.includes('data-studio-added="'+target+'"')}));
   await click('#source-export-dialog [data-export-cancel]');
   return {source,target,shadows:2,edited:true,reordered:true,undoRedo:true,reopened:true,clipboard:true,exportFile,staticShadowFunctions:count};
+ });
+ await run('M4 closing real multi-fill multi-stroke stack edits paths and static site without flattening',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-new');await untilFrame('!!document.body',13000);
+  await click('.blank-canvas-guide [data-blank-action="rect"]');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",13000);
+  const source=await frameEval("document.querySelector('[data-studio-added]')?.dataset.studioAdded");
+  const originalPath=await frameEval("document.querySelector('[data-vector-path]')?.getAttribute('d')");
+  await click('[data-category="appearance"]');
+  await until("document.querySelector('.vector-paint-stack')?.hidden===false",9000);
+  await click('[data-paint-add="fill"]');
+  await untilFrame("document.querySelectorAll('[data-vector-fill-layer]').length===1",10000);
+  await click('[data-paint-add="fill"]');
+  await untilFrame("document.querySelectorAll('[data-vector-fill-layer]').length===2",10000);
+  await click('[data-paint-add="stroke"]');
+  await untilFrame("document.querySelectorAll('[data-vector-stroke-layer]').length===1",10000);
+  const change=async(selector,value)=>evaluate("(()=>{const el=document.querySelector("+JSON.stringify(selector)+");if(!el||el.disabled)return false;el.value="+JSON.stringify(String(value))+";el.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  if(!await change('[data-paint-kind="fill"][data-paint-index="0"] [data-paint-field="color"]','#ff0044')||
+   !await change('[data-paint-kind="fill"][data-paint-index="0"] [data-paint-field="opacity"]',25)||
+   !await change('[data-paint-kind="stroke"][data-paint-index="0"] [data-paint-field="width"]',11)||
+   !await change('[data-paint-kind="stroke"][data-paint-index="0"] [data-paint-field="color"]','#11eeaa'))
+   throw Error('Paint-layer UI fields not writable');
+  await untilFrame("document.querySelector('[data-vector-stroke-layer]')?.getAttribute('stroke-width')==='11'",10000);
+  const captured=await frameEval("(()=>{const root=document.querySelector('[data-studio-added]');return {primary:root.querySelectorAll('[data-vector-path]').length,fills:[...root.querySelectorAll('[data-vector-fill-layer]')].map(x=>({color:x.getAttribute('fill'),opacity:x.getAttribute('fill-opacity'),pointer:x.getAttribute('pointer-events')})),strokes:[...root.querySelectorAll('[data-vector-stroke-layer]')].map(x=>({color:x.getAttribute('stroke'),width:x.getAttribute('stroke-width')})),geometry:root.querySelector('[data-vector-path]')?.getAttribute('d')}})()");
+  if(captured.primary!==1||captured.fills.length!==2||captured.fills[0].color!=='#ff0044'||Math.abs(Number(captured.fills[0].opacity)-.25)>.0001||
+   captured.strokes[0].width!=='11'||captured.strokes[0].color!=='#11eeaa'||captured.geometry!==originalPath||
+   captured.fills.some(x=>x.pointer!=='none'))
+   throw Error('Paint overlay rendered incorrectly '+JSON.stringify(captured));
+  await click('[data-paint-kind="fill"][data-paint-index="0"] [data-paint-move="1"]');
+  await untilFrame("document.querySelector('[data-vector-fill-layer=\"0-1\"]')?.getAttribute('fill')==='#ff0044'",10000);
+  await click('#source-undo');
+  await untilFrame("document.querySelector('[data-vector-fill-layer=\"0-0\"]')?.getAttribute('fill')==='#ff0044'",10000);
+  await click('#source-redo');
+  await untilFrame("document.querySelector('[data-vector-fill-layer=\"0-1\"]')?.getAttribute('fill')==='#ff0044'",10000);
+  await click('[data-paint-kind="fill"][data-paint-index="0"] [data-paint-remove]');
+  await untilFrame("document.querySelectorAll('[data-vector-fill-layer]').length===1",10000);
+  await click('#source-undo');
+  await untilFrame("document.querySelectorAll('[data-vector-fill-layer]').length===2",10000);
+  const srcKey='[data-studio-added="'+source+'"]';
+  await click('[data-copy-layer-style]');
+  await evaluate("document.querySelector('.dom-quick-add').open=true");
+  await click('[data-quick-add="ellipse"]');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length===2",12000);
+  const target=await frameEval("([...document.querySelectorAll('[data-studio-added]')].find(e=>e.dataset.studioAdded!=="+JSON.stringify(source)+"))?.dataset.studioAdded");
+  const targetOriginal=await frameEval("document.querySelector('[data-studio-added="+JSON.stringify(target)+"] [data-vector-path]')?.getAttribute('d')");
+  await click('[data-paste-layer-style]');
+  await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(target)+"]')?.querySelectorAll('[data-vector-fill-layer]').length===2",12000);
+  const pasted=await frameEval("(()=>{const e=document.querySelector('[data-studio-added="+JSON.stringify(target)+"]');return {fills:e.querySelectorAll('[data-vector-fill-layer]').length,strokes:e.querySelectorAll('[data-vector-stroke-layer]').length,shape:e.querySelector('[data-vector-path]')?.getAttribute('d')}})()");
+  if(pasted.shape!==targetOriginal||pasted.fills!==2||pasted.strokes!==1)throw Error('Copied stacked paints changed destination geometry '+JSON.stringify(pasted));
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-resume');
+  await untilFrame("document.querySelectorAll('[data-vector-fill-layer]').length===4&&document.querySelectorAll('[data-vector-stroke-layer]').length===2",15000);
+  const seen=new Map(await Promise.all((await readdir(out)).filter(n=>n.endsWith('.zip')).map(async n=>[n,(await stat(join(out,n))).mtimeMs])));
+  await click('#source-export');await until("document.querySelector('#source-export-dialog')?.open===true",9000);
+  await evaluate("(()=>{const field=document.querySelector('#source-export-mode');field.value='static';field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await click('#source-export-dialog [data-export-confirm]');
+  let filename;
+  for(let i=0;i<180;i++){
+   for(const n of (await readdir(out)).filter(name=>name.endsWith('.zip'))){
+    const m=(await stat(join(out,n))).mtimeMs;
+    if(!seen.has(n)||m>seen.get(n)){filename=n;break;}
+   }
+   if(filename)break;
+   await sleep(150);
+  }
+  if(!filename)throw Error('M4 paint layer static ZIP was not downloaded');
+  const files=readStoredZip(new Uint8Array(await readFile(join(out,filename))));
+  const html=new TextDecoder().decode(files.get('index.html')||new Uint8Array());
+  const report=JSON.parse(new TextDecoder().decode(files.get('homepage-studio-export-report.json')||new Uint8Array()));
+  if((html.match(/data-vector-fill-layer/g)||[]).length!==4||
+    (html.match(/data-vector-stroke-layer/g)||[]).length!==2||
+    html.includes('data-studio-export-runtime')||report.warnings.length)
+   throw Error('Layered paint was dropped or published as runtime HTML '+JSON.stringify({fill:(html.match(/data-vector-fill-layer/g)||[]).length,stroke:(html.match(/data-vector-stroke-layer/g)||[]).length,warnings:report.warnings}));
+  await click('#source-export-dialog [data-export-cancel]');
+  return {source,target,orderedFills:2,orderedStrokes:1,undoRedo:true,copyPreservesGeometry:true,reopen:true,scriptFree:true,asset:filename};
+ });
+ if(process.env.WEBCRAFT_TEST_REAL_AI==='1')await run('M4 actual Adobe Illustrator 19 and 25 exports import and publish unchanged',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-new');await untilFrame('!!document.body',13000);
+  const names=['illustrator-external-smoke.svg','illustrator-gradient-external.svg'];
+  await evaluate("window.confirm=()=>true");
+  const assets=[];
+  for(const name of names){
+   const file=resolve('test-results/'+name);
+   const xml=await readFile(file,'utf8');
+   if(!/Generator: Adobe Illustrator/.test(xml))throw Error('Not an original Adobe Illustrator export: '+name);
+   const details=await evaluate("(async()=>{const {validatePreservedSVG}=await import('/src/svg-preserve.js');return validatePreservedSVG("+JSON.stringify(xml)+")})()");
+   const previous=assets.length;
+   await fileInput('#dom-svg-import-file',[file]);
+   await untilFrame("document.querySelectorAll('img[data-studio-added]').length==="+(previous+1),15000);
+   const all=await frameEval("([...document.querySelectorAll('img[data-studio-added]')].map(el=>({id:el.dataset.studioAdded,complete:el.complete,width:el.naturalWidth,height:el.naturalHeight,displayWidth:parseFloat(getComputedStyle(el).width),displayHeight:parseFloat(getComputedStyle(el).height)})))");
+   if(!all.at(-1)?.complete||all.at(-1).width<=0||all.at(-1).height<=0||Math.abs(all.at(-1).displayWidth-details.width*Math.min(1,420/details.width,420/details.height))>1||Math.abs(all.at(-1).displayHeight-details.height*Math.min(1,420/details.width,420/details.height))>1)
+    throw Error('Actual Illustrator SVG did not render as an unmodified image resource '+JSON.stringify({name,all,details}));
+   assets.push({file,id:all.at(-1).id,xml});
+  }
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-resume');
+  await untilFrame("document.querySelectorAll('img[data-studio-added]').length===2",15000);
+  const earlier=new Map(await Promise.all((await readdir(out)).filter(n=>n.endsWith('.zip')).map(async n=>[n,(await stat(join(out,n))).mtimeMs])));
+  await click('#source-export');await until("document.querySelector('#source-export-dialog')?.open===true",9000);
+  await evaluate("(()=>{const field=document.querySelector('#source-export-mode');field.value='static';field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await click('#source-export-dialog [data-export-confirm]');
+  let filename;
+  for(let i=0;i<160;i++){
+   for(const n of (await readdir(out)).filter(n=>n.endsWith('.zip'))){
+    const time=(await stat(join(out,n))).mtimeMs;
+    if(!earlier.has(n)||time>earlier.get(n)){filename=n;break;}
+   }
+   if(filename)break;
+   await sleep(150);
+  }
+  if(!filename)throw Error('Native ZIP for actual Illustrator source did not download');
+  const packed=readStoredZip(new Uint8Array(await readFile(join(out,filename))));
+  const html=new TextDecoder().decode(packed.get('index.html')||new Uint8Array());
+  const report=JSON.parse(new TextDecoder().decode(packed.get('homepage-studio-export-report.json')||new Uint8Array()));
+  for(const asset of assets){
+   const path='assets/studio-'+asset.id+'.svg';
+   const bytes=packed.get(path);
+   if(!bytes||Buffer.compare(Buffer.from(bytes),Buffer.from(asset.xml,'utf8'))!==0||!html.includes('src="'+path+'"'))
+    throw Error('Actual Illustrator SVG was modified or missing from static artifact '+path);
+  }
+  if(html.includes('data-studio-export-runtime')||report.warnings.length)
+   throw Error('Actual Illustrator SVG export requires editor runtime '+JSON.stringify(report.warnings));
+  await click('#source-export-dialog [data-export-cancel]');
+  return {sourceVersions:['Adobe Illustrator 25.2.1','Adobe Illustrator 19.2.0'],images:assets.map(a=>a.id),reopen:true,byteIdentical:true,strictStatic:true};
  });
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}

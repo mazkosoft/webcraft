@@ -982,3 +982,22 @@
 #source-workbench .shadow-stack-values input[aria-invalid=true]{border-color:#c45a53}
 #source-workbench .shadow-stack-note{font-size:10px;line-height:1.5;color:var(--s-muted,#bbb)}
 #source-workbench .shadow-stack-editor[hidden]{display:none}
+
+/* M4-02 independent paint overlays share the same non-destructive vector path. */
+#source-workbench .vector-paint-stack{display:grid;gap:9px;padding:10px 0;margin:9px 0;border-top:1px solid var(--s-line,#444)}
+#source-workbench .vector-paint-stack h4{font-size:12px;font-weight:600;margin:0;color:var(--s-text,#eee)}
+#source-workbench .vector-paint-stack>small{font-size:10px;line-height:1.45;color:var(--s-muted,#bbb)}
+#source-workbench .paint-stack-actions{display:flex;gap:5px}
+#source-workbench .paint-stack-actions button{flex:1;padding:5px;min-width:0;font-size:11px}
+#source-workbench .paint-stack-lists{display:grid;gap:8px}
+#source-workbench .paint-stack-group{display:grid;gap:5px;min-width:0}
+#source-workbench .paint-stack-group>strong{font-size:11px;color:var(--s-text,#eee)}
+#source-workbench .paint-stack-row{padding:7px 6px;background:var(--ui-surface,#292929);border:1px solid var(--s-line-soft,#414141);border-radius:3px;display:grid;gap:6px}
+#source-workbench .paint-stack-header{display:flex;align-items:center;gap:4px}
+#source-workbench .paint-stack-header b{font-size:11px;flex:1}
+#source-workbench .paint-stack-header button{font-size:11px;min-width:25px;padding:4px}
+#source-workbench .paint-stack-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#source-workbench .paint-stack-fields label{display:grid;gap:3px;min-width:0;font-size:10px;color:var(--s-muted,#bbb)}
+#source-workbench .paint-stack-fields label:first-child{grid-column:1/-1}
+#source-workbench .paint-stack-fields input{width:100%;min-width:0;box-sizing:border-box;min-height:26px;padding:3px 5px;font-size:11px}
+#source-workbench .vector-paint-stack[hidden]{display:none}

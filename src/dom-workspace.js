@@ -16,6 +16,7 @@ import {targetAppearance,projectAppearance} from './appearance-model.js';
 import {captureLayerStyle,applyLayerStyle} from './style-clipboard.js';
 import {stylePresetKey,stylePresetLimit,normalizeStylePresets,createStylePreset,addStylePreset,deleteStylePreset,mergeStylePresets} from './style-presets.js';
 import {stageStylePresetBatch} from './style-preset-batch.js';
+import {editPaintLayers} from './vector-paint-layers.js';
 import {applyVectorStyleToText} from './vector-text-style.js';
 import {stageSampledLayerColor} from './layer-color-sampler.js';
 import {standaloneVectorAsset} from './graphic-asset-export.js';
@@ -133,6 +134,70 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  const shapeChange=e=>{const current=activePatch().element;if(!current?.shape)return;const next=structuredClone(getProject().patches[page]||{}),element=next[selected[0]].element;element.shape=structuredClone(current.shape);if(e.target.dataset.corner!==undefined){const r=Number(e.target.value);element.shape.radii=element.shape.linked!==false?[r,r,r,r]:element.shape.radii.map((v,i)=>i===Number(e.target.dataset.corner)?r:v);if(r>0&&element.shape.kind==='rect')element.shape.kind='rounded';}if(e.target.id==='shape-sides')element.shape.sides=Number(e.target.value);if(e.target.id==='shape-linked')element.shape.linked=e.target.checked;if(e.target.dataset.cornerStyle)element.shape.cornerStyle=e.target.dataset.cornerStyle;updatePatches(next);};$('#shape-properties').onchange=shapeChange;$('#shape-properties').addEventListener('click',e=>{if(e.target.closest('[data-corner-style]'))shapeChange({target:e.target.closest('[data-corner-style]')});});$('#shape-properties').oninput=e=>{if(root.classList.contains('is-scrubbing'))shapeChange(e);};
  $('#shape-to-path').onclick=()=>{const next=structuredClone(getProject().patches[page]||{}),p=next[selected[0]],e=activePatch().element;const v=compilePatches({x:{...activePatch(),element:e}}).x.element;const svg=new DOMParser().parseFromString(v.svg,'image/svg+xml');p.element.vector.viewBox=[0,0,p.design?.width||e.w,p.design?.height||e.h];p.element.vector.paths[0].commands=parsePath(svg.querySelector('path').getAttribute('d'));delete p.element.shape;updatePatches(next);shapePanel();command('tool',{tool:'path'});};
  let pathIndex=0;
+ const paintStack=document.createElement('section');
+ paintStack.className='vector-paint-stack';
+ paintStack.innerHTML='<h4>多层填充与描边</h4><small>当前路径的基础填充和描边不变；下方额外图层按顺序叠加。每种最多 4 层，可撤销、复制和静态导出。</small><div class="paint-stack-actions"><button type="button" data-paint-add="fill">+ 填充层</button><button type="button" data-paint-add="stroke">+ 描边层</button></div><div class="paint-stack-lists"></div>';
+ $('#dom-vector-panel').append(paintStack);
+ function renderPaintLayers(){
+  const path=activePatch().element?.vector?.paths[pathIndex],enabled=selected.length===1&&
+   !!path&&currentEditTarget().editable&&!sharedStyles?.active&&!appearanceLayers?.target;
+  paintStack.hidden=!path||selected.length!==1;
+  if(!path)return;
+  const lists=paintStack.querySelector('.paint-stack-lists');
+  lists.replaceChildren();
+  for(const kind of ['fill','stroke']){
+   const layers=path[kind+'Layers']||[],group=document.createElement('div');
+   group.className='paint-stack-group';
+   const heading=document.createElement('strong');
+   heading.textContent=(kind==='fill'?'叠加填充':'叠加描边')+' · '+layers.length+'/4';
+   group.append(heading);
+   for(let index=0;index<layers.length;index++){
+    const layer=layers[index],row=document.createElement('div');
+    row.className='paint-stack-row';row.dataset.paintKind=kind;row.dataset.paintIndex=index;
+    row.innerHTML='<div class="paint-stack-header"><b>第 '+(index+1)+' 层</b><button type="button" data-paint-move="-1" aria-label="上移">↑</button><button type="button" data-paint-move="1" aria-label="下移">↓</button><button type="button" data-paint-remove aria-label="删除">删除</button></div><div class="paint-stack-fields"><label>颜色<input data-paint-field="color" type="text" maxlength="100"></label><label>透明度 %<input data-paint-field="opacity" type="number" min="0" max="100" step="1"></label>'+(kind==='stroke'?'<label>线宽 px<input data-paint-field="width" type="number" min="0" max="1000" step=".5"></label>':'')+'</div>';
+    row.querySelector('[data-paint-field=color]').value=layer.color;
+    row.querySelector('[data-paint-field=opacity]').value=Math.round(layer.opacity*100);
+    if(kind==='stroke')row.querySelector('[data-paint-field=width]').value=layer.width;
+    row.querySelector('[data-paint-move="-1"]').disabled=!enabled||index===0;
+    row.querySelector('[data-paint-move="1"]').disabled=!enabled||index===layers.length-1;
+    row.querySelector('[data-paint-remove]').disabled=!enabled;
+    for(const input of row.querySelectorAll('input'))input.disabled=!enabled;
+    group.append(row);
+   }
+   lists.append(group);
+   paintStack.querySelector('[data-paint-add='+kind+']').disabled=!enabled||layers.length>=4;
+  }
+ }
+ const applyPaintStack=(kind,action)=>{
+  try{
+   if(selected.length!==1||!currentEditTarget().editable||sharedStyles?.active||appearanceLayers?.target)
+    throw Error('请选中一个未锁定、可编辑的 SVG 图层');
+   const project=getProject(),next=structuredClone(project.patches[page]||{}),path=next[selected[0]]?.element?.vector?.paths[pathIndex];
+   if(!path)throw Error('矢量路径选择已失效');
+   next[selected[0]].element.vector.paths[pathIndex]=editPaintLayers(path,kind,action);
+   validateSource({...project,patches:{...project.patches,[page]:next}});
+   updatePatches(next);
+   renderPaintLayers();
+  }catch(error){toast('多层外观未修改：'+error.message);renderPaintLayers();}
+ };
+ paintStack.addEventListener('click',event=>{
+  const add=event.target.closest('[data-paint-add]');
+  if(add&&!add.disabled){applyPaintStack(add.dataset.paintAdd,{type:'add'});return;}
+  const row=event.target.closest('[data-paint-index]');
+  if(!row)return;
+  const index=Number(row.dataset.paintIndex),kind=row.dataset.paintKind;
+  const remove=event.target.closest('[data-paint-remove]'),move=event.target.closest('[data-paint-move]');
+  if(remove&&!remove.disabled)applyPaintStack(kind,{type:'remove',index});
+  else if(move&&!move.disabled)applyPaintStack(kind,{type:'move',index,delta:Number(move.dataset.paintMove)});
+ });
+ paintStack.addEventListener('change',event=>{
+  const input=event.target.closest('[data-paint-field]'),row=input?.closest('[data-paint-index]');
+  if(!row)return;
+  const kind=row.dataset.paintKind,index=Number(row.dataset.paintIndex),field=input.dataset.paintField;
+  const value=field==='color'?input.value.trim():field==='opacity'?Number(input.value)/100:Number(input.value);
+  applyPaintStack(kind,{type:'edit',index,field,value});
+ });
+
  $('#dom-vector-panel .dom-gradient-fields').innerHTML='<label>填充类型<select id="vector-fill-type"><option value="none">无填充</option><option value="solid">纯色</option><option value="gradient">渐变</option></select></label><label>填充颜色<input id="dom-vector-fill" type="color"></label><label>填充透明度 %<input id="vector-fill-opacity" type="number" min="0" max="100" step="1"></label><label>描边类型<select id="vector-stroke-type"><option value="none">无描边</option><option value="solid">纯色</option><option value="gradient">渐变</option></select></label><label>描边颜色<input id="dom-vector-stroke" type="color"></label><label>描边透明度 %<input id="vector-stroke-opacity" type="number" min="0" max="100" step="1"></label><label>线宽<input id="dom-vector-width" type="number" min="0" max="1000" step="0.5"></label><label>线型<select id="vector-line-style"><option value="solid">实线</option><option value="dashed">虚线</option><option value="dotted">点线</option><option value="custom">自定义</option></select></label><label>虚线序列<input id="vector-dash" placeholder="8 4"></label><label>虚线偏移<input id="vector-dash-offset" type="number" step="1"></label><label>端点<select id="vector-cap"><option value="butt">平头</option><option value="round">圆头</option><option value="square">方头</option></select></label><label>连接<select id="vector-join"><option value="miter">尖角</option><option value="round">圆角</option><option value="bevel">斜角</option></select></label>';
  function paintChange(e){if(!selected.length)return;try{const next=structuredClone(getProject().patches[page]||{}),patch=next[selected[0]],p=patch.element.vector.paths[pathIndex],id=e.target.id,value=e.target.value;if(id==='vector-fill-type'){const previousGradient=p.gradient||patch.design?.gradient;delete patch.design?.gradient;p.gradient=value==='gradient'?(previousGradient||defaultGradient()):null;p.fill=value==='none'?'none':$('#dom-vector-fill').value;}if(id==='vector-stroke-type'){p.strokeGradient=value==='gradient'?(p.strokeGradient||defaultGradient()):null;p.stroke=value==='none'?'none':$('#dom-vector-stroke').value;}if(id==='vector-fill-opacity')p.fillOpacity=Number(value)/100;if(id==='vector-stroke-opacity')p.strokeOpacity=Number(value)/100;if(id==='vector-cap')p.lineCap=value;if(id==='vector-join')p.lineJoin=value;if(id==='vector-dash')p.dash=value.trim()?value.trim().split(/[ ,]+/).map(Number):[];if(id==='vector-dash-offset')p.dashOffset=Number(value);if(id==='vector-line-style'){p.dash=value==='dashed'?[8,4]:value==='dotted'?[1,3]:value==='solid'?[]:(p.dash||[8,4]);if(value==='dotted')p.lineCap='round';}updatePatches(next);vectorPanel();if(value==='gradient'&&['vector-fill-type','vector-stroke-type'].includes(id)){paintTarget=gradientTarget.value=id==='vector-stroke-type'?'stroke':'fill';layout.show('gradient');}gradientEditor.render();}catch(error){toast(error.message);vectorPanel();}}
  for(const id of ['vector-fill-type','vector-stroke-type','vector-fill-opacity','vector-stroke-opacity','vector-cap','vector-join','vector-dash','vector-dash-offset','vector-line-style']){$('#'+id).onchange=paintChange;$('#'+id).oninput=e=>{if(root.classList.contains('is-scrubbing'))paintChange(e);};}
@@ -169,7 +234,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  };
  graphicExports.querySelector('[data-export-graphic-svg]').onclick=()=>exportGraphic('svg');
  graphicExports.querySelector('[data-export-graphic-png]').onclick=()=>exportGraphic('png');
- function vectorPanel(){refreshPreservedSVGNotice();const vector=activePatch().element?.vector,panel=$('#dom-vector-panel');panel.hidden=selected.length!==1||!vector;if(panel.hidden||panel.contains(document.activeElement)&&document.activeElement.matches('input,textarea'))return;pathIndex=Math.min(pathIndex,vector.paths.length-1);const p=vector.paths[pathIndex];$('#dom-vector-path').innerHTML=vector.paths.map((p,i)=>`<option value="${i}" ${i===pathIndex?'selected':''}>${esc(p.name||'路径 '+(i+1))}</option>`).join('');$('#dom-vector-fill').value=/^#[a-f\d]{6}$/i.test(p.fill)?p.fill:'#000000';$('#dom-vector-stroke').value=/^#[a-f\d]{6}$/i.test(p.stroke)?p.stroke:'#000000';$('#dom-vector-width').value=p.strokeWidth;$('#vector-fill-type').value=(activePatch().design?.gradient||p.gradient)?'gradient':p.fill==='none'?'none':'solid';$('#vector-stroke-type').value=p.strokeGradient?'gradient':p.stroke==='none'?'none':'solid';$('#vector-fill-opacity').value=Math.round((p.fillOpacity??1)*100);$('#vector-stroke-opacity').value=Math.round((p.strokeOpacity??1)*100);$('#vector-cap').value=p.lineCap||'butt';$('#vector-join').value=p.lineJoin||'miter';$('#vector-dash').value=(p.dash||[]).join(' ');$('#vector-dash-offset').value=p.dashOffset||0;$('#vector-line-style').value=!p.dash?.length?'solid':p.dash.join(' ')==='8 4'?'dashed':p.dash.join(' ')==='1 3'?'dotted':'custom';$('#dom-vector-fill').disabled=$('#vector-fill-type').value==='gradient';$('#dom-vector-stroke').disabled=$('#vector-stroke-type').value==='gradient';$('#dom-vector-fill').dataset.noPaint=String($('#vector-fill-type').value==='none');$('#dom-vector-stroke').dataset.noPaint=String($('#vector-stroke-type').value==='none');$('#dom-vector-data').value=pathString(p.commands);$('#dom-vector-data').closest('details').hidden=!!activePatch().element?.shape;}
+ function vectorPanel(){refreshPreservedSVGNotice();const vector=activePatch().element?.vector,panel=$('#dom-vector-panel');panel.hidden=selected.length!==1||!vector;if(panel.hidden||panel.contains(document.activeElement)&&document.activeElement.matches('input,textarea'))return;pathIndex=Math.min(pathIndex,vector.paths.length-1);const p=vector.paths[pathIndex];$('#dom-vector-path').innerHTML=vector.paths.map((p,i)=>`<option value="${i}" ${i===pathIndex?'selected':''}>${esc(p.name||'路径 '+(i+1))}</option>`).join('');$('#dom-vector-fill').value=/^#[a-f\d]{6}$/i.test(p.fill)?p.fill:'#000000';$('#dom-vector-stroke').value=/^#[a-f\d]{6}$/i.test(p.stroke)?p.stroke:'#000000';$('#dom-vector-width').value=p.strokeWidth;$('#vector-fill-type').value=(activePatch().design?.gradient||p.gradient)?'gradient':p.fill==='none'?'none':'solid';$('#vector-stroke-type').value=p.strokeGradient?'gradient':p.stroke==='none'?'none':'solid';$('#vector-fill-opacity').value=Math.round((p.fillOpacity??1)*100);$('#vector-stroke-opacity').value=Math.round((p.strokeOpacity??1)*100);$('#vector-cap').value=p.lineCap||'butt';$('#vector-join').value=p.lineJoin||'miter';$('#vector-dash').value=(p.dash||[]).join(' ');$('#vector-dash-offset').value=p.dashOffset||0;$('#vector-line-style').value=!p.dash?.length?'solid':p.dash.join(' ')==='8 4'?'dashed':p.dash.join(' ')==='1 3'?'dotted':'custom';$('#dom-vector-fill').disabled=$('#vector-fill-type').value==='gradient';$('#dom-vector-stroke').disabled=$('#vector-stroke-type').value==='gradient';$('#dom-vector-fill').dataset.noPaint=String($('#vector-fill-type').value==='none');$('#dom-vector-stroke').dataset.noPaint=String($('#vector-stroke-type').value==='none');$('#dom-vector-data').value=pathString(p.commands);$('#dom-vector-data').closest('details').hidden=!!activePatch().element?.shape;renderPaintLayers();}
  $('#dom-vector-path').onchange=e=>{pathIndex=Number(e.target.value);vectorPanel();};
  for(const [id,key]of [['dom-vector-fill','fill'],['dom-vector-stroke','stroke'],['dom-vector-width','strokeWidth'],['dom-vector-data','commands']])$('#'+id).onchange=e=>{try{const next=structuredClone(getProject().patches[page]||{}),p=next[selected[0]].element.vector.paths[pathIndex];p[key]=key==='commands'?parsePath(e.target.value):key==='strokeWidth'?Number(e.target.value):e.target.value;if(key==='fill'){p.gradient=null;delete next[selected[0]].design?.gradient;}if(key==='stroke')p.strokeGradient=null;updatePatches(next);vectorPanel();}catch(error){toast(error.message);vectorPanel();}};
  async function addVector(vector,rect,name='矢量',center=false){const id=crypto.randomUUID(),e={kind:'vector',id,vector,x:rect?.x??100,y:rect?.y??100,w:rect?.w??200,h:rect?.h??160};e.svg=compilePatches({x:{element:e}}).x.element.svg;command('add',{element:e,name,placement:center?'center':'draw'});}
