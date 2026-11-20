@@ -9,7 +9,7 @@ const tags=new Set([
  'feMerge','feMergeNode','feDropShadow','feComponentTransfer','feFuncR',
  'feFuncG','feFuncB','feFuncA','feTurbulence','feDisplacementMap','feMorphology',
  'feTile','feImage' // intentionally blocked below; external media not preserved
- ,'style','title','desc'
+ ,'style','title','desc','metadata','text','tspan','textPath'
 ]);
 const globalAttrs=new Set([
  'id','class','style','transform','opacity','fill','stroke','stroke-width',
@@ -27,7 +27,11 @@ const globalAttrs=new Set([
  'baseFrequency','numOctaves','seed','stitchTiles','edgeMode','scale',
  'xChannelSelector','yChannelSelector','radius','surfaceScale',
  'diffuseConstant','specularConstant','specularExponent','lighting-color',
- 'amplitude','exponent','intercept','slope','tableValues','href','xlink:href'
+ 'amplitude','exponent','intercept','slope','tableValues','href','xlink:href',
+ 'xmlns:a','xmlns:rdf','xmlns:dc','xmlns:cc','xmlns:xmp','data-name','xml:lang',
+ 'font-style','font-variant','font-stretch','text-anchor','text-decoration',
+ 'letter-spacing','word-spacing','dominant-baseline','alignment-baseline',
+ 'baseline-shift','textLength','lengthAdjust','rotate','text-rendering','white-space'
 ]);
 const paints=new Set([
  'fill','stroke','stroke-width','stroke-opacity','fill-opacity','fill-rule',
@@ -35,9 +39,16 @@ const paints=new Set([
  'stroke-miterlimit','opacity','color','stop-color','stop-opacity',
  'filter','clip-path','clip-rule','mask','display','visibility',
  'color-interpolation','color-interpolation-filters','paint-order',
- 'vector-effect','mix-blend-mode','isolation','shape-rendering'
+ 'vector-effect','mix-blend-mode','isolation','shape-rendering',
+ 'font-family','font-size','font-weight','font-style','font-variant',
+ 'font-stretch','text-anchor','text-decoration','text-rendering',
+ 'letter-spacing','word-spacing','dominant-baseline','alignment-baseline',
+ 'baseline-shift','white-space'
 ]);
 const ident=/^[A-Za-z_][\w.:-]{0,127}$/;
+const metadataNames=new Set(['rdf:RDF','rdf:Description','rdf:Bag','rdf:Seq','rdf:Alt','rdf:li',
+ 'dc:title','dc:description','dc:creator','dc:format','dc:rights','dc:subject','dc:type',
+ 'cc:Work','xmp:CreatorTool','xmp:CreateDate','xmp:ModifyDate']);
 const sourceLimit=2*1024*1024;
 const bad=message=>{throw Error('无法安全保留原始 SVG：'+message);};
 const references=(value,ids,unresolved)=>{
@@ -74,7 +85,7 @@ const stylesheet=(css,unresolved)=>{
 export function validatePreservedSVG(source,parserCtor=globalThis.DOMParser){
  if(typeof source!=='string'||!source||source.length>sourceLimit)
   bad('SVG 数据为空或超过 2 MB');
- if(/<!DOCTYPE|<!ENTITY|<\?(?!xml\s)|<!\[CDATA\[/i.test(source))bad('不允许 DTD、实体、处理指令或不透明标记');
+ if(/<!DOCTYPE|<!ENTITY|<\?(?!xml\s)/i.test(source))bad('不允许 DTD、实体或动态处理指令');
  // Shared fail-closed reader is used in Node project validation and browser
  // import. DOMParser is an *additional* XML check where a browser has it.
  const {root:svg,list}=scanSafeSVGXML(source);
@@ -86,36 +97,60 @@ export function validatePreservedSVG(source,parserCtor=globalThis.DOMParser){
    bad('SVG XML 在浏览器中无法按静态资源解析');
  }
  if(list.length>2500)bad('SVG 元素超过数量限制');
- const ids=new Set(),unresolved=[];
+ const ids=new Set(),unresolved=[],nodesById=new Map();
  for(const node of list){
-  if(node.namespaceURI!=='http://www.w3.org/2000/svg'||!tags.has(node.localName)||
-     node.localName==='feImage')bad('包含脚本、动态行为、图像资源或其它未支持元素 <'+node.localName+'>');
+  const inSVG=node.namespaceURI==='http://www.w3.org/2000/svg';
+  if(node.inMetadata){
+   if(!metadataNames.has(node.qualifiedName)||inSVG)
+    bad('不支持的 SVG 元数据标签：'+node.qualifiedName);
+   for(const {name,value} of node.attributes){
+    if(name.startsWith('xmlns:'))continue; // known namespaces checked by shared XML scanner
+    if(name==='rdf:about'&&(value===''||/^#[A-Za-z_][\w.:-]{0,127}$/.test(value)))continue;
+    if(name==='xml:lang'&&/^[A-Za-z][A-Za-z0-9-]{0,30}$/.test(value))continue;
+    if(name==='rdf:resource'&&/^#[A-Za-z_][\w.:-]{0,127}$/.test(value)){unresolved.push(value.slice(1));continue;}
+    bad('元数据含有外部资源或未授权属性：'+name);
+   }
+   continue;
+  }
+  if(!inSVG||!tags.has(node.localName)||node.localName==='feImage')
+   bad('包含脚本、动态行为、图像资源或其它未支持元素 <'+node.qualifiedName+'>');
+  if(node.localName==='metadata'&&node.attributes.some(a=>a.name!=='id'&&!a.name.startsWith('xmlns:')))
+   bad('元数据容器不允许动态绘制属性');
   if(node.localName==='style'){
    if(node.getAttribute('type')&&!['text/css',''].includes(node.getAttribute('type')))bad('样式表格式不支持');
    stylesheet(node.textContent||'',unresolved);
-  }else if(node.children.length===0&&node.textContent?.trim()&&!['title','desc'].includes(node.localName))
+  }else if(node.children.length===0&&node.textContent?.trim()&&!['title','desc','text','tspan','textPath'].includes(node.localName))
    bad('图形标签含有不支持的文本节点');
   for(const attr of node.attributes){
    const key=attr.name,value=attr.value;
    if(/^on/i.test(key)||!globalAttrs.has(key)||value.length>100000||
       /[\x00-\x1f<>]/.test(value))bad('不支持的 SVG 属性：'+key);
-   if(key==='xmlns'&&value!=='http://www.w3.org/2000/svg')bad('SVG 命名空间无效');
-   if(key==='xmlns:xlink'&&value!=='http://www.w3.org/1999/xlink')bad('xlink 命名空间无效');
-   if(key==='id'){if(!ident.test(value)||ids.has(value))bad('SVG 的 id 无效或重复');ids.add(value);}
+   if(key==='id'){if(!ident.test(value)||ids.has(value))bad('SVG 的 id 无效或重复');ids.add(value);nodesById.set(value,node);}
+   if(key.startsWith('xmlns:')||key==='xmlns')continue; // validated by XML reader
    if(key==='style')validateDeclarations(value,unresolved);
-   else if(key==='xmlns'||key==='xmlns:xlink')continue;
    else if(key==='href'||key==='xlink:href'){
-    if(!/^#[A-Za-z_][\w.:-]{0,127}$/.test(value)||!['linearGradient','radialGradient'].includes(node.localName))
-     bad('不允许外部链接或非渐变引用');
+    if(!/^#[A-Za-z_][\w.:-]{0,127}$/.test(value)||
+       !['linearGradient','radialGradient','textPath'].includes(node.localName))
+     bad('不允许外部链接或非法本地引用');
     unresolved.push(value.slice(1));
    }else references(value,ids,unresolved);
   }
  }
  for(const id of unresolved)if(!ids.has(id))bad('缺少本地引用 #'+id);
+ for(const node of list)if(node.localName==='textPath'){
+  const href=node.getAttribute('href')||node.getAttribute('xlink:href');
+  if(!href||nodesById.get(href.slice(1))?.localName!=='path')
+   bad('文字路径必须引用当前 SVG 内的 path 对象');
+ }
  const vb=svg.getAttribute('viewBox')?.trim().split(/[\s,]+/).map(Number);
- const n=s=>{const a=Number.parseFloat(s||'');return Number.isFinite(a)&&a>0&&a<=100000?a:0;};
+ const n=s=>{
+  const m=/^\s*(\d*\.?\d+(?:e[+-]?\d+)?)(px|pt|pc|in|cm|mm|q)?\s*$/i.exec(s||'');
+  if(!m)return 0;
+  const value=Number(m[1])*({px:1,pt:96/72,pc:16,in:96,cm:96/2.54,mm:96/25.4,q:96/101.6}[m[2]?.toLowerCase()||'px']);
+  return Number.isFinite(value)&&value>0&&value<=100000?value:0;
+ };
  const width=n(svg.getAttribute('width'))||(vb?.length===4?n(vb[2]):0);
  const height=n(svg.getAttribute('height'))||(vb?.length===4?n(vb[3]):0);
  if(!width||!height||width*height>1e8)bad('无法读取合理的 SVG 宽高');
- return {width,height,elementCount:list.length,hasComplexEffects:list.some(node=>['filter','mask','clipPath'].includes(node.localName))};
+ return {width,height,elementCount:list.length,hasComplexEffects:list.some(node=>['filter','mask','clipPath','metadata','text','tspan','textPath'].includes(node.localName))};
 }

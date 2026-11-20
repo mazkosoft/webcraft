@@ -1758,5 +1758,63 @@ try{
    throw Error('Explicit lossy path conversion did not keep editability distinct from fidelity '+JSON.stringify(lossy));
   return {rejected:results,projectReject:rejection,noLayerMutation:true,lossyModeChoice:true,explicitPaths:lossy};
  });
+ await run('M4 AT-13 Illustrator metadata text tspan CDATA namespaced SVG remains intact and static, lossy warning names text',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-new');await untilFrame('!!document.body',13000);
+  const fixture=resolve('tests/fixtures/m4/illustrator-typography-metadata.svg');
+  const source=await readFile(fixture,'utf8');
+  const details=await evaluate("(async()=>{const {validatePreservedSVG}=await import('/src/svg-preserve.js');return validatePreservedSVG("+JSON.stringify(source)+")})()");
+  if(!details.hasComplexEffects||Math.abs(details.width-340.157)>.03||!details.height)
+   throw Error('Typographic SVG metadata validation unexpectedly declined '+JSON.stringify(details));
+  await evaluate("window.confirm=()=>true");
+  await fileInput('#dom-svg-import-file',[fixture]);
+  await untilFrame("document.querySelector('img[data-studio-added]')?.naturalWidth>335",15000);
+  const id=await frameEval("document.querySelector('img[data-studio-added]').dataset.studioAdded");
+  const image=await frameEval("(()=>{const el=document.querySelector('img[data-studio-added]');return {tag:el?.localName,rendered:el?.complete&&el.naturalWidth>0,naturalWidth:el?.naturalWidth,naturalHeight:el?.naturalHeight,src:el?.getAttribute('src')?.slice(0,27)}})()");
+  if(image.tag!=='img'||!image.rendered||image.naturalWidth<335||
+    !image.src.startsWith('data:image/svg+xml;base64,'))
+   throw Error('Illustrator typography file lost text or failed image decoding '+JSON.stringify(image));
+  await until("document.querySelector('.preserved-svg-notice')?.hidden===false",9000);
+  if(!await evaluate("document.querySelector('#dom-vector-panel').hidden"))
+   throw Error('Preserved Illustrator SVG text incorrectly offered as separate editable paths');
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9500);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  await click('#home-resume');
+  await untilFrame("document.querySelector('img[data-studio-added]')?.naturalWidth>335",15000);
+  await until("document.querySelector('.preserved-svg-notice')?.hidden===false",9000);
+  const beforeZip=new Map(await Promise.all((await readdir(out)).filter(n=>n.endsWith('.zip')).map(async n=>[n,(await stat(join(out,n))).mtimeMs])));
+  await click('#source-export');await until("document.querySelector('#source-export-dialog')?.open===true",7000);
+  await evaluate("(()=>{const field=document.querySelector('#source-export-mode');field.value='static';field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await click('#source-export-dialog [data-export-confirm]');
+  let filename;
+  for(let i=0;i<100;i++){
+   for(const name of (await readdir(out)).filter(n=>n.endsWith('.zip'))){
+    const time=(await stat(join(out,name))).mtimeMs;
+    if(!beforeZip.has(name)||time>beforeZip.get(name)){filename=name;break;}
+   }
+   if(filename)break;
+   await sleep(120);
+  }
+  if(!filename)throw Error('Native static ZIP for Illustrator typography was not downloaded');
+  const zip=readStoredZip(new Uint8Array(await readFile(join(out,filename))));
+  const asset='assets/studio-'+id+'.svg',bytes=zip.get(asset);
+  const html=new TextDecoder().decode(zip.get('index.html')||new Uint8Array());
+  const report=JSON.parse(new TextDecoder().decode(zip.get('homepage-studio-export-report.json')||new Uint8Array()));
+  if(!bytes||Buffer.compare(Buffer.from(bytes),Buffer.from(source,'utf8'))!==0||
+    !html.includes('src="'+asset+'"')||html.includes('data-studio-export-runtime')||
+    report.warnings.length)
+   throw Error('Metadata/CDATA/tspan were not preserved byte-identically in strict static ZIP '+JSON.stringify({hasAsset:!!bytes,htmlRef:html.includes('src="'+asset+'"'),warnings:report.warnings}));
+  await click('#source-export-dialog [data-export-cancel]');
+  await evaluate("(()=>{window.__illustratorLossyWarnings=[];window.confirm=message=>{window.__illustratorLossyWarnings.push(message);return false};return true})()");
+  await click('#dom-svg-paths');
+  await fileInput('#dom-svg-import-file',[fixture]);
+  await until("window.__illustratorLossyWarnings.length>0",11000);
+  const warning=await evaluate("window.__illustratorLossyWarnings[0]");
+  if(!warning.includes('文字')||!warning.includes('元数据')||
+    await frameEval("document.querySelectorAll('[data-studio-added]').length")!==1)
+   throw Error('Explicit lossy conversion did not warn about dropping typographic metadata '+JSON.stringify(warning));
+  return {image,originalFormat:true,metadataPreserved:true,cssCDATA:true,typographyPreserved:true,reopen:true,strictStatic:true,asset,lossyCancelled:true};
+ });
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}

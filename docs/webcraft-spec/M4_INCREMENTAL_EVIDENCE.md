@@ -94,3 +94,13 @@
 **全部回归：Node 441/441 PASS；Chrome GUI 52/52 PASS；Edge GUI 52/52 PASS；生产构建 PASS。**
 
 完整范围、测试场景和未解决的真实 Illustrator 样本验收见 docs/webcraft-spec/M4_SVG_PRESERVED_RESOURCE_EVIDENCE.md。AT-13 / M4 全部验收尚未完成.
+
+## 2026-11-20 增量：受限 Illustrator SVG 命名空间、元数据及文字保留
+
+为完整资源导入模式新增严格 XML 命名空间映射：Adobe SVG Viewer、RDF/DC/CC/XMP 的小范围元数据白名单；可安全保留静态 text/tspan/textPath、CDATA 内嵌 CSS 及字体设置。SVG 实体宽高为毫米、英寸、点等绝对单位时按 CSS 像素换算，原始文件数据不作字节修改。拒绝伪造命名空间、外链文字路径、脚本/动画、未知元数据与 CSS 注入。
+
+“智能导入”遇到文字和元数据不再静默降为路径；完整保留为单个 SVG 图片资源，且属性面板提示不能逐点编辑。用户主动选择“有损转路径”时，明确警告文字和元数据可能丢失；取消不会修改工程。
+
+新增一份**构造的 Illustrator 风格样本（并非 Adobe 软件真实导出）**，3 组 Node 单元测试和 1 组 Chrome/Edge 实际 GUI 验收覆盖原始元数据/文字/CDATA、保存重开、无运行时的静态 ZIP 原文件字节保真、有损取消和恶意内容拒绝。
+
+最终：**Node 444/444 PASS；Chrome 53/53 PASS；Edge 53/53 PASS；build PASS**。详细证据：`docs/webcraft-spec/M4_ILLUSTRATOR_METADATA_TEXT_EVIDENCE.md`。真实 Illustrator 样本矩阵、M4 和 AT-13 全部签收仍未完成。

@@ -530,3 +530,13 @@ Evidence: 5/5 pure navigation tests; real site-B three-page GUI through fresh br
 - Added shared browser/Node safe XML SVG scanner and positive element/CSS/URL whitelist; blocked scripts, event handlers, foreignObject, animation, external resources/CSS, broken local references and unsafe XML. Node preview backend no longer fails project validation after complex SVG undo because DOMParser is unavailable.
 - Fixtures: tests/fixtures/m4/illustrator-full-effects.svg and existing illustrator-complex-filter.svg. Unit tests: tests/svg-preserve.test.mjs (3 new). GUI tests: two new AT-13 scenarios and updated previous cancellation-warning scenario; all acceptance checks passed.
 - Details: docs/webcraft-spec/M4_SVG_PRESERVED_RESOURCE_EVIDENCE.md. **Not** AT-13 full sign-off; actual Illustrator SVG samples and unsupported filter/metadata variants remain open.
+
+### M4 / AT-13 — Illustrator SVG typography, metadata and safe namespaces (2026-11-20)
+
+**PASS: Node 444/444; Chrome GUI 53/53; Edge GUI 53/53; production build PASS.**
+
+- `src/safe-svg-xml.js`: fail-closed namespace mapping for the Adobe SVG Viewer prefix and a fixed set of inert RDF/DC/CC/XMP metadata; SVG text/tspan/textPath and style-only CDATA; validates attribute namespace binding and rejects DTD, dynamic entities, executable/XML-spoofed elements.
+- `src/svg-preserve.js`: allowlisted SVG typography and font styling, local textPath references and inert metadata. Strict validation prevents unsafe external URI, script, animation and namespace spoofing. Converts absolute SVG dimensions in mm/cm/in/pt/pc/q to CSS px for accurate image placement while preserving source bytes unchanged.
+- `src/dom-workspace.js`: smart import recognizes typography and metadata as content that cannot safely be reduced to editable paths. It retains an intact SVG resource and discloses that internal text is not an independently editable Webcraft text layer. Forced lossy conversion requires explicit warning about text/metadata loss even if the old path parser did not report a warning.
+- New synthetic Illustrator-shaped fixture: `tests/fixtures/m4/illustrator-typography-metadata.svg`. New three-case regression expansion in `tests/svg-preserve.test.mjs`, and one real-browser GUI case in `tests/blank-canvas-ui.mjs`: intact preview and dimensions, save/reopen, lossless byte identity in strict script-free static ZIP, cancelable forced path conversion. Existing AT-13 clip/mask/filter tests retained.
+- See `docs/webcraft-spec/M4_ILLUSTRATOR_METADATA_TEXT_EVIDENCE.md`. This is **not** full AT-13 acceptance; the fixture is synthetic, real Illustrator exports with actual font dependencies and exotic private metadata still require verification.

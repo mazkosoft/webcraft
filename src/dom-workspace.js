@@ -196,10 +196,10 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
    const source=await file.text(),forcePaths=svgInput.dataset.importMode==='paths';
    let parsed=null,parseError=null;
    try{parsed=importSVG(source);}catch(error){parseError=error;}
-   const complex=/<(?:clipPath|mask|filter|fe[A-Z][\w-]*)\b|\b(?:filter|clip-path|mask)\s*(?:=|:)/i.test(source);
+   const complex=/<(?:clipPath|mask|filter|fe[A-Z][\w-]*|metadata|text|tspan|textPath)\b|\b(?:filter|clip-path|mask)\s*(?:=|:)/i.test(source);
    if(forcePaths){
     if(!parsed)throw parseError||Error('无法转换 SVG 路径');
-    if(parsed.warnings.length&&!confirm('转换为可编辑路径将丢失部分 SVG 内容：\n'+parsed.warnings.slice(0,5).join('；')+'\n\n仍导入简化路径吗？'))return;
+    if((parsed.warnings.length||complex)&&!confirm('转换为可编辑路径将丢失部分 SVG 内容（例如滤镜、文字、元数据）：\n'+(parsed.warnings.slice(0,5).join('；')||'原始结构不能完整映射到可编辑路径')+'\n\n仍导入简化路径吗？'))return;
     await addVector(parsed.vector,{x:100,y:100,w:parsed.width,h:parsed.height},file.name,true);
     if(parsed.warnings.length)toast('已确认简化路径，原有滤镜或裁切可能丢失');
     return;
