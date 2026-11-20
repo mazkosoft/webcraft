@@ -17,6 +17,7 @@ import {planPages} from './html-import.js';
 import {validateVector,vectorSVG,validateGradient,parsePath} from './drawing.js';
 import {validatePreservedSVG} from './svg-preserve.js';
 import {validateComponents,validateProjectStyles,validateComponentRef} from './m5-component-model.js';
+import {normalizeGuideState} from './m6-guide.js';
 import {gradientPaint} from './gradient-data.js';
 import {cleanStyle} from './model.js';
 import {applyDOMEffects} from './dom-effects.js';
@@ -102,14 +103,15 @@ export function validateSource(p){
  }
  if(p.editorBindings){if(typeof p.editorBindings!=='object'||Array.isArray(p.editorBindings))throw Error('结构标识无效');for(const [path,b]of Object.entries(p.editorBindings)){if(!seen.has(path)||!b||typeof b.hash!=='string'||!/^\w{1,20}$/.test(b.hash)||typeof b.html!=='string'||b.html.length>10000000)throw Error('结构标识无效');}}
  if(p.pageOrder!==undefined){
-  const paths=p.files.map(f=>f.path).filter(f=>/\.html?$/i.test(f.path));
+  const paths=p.files.map(f=>f.path).filter(path=>/\.html?$/i.test(path));
   if(!Array.isArray(p.pageOrder)||p.pageOrder.length!==paths.length||
     new Set(p.pageOrder).size!==paths.length||p.pageOrder.some(path=>!paths.includes(path)))
    throw Error('M5 页面排序包含不存在或重复的网页路径');
  }
+ if(p.editorGuide!==undefined)p.editorGuide=normalizeGuideState(p.editorGuide);
  if(p.editorStyleBoard)p.editorStyleBoard=normalizeBoardState(p.editorStyleBoard);if(p.editorPrecision)p.editorPrecision=normalizePrecision(p.editorPrecision);return p;
 }
-export const sourcePages=p=>p.pageOrder?[...p.pageOrder]:planPages(p.files.map(f=>f.path).filter(f=>/\.html?$/i.test(f))).map(p=>p.source);
+export const sourcePages=p=>p.pageOrder? [...p.pageOrder]:planPages(p.files.map(f=>f.path).filter(f=>/\.html?$/i.test(f))).map(p=>p.source);
 const decode=data=>Uint8Array.from(atob(data),c=>c.charCodeAt(0));
 const scriptJSON=value=>JSON.stringify(value).replace(/</g,'\\u003c');
 export function compilePatches(patches,files=[],width=1440,resourceURLs=null){

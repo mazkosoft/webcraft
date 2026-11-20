@@ -16,13 +16,13 @@ export function createInteractionStatePanel({getContext,setStates,setBehavior,pr
  <label>目标 CSS 选择器<input data-behavior-target type="text" placeholder="例如 #menu"></label>
  <div class="interaction-actions"><button type="button" data-apply-behavior>点击后切换显示</button><button type="button" data-remove-behavior>移除行为</button></div>
  <p class="interaction-context" role="status"></p>`;
- const $=selector=>root.querySelector(selector);let state='hover',context=null,previewing=false;
+ const $=selector=>root.querySelector(selector);let state='hover',context=null,previewing=false,editingKey=null,pendingTarget=null;
  const fields=[...root.querySelectorAll('[data-state-prop]')];
- function render(){context=getContext();root.dataset.enabled=String(!!context?.enabled);
+ function render(){context=getContext();if(editingKey!==context?.key){editingKey=context?.key;pendingTarget=null;}root.dataset.enabled=String(!!context?.enabled);
   const value=context?.states?.[state]||{};
   for(const field of fields){field.disabled=!context?.enabled;if(field!==document.activeElement)field.value=value[field.dataset.stateProp]??'';}
   const target=$('[data-behavior-target]');target.disabled=!context?.enabled;
-  if(target!==document.activeElement)target.value=context?.behavior?.target||'';
+  if(target!==document.activeElement)target.value=pendingTarget??context?.behavior?.target??'';
   for(const button of root.querySelectorAll('button'))button.disabled=!context?.enabled;
   $('[data-preview-state]').textContent=previewing?'停止状态预览':'在画布预览状态';
   $('.interaction-context').textContent=context?.enabled?'当前对象 · 可撤销 · 导出后仍有效':'先在画布中选择一个可编辑对象';
@@ -37,7 +37,9 @@ export function createInteractionStatePanel({getContext,setStates,setBehavior,pr
  });
  $('[data-preview-state]').onclick=()=>{const ctx=getContext();if(!ctx?.enabled)return;previewing=!previewing;preview(previewing?state:null);render();};
  $('[data-clear-state]').onclick=()=>{const ctx=getContext();if(!ctx?.enabled)return;const next=structuredClone(ctx.states||{});delete next[state];setStates(next);previewing=false;preview(null);render();};
- $('[data-apply-behavior]').onclick=()=>{const target=$('[data-behavior-target]').value.trim();try{const behavior=validateBehavior({event:'click',action:'toggle-hidden',target});setBehavior(behavior);render();}catch(error){notice(error.message);}};
+ $('[data-behavior-target]').addEventListener('input',event=>{pendingTarget=event.target.value;});
+ $('[data-behavior-target]').addEventListener('change',event=>{pendingTarget=event.target.value;});
+ $('[data-apply-behavior]').onclick=()=>{const target=(pendingTarget??$('[data-behavior-target]').value).trim();try{const behavior=validateBehavior({event:'click',action:'toggle-hidden',target});setBehavior(behavior);pendingTarget=null;render();}catch(error){notice(error.message);}};
  $('[data-remove-behavior]').onclick=()=>{if(!getContext()?.enabled)return;setBehavior(null);render();};
  render();return {element:root,render};
 }

@@ -10,7 +10,7 @@ const out=resolve('test-results/ui-blank-canvas',exe.toLowerCase().includes('mse
 const profile=await mkdtemp(join(tmpdir(),'m0-accept-'));
 let child,ws,id=0;const pending=new Map(),steps=[],logs=[];
 const send=(method,params={})=>new Promise((resolve,reject)=>{const key=++id;pending.set(key,{resolve,reject});ws.send(JSON.stringify({id:key,method,params}));setTimeout(()=>{if(pending.has(key)){pending.delete(key);reject(Error('CDP timeout '+method));}},14000);});
-const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result?.value;};
+const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result?.value;};
 const frameEval=async expression=>{
  const tree=(await send('Page.getFrameTree')).frameTree;
  const frames=[];const visit=node=>{frames.push(node.frame);for(const x of node.childFrames||[])visit(x);};visit(tree);
@@ -18,11 +18,17 @@ const frameEval=async expression=>{
  if(!preview)throw Error('No preview frame: '+JSON.stringify(frames.map(x=>x.url)));
  const world=await send('Page.createIsolatedWorld',{frameId:preview.id,worldName:'m0-acceptance'});
  const r=await send('Runtime.evaluate',{expression,contextId:world.executionContextId,returnByValue:true,awaitPromise:true});
- if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result?.value;
+ if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result?.value;
 };
 const untilFrame=async(expr,ms=12000)=>{for(let n=0;n<ms/250;n++){try{if(await frameEval(expr))return;}catch{}await sleep(250);}throw Error('Timed out preview condition '+expr);};
 const until=async(expr,ms=12000)=>{for(let n=0;n<ms/250;n++){try{if(await evaluate(expr))return;}catch{}await sleep(250);}throw Error('Timed out condition '+expr);};
 async function click(selector){
+ // The M7 style sampler now lives behind a deliberate disclosure. Browser
+ // checks must open it with an actual pointer click before using its controls.
+ if(/data-sample-layer-|data-sample-color-channel|style-preset-/.test(selector)){
+  const closed=await evaluate("document.querySelector('#source-workbench .style-sampling-details')?.open===false");
+  if(closed)await click('.style-sampling-details > summary');
+ }
  const result=await evaluate("(()=>{const el=document.querySelector("+JSON.stringify(selector)+");if(!el||el.disabled)return null;el.scrollIntoView({block:'center',inline:'center',behavior:'instant'});const rect=el.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;return {x,y,visible:rect.width>0&&rect.height>0&&y>=0&&y<innerHeight&&x>=0&&x<innerWidth,hit:el.contains(document.elementFromPoint(x,y))};})()");
  if(!result?.visible||!result.hit)throw Error('Not visible or covered: '+selector+' '+JSON.stringify(result));
  await send('Input.dispatchMouseEvent',{type:'mousePressed',x:result.x,y:result.y,button:'left',clickCount:1});
@@ -30,7 +36,7 @@ async function click(selector){
 }
 async function fileInput(selector,paths){const d=await send('DOM.getDocument',{depth:1});const n=await send('DOM.querySelector',{nodeId:d.root.nodeId,selector});if(!n.nodeId)throw Error('Missing file input '+selector);await send('DOM.setFileInputFiles',{nodeId:n.nodeId,files:paths});}
 async function screenshot(name){const r=await send('Page.captureScreenshot',{format:'png'});await writeFile(join(out,name+'.png'),Buffer.from(r.data,'base64'));}
-async function run(name,task){if(process.env.WEBCRAFT_TEST_ONLY&&!name.includes(process.env.WEBCRAFT_TEST_ONLY))return;try{const data=await task();steps.push({name,status:'PASS',data:data??null});console.log('PASS '+name);}catch(e){steps.push({name,status:'FAIL',error:String(e?.message||e)});console.error('FAIL '+name+': '+e.message);}}
+async function run(name,task){if(process.env.WEBCRAFT_TEST_ONLY&&!name.includes(process.env.WEBCRAFT_TEST_ONLY))return;try{const data=await task();steps.push({name,status:'PASS',data:data??null});console.log('PASS '+name);}catch(e){steps.push({name,status:'FAIL',error:String(e?.message||e)});console.error('FAIL '+name+': '+e.message+(process.env.WEBCRAFT_TEST_ONLY?'\n'+(e.stack||'') :''));}}
 try{
  child=spawn(exe,['--headless=new','--no-first-run','--disable-extensions','--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+profile,'--window-size='+(process.env.WEBCRAFT_VIEWPORT||'1440,900'),'about:blank'],{stdio:'ignore',windowsHide:true});
  let port;
@@ -49,7 +55,133 @@ try{
  await send('Page.navigate',{url});await until("!!document.querySelector('#studio-home')&&!document.querySelector('#studio-home').hidden",20000);
  await run('fresh visit opens project home before entering editor',async()=>{const state=await evaluate("({homeVisible:!document.querySelector('#studio-home').hidden,appHidden:document.querySelector('#app').hidden,editorOpen:!!document.querySelector('#source-workbench')?.open})");await screenshot('01-startup');if(!state.homeVisible||!state.appHidden||state.editorOpen)throw Error('Unexpected startup '+JSON.stringify(state));return state;});
  await run('project home offers new and open actions',async()=>{const state=await evaluate("({new:!!document.querySelector('#home-new'),open:!!document.querySelector('#home-open'),saved:!!document.querySelector('#home-saved')})");await screenshot('02-home');if(!state.new||!state.open||!state.saved)throw Error('Project home actions missing');return state;});
+ await run('M7 UX home presents normal imports before optional legacy recovery',async()=>{
+  const first=await evaluate("(()=>{const home=document.querySelector('#studio-home'),d=home.querySelector('.home-import-advanced');return {collapsed:!d.open,regular:[...home.querySelectorAll('.home-import-actions>button')].map(b=>b.id),legacy:[...d.querySelectorAll('button')].map(b=>b.id)}})()");
+  if(!first.collapsed||first.regular.length!==3||first.legacy.length!==3)
+   throw Error('First-time import menu still mixes daily and legacy choices '+JSON.stringify(first));
+  await click('.home-import-advanced > summary');
+  const expanded=await evaluate("(()=>{const d=document.querySelector('.home-import-advanced');return {open:d.open,visible:[...d.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>28)}})()");
+  if(!expanded.open||!expanded.visible)throw Error('Legacy import alternatives are not discoverable '+JSON.stringify(expanded));
+  await click('.home-import-advanced > summary');
+  await screenshot('m7-ux-home');
+  return {first,expanded};
+ });
+ await run('M7 keyboard focus, named import and publish dialogs, narrow home visibility',async()=>{
+  await evaluate("document.querySelector('#home-new').focus()");
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+  const keyboard=await evaluate("({id:document.activeElement?.id,outline:getComputedStyle(document.activeElement).outlineStyle,width:getComputedStyle(document.activeElement).outlineWidth})");
+  if(keyboard.id!=='home-guided'||keyboard.outline==='none'||keyboard.width==='0px')
+   throw Error('Project-home keyboard focus must be visibly indicated '+JSON.stringify(keyboard));
+  await click('#home-open-paste');
+  await until("document.querySelector('#source-paste')?.open===true",6000);
+  const paste=await evaluate("({named:document.querySelector('#source-paste')?.getAttribute('aria-labelledby')==='source-paste-heading',heading:!!document.querySelector('#source-paste-heading'),input:document.querySelector('#source-paste-text')?.getAttribute('aria-label')})");
+  if(!paste.named||!paste.heading||!paste.input)throw Error('HTML import dialog must have accessible labels '+JSON.stringify(paste));
+  await click('#source-paste-cancel');
+  await click('#home-new');
+  await until("document.querySelector('#source-workbench')?.open===true",14000);
+  await send('Emulation.setDeviceMetricsOverride',{width:600,height:700,deviceScaleFactor:1,mobile:false});
+  try{
+   const hiddenHome=await evaluate("({width:innerWidth,hidden:document.querySelector('#studio-home').hidden,display:getComputedStyle(document.querySelector('#studio-home')).display})");
+   if(hiddenHome.width!==600||!hiddenHome.hidden||hiddenHome.display!=='none')
+    throw Error('Mobile viewport revealed the hidden project home '+JSON.stringify(hiddenHome));
+   const measure=()=>evaluate("(()=>{const q=s=>{const x=document.querySelector(s),r=x?.getBoundingClientRect();return r?{x:Math.round(r.x),width:Math.round(r.width),height:Math.round(r.height),scroll:x.scrollWidth,client:x.clientWidth,display:getComputedStyle(x).display}:null};return {viewport:innerWidth,documentScroll:document.documentElement.scrollWidth,layout:q('.source-layout.workspace-layout'),canvas:q('.ws-main'),left:q('.ws-left'),right:q('.ws-right'),header:q('.source-header')};})()");
+   const narrow600=await measure();await screenshot('m7-narrow-600');
+   await send('Emulation.setDeviceMetricsOverride',{width:390,height:700,deviceScaleFactor:1,mobile:false});
+   const narrow390=await measure();await screenshot('m7-narrow-390');
+   if(narrow390.viewport!==390||narrow390.canvas.width<300||
+      narrow390.layout.scroll>narrow390.layout.client||narrow390.canvas.x+narrow390.canvas.width>390||
+      narrow390.left.display!=='none'||narrow390.right.display!=='none')
+     throw Error('Narrow viewport clips canvas or panels: '+JSON.stringify(narrow390));
+   await click('[data-compact-dock-toggle="right"]');
+   const openRight=await measure();
+   if(openRight.right.display==='none'||openRight.right.x<0||
+      openRight.right.x+openRight.right.width>390||
+      !(await evaluate("document.querySelector('[data-compact-dock-toggle=right]').getAttribute('aria-expanded')==='true'")))
+     throw Error('Right inspector drawer is not usable in 390px viewport: '+JSON.stringify(openRight));
+   await screenshot('m7-narrow-390-inspector');
+   await evaluate("document.querySelector('#source-workbench .ws-right .dock-tabs [aria-selected=true]')?.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+   const escapeState=await measure();
+   const escapeFocus=await evaluate("document.activeElement?.dataset.compactDockToggle||''");
+   if(escapeState.right.display!=='none'||escapeFocus!=='right')
+    throw Error('Compact inspector Escape did not close and return focus '+JSON.stringify({escapeState,escapeFocus}));
+   await click('[data-compact-dock-toggle="right"]');
+   await click('[data-compact-dock-toggle="left"]');
+   const openLeft=await measure();
+   if(openLeft.left.display==='none'||openLeft.right.display!=='none'||openLeft.left.x+openLeft.left.width>390)
+     throw Error('Left layers drawer must be independently accessible: '+JSON.stringify(openLeft));
+   await click('[data-compact-dock-toggle="left"]');
+   const closed=await measure();
+   if(closed.left.display!=='none'||closed.right.display!=='none')throw Error('Compact drawers failed to close');
+   // Regression: a real tool workflow must reveal its dock in compact mode,
+   // not merely activate an off-screen tab behind the canvas.
+   await click('#m6-guide-open');
+   await until("document.querySelector('#m6-guide')?.hidden===false",5000);
+   await click('#m6-guide-next'); // The layout tool is step 2 of the real guide.
+   await click('#m6-guide-action');
+   const guidedDock=await evaluate("({side:document.querySelector('#source-workbench .workspace-layout')?.dataset.compactDock,shown:getComputedStyle(document.querySelector('#source-workbench .ws-right')).display,expanded:document.querySelector('[data-compact-dock-toggle=right]')?.getAttribute('aria-expanded')})");
+   if(guidedDock.side!=='right'||guidedDock.shown==='none'||guidedDock.expanded!=='true')
+    throw Error('Guide layout action did not reveal the compact inspector '+JSON.stringify(guidedDock));
+   // Independent browser dialogs (e.g. the color picker) are mounted at body.
+   // Pointer interaction there must never silently hide the active inspector.
+   await evaluate("document.body.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))");
+   const externalDialogSide=await evaluate("document.querySelector('#source-workbench .workspace-layout')?.dataset.compactDock");
+   if(externalDialogSide!=='right')throw Error('External modal interaction unexpectedly hid the property drawer');
+   await click('#m6-guide-close');
+   // A click in the editor's document toolbar is outside the drawer and
+   // must dismiss it instead of leaving a floating panel over the canvas.
+   await evaluate("document.querySelector('#source-workbench .source-header').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))");
+   const afterOutside=await evaluate("({side:document.querySelector('#source-workbench .workspace-layout')?.dataset.compactDock,expanded:document.querySelector('[data-compact-dock-toggle=right]')?.getAttribute('aria-expanded')})");
+   if(afterOutside.side!==''||afterOutside.expanded!=='false')
+    throw Error('Outside toolbar click did not dismiss compact drawer '+JSON.stringify(afterOutside));
+   await send('Emulation.setDeviceMetricsOverride',{width:390,height:420,deviceScaleFactor:1,mobile:false});
+   const shortWindow=await measure();
+   if(shortWindow.canvas.width<300||shortWindow.canvas.height<200||shortWindow.layout.scroll>390)
+     throw Error('Short compact window squeezed or clipped the canvas: '+JSON.stringify(shortWindow));
+   await click('[data-compact-dock-toggle="right"]');
+   const shortPanel=await evaluate("(()=>{const el=document.querySelector('#source-workbench .ws-right .source-inspector');const p=el?.parentElement;const target=el&&el.scrollHeight>el.clientHeight?el:p;p.scrollTop=140;target.scrollTop=140;return {scrollHeight:target.scrollHeight,clientHeight:target.clientHeight,scrollTop:target.scrollTop}})()");
+   if(shortPanel.scrollHeight>shortPanel.clientHeight&&shortPanel.scrollTop===0)
+     throw Error('Short window inspector cannot scroll '+JSON.stringify(shortPanel));
+   await click('[data-compact-dock-toggle="right"]');
+   await send('Emulation.setDeviceMetricsOverride',{width:1024,height:700,deviceScaleFactor:1,mobile:false});
+   await until("getComputedStyle(document.querySelector('.ws-left')).display!=='none'&&getComputedStyle(document.querySelector('.ws-right')).display!=='none'",6500);
+   const wideRestore=await measure();
+   if(wideRestore.canvas.width<300||wideRestore.left.display==='none'||wideRestore.right.display==='none')
+    throw Error('Desktop docking did not recover after leaving compact viewport '+JSON.stringify(wideRestore));
+   console.log('M7 VIEWPORT '+JSON.stringify({narrow600,narrow390,openRight,openLeft,wideRestore}));
+   await send('Emulation.setDeviceMetricsOverride',{width:600,height:700,deviceScaleFactor:1,mobile:false});
+   await click('#m6-publish-open');
+   await until("document.querySelector('#m6-publish-dialog')?.open===true",6000);
+   const publish=await evaluate("({named:document.querySelector('#m6-publish-dialog')?.getAttribute('aria-labelledby')==='m6-publish-heading',heading:document.querySelector('#m6-publish-heading')?.textContent,open:document.querySelector('#m6-publish-dialog')?.open})");
+   if(!publish.named||!publish.heading||!publish.open)throw Error('Publish dialog lacks a programmatic name '+JSON.stringify(publish));
+   await click('#m6-publish-close');
+   await click('#m6-guide-open');
+   await until("document.querySelector('#m6-guide')?.hidden===false",6500);
+   const stepFocus=await evaluate("({focused:document.activeElement?.id,live:document.querySelector('#m6-guide-step')?.getAttribute('aria-live'),outline:getComputedStyle(document.activeElement).outlineStyle})");
+   if(stepFocus.focused!=='m6-guide-step'||stepFocus.live!=='polite'||stepFocus.outline==='none')
+    throw Error('Guided workflow did not focus its announced heading '+JSON.stringify(stepFocus));
+   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,modifiers:8});
+   await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,modifiers:8});
+   const closeFocus=await evaluate("document.activeElement?.id");
+   if(closeFocus!=='m6-guide-close')throw Error('Shift+Tab did not reach the guide close button: '+closeFocus);
+   await click('#m6-guide-close');
+   await until("document.querySelector('#m6-guide')?.hidden===true",6000);
+   const restored=await evaluate("document.activeElement?.id");
+   if(restored!=='m6-guide-open')throw Error('Keyboard close did not restore focus to the guide trigger: '+restored);
+  }finally{await send('Emulation.clearDeviceMetricsOverride');}
+  await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",12000);
+  return {keyboardFocus:true,importNamed:true,narrowViewportHidden:true,publishNamed:true,noPublication:true};
+ });
  await run('new blank document enters editable workspace',async()=>{await click('#home-new');await untilFrame('!!document.body',17000);await screenshot('03-new');return await evaluate("document.querySelector('#source-project-name').textContent");});
+ await run('M7 UX empty state puts first action first and hides unavailable controls',async()=>{
+  await until("document.querySelector('#source-workbench')?.dataset.blankCanvas==='true'&&document.querySelector('.blank-canvas-guide')?.hidden===false",9000);
+  const state=await evaluate("(()=>{const root=document.querySelector('#source-workbench'),guide=root.querySelector('.blank-canvas-guide'),first=guide.querySelector('[data-blank-action=section]'),transfer=root.querySelector('.style-transfer-actions'),group=root.querySelector('#dom-move-group-target').closest('.layer-move-controls'),native=root.querySelector('.layer-native-controls');return {guideVisible:getComputedStyle(guide).display!=='none',firstText:first.textContent,firstGrid:first.getBoundingClientRect().width,copyVisible:getComputedStyle(transfer).display!=='none',groupVisible:getComputedStyle(group).display!=='none',nativeVisible:getComputedStyle(native).display!=='none',emptyToolbarVisible:getComputedStyle(root.querySelector('.source-files .layer-footer')).display!=='none',advancedVisible:getComputedStyle(root.querySelector('.source-files .layer-advanced-actions')).display!=='none',searchVisible:getComputedStyle(root.querySelector('#dom-layer-search')).display!=='none'};})()");
+  if(!state.guideVisible||!state.firstText.includes('创建内容区')||state.firstGrid<180||state.copyVisible||state.groupVisible||state.nativeVisible||state.emptyToolbarVisible||state.advancedVisible||state.searchVisible)
+   throw Error('First-use interface is still overloaded '+JSON.stringify(state));
+  await screenshot('m7-ux-start');
+  return state;
+ });
  await run('blank guide inserts a selected editable text object in one click',async()=>{
   await until("document.querySelector('.blank-canvas-guide') && !document.querySelector('.blank-canvas-guide').hidden",9000);
   const before=await frameEval("document.querySelectorAll('[data-studio-added]').length");
@@ -62,6 +194,18 @@ try{
   if(!editor.layerRows||!editor.target||editor.target==='未选对象')throw Error('Quick insert did not select editable object '+JSON.stringify(editor));
   await screenshot('blank-one-click-text');
   return {state,editor};
+ });
+ await run('M7 UX transform appears before optional style sampling after selecting a layer',async()=>{
+  await until("document.querySelector('.source-inspector')?.dataset.hasSelection==='true'",9000);
+  const state=await evaluate("(()=>{const root=document.querySelector('#source-workbench'),i=root.querySelector('.source-inspector'),t=i.querySelector('[data-module=transform]'),s=i.querySelector('.style-transfer-actions'),d=i.querySelector('.style-sampling-details');return {selected:i.dataset.hasSelection,transformTop:Math.round(t.getBoundingClientRect().top),styleTop:Math.round(s.getBoundingClientRect().top),styleVisible:getComputedStyle(s).display!=='none',closed:!d.open,summary:d.querySelector('summary').textContent}})()");
+  if(!state.styleVisible||!state.closed||state.transformTop>=state.styleTop||!state.summary.includes('吸管'))
+   throw Error('Selection-first inspector hierarchy is wrong '+JSON.stringify(state));
+  await click('.style-sampling-details > summary');
+  const revealed=await evaluate("(()=>{const d=document.querySelector('.style-sampling-details'),b=d.querySelector('[data-sample-layer-color]');return {open:d.open,display:getComputedStyle(b).display,width:Math.round(b.getBoundingClientRect().width)}})()");
+  if(!revealed.open||revealed.display==='none'||revealed.width<50)throw Error('Optional style tools are not discoverable '+JSON.stringify(revealed));
+  await click('.style-sampling-details > summary');
+  await screenshot('m7-ux-transform-first');
+  return {state,revealed};
  });
  await run('one-click text keeps undo, redo and reopen persistence',async()=>{
   await until("!document.querySelector('#source-undo').disabled",9000);
@@ -2347,6 +2491,216 @@ try{
   await click('#home-resume');await until("document.querySelector('#source-entry')?.value==='shared.html'",15000);
   await untilFrame("document.querySelectorAll('nav[data-studio-added] a').length===4",15000);
   return {blank:true,shared:true,independent:true,pageUndoRedo:true,reopen:true};
+ });
+ await run('M6 AT-01 interactive real-project guide progress skip back reopen recent project',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",13000);
+  if(!await evaluate("!!document.querySelector('#home-guided')&&!!document.querySelector('#home-recent-list')"))
+   throw Error('M6 home entry and recent projects missing');
+  await click('#home-guided');
+  await until("document.querySelector('#m6-guide')?.hidden===false",14000);
+  await untilFrame('!!document.body',14000);
+  const title=await evaluate("document.querySelector('#m6-guide-step').textContent");
+  if(!title.includes('1 / 7'))throw Error('Guide first stage missing '+title);
+  await click('#m6-guide-action');
+  await click('#m6-guide-next');
+  await until("document.querySelector('#m6-guide-step')?.textContent.includes('2 / 7')",7000);
+  await click('#m6-guide-skip');
+  await until("document.querySelector('#m6-guide-step')?.textContent.includes('3 / 7')",7000);
+  await click('#m6-guide-back');
+  await until("document.querySelector('#m6-guide-step')?.textContent.includes('2 / 7')",7000);
+  await click('#m6-guide-next');
+  await until("document.querySelector('#m6-guide-step')?.textContent.includes('3 / 7')",7000);
+  await click('#m6-guide-skip');
+  await until("document.querySelector('#m6-guide-step')?.textContent.includes('4 / 7')",7000);
+  await click('#m6-guide-action');
+  await until("document.querySelector('#m5-dialog')?.open===true",7000);
+  await click('#m5-close');
+  await click('#m6-guide-next');
+  await until("document.querySelector('#m6-guide-step')?.textContent.includes('5 / 7')",7000);
+  const count=await frameEval("document.querySelectorAll('[data-studio-added]').length");
+  await click('#m6-guide-action');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length>"+count,11000);
+  await click('#m6-guide-next');
+  await until("document.querySelector('#m6-guide-step')?.textContent.includes('6 / 7')",7000);
+  await click('#m6-guide-close');
+  await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",10000);
+  await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",11000);
+  await until("document.querySelectorAll('#home-recent-list [data-project-id]').length>0",9500);
+  await click('#home-recent-list [data-project-id]');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length>"+count,14000);
+  await click('#m6-guide-open');
+  await until("document.querySelector('#m6-guide-step')?.textContent.includes('6 / 7')",8000);
+  await click('#m6-guide-skip');
+  await until("document.querySelector('#m6-guide-step')?.textContent.includes('7 / 7')",8000);
+  await click('#m6-guide-action');
+  await until("document.querySelector('#source-preview-mode')?.getAttribute('aria-pressed')==='true'",9000);
+  await click('#m6-guide-next');
+  await until("document.querySelector('#m6-guide-step')?.textContent.includes('已走完')",8000);
+  await click('#m6-guide-next');
+  await until("document.querySelector('#m6-guide')?.hidden===true",7000);
+  await click('#source-preview-mode');
+  await untilFrame("document.querySelectorAll('[data-studio-added]').length>"+count,13000);
+  return {recentProjectOpen:true,progressPersisted:true,skipBack:true,realTextCreated:true,
+   originalProjectContinued:true,guideCompletesWithoutPublishing:true};
+ });
+ await run('M6 AT-14 AT-15 public ZIP fallback authorized directory and independent publish',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",12000);
+  await click('#home-new');await untilFrame('!!document.body',13000);
+  const beforeName=await evaluate("document.querySelector('#source-project-name')?.textContent");
+  await click('#source-save');
+  await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",11000);
+  await click('#m6-publish-open');
+  await until("document.querySelector('#m6-publish-dialog')?.open===true",7000);
+  if(!await evaluate("document.querySelector('#m6-publish-dialog')?.textContent.includes('GitHub Desktop')"))throw Error('Missing continuous deploy instructions');
+  await click('#m6-publish-check');
+  await until("document.querySelector('#m6-publish-safety')?.textContent.includes('检查完成')",14000);
+  await evaluate("window.showDirectoryPicker=undefined");
+  const before=Object.fromEntries(await Promise.all((await readdir(out)).filter(n=>n.endsWith('-edited.zip')).map(async n=>[n,(await stat(join(out,n))).mtimeMs])));
+  await click('#m6-publish-folder');
+  await until("document.querySelector('#source-export-dialog')?.open===true",8000);
+  await evaluate("(()=>{const el=document.querySelector('#source-export-mode');el.value='static';el.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await click('#source-export-dialog [data-export-confirm]');
+  await until("document.querySelector('#source-export-dialog .export-result')?.textContent.includes('完成')",15000);
+  let zip;
+  for(let n=0;n<85;n++){
+   for(const name of (await readdir(out)).filter(n=>n.endsWith('-edited.zip'))){
+    const mtime=(await stat(join(out,name))).mtimeMs;
+    if(!Object.hasOwn(before,name)||mtime>before[name]){zip=name;break;}
+   }
+   if(zip)break;await sleep(120);
+  }
+  if(!zip)throw Error('M6 unsupported-directory fallback did not download a website ZIP');
+  const files=readStoredZip(new Uint8Array(await readFile(join(out,zip))));
+  const html=new TextDecoder().decode(files.get('index.html')||new Uint8Array());
+  if(!html.toLowerCase().includes('<!doctype html>')||html.includes('data-studio-project-patches')||
+   [...files.keys()].some(name=>name.startsWith('editor/')||name.endsWith('.hstudio.json')))
+    throw Error('M6 public ZIP does not contain a safe standalone homepage');
+  await click('#source-export-dialog [data-export-cancel]');
+  await click('#m6-publish-open');
+  await until("document.querySelector('#m6-publish-dialog')?.open===true",7500);
+  await evaluate("(()=>{\n window.__m6Written={};window.__m6ConfirmCount=0;window.__m6Directories=new Set(['']);\n function folder(prefix){\n  return {\n   kind:'directory',\n   getDirectoryHandle:async(name,{create=false}={})=>{\n    const key=prefix+name+'/';\n    if(!window.__m6Directories.has(key)&&!create)\n     throw Object.assign(new Error('missing'),{name:'NotFoundError'});\n    window.__m6Directories.add(key);return folder(key);\n   },\n   getFileHandle:async(name,{create=false}={})=>{\n    const key=prefix+name;\n    if(!Object.hasOwn(window.__m6Written,key)&&!create)\n     throw Object.assign(new Error('missing'),{name:'NotFoundError'});\n    return {kind:'file',createWritable:async()=>{\n     let pending;\n     return {write:async data=>{pending=Array.from(new Uint8Array(data));},\n      close:async()=>{window.__m6Written[key]=pending;},abort:async()=>{}};\n    }};\n   }\n  };\n }\n window.__m6Folder=folder('');\n window.showDirectoryPicker=async()=>window.__m6Folder;\n window.confirm=()=>{window.__m6ConfirmCount++;return true;};\n return true;\n})()");
+  await click('#m6-publish-folder');
+  await until("document.querySelector('#m6-publish-safety')?.textContent.includes('写入完成')",16000);
+  const first=await evaluate("({count:Object.keys(window.__m6Written).length,hasIndex:!!window.__m6Written['index.html']})");
+  if(!first.hasIndex||first.count<1)throw Error('Authorized directory missing index.html '+JSON.stringify(first));
+  await evaluate("window.confirm=()=>{window.__m6ConfirmCount++;return false;}");
+  await click('#m6-publish-folder');
+  await until("document.querySelector('#m6-publish-safety')?.textContent.includes('覆盖已取消')",15000);
+  const after=await evaluate("({count:Object.keys(window.__m6Written).length,checks:window.__m6ConfirmCount})");
+  if(after.count!==first.count||after.checks<1)throw Error('User-cancelled overwrite unexpectedly modified directory');
+  await click('#m6-publish-close');
+  if(await evaluate("document.querySelector('#source-project-name')?.textContent")!==beforeName)
+   throw Error('Site publishing mutated editable project');
+  return {savedLocally:true,zipFallback:true,publicZip:zip,noEditorPrivate:true,
+   directoryFiles:first.count,overwriteNeedsApproval:true,manualDeployInstructions:true};
+ });
+ await run('M6 AT-16 third party scripts execute only in cross-origin test and cannot forge editor patches',async()=>{
+  const stable=async expr=>{let error;for(let i=0;i<24;i++){try{return await frameEval(expr);}catch(e){error=e;if(!/Cannot find context|No preview frame|Execution context was destroyed|Frame not found/.test(e.message))throw e;await sleep(180);}}throw error;};
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",12000);
+  await click('#home-open-paste');
+  await until("document.querySelector('#source-paste')?.open===true",8000);
+  await evaluate("(()=>{const el=document.querySelector('#source-paste-text');el.value="+JSON.stringify("<!doctype html><html><head><meta charset=\"utf-8\"><title>M6 scripted hostile fixture</title><style>body{background:#f9f9f9;cursor:crosshair}</style></head><body><h1 id=\"malicious-heading\">Security test</h1><script>\nvar parentDOM='not-checked',storage='not-checked';\ntry{parentDOM=window.parent.document.querySelector('#studio-home')?'READ':'NONE';}catch(error){parentDOM='BLOCKED';}\ntry{storage=window.parent.localStorage.getItem('webcraft-m5-my-resources-v1')?'READ':'EMPTY';}catch(error){storage='BLOCKED';}\ndocument.documentElement.dataset.m6Security=parentDOM+'|'+storage;\nwindow.parent.postMessage({type:'source-change',page:'index.html',patches:{body:{css:{'background-color':'#ff0000'}}}},'*');\nwindow.parent.postMessage({type:'source-notice',page:'index.html',message:'INJECTED_INTO_HOST'},'*');\n</script></body></html>")+";el.dispatchEvent(new Event('input',{bubbles:true}));return true})()");
+  await click('#source-paste-import');
+  await untilFrame("document.querySelector('#malicious-heading')?.textContent==='Security test'",14000);
+  const design=await evaluate("({sandbox:document.querySelector('#source-frame')?.getAttribute('sandbox'),url:document.querySelector('#source-frame')?.src,preview:document.querySelector('#source-preview-mode')?.getAttribute('aria-pressed')})");
+  if(!design.sandbox.includes('allow-same-origin')||!design.url.includes('webcraft_mode=edit'))
+   throw Error('Designer frame did not enforce edit-only CSP '+JSON.stringify(design));
+  const noScript=await stable("document.documentElement.dataset.m6Security||''");
+  if(noScript)throw Error('Untrusted website code ran in editing mode');
+  await evaluate("(()=>{const input=document.querySelector('#source-scripts');input.checked=true;input.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await untilFrame("document.querySelector('#malicious-heading')?.textContent==='Security test'",13000);
+  const afterAllowed=await stable("document.documentElement.dataset.m6Security||''");
+  if(afterAllowed)throw Error('User enabled scripts but design view unexpectedly ran them');
+  await click('#source-preview-mode');
+  await until("document.querySelector('#source-frame')?.src.includes('webcraft_mode=test')&&document.querySelector('#source-frame')?.getAttribute('sandbox')==='allow-scripts allow-same-origin'",12000);
+  await sleep(1300);
+  let probe,lastProbeError;
+  for(let retry=0;retry<24;retry++){
+   try{probe=await frameEval("({flag:document.documentElement.dataset.m6Security||'',origin:location.origin,ready:document.readyState,body:document.body?.innerText?.slice(0,160),page:location.href,scriptCount:document.scripts.length})");if(probe.ready==='complete')break;}
+   catch(error){lastProbeError=error.message;}
+   await sleep(260);
+  }
+  if(!probe)throw Error('Sandbox preview unavailable: '+lastProbeError+' frames '+JSON.stringify((await send('Page.getFrameTree')).frameTree.childFrames?.map(f=>f.frame.url)));
+  if(probe.flag!=='BLOCKED|BLOCKED')throw Error('Cross-origin script probe failed '+JSON.stringify(probe));
+  const hostState=await evaluate("({bodyCSS:getComputedStyle(document.body).backgroundColor,selector:document.querySelector('#source-selection')?.textContent,status:document.querySelector('#source-status')?.textContent,app:!!document.querySelector('#studio-home')})");
+  if(hostState.status?.includes('INJECTED_INTO_HOST')||hostState.bodyCSS==='rgb(255, 0, 0)')
+   throw Error('Opaque website test frame forged editor action '+JSON.stringify(hostState));
+  await click('#source-preview-mode');
+  await until("document.querySelector('#source-frame')?.getAttribute('sandbox')==='allow-scripts allow-same-origin'&&document.querySelector('#source-frame')?.src.includes('webcraft_mode=edit')",12000);
+  await untilFrame("document.querySelector('#malicious-heading')?.textContent==='Security test'",12000);
+  if(await stable("document.documentElement.dataset.m6Security||''"))
+   throw Error('Hostile script remained active after returning to design view');
+  const actual=await stable("getComputedStyle(document.body).backgroundColor");
+  if(actual==='rgb(255, 0, 0)')throw Error('Forged source change persisted after testing');
+  await click('#source-save');
+  await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",10000);
+  return {editModeCSP:true,testModeSeparateOrigin:true,parentDOMBlocked:true,
+    parentStorageBlocked:true,forgedChangeIgnored:true,editableAgain:true};
+ });
+ await run('M6 AT-11 AT-20 editable hover focus toggle behavior preview and portable website',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",11000);
+  await click('#home-open-paste');
+  await until("document.querySelector('#source-paste')?.open===true",6000);
+  await evaluate("(()=>{const el=document.querySelector('#source-paste-text');el.value="+JSON.stringify("<!doctype html><html lang=\"zh-CN\"><head><meta charset=\"utf-8\"><title>Interaction Test</title><style>body{padding:30px}#toggle{background:#223344;color:#ffffff;padding:12px;cursor:pointer}#drawer{padding:16px;background:#dddddd}</style></head><body><button id=\"toggle\">Toggle menu</button><div id=\"drawer\">Menu panel</div></body></html>")+";el.dispatchEvent(new Event('input',{bubbles:true}));return true})()");
+  await click('#source-paste-import');await untilFrame("!!document.querySelector('#toggle')&&!!document.querySelector('#drawer')",15000);
+  const selected=await evaluate("(()=>{const item=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(el=>el.dataset.domSelect==='#toggle');if(!item)return false;item.click();return true})()");
+  if(!selected)throw Error('Cannot select real button for state editing');
+  await until("document.querySelector('#source-selection')?.textContent.includes('toggle')||document.querySelector('#source-active-target')?.textContent.includes('Toggle')",10000);
+  await click('[data-category="interaction"]');
+  await until("document.querySelector('[data-module=states]')?.open===true",6000);
+  const set=async(selector,value)=>evaluate("(()=>{const el=document.querySelector("+JSON.stringify(selector)+");if(!el)return false;el.value="+JSON.stringify(value)+";el.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
+  await set('[data-state-picker]','hover');
+  if(!await set('[data-state-prop="background-color"]','#ff6600'))throw Error('Hover style editor unavailable');
+  await untilFrame("!!document.querySelector('style[data-studio-states]')||!!document.querySelector('[data-studio-state-owner]')",13000);
+  await set('[data-state-picker]','focus');
+  await set('[data-state-prop="background-color"]','#55aaee');
+  await set('[data-state-picker]','pressed');
+  await set('[data-state-prop="background-color"]','#dd4466');
+  await set('[data-behavior-target]','#drawer');
+  await click('[data-apply-behavior]');
+  const afterBehavior=await evaluate("({target:document.querySelector('[data-behavior-target]')?.value,status:document.querySelector('.interaction-context')?.textContent,disabled:document.querySelector('[data-apply-behavior]')?.disabled,notice:document.querySelector('#source-status')?.textContent})");
+  if(afterBehavior.target!=='#drawer'||afterBehavior.disabled)throw Error('Behavior editor rejected target '+JSON.stringify(afterBehavior));
+  await click('#source-save');
+  await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",13000);
+  await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",11000);
+  await click('#home-resume');await untilFrame("!!document.querySelector('#toggle')",15000);
+  const saved=await frameEval("({state:!!document.querySelector('[data-studio-state-owner]'),toggle:!!document.querySelector('#toggle'),panel:document.querySelector('#drawer')?.hidden||false})");
+  if(!saved.state||saved.panel)throw Error('Source states missing after reopen '+JSON.stringify(saved));
+  await click('#source-preview-mode');
+  await until("document.querySelector('#source-preview-mode')?.getAttribute('aria-pressed')==='true'",6500);
+  await frameEval("(()=>{document.querySelector('#toggle').dispatchEvent(new MouseEvent('click',{bubbles:true}));return true})()");
+  await sleep(450);
+  const clickState=await frameEval("({editing:document.documentElement.dataset.studioEditing||'',hidden:document.querySelector('#drawer')?.hidden,toggle:document.querySelector('#toggle')?.outerHTML,drawer:document.querySelector('#drawer')?.outerHTML,runtime:[...document.scripts].map(s=>({behavior:s.textContent.includes('target')&&s.textContent.includes('#drawer'),length:s.textContent.length})).slice(-2)})");
+  if(!clickState.hidden)throw Error('Exported click behavior not active '+JSON.stringify(clickState));
+  await frameEval("(()=>{document.querySelector('#toggle').dispatchEvent(new MouseEvent('click',{bubbles:true}));return true})()");
+  await untilFrame("document.querySelector('#drawer')?.hidden===false",8000);
+  await click('#source-preview-mode');
+  await until("document.querySelector('#source-preview-mode')?.getAttribute('aria-pressed')==='false'",6500);
+  const before=new Map(await Promise.all((await readdir(out)).filter(n=>n.endsWith('-edited.zip')).map(async n=>[n,(await stat(join(out,n))).mtimeMs])));
+  await click('#source-export');await until("document.querySelector('#source-export-dialog')?.open===true",7000);
+  await click('#source-export-dialog [data-export-confirm]');
+  await until("document.querySelector('#source-export-dialog .export-result')?.textContent.includes('完成')",16000);
+  let archived;
+  for(let i=0;i<75;i++){
+   for(const n of (await readdir(out)).filter(n=>n.endsWith('-edited.zip'))){
+    const mtime=(await stat(join(out,n))).mtimeMs;
+    if(!before.has(n)||before.get(n)<mtime){archived=n;break;}
+   }
+   if(archived)break;await sleep(130);
+  }
+  if(!archived)throw Error('M6 interactive site ZIP missing');
+  const exported=readStoredZip(new Uint8Array(await readFile(join(out,archived))));
+  const site=new TextDecoder().decode(exported.get('index.html')||new Uint8Array());
+  if(!site.includes(':hover')||!site.includes(':focus-visible')||!site.includes('toggle-hidden')||
+   site.includes('data-studio-project-patches'))throw Error('M6 site exported interactions missing or leaked editor journal');
+  await click('#source-export-dialog [data-export-cancel]');
+  return {hover:true,focus:true,pressed:true,clickToggle:true,reopen:true,exportZIP:archived,
+   reversibleEditable:true,privateManifestExcluded:true};
  });
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}

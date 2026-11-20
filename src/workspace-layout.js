@@ -11,8 +11,45 @@ export function createWorkspace({root,center,tools,panels,menuHost,key='designer
  try{state=normalizeWorkspace(JSON.parse(localStorage.getItem(storageKey)||'{}'));}catch{state=normalizeWorkspace();}
  state.panels={...structuredClone(defaults),...state.panels};let temporary=null,drag=null;
  root.classList.add('workspace-layout');const docks={};
- for(const side of ['left','right','bottom','float']){const d=document.createElement('div');d.className='ws-dock ws-'+side;d.dataset.dock=side;root.append(d);docks[side]=d;}
+ for(const side of ['left','right','bottom','float']){const d=document.createElement('div');d.className='ws-dock ws-'+side;d.dataset.dock=side;d.id='workspace-'+key+'-dock-'+side;root.append(d);docks[side]=d;}
  const main=document.createElement('div');main.className='ws-main';root.append(main);main.append(center);if(tools){tools.classList.add('ws-tools');root.append(tools);}
+ // M7: Below 650px the canvas remains usable and existing docks become
+ // transient drawers. This never changes the user's persisted desktop layout.
+ const compactSwitcher=document.createElement('nav');compactSwitcher.className='ws-compact-switcher';compactSwitcher.setAttribute('aria-label','窄屏工作区面板');
+ const compactButtons={};let compactDock='';
+ for(const [side,label]of [['left','图层与文件'],['right','属性与工具']]){
+  const button=document.createElement('button');button.type='button';button.textContent=label;button.dataset.compactDockToggle=side;
+  button.setAttribute('aria-controls',docks[side].id);button.setAttribute('aria-expanded','false');compactSwitcher.append(button);compactButtons[side]=button;
+ }
+ root.append(compactSwitcher);
+ const compactViewport=()=>matchMedia('(max-width:650px)').matches;
+ function syncCompact(){
+  if(!compactViewport()||compactDock&&docks[compactDock].classList.contains('is-empty'))compactDock='';
+  root.dataset.compactDock=compactDock;
+  for(const side of ['left','right']){
+   compactButtons[side].disabled=docks[side].classList.contains('is-empty');
+   compactButtons[side].setAttribute('aria-expanded',String(compactDock===side));
+  }
+ }
+ for(const side of ['left','right'])compactButtons[side].onclick=()=>{
+  compactDock=compactDock===side?'':side;syncCompact();
+  if(compactDock){const tab=docks[side].querySelector('.dock-tabs [aria-selected="true"]');(tab||docks[side].querySelector('button'))?.focus({preventScroll:true});}
+ };
+ const compactHost=root.closest('dialog')||root;
+ const closeCompactOutside=event=>{
+  // Outside the workspace grid is not necessarily outside the editor. Only
+  // dismiss for clicks in this editor shell; a body-mounted color picker or
+  // another native modal must not silently hide the inspector behind it.
+  if(!compactDock||!compactViewport()||!compactHost.contains(event.target)||
+     event.target?.closest?.('.ws-compact-switcher,.ws-'+compactDock))return;
+  compactDock='';syncCompact();
+ };
+ const closeCompactOnEscape=event=>{
+  if(event.key!=='Escape'||!compactDock||!compactViewport()||!root.contains(event.target)||event.target.closest?.('.dock-chooser,input,textarea,select,[contenteditable=true]'))return;
+  const side=compactDock;compactDock='';syncCompact();compactButtons[side].focus({preventScroll:true});event.preventDefault();event.stopPropagation();
+ };
+ document.addEventListener('pointerdown',closeCompactOutside,true);
+ window.addEventListener('keydown',closeCompactOnEscape,true);
  const elements=new Map(),observers=[],bars={};let layoutFrame;for(const side of ['left','right','bottom']){const bar=document.createElement('div');bar.className='dock-tabs-bar';const tabs=document.createElement('div');tabs.className='dock-tabs';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label',({left:'左侧',right:'右侧',bottom:'底部'})[side]+'面板');bar.append(tabs);docks[side].append(bar);bars[side]=bar;}const notifyLayout=()=>{cancelAnimationFrame(layoutFrame);layoutFrame=requestAnimationFrame(onLayout);};
  const persist=()=>{try{localStorage.setItem(storageKey,JSON.stringify(state));}catch{}notifyLayout();};
  const menu=document.createElement('details');menu.className='ws-window-menu';menu.innerHTML='<summary>窗口</summary><div class="ws-window-list"></div>';menuHost.append(menu);
@@ -46,7 +83,7 @@ export function createWorkspace({root,center,tools,panels,menuHost,key='designer
   for(const p of panels){const s=state.panels[p.id],el=elements.get(p.id);if(!el)continue;el.hidden=s.hidden;el.classList.remove('is-tab-inactive','is-tabbed');el.classList.toggle('is-collapsed',s.collapsed);el.classList.toggle('is-floating',s.side==='float');if(el.parentElement!==docks[s.side])docks[s.side].append(el);el.style.cssText=s.side==='float'?`left:${Math.max(0,Math.min(s.x,root.clientWidth-Math.min(s.w,root.clientWidth-12)))}px;top:${Math.max(0,Math.min(s.y,root.clientHeight-32))}px;width:${Math.min(s.w,root.clientWidth-12)}px;height:${s.collapsed?28:Math.min(s.h,root.clientHeight-Math.max(0,Math.min(s.y,root.clientHeight-32))-8)}px`:(s.collapsed?'':`flex:${s.weight||1} 1 0%`);}
   const visible=side=>panels.some(p=>state.panels[p.id].side===side&&!state.panels[p.id].hidden);
   root.style.setProperty('--dock-left',visible('left')?(state.modes.left==='icons'?40:Math.min(state.left,root.clientWidth<1000?190:600))+'px':'0px');root.style.setProperty('--dock-right',visible('right')?(state.modes.right==='icons'?40:Math.min(state.right,root.clientWidth<1000?260:600))+'px':'0px');root.style.setProperty('--dock-bottom',visible('bottom')?state.bottom+'px':'0px');root.style.setProperty('--dock-tools',tools&&!tools.hidden?'44px':'0px');
-  for(const side of ['left','right','bottom'])docks[side].classList.toggle('is-empty',!visible(side));root.style.setProperty('--flyout-left',state.left+'px');root.style.setProperty('--flyout-right',state.right+'px');renderTabs();renderMenu();notifyLayout();
+  for(const side of ['left','right','bottom'])docks[side].classList.toggle('is-empty',!visible(side));root.style.setProperty('--flyout-left',state.left+'px');root.style.setProperty('--flyout-right',state.right+'px');renderTabs();syncCompact();renderMenu();notifyLayout();
  }
  function closeChoosers(restoreFocus=false){
   for(const chooser of root.querySelectorAll('.dock-chooser')){
@@ -96,5 +133,11 @@ export function createWorkspace({root,center,tools,panels,menuHost,key='designer
   e.preventDefault();e.stopImmediatePropagation();focusCanvas(!temporary);
  };
  document.addEventListener('keydown',focusShortcut,true);
- apply();return {focus:focusCanvas,show(id,visible=true){if(state.panels[id]){state.panels[id].hidden=!visible;if(visible&&state.panels[id].side!=='float'){state.iconOpen[state.panels[id].side]=true;state.active[state.panels[id].side]=id;state.panels[id].collapsed=false;}apply();persist();}},state:()=>structuredClone(state),destroy(){removeEventListener('resize',resizeWorkspace);cancelAnimationFrame(layoutFrame);for(const o of observers)o.disconnect();document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',cancelDrag);document.removeEventListener('pointerdown',dismissChooserOutside,true);window.removeEventListener('keydown',dismissChooserOnEscape,true);window.removeEventListener('keydown',cancelDragOnEscape,true);ownerDialog?.removeEventListener('cancel',cancelDrag);document.removeEventListener('keydown',focusShortcut,true);menu.remove();}};
+ apply();return {focus:focusCanvas,show(id,visible=true){if(state.panels[id]){state.panels[id].hidden=!visible;if(visible&&state.panels[id].side!=='float'){state.iconOpen[state.panels[id].side]=true;state.active[state.panels[id].side]=id;state.panels[id].collapsed=false;}apply();
+  // A tool command must open the actual inspector/layers drawer on narrow
+  // windows, not just select an invisible tab behind the canvas.
+  if(visible&&compactViewport()&&['left','right'].includes(state.panels[id].side)){
+   compactDock=state.panels[id].side;syncCompact();
+  }
+  persist();}},state:()=>structuredClone(state),destroy(){removeEventListener('resize',resizeWorkspace);cancelAnimationFrame(layoutFrame);for(const o of observers)o.disconnect();document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',cancelDrag);document.removeEventListener('pointerdown',dismissChooserOutside,true);window.removeEventListener('keydown',dismissChooserOnEscape,true);window.removeEventListener('keydown',cancelDragOnEscape,true);ownerDialog?.removeEventListener('cancel',cancelDrag);document.removeEventListener('keydown',focusShortcut,true);document.removeEventListener('pointerdown',closeCompactOutside,true);window.removeEventListener('keydown',closeCompactOnEscape,true);compactSwitcher.remove();menu.remove();}};
 }

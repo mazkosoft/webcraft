@@ -82,7 +82,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  // the user's HTML. It disappears as soon as the document has editable content.
  const blankGuide=document.createElement('section');blankGuide.className='blank-canvas-guide';blankGuide.setAttribute('aria-label','空白网页快速开始');
  blankGuide.hidden=true;
- blankGuide.innerHTML='<button type="button" class="blank-guide-close" aria-label="关闭新建网页提示" title="关闭提示">×</button><div class="blank-guide-kicker">开始设计</div><h2>你的网页已准备好</h2><p>点击下方按钮立即插入并选中对象；左侧工具栏仍可单击或拖拽绘制。</p><div class="blank-guide-actions"><button type="button" data-blank-action="section">＋ 内容区</button><button type="button" data-blank-action="text">＋ 插入文字</button><button type="button" data-blank-action="rect">＋ 插入矩形</button></div>';
+ blankGuide.innerHTML='<button type="button" class="blank-guide-close" aria-label="关闭新建网页提示" title="关闭提示">×</button><div class="blank-guide-kicker">从这里开始</div><h2>给网页添加第一块内容</h2><p>先建立内容区，再放入文字和图形。所有操作均可撤销，也能稍后重新调整。</p><div class="blank-guide-actions"><button type="button" data-blank-action="section">＋ 创建内容区 <small>推荐第一步 · 页面布局</small></button><button type="button" data-blank-action="text">＋ 插入文字</button><button type="button" data-blank-action="rect">＋ 绘制矩形</button></div><p class="blank-guide-footnote">或者按 T 添加文字、按 U 绘制形状。</p>';
  // The blank-project guide belongs to the inspector, not over the user's canvas.
  $('.source-inspector').prepend(blankGuide);
  let blankGuideDismissed=false;
@@ -383,6 +383,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
   groupSelect.value=choices.some(item=>item.key===was)?was:'';
   groupSelect.disabled=!choices.length;
   groupApply.disabled=!groupSelect.value;
+  groupMove.hidden=!choices.length;
  };
  groupSelect.addEventListener('change',()=>{groupApply.disabled=!groupSelect.value;});
  groupApply.onclick=()=>{
@@ -407,6 +408,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
   nativeSelect.value=choices.some(item=>item.key===was)?was:'';
   nativeSelect.disabled=!choices.length||!!sharedStyles?.active||!!appearanceLayers?.target;
   nativeApply.disabled=!nativeSelect.value||nativeSelect.disabled;
+  nativeMove.hidden=!choices.length;
  };
  const moveNative=(key,target)=>{
   if(sharedStyles?.active||appearanceLayers?.target){toast('请先退出共享样式或独立外观编辑');return;}
@@ -468,7 +470,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  let refreshStylePresets=()=>{};
  const styleTransfer=document.createElement('div');
  styleTransfer.className='style-transfer-actions';
- styleTransfer.innerHTML='<button type="button" data-copy-layer-style>复制图层样式</button><button type="button" data-paste-layer-style disabled>粘贴图层样式</button><label class="layer-color-channel">吸色目标 <select data-sample-color-channel aria-label="画布吸色目标"><option value="auto">智能选择</option><option value="fill">SVG 填充</option><option value="stroke">SVG 描边</option><option value="text">文字颜色</option><option value="background">背景颜色</option></select></label><button type="button" data-sample-layer-color>从画布吸色</button><button type="button" data-sample-layer-style>从画布吸取样式</button><small data-sample-color-status role="status" hidden></small>';
+ styleTransfer.innerHTML='<button type="button" data-copy-layer-style title="复制当前对象的填充、描边与效果，不复制几何尺寸">复制样式</button><button type="button" data-paste-layer-style disabled title="将上次复制的图层外观应用到当前对象；可撤销">粘贴样式</button><details class="style-sampling-details"><summary>吸管、取样与样式库</summary><div class="style-sampling-content"><label class="layer-color-channel">吸色目标 <select data-sample-color-channel aria-label="画布吸色目标"><option value="auto">智能选择</option><option value="fill">SVG 填充</option><option value="stroke">SVG 描边</option><option value="text">文字颜色</option><option value="background">背景颜色</option></select></label><button type="button" data-sample-layer-color>从画布吸色</button><button type="button" data-sample-layer-style>从画布吸取样式</button><small data-sample-color-status role="status" hidden></small></div></details>';
  $('.source-inspector').append(styleTransfer);
  const copyStyle=styleTransfer.querySelector('[data-copy-layer-style]');
  const pasteStyle=styleTransfer.querySelector('[data-paste-layer-style]');
@@ -555,7 +557,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  const styleLibrary=document.createElement('details');
  styleLibrary.className='style-preset-library';
  styleLibrary.innerHTML='<summary>图层样式预设 <small data-style-preset-count></small></summary><div class="style-preset-fields"><label>已保存预设<select data-style-preset-picker aria-label="选择图层样式预设"><option value="">选择预设</option></select></label><label>新预设名称<input data-style-preset-name maxlength="60" placeholder="例如：镀铬渐变 + 柔和阴影"></label><div class="style-preset-actions"><button type="button" data-style-preset-save>保存当前样式</button><button type="button" data-style-preset-apply>应用到图层</button><button type="button" data-style-preset-delete>删除预设</button></div><div class="style-preset-actions"><button type="button" data-style-preset-export>导出预设 JSON</button><button type="button" data-style-preset-import>导入预设 JSON</button></div><small data-style-preset-message role="status">预设保存在此浏览器；导出 JSON 可备份或迁移，不包含布局与图片资源。</small></div>';
- styleTransfer.append(styleLibrary);
+ styleTransfer.querySelector('.style-sampling-content').append(styleLibrary);
  const presetChoose=styleLibrary.querySelector('[data-style-preset-picker]');
  const presetName=styleLibrary.querySelector('[data-style-preset-name]');
  const presetMessage=styleLibrary.querySelector('[data-style-preset-message]');
@@ -760,6 +762,10 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  for(const [id,title] of categories){const b=document.createElement('button');b.type='button';b.textContent=title;b.dataset.category=id;b.setAttribute('role','tab');b.onclick=()=>setCategory(id);categoryTabs.append(b);}
  categoryTabs.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const buttons=[...categoryTabs.children],current=buttons.indexOf(document.activeElement),i=e.key==='Home'?0:e.key==='End'?buttons.length-1:(current+(e.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;buttons[i].click();buttons[i].focus();};
  inspector.insertBefore(categoryTabs,inspector.querySelector('[data-module]'));
+ // Object dimensions first; style-copy/sampling remains discoverable directly
+ // below Transform instead of pushing the most frequently edited fields down.
+ const transformModule=inspector.querySelector('[data-module="transform"]');
+ if(transformModule)transformModule.after(styleTransfer);
  const interactionIntro=document.createElement('details');interactionIntro.open=false;interactionIntro.dataset.module='interaction';interactionIntro.className='inspector-interaction-intro';
  interactionIntro.innerHTML='<summary>高级动画时间轴</summary><div class="interaction-explainer"><p>选中对象后，可编辑加载、悬停、点击或滚动触发的动画。已有网站的任意 JavaScript 不会被自动转换。</p><button type="button" data-open-interaction>打开交互时间轴</button><p>测试按钮或菜单的原有交互时，先关闭“编辑画布”模式。</p></div>';
  interactionIntro.querySelector('[data-open-interaction]').onclick=()=>$('#dom-show-animation')?.click();

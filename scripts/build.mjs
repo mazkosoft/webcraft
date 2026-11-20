@@ -1,7 +1,25 @@
-import { cp, mkdir } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
-for (const file of ['design-session','history-intent','source-history-operations','source-authority-cas','m1-dual-store-reconcile','m1-provenance-catchup','m1-reviewed-dom-rebind','freeform-to-source','project-preflight','native-project','inspector-sections','css-length-nudge','quick-properties','path-panel','path-edit','image-fill','image-fill-panel','site-design','layout-model','layout-panel','context-properties','designer-help','edit-context','app','model','render','canvas','storage','export','zip','icons','html-import','scene','drawing','studio','source-project','source-ui','dom-effects','dom-canvas','dom-workspace','design-workflow','desktop-workflow','shortcuts','workspace-layout','viewport','scrub','parametric','document-model','gradient-data','gradient-editor','gradient-presets','css-gradient','animation-panel','snapshot','appearance-panel','appearance-model','appearance-layers','color-model','color-picker','parameter-ui','menus','precision-geometry','precision-ui','source-bindings','history-journal','native-export','interaction-model','interaction-panel','structural-model','structure-inspector','native-canvas','version','css-source','css-canvas','shared-styles','css-samples','css-artboard','css-artboard-model','css-artboard-folders','css-library','css-style-window','css-gesture','css-paint-model','css-paint-panel','site-document-contract','source-identity-migration','source-dom-rebinding','source-reviewed-transaction','m1-atomic-revision-store','m1-native-revision-archive','m1-complete-revision-store','m1-source-command-bridge','m1-native-workbench-copy','m1-native-workbench-export','m1-command-snapshot-audit','m1-workbench-sync','m1-migration-ui','m1-reviewed-html-ui','m1-safe-path-rename','m1-safe-path-rename-ui','m1-inplace-path-rename','m1-inplace-rename-ui']) execFileSync(process.execPath,['--check',`src/${file}.js`]);
-for(const file of ['server','source-server','loopback-port'])execFileSync(process.execPath,['--check',`scripts/${file}.mjs`]);
+import {cp,mkdir,readdir} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
+import {join} from 'node:path';
+
+// Check every production module, including newly added milestone files.
+// A maintained-by-hand list silently misses new modules and can certify a
+// broken build even when the invalid JavaScript is copied into dist/.
+async function* modulesIn(directory){
+ const entries=await readdir(directory,{withFileTypes:true});
+ for(const entry of entries){
+  const path=join(directory,entry.name);
+  if(entry.isDirectory())yield* modulesIn(path);
+  else if(entry.isFile()&&/\.(?:m?js)$/.test(entry.name))yield path;
+ }
+}
+let checked=0;
+for(const directory of ['src','scripts']){
+ for await(const path of modulesIn(directory)){
+  execFileSync(process.execPath,['--check',path],{stdio:'pipe'});
+  checked++;
+ }
+}
 await mkdir('dist',{recursive:true});
-for (const file of ['index.html','m1-migration.html','src']) await cp(file,`dist/${file}`,{recursive:true});
-console.log('Build passed: dist/');
+for(const file of ['index.html','m1-migration.html','src'])await cp(file,`dist/${file}`,{recursive:true});
+console.log(`Build passed: dist/ (${checked} JavaScript modules syntax-checked)`);

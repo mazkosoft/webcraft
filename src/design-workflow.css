@@ -689,6 +689,14 @@
 #source-workbench .workbench-options-list #source-compare {width:100%;text-align:left}
 
 /* Webcraft project start: task-first, no compulsory tutorial or account. */
+/* The narrow-screen display override must never unhide the project home behind an active editor. */
+#studio-home[hidden]{display:none!important}
+#studio-home :is(button,input,select,textarea):focus-visible,
+#source-paste :is(button,textarea):focus-visible{
+ outline:2px solid #b4d1e6;outline-offset:3px;
+}
+#source-paste textarea:focus-visible{border-color:#b4d1e6}
+
 #studio-home {box-sizing:border-box;padding:26px;overflow-y:auto;background:#1e2022;color:#e8ecee}
 #studio-home>.home-shell {width:min(940px,100%);max-width:940px}
 #studio-home .home-top {
@@ -1029,3 +1037,206 @@
 #source-workbench #m5-nav-editor[hidden]{display:none}
 #source-workbench #m5-status{font-size:12px;line-height:1.5;color:var(--s-muted,#bac1c4);min-height:22px;margin:8px 0}
 @media(max-width:650px){#source-workbench .m5-library-dialog{padding:12px;width:96vw}#source-workbench .m5-library-row{display:grid}#source-workbench .m5-fieldrow label{min-width:calc(50% - 10px)}}
+
+
+/* M6 — real-project onboarding, recent files and explicit publishing */
+#studio-home .home-recent{max-width:940px;margin:22px auto 8px;padding:14px 0 0;border-top:1px solid var(--ui-border,#41464d)}
+#studio-home .home-recent-heading{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:10px}
+#studio-home .home-recent-heading h2{font-size:14px;font-weight:650;letter-spacing:.01em;margin:0}
+#studio-home .home-recent-heading small{font-size:11px;opacity:.72}
+#studio-home .home-recent-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:9px}
+#studio-home .home-recent-project{text-align:left;min-height:64px;display:flex;flex-direction:column;justify-content:center;gap:5px;padding:11px 13px;border:1px solid var(--ui-border,#454a50);border-radius:6px;background:var(--ui-surface,#262a2e)}
+#studio-home .home-recent-project strong{font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#studio-home .home-recent-project small{font-size:10px;opacity:.65}
+#studio-home .home-recent-list>p{font-size:12px;opacity:.7;margin:10px 0}
+#source-workbench .m6-guide{position:fixed;right:18px;bottom:18px;z-index:1200;width:min(375px,calc(100vw - 34px));box-sizing:border-box;padding:16px 17px 13px;border:1px solid #606871;border-radius:9px;background:#23272c;color:#f1f3f4;box-shadow:0 14px 45px #000b;font-size:12px}
+#source-workbench .m6-guide[hidden]{display:none}
+#source-workbench .m6-guide header{display:flex;justify-content:space-between;align-items:start;gap:12px}
+#source-workbench .m6-guide header>div{display:grid;gap:3px}
+#source-workbench .m6-guide header small{font-size:10px;letter-spacing:.09em;color:#a4b8c4}
+#source-workbench .m6-guide header strong{font-weight:650;font-size:13px}
+#source-workbench .m6-guide header button{font-size:17px;padding:0 7px;min-width:30px;min-height:28px}
+#source-workbench .m6-guide-progress{height:4px;margin:13px 0;background:#4b5157;border-radius:5px;overflow:hidden}
+#source-workbench .m6-guide-progress:before{content:'';display:block;height:100%;width:var(--m6-progress,0%);background:#a7c5be;transition:width .2s}
+#source-workbench .m6-guide h3{font-size:14px;margin:0 0 5px;font-weight:650}
+#source-workbench .m6-guide h3:focus{outline:2px solid #b4d1e6;outline-offset:3px;border-radius:2px}
+#source-workbench .m6-guide p{margin:5px 0;line-height:1.55;color:#cbd2d6}
+#source-workbench .m6-guide-note{font-size:11px!important;color:#9ba9b0!important}
+#source-workbench .m6-guide nav{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;margin:13px 0 8px}
+#source-workbench .m6-guide nav button{font-size:11px;min-height:30px;padding:5px 8px}
+#source-workbench .m6-guide nav button[id=m6-guide-next]{background:#d1e3db;color:#1f3130;font-weight:650}
+#source-workbench .m6-guide #m6-guide-status{font-size:11px;color:#9cb1b5}
+#source-workbench .m6-publish-dialog{width:min(780px,94vw);max-width:94vw;max-height:90vh;overflow:auto;padding:18px 22px;background:var(--ui-panel,#22272b);color:var(--s-text,#edf1f2);border:1px solid var(--ui-border,#59616a);border-radius:9px;box-shadow:0 22px 56px #000a}
+#source-workbench .m6-publish-dialog::backdrop{background:#070a0db8;backdrop-filter:blur(3px)}
+#source-workbench .m6-publish-dialog header{display:flex;align-items:start;justify-content:space-between;gap:15px}
+#source-workbench .m6-publish-dialog header small{letter-spacing:.1em;font-size:10px;opacity:.65}
+#source-workbench .m6-publish-dialog h2{font-size:19px;margin:3px 0 8px}
+#source-workbench .m6-publish-dialog>p{font-size:12px;line-height:1.6;color:var(--s-muted,#c1c9cc)}
+#source-workbench .m6-delivery-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:15px 0}
+#source-workbench .m6-delivery-stages>section{padding:11px 10px;border:1px solid var(--ui-border,#444d56);border-radius:5px;display:grid;gap:5px;background:var(--ui-surface,#272d32)}
+#source-workbench .m6-delivery-stages b{font-size:12px;font-weight:650}
+#source-workbench .m6-delivery-stages small{font-size:10px;line-height:1.5;color:var(--s-muted,#b4c2c8)}
+#source-workbench .m6-publish-controls{padding:11px 0;border-top:1px solid var(--ui-border,#434a51);border-bottom:1px solid var(--ui-border,#434a51)}
+#source-workbench .m6-publish-controls label{font-size:12px;display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#source-workbench .m6-publish-controls select{font-size:12px;padding:6px;max-width:100%;background:var(--ui-surface,#30353a);color:inherit}
+#source-workbench .m6-publish-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+#source-workbench .m6-publish-actions button{min-height:32px;font-size:12px}
+#source-workbench #m6-publish-safety{min-height:24px;white-space:pre-wrap;line-height:1.5;font-size:12px;color:var(--s-muted,#bdc8cd)}
+#source-workbench .m6-publish-method{border-bottom:1px solid var(--ui-border,#454b50);padding:12px 0}
+#source-workbench .m6-publish-method summary{font-size:13px;font-weight:650;cursor:pointer}
+#source-workbench .m6-publish-method ol{margin:10px 0;padding-left:22px;font-size:12px;line-height:1.7}
+#source-workbench .m6-publish-method li{margin:5px 0}
+#source-workbench .m6-publish-method a{color:#bad9d3}
+#source-workbench .m6-publish-note{font-size:11px!important}
+@media(max-width:650px){#studio-home .home-recent{padding:12px 8px}#source-workbench .m6-delivery-stages{grid-template-columns:1fr}#source-workbench .m6-publish-dialog{padding:14px}}
+
+/* M7: a narrow window must not strand the inspector beyond the right edge.
+   Left/right docks become temporary, accessible overlays; desktop dimensions
+   and stored dock preferences stay unchanged. */
+.workspace-layout>.ws-compact-switcher{display:none}
+@media(max-width:650px){
+ .workspace-layout{
+  grid-template-columns:var(--dock-tools,44px) minmax(0,1fr)!important;
+  grid-template-rows:minmax(100px,1fr) var(--dock-bottom,0px)!important;
+ }
+ .workspace-layout>.ws-main{grid-area:1/2/2/3;min-width:0}
+ .workspace-layout>.ws-bottom{grid-area:2/2/3/3;min-width:0}
+ .workspace-layout>.ws-left,.workspace-layout>.ws-right{
+  position:absolute;grid-area:auto;top:0;bottom:var(--dock-bottom,0px);
+  width:min(300px,calc(100% - var(--dock-tools,44px) - 12px));
+  min-width:0;max-width:none;z-index:65;display:none;
+  box-shadow:0 10px 35px #000b;
+ }
+ .workspace-layout>.ws-left{left:var(--dock-tools,44px)}
+ .workspace-layout>.ws-right{right:0}
+ .workspace-layout[data-compact-dock="left"]>.ws-left:not(.is-empty),
+ .workspace-layout[data-compact-dock="right"]>.ws-right:not(.is-empty){display:flex}
+ .workspace-layout>.splitter-left,.workspace-layout>.splitter-right{display:none}
+ .workspace-layout>.ws-compact-switcher{
+  display:flex;position:absolute;top:9px;right:9px;z-index:70;
+  gap:4px;padding:3px;border:1px solid #59646a;border-radius:6px;
+  background:#292f33;box-shadow:0 4px 16px #0008;
+ }
+ .workspace-layout>.ws-compact-switcher button{
+  min-height:29px;padding:3px 8px;font-size:11px;white-space:nowrap;
+  color:#e3ebed;background:transparent;border:1px solid transparent;border-radius:4px;
+ }
+ .workspace-layout>.ws-compact-switcher button[aria-expanded="true"]{
+  background:#51636e;border-color:#889eaa;color:#fff;
+ }
+ .workspace-layout>.ws-compact-switcher button:disabled{opacity:.4}
+ .workspace-layout>.ws-compact-switcher button:focus-visible{
+  outline:2px solid #b3d1e7;outline-offset:1px;
+ }
+ #source-workbench .source-header .header-brand{display:none}
+ #source-workbench .source-header .header-doc{flex:0 1 auto;max-width:35%;min-width:0}
+ #source-workbench .source-header .header-actions{
+  flex:1 1 0;min-width:0;margin-left:0;
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;
+  overscroll-behavior-inline:contain;
+ }
+ #source-workbench .source-header .header-actions>button{flex:none}
+}
+
+/* M7 UX-08 — progressive disclosure without reducing functionality.
+   Transform first; reveal contextual style and parenting controls as needed. */
+#source-workbench .layer-move-controls[hidden]{display:none!important}
+#source-workbench .source-inspector:not([data-has-selection="true"]):not(:has(.style-edit-context[data-edit-scope="shared"])) .style-transfer-actions{
+ display:none!important;
+}
+#source-workbench .source-inspector[data-category="layout"] .style-transfer-actions,
+#source-workbench .source-inspector[data-category="interaction"] .style-transfer-actions{
+ display:none;
+}
+#source-workbench .style-transfer-actions{
+ margin:7px 0 9px;padding:9px 4px 5px;gap:6px;
+ background:transparent;border-top:1px solid #454b50;
+}
+#source-workbench .style-transfer-actions>button{
+ min-height:30px;font-size:11px;border-radius:4px;
+}
+#source-workbench .style-sampling-details{grid-column:1/-1;min-width:0;border-top:1px solid #3d454a;padding:4px 0 0}
+#source-workbench .style-sampling-details>summary{
+ cursor:pointer;user-select:none;color:#b8c5cc;font-size:11.5px;
+ min-height:29px;display:list-item;padding:5px 8px;
+}
+#source-workbench .style-sampling-details>summary:hover{color:#f2f6f7;background:#343c40}
+#source-workbench .style-sampling-details>summary:focus-visible{
+ outline:2px solid #b4d1e6;outline-offset:1px;
+}
+#source-workbench .style-sampling-content{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+ align-items:end;gap:7px;padding:8px 3px 4px;min-width:0;
+}
+#source-workbench .style-sampling-content>button{min-width:0;min-height:32px;padding:5px 7px;font-size:11px}
+#source-workbench .style-sampling-content>[data-sample-layer-style],
+#source-workbench .style-sampling-content>[data-sample-color-status],
+#source-workbench .style-sampling-content>.style-preset-library{grid-column:1/-1}
+#source-workbench .style-sampling-content>[data-sample-layer-style]{width:100%}
+#source-workbench .blank-guide-actions{grid-template-columns:1fr 1fr;gap:7px}
+#source-workbench .blank-guide-actions button:first-child{
+ grid-column:1/-1;min-height:52px;display:flex;align-items:center;
+ justify-content:center;flex-direction:column;gap:2px;
+ background:#4a5c66;border-color:#718793;color:#f7fafb;font-size:12px;font-weight:650;
+}
+#source-workbench .blank-guide-actions button:first-child small{font-size:10px;color:#c9d5db;font-weight:400}
+#source-workbench .blank-guide-actions button:not(:first-child){min-height:34px}
+#source-workbench .blank-canvas-guide .blank-guide-footnote{
+ margin:11px 0 0;color:#a6b2b9;font-size:10.5px;line-height:1.45;
+}
+#source-workbench .blank-canvas-guide button:focus-visible{
+ outline:2px solid #b4d1e6;outline-offset:2px;
+}
+
+/* M7 UX-09 — low-noise empty state and readable daily controls. */
+#source-workbench[data-blank-canvas="true"] .source-files :is(.layer-footer,.layer-advanced-actions,#dom-layer-search),
+#source-workbench[data-blank-canvas="true"] .source-inspector .inspector-interaction-intro{
+ display:none!important;
+}
+#source-workbench .source-files #dom-layer-search{
+ font-size:12px;min-height:33px;color:#e2e8ec;
+}
+#source-workbench .source-files .dom-layer{
+ min-height:34px;height:34px;font-size:12px;
+}
+#source-workbench .source-files .dom-layer [data-dom-select]{
+ font-size:12px;line-height:1.4;
+}
+#source-workbench .source-inspector .inspector-category-tabs button{
+ font-size:12px;min-height:32px;
+}
+#source-workbench .source-inspector [data-module]>summary{
+ font-size:12.5px;min-height:38px;
+}
+#source-workbench .source-inspector .style-sampling-details>summary{
+ font-size:12px;
+}
+#source-workbench .source-files :is(button,select,input):focus-visible,
+#source-workbench .source-inspector :is(button,select,input,summary):focus-visible{
+ outline:2px solid #b4d1e6;outline-offset:2px;
+}
+
+/* M7 UX-10 — advanced recovery stays available without competing with
+   the three everyday website-import paths on the first screen. */
+#studio-home .home-import-advanced{
+ margin-top:11px;padding-top:9px;border-top:1px solid #414a4f;
+}
+#studio-home .home-import-advanced>summary{
+ padding:8px 6px;min-height:34px;display:list-item;cursor:pointer;
+ color:#b7c5cc;font-size:12px;border-radius:4px;
+}
+#studio-home .home-import-advanced>summary:hover{color:#f1f6f7;background:#343d41}
+#studio-home .home-import-advanced>summary:focus-visible{
+ outline:2px solid #b4d1e6;outline-offset:2px;
+}
+#studio-home .home-import-advanced-actions{
+ display:grid;gap:7px;padding:7px 0 2px;
+}
+#studio-home .home-import-advanced-actions button{
+ width:100%;min-height:36px;text-align:left;padding:0 12px;
+ background:#30373b;color:#c9d5db;border:1px solid #505d65;
+ border-radius:4px;font-size:12px;
+}
+#studio-home .home-import-advanced-actions button:hover{
+ background:#3f4b51;border-color:#83949e;color:#f1f5f6;
+}

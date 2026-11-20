@@ -594,3 +594,74 @@ Evidence: 5/5 pure navigation tests; real site-B three-page GUI through fresh br
 - Unit tests `tests/m5-component-model.test.mjs` and `tests/m5-ops-pack.test.mjs` validate 13 M5 cases (total suite 476). `tests/m5-full-page-ui.mjs` independently confirms whole-page copy, reorder, rename and no-runtime export in Chrome and Edge. Existing M5 AT-02/08/09 browser scenarios also pass in both browsers.
 - Limitations: whole-page copy restricted to root-level HTML and shares project CSS/asset bytes; independent means editor-owned layers and master instance references, not independent duplicated CSS/assets. Complex nested compound masters and arbitrary source-link renaming are rejected. See `docs/webcraft-spec/M5_EXIT_HANDOFF.md`.
 - M6 concurrent uncommitted files were **not** included in this M5 commit; third-party unrelated song-list Markdown was untouched.
+
+## 2026-11-20｜M5/M6 全流程跨浏览器签收补充
+
+- `tests/blank-canvas-ui.mjs` 在 Chrome 和 Edge 分别执行 **63/63 PASS**，共 126 项无失败；未运行需真实 Illustrator 源文件的可选用例。详细日志分别位于 `test-results/m6-full-chrome-20261120.log` 和 `test-results/m6-full-edge-20261120.log`。
+- 独立 `tests/m5-full-page-ui.mjs` 在 Chrome 和 Edge 均 PASS：完整页面独立复制、共享导航、重命名排序、撤销重做、工程重开、静态发布。
+- 修复预览容量上限下的崩溃残留会话问题与活跃编辑器 30 分钟空闲误回收：仅容量满时回收 3 分钟无心跳**且**无资源请求的孤儿会话，活跃心跳/资源请求均刷新半小时租约；具体参见 `scripts/source-server.mjs`。
+- 回归：`tests/m0-preview-capacity.test.mjs` 与 `tests/source-server.test.mjs` 4/4 PASS；全套 Node 单并发 **478/478 PASS**，日志 `test-results/m6-final-unit-20261120.log`；`node scripts/build.mjs` **PASS**。
+- 最新服务代码在独立端口运行的 M6 核心 GUI 复测：Chrome 4/4 PASS，Edge 4/4 PASS。日志 `test-results/m6-final-chrome-20261120.log`、`test-results/m6-final-edge-20261120.log`。
+- 边界：自动化目录写入测试使用模拟授权句柄；未实际部署外网或验证操作系统权限弹窗。详见 `docs/M5_M6_ACCEPTANCE_2026-11-20.md`。以上仅为**本机工作区**结果，尚未 Git commit/push。
+
+## 2026-11-20｜M7-02 第一批发布前 UI 可靠性与自动构建门禁
+
+- **Chrome 全流程 64/64 PASS，Edge 全流程 64/64 PASS**；每个浏览器包含新增的真实 M7 窄屏/键盘焦点/对话框无障碍案例，以及既有 M0–M6 完整流程。实际执行共 128 项 GUI 检查，0 项失败。日志：`test-results/m7-full-chrome-20261120.log`、`test-results/m7-full-edge-20261120.log`。
+- 修复 600px 媒体查询可能将已隐藏的项目首页误重新显示；首页和粘贴对话框新增键盘焦点反馈；HTML 导入/发布弹窗及 HTML 源码输入补充可访问名称。最近项目容器不再宣称无效的列表语义。
+- M6 七阶段引导打开后将焦点移动至当前步骤标题并宣布步骤，提供可通过键盘访问的关闭按钮；关闭引导后恢复到入口按钮。M7 Chrome/Edge 实际 Tab、Shift+Tab、窄屏与弹窗 UI 测试通过。
+- `scripts/build.mjs` 改为递归校验 `src` 和 `scripts` 内全部 JS/MJS 文件，本轮生产构建 **PASS，139 个模块语法检查通过**。产物目录仍为 `dist/`，没有更改持久工程格式或版本号。
+- Node 全量单并发测试 **478/478 PASS**；日志：`test-results/m7-final-unit-20261120.log`。
+- 未覆盖真实 Firefox/屏幕阅读器、人工新手试用、第三方素材许可证签收与真实云端部署；因此 M7 尚未整体发布签收。完整风险与任务门禁见 `docs/webcraft-spec/M7_READINESS_2026-11-20.md`。本轮仅改本机工作区，没有提交或推送 GitHub。
+
+## 2026-11-20｜M7-02：窄屏编辑器的可访问抽屉与桌面布局回退
+
+- 已复现旧版 390px 宽宿主窗口的右栏越界：四栏最小列宽约 534px，画布仅 180px；600px 宽画布只有 246px。
+- 新增 ≤650px 宿主视口专用的「图层与文件 / 属性与工具」可展开抽屉，不改变任何持久化工作区偏好、原生项目数据、画布编辑模型或站点导出。抽屉可单独展开/关闭；Escape 关闭并恢复焦点，原生输入控件的 Escape 编辑行为保留。
+- 实测 **390×700**：可见画布增至 **346px**，属性抽屉 x=90 / 300px 宽、图层抽屉 x=44 / 300px 宽，均不越出屏幕。**600×700**：画布扩展为 **556px**。**390×420**：画布与属性抽屉仍可操作、滚动。**1024×700**：原 254px 左栏、388px 画布、338px 右栏全部恢复。
+- **Chrome 完整 GUI 64/64 PASS，Edge 完整 GUI 64/64 PASS，0 失败**（共 128 次实际浏览器检查）；新增窄屏、低高度、抽屉展开关闭、焦点恢复、桌面回切检查写入既有 M7 浏览器用例。完整日志：
+  - `test-results/m7-responsive-full-chrome-20261120.log`
+  - `test-results/m7-responsive-full-edge-20261120.log`
+- Node 单元测试单并发 **478/478 PASS**：`test-results/m7-responsive-unit-20261120.log`。生产构建 `node scripts/build.mjs` **PASS**，139 个生产 JavaScript 模块语法检查通过。
+- 代码：`src/workspace-layout.js`、`src/design-workflow.css`、`tests/blank-canvas-ui.mjs`。专题交接：`docs/webcraft-spec/M7_NARROW_WORKSPACE_2026-11-20.md`。
+- 边界：浏览器小视口仿真不能代替真实移动触摸设备测试；复杂浮动窗口、屏幕阅读器、Firefox 与真实用户任务仍需 M7 后续验收。此次没有提交 GitHub 或上线公开网站。
+
+## 2026-11-20｜M7-02：工具入口自动展开、抽屉外部关闭与独立弹窗保护
+
+- 修复窄屏（≤650px）下内部 `showPanel('properties')` 只选中标签、却不展开右侧抽屉的问题。使用真正的 M6「组织布局 → 打开布局工具」操作复现：修复前 `{side:"",shown:"none",expanded:"false"}`；修复后属性抽屉实际可见且 `aria-expanded=true`。
+- 修复顶部文档工具栏的点击无法关闭已展开抽屉的问题。将关闭事件绑定到 `document` 捕获阶段，但**只处理来自当前编辑器外壳的点击**，避免 `document.body` 下的独立取色器对话框或其他外层窗口把属性栏误隐藏。回归测试分别证实修复前外部工具栏点击不关闭、全局 body 点击又误关闭的两个边界，修复后均通过。
+- 代码：`src/workspace-layout.js`；浏览器防回归：`tests/blank-canvas-ui.mjs`（M7 真正引导操作、外壳顶部点击、body 独立弹窗交互、之前的 390px 窄屏与键盘操作）。
+- **最终 Chrome 完整 GUI 64/64 PASS，Edge 完整 GUI 64/64 PASS，0 FAIL**；日志：
+  - `test-results/m7-panel-modal-final-chrome-20261120.log`
+  - `test-results/m7-panel-modal-final-edge-20261120.log`
+- Node 单元测试 `node --test --test-concurrency=1 'tests/*.test.mjs'` **478/478 PASS，0 FAIL**；日志：`test-results/m7-panel-modal-final-unit-20261120.log`。
+- `node scripts/build.mjs` **PASS**，生产输出 `dist/`，139 个 JavaScript 模块语法检查通过。
+- 详细技术交接：`docs/webcraft-spec/M7_PANEL_ACCESSIBILITY_2026-11-20.md`。
+- **未执行 Firefox 验收**：本机常见 Firefox 路径和 PATH 都未找到可执行文件；没有擅自安装 Firefox。真实屏幕阅读器、移动触摸、人工用户任务和云端发布亦仍需验收。本轮没有 Git 提交、远端推送或公开部署。
+
+## 2026-11-20｜M7 UX 深度优化：首次使用 / 属性优先级 / 高级功能渐进展开
+
+**本轮为本地 UI/UX 优化，未执行线上部署或 GitHub push。**
+
+### 交互与信息层级调整
+- 首页只并列显示 **3 个常用网页导入入口**（文件夹、单个 HTML、粘贴 HTML）；保留 JSON 备份、M1 原生工程 ZIP、M1 本机存档恢复，但纳入有清晰标题的可展开「更多导入方式 · 工程备份与旧版项目」。
+- 新建空白网页的第一步明确为「创建内容区」，使用较大主要按钮，文字和矩形为次级操作；提示可撤销与常用快捷键。
+- 不存在可用移动目标时隐藏图层组/HTML 容器移动控件；空白项目时隐藏无意义的图层工具栏、图层搜索和高级图层操作。
+- 属性面板选中对象后，**变换（位置、大小）排在复制样式与取样之前**；复制/粘贴样式仍一键可达，画布吸色、吸取样式和预设收进可展开的「吸管、取样与样式库」，并继续保留原编辑功能。
+- 主要图层行、属性分类、模块标题增强字号与可点区域，补充一致的键盘 `focus-visible` 轮廓；继续使用克制的深灰中性色。
+- 源数据模型、编辑历史、组件、静态网站导出、备份恢复的实际处理逻辑不变。
+
+### 最终验收
+- Chrome：**67/67 GUI PASS**，`test-results/m7-ux-home-final-chrome.log`。
+- Edge：**67/67 GUI PASS**，`test-results/m7-ux-home-final-edge.log`。
+- 共 **134 项实际 GUI 检查，0 失败**；包含新增的首页高级导入、空白画布减噪、变换优先/取样折叠，和原 M0–M6 关键流程。
+- 单并发 Node 单元测试：**478/478 PASS，0 失败**，`test-results/m7-ux-final-unit-20261120.log`。
+- `node scripts/build.mjs` **PASS**，自动语法检查全部 **139 个生产 JS 模块**，输出 `dist/`。
+- 历史序列中曾有独立 SVG 下载未被测试程序检测到的偶发记录（两次 65/66）。此功能在 Chrome/Edge 的独立隔离复测均 PASS，且本次最终 Chrome/Edge 全套 67/67 都重新 PASS。不能据此断言偶发下载问题永久消失，需保留观察；本轮没有修改图形导出实现以掩盖症状。
+
+### 主要文件
+- `src/source-ui.js`、`src/dom-workspace.js`、`src/design-workflow.css`、`tests/blank-canvas-ui.mjs`。
+- 详细 UX 诊断、设计决策、截图和下一步人工用户试用门禁：`docs/webcraft-spec/M7_UX_DEEP_OPTIMIZATION_2026-11-20.md`。
+- 屏幕截图：`test-results/ui-blank-canvas/chrome/m7-ux-home.png`、`m7-ux-start.png`、`m7-ux-transform-first.png`。
+
+### 边界
+尚未通过真实设计师的开放式使用测试、真实屏幕阅读器/Firefox/触摸设备验收。M7 不能因此整体标为已发布。用户已要求暂停线上部署，所以本轮**没有创建 Netlify 站点或部署、没有推送 GitHub，也没有修改线上版本**。

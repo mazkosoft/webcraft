@@ -78,8 +78,11 @@ try{
  await send('Page.navigate',{url});
  await until("!!document.querySelector('#home-new')&&document.querySelector('#studio-home')?.hidden===false",20000);
  await click('#home-new');await until("!!document.querySelector('#m5-open')",13000);
- await until("!!document.querySelector('.blank-canvas-guide')&&!document.querySelector('.blank-canvas-guide').hidden",13000);
- await click('.blank-canvas-guide [data-blank-action="rect"]');
+ // M5 setup works through either editor-owned empty-page entry point. The
+ // dedicated blank-canvas suite verifies the guide itself independently.
+ await until("!!document.querySelector('#inspector-empty [data-inspector-insert=\"rect\"]')",13000);
+ const guideVisible=await evaluate("(()=>{const e=document.querySelector('.blank-canvas-guide [data-blank-action=\"rect\"]');return !!e&&!e.closest('.blank-canvas-guide').hidden&&e.getBoundingClientRect().width>0})()");
+ await click(guideVisible?'.blank-canvas-guide [data-blank-action="rect"]':'#inspector-empty [data-inspector-insert="rect"]');
  await until("document.querySelectorAll('[data-studio-added]').length===1",13000,true);
  await until("document.querySelector('#m5-open')?.disabled===false",22000);
  await click('#m5-open');await until("document.querySelector('#m5-dialog')?.open",9000);
