@@ -78,8 +78,11 @@ try{
  await page.locator('button[data-category=appearance]').click();
  const radius=page.locator('[data-css=border-radius]');
  assert.equal(await radius.inputValue(),'');assert.equal(await radius.getAttribute('placeholder'),'复合值');
- await page.locator('[data-exact-css=border-radius]').click();
- const exact=page.locator('[data-exact-value=border-radius]');assert.equal(await exact.inputValue(),'8px 12px');
+ const exactTrigger=page.locator('[data-exact-css=border-radius]');await exactTrigger.click();
+ const exact=page.locator('[data-exact-value=border-radius]');await exact.waitFor({state:'visible'});assert.equal(await exact.inputValue(),'8px 12px');
+ await exact.fill('2rem');await exact.press('Escape');await exact.waitFor({state:'hidden'});
+ assert.equal(await frame.locator('#other').evaluate(el=>getComputedStyle(el).borderRadius),'8px 12px');
+ await exactTrigger.click();assert.equal(await exact.inputValue(),'8px 12px');
  await exact.fill('1rem');await exact.press('Enter');
  await waitStyle('#other','border-top-left-radius','16px');assert.equal(await radius.inputValue(),'1');
  assert.equal(await frame.locator('#other').evaluate(el=>getComputedStyle(el).display),'block');

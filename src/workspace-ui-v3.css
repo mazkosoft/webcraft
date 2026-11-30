@@ -331,7 +331,9 @@
 #source-workbench .professional-inspector .object-appearance{margin:0 0 6px}
 
 /* Exact CSS is an optional local editor, not a new permanent property section. */
-#source-workbench .css-exact-trigger{pointer-events:auto;cursor:pointer;border:0;background:transparent;color:#b9b9b9;font-size:10px;padding:0 2px;min-width:18px;min-height:16px;line-height:16px}
+#source-workbench label>button.field-unit.css-exact-trigger{pointer-events:auto!important;z-index:2;cursor:pointer;border:0;background:transparent;color:#b9b9b9;font-size:10px;padding:0 2px;width:auto;min-width:18px;min-height:16px;line-height:16px}
+#source-workbench label:has(>button.css-exact-trigger)>input[type=number]{padding-right:30px!important}
+#source-workbench label:has(>.css-exact-editor:not([hidden])){z-index:5}
 #source-workbench .css-exact-trigger:hover:not(:disabled){background:#555;color:white}
 #source-workbench .css-exact-editor:not([hidden]){position:absolute;left:0;right:0;top:100%;z-index:12;display:flex;gap:2px;background:#353535;border:1px solid #777;padding:3px;border-radius:3px;box-shadow:0 3px 9px #0008}
 #source-workbench .css-exact-editor input{flex:1;min-width:0;width:100%;padding:3px 5px!important;text-align:left}

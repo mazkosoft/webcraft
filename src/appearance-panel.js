@@ -65,7 +65,7 @@ export function createAppearancePanel(root,{get,set,notice,background=()=>{}}){c
   const close=document.createElement('button');close.type='button';close.textContent='×';close.title='取消';close.setAttribute('aria-label','取消完整 CSS 值编辑');
   editor.append(field,close);label.append(editor);
   const finish=()=>{editor.hidden=true;trigger.setAttribute('aria-expanded','false');field.removeAttribute('aria-invalid');input.removeAttribute('aria-invalid');};
-  trigger.setAttribute('aria-expanded','false');trigger.onclick=ev=>{ev.preventDefault();ev.stopPropagation();if(input.disabled)return;if(!editor.hidden){finish();return;}field.value=input.dataset.rawCssValue||'';editor.hidden=false;trigger.setAttribute('aria-expanded','true');field.focus({preventScroll:true});field.select();};
+  trigger.setAttribute('aria-expanded','false');trigger.onclick=ev=>{ev.preventDefault();ev.stopPropagation();if(input.disabled)return;if(!editor.hidden){finish();return;}field.value=input.dataset.rawCssValue||'';field.dataset.targetRaw=field.value;editor.hidden=false;trigger.setAttribute('aria-expanded','true');field.focus({preventScroll:true});field.select();};
   close.onclick=ev=>{ev.preventDefault();ev.stopPropagation();finish();trigger.focus({preventScroll:true});};
   field.addEventListener('keydown',ev=>{if(!['Enter','Escape'].includes(ev.key))return;ev.preventDefault();ev.stopPropagation();if(ev.key==='Escape'){finish();trigger.focus({preventScroll:true});return;}if(change({target:input,exactCSS:field.value.trim()})){finish();trigger.focus({preventScroll:true});render();}else field.setAttribute('aria-invalid','true');});
   exactEditors.set(input,{trigger,editor,field,finish});

@@ -48,8 +48,13 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
   await page.locator('[data-visual-mask="#outer"]').click();
   await page.getByRole('button',{name:'编辑来源路径'}).click();
   const anchor=canvas.locator('studio-overlay [data-handle=point]').first();
-  const bounds=await anchor.boundingBox();
+  await anchor.waitFor({state:'visible'});
+  await page.locator('.source-preview').evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  const bounds=await anchor.boundingBox();assert.ok(bounds,'Linked mask path anchor must be painted');
   const x=bounds.x+bounds.width/2,y=bounds.y+bounds.height/2;
+  const innerHit=await anchor.evaluate(el=>{const r=el.getBoundingClientRect();return el.getRootNode().elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.dataset.handle;});
+  const outerHit=await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id,{x,y});
+  console.log('mask source anchor hit',JSON.stringify({x,y,innerHit,outerHit}));assert.equal(innerHit,'point');assert.equal(outerHit,'source-frame');
   await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+18,y+10,{steps:6});await page.mouse.up();
   const realFrame=page.frames().find(item=>item.parentFrame()&&item.url().includes('index.html'));
   await realFrame.waitForFunction(before=>getComputedStyle(document.querySelector('#outer')).maskImage!==before,beforePath);
