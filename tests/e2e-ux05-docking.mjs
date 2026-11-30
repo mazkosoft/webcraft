@@ -102,7 +102,8 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
   await tab('properties').click();
   await textButton.click();
   await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='text');
-  await tab('professional-layout').click();
+  // A previously floated panel has a visible standalone titlebar but no tab.
+  // closeVisiblePanel selects its real group tab only if it is docked.
   await closeVisiblePanel('professional-layout');
   await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='text');
   await tab('properties').click();

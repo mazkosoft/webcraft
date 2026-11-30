@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {layoutEdit,layoutDescription,layoutProperties} from '../src/layout-model.js';
+import {layoutEdit,layoutDescription,layoutProperties,paddingLinkDefault} from '../src/layout-model.js';
 import {mergeBreakpointEdit,effectivePatch} from '../src/document-model.js';
 
 test('layout modes express real flow and preserve unrelated appearance',()=>{
@@ -32,4 +32,14 @@ test('responsive layout changes and removing overrides preserve the base and oth
  assert.equal(effectivePatch(next['#a'],1440).css['flex-direction'],'row');
  assert.equal(effectivePatch(next['#a'],390).css['flex-direction'],'column');
  assert.equal(effectivePatch(next['#a'],768).css.gap,'16px');
+});
+
+test('padding linkage distinguishes unequal non-pixel lengths and expressions',()=>{
+ assert.equal(paddingLinkDefault({padding:'1rem 2rem 3rem 4rem'}),false);
+ assert.equal(paddingLinkDefault({padding:'10% 20%'}),false);
+ assert.equal(paddingLinkDefault({padding:'var(--top) var(--side)'}),false);
+ assert.equal(paddingLinkDefault({padding:'1rem','padding-left':'2rem'}),false);
+ assert.equal(paddingLinkDefault({padding:'1rem'}),true);
+ assert.equal(paddingLinkDefault({padding:'calc(1rem + 4px)'}),true);
+ assert.equal(paddingLinkDefault({padding:'8px 8.0px'}),true);
 });

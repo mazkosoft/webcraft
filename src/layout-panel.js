@@ -1,4 +1,4 @@
-import {layoutDescription,layoutEdit} from './layout-model.js';
+import {layoutDescription,layoutEdit,paddingLinkDefault} from './layout-model.js';
 import {planLayoutIntent,layoutImpactLabel} from './layout-intent.js';
 import {createLayoutIntentReview} from './layout-intent-review.js';
 import {breakpointFor} from './document-model.js';
@@ -39,7 +39,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
  </section>
  <section class="layout-block"><div class="layout-block-heading"><strong>间距</strong><small>调整子项之间的距离</small></div>
   <div class="layout-gap-presets" role="group" aria-label="统一行列间距">${[0,8,16,24,32].map(v=>`<button type="button" data-layout-gap-preset="${v}" title="横向和纵向间距均设为 ${v}px">${v}</button>`).join('')}</div>
-  <div class="layout-fields"><label>横向间距<div class="layout-value"><input data-layout-input="column-gap" type="text" inputmode="decimal" placeholder="16"><small>像素</small></div></label><label>纵向间距<div class="layout-value"><input data-layout-input="row-gap" type="text" inputmode="decimal" placeholder="16"><small>像素</small></div></label></div>
+  <div class="layout-fields"><label>横向间距<div class="layout-value"><input data-layout-input="column-gap" type="text" inputmode="decimal" placeholder="16"><small>CSS</small></div></label><label>纵向间距<div class="layout-value"><input data-layout-input="row-gap" type="text" inputmode="decimal" placeholder="16"><small>CSS</small></div></label></div>
  </section>
  <section class="layout-block"><div class="layout-block-heading"><strong>内边距</strong><button type="button" class="layout-padding-link" data-layout-padding-link aria-pressed="true" title="链接四边：修改任意一边时四边同步">四边联动</button></div>
   <div class="layout-padding-box" aria-label="内边距可视化输入">
@@ -291,7 +291,8 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
  // Keep native focused numbers stable while canvas selection/paint refreshes.
  function refresh(){
   state=getState();const s=state,css={...s.css,...s.own},d=layoutDescription(css);
-  if(s.targetKey!==lastTarget){lastTarget=s.targetKey;linked=d.paddingSides.every(v=>v===d.paddingSides[0]);const link=element.querySelector('[data-layout-padding-link]');link.setAttribute('aria-pressed',String(linked));link.textContent=linked?'四边联动':'分别编辑';}
+  const paddingContext=JSON.stringify([s.targetKey,!!s.shared,!!s.local,s.local?breakpointFor(s.width||1440):null]);
+  if(paddingContext!==lastTarget){lastTarget=paddingContext;linked=paddingLinkDefault(css);const link=element.querySelector('[data-layout-padding-link]');link.setAttribute('aria-pressed',String(linked));link.textContent=linked?'四边联动':'分别编辑';}
   element.querySelector('.layout-impact').textContent=s.shared?'共享样式 · 多对象生效':s.local?'当前对象 · 仅此宽度档':'当前对象 · 所有宽度';
   const overflowControls=element.querySelector('.layout-overflow-controls');
   for(const field of overflowControls.querySelectorAll('[data-layout-overflow]')){

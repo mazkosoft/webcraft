@@ -27,6 +27,13 @@ export function paddingRawValues(css={}){
 /** Numeric px-only convenience for canvas handles; unknown units are NEVER interpreted as px. */
 export function paddingValues(css={}){return paddingRawValues(css).map(px);}
 
+/** Link only identical authored lengths, not four unknown pixel conversions. */
+export function paddingLinkDefault(css={}){
+ const values=paddingRawValues(css).map(value=>String(value).trim());
+ return values.every(value=>value===values[0])||
+  (values.every(value=>px(value)!==null)&&values.every(value=>px(value)===px(values[0])));
+}
+
 /** Permitted CSS lengths, including authored expressions. Browser validation is additive. */
 export function cssLength(value,{allowNegative=false}={}){
  if(typeof value==='number')value=String(value);
