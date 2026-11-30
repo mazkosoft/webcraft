@@ -23,8 +23,12 @@ try{
  await panel.locator('[data-behavior-trigger]').selectOption('click');
  await panel.locator('[data-behavior-action]').selectOption('toggle-hidden');
  await panel.locator('[data-behavior-condition]').selectOption('');
- await panel.locator('details>summary').click();
- await panel.locator('[data-behavior-target]').fill('#drawer');
+ // The normal interaction editor is detached; its layer chooser must work
+ // without asking a designer to know or type a CSS selector.
+ const target=panel.locator('[data-behavior-layer]');
+ await target.locator('option[value="#drawer"]').waitFor({state:'attached'});
+ await target.selectOption('#drawer');
+ assert.equal(await target.inputValue(),'#drawer');
  await panel.locator('[data-apply-behavior]').click();
  const fileMenu=page.locator('.header-brand .ws-window-menu').filter({has:page.locator('#source-save')});
  await fileMenu.locator(':scope > summary').click();

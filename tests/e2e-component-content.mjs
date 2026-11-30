@@ -165,13 +165,13 @@ try{
  await page.locator('#m5-open').click();
  await page.locator('#m5-new-name').fill('来自导入容器');
  await page.locator('#m5-capture').click();
- await page.locator('#m5-master-list .m5-library-row').filter({hasText:'来自导入容器'}).waitFor();
- await page.locator('#m5-master-list .m5-library-row').filter({hasText:'来自导入容器'}).locator('[data-m5-insert]').click();
+ await page.locator('#m5-master-list .m5-library-row').filter({has:page.locator('b').filter({hasText:/^来自导入容器$/})}).waitFor();
+ await page.locator('#m5-master-list .m5-library-row').filter({has:page.locator('b').filter({hasText:/^来自导入容器$/})}).locator('[data-m5-insert]').click();
  await frame.locator('section[data-studio-added]').getByText('真实导入内容').waitFor();
  assert.equal(await frame.locator('#origin-card').count(),1);
  assert.match(await frame.locator('#origin-card').getAttribute('data-studio-node'),/^s[a-f0-9]+-[0-9]+$/);
  assert.equal(await frame.locator('section[data-studio-added]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(31, 46, 63)');
- const parent=page.locator('#m5-master-list .m5-library-row').filter({hasText:'来自导入容器'});
+ const parent=page.locator('#m5-master-list .m5-library-row').filter({has:page.locator('b').filter({hasText:/^来自导入容器$/})});
  await parent.locator('[data-m5-pick]').click();
  await page.locator('#m5-nested-editor summary').click();
  await page.locator('#m5-nested-choice').selectOption({label:'作品卡片'});

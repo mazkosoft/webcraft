@@ -30,7 +30,7 @@ export function createInteractionStatePanel({getContext,getTargets,setStates,set
   duration.disabled=!context?.enabled;if(duration!==document.activeElement)duration.value=context?.states?.transitionMs??'';
   for(const button of root.querySelectorAll('[data-state-color]'))button.style.setProperty('--state-color',value[button.dataset.stateColor]||'transparent');
   const target=$('[data-behavior-target]');target.disabled=!context?.enabled;
-  const layer=$('[data-behavior-layer]'),targets=root.closest('.source-inspector')?.dataset.category==='interaction'?getTargets():[];
+  const layer=$('[data-behavior-layer]'),targets=root.closest('.source-inspector[data-category=interaction],.professional-inspector[data-professional=interaction]')?getTargets():[];
   layer.disabled=!context?.enabled;
   const signature=JSON.stringify(targets);
   if(layer.dataset.signature!==signature){
