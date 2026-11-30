@@ -32,7 +32,9 @@ export function applyDOMEffects(patches,rootRelative=false,gradientPaint,imageFi
   }
   for(const el of stateOwners)if(!active.has(el)&&el.isConnected)el.removeAttribute('data-studio-state-owner');
   stateOwners.clear();for(const el of active)stateOwners.add(el);
-  rules.push('[data-studio-toggle-hidden="true"]{display:none!important}');
+  // Restrict the specificity boost to an explicitly hidden target, so an
+  // imported ID-based !important display rule cannot defeat a normal toggle.
+  rules.push('[data-studio-toggle-hidden="true"]:is(#__studio_visibility_a,[data-studio-toggle-hidden="true"]):is(#__studio_visibility_b,[data-studio-toggle-hidden="true"]){display:none!important}');
   if(rules.length&&!stateSheet){stateSheet=document.createElement('style');stateSheet.dataset.studioStates='true';document.head.append(stateSheet);}
   if(stateSheet&&stateSheet.textContent!==rules.join('\n'))stateSheet.textContent=rules.join('\n');
   const current=new Set(),currentTargets=new Set();

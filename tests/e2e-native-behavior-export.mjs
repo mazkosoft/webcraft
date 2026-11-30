@@ -27,17 +27,17 @@ try{
  await panel.locator('[data-behavior-target]').fill('#drawer');
  await panel.locator('[data-apply-behavior]').click();
  const fileMenu=page.locator('.header-brand .ws-window-menu').filter({has:page.locator('#source-save')});
- await fileMenu.locator('summary').click();
+ await fileMenu.locator(':scope > summary').click();
  await page.locator('#source-save').click();
  await page.waitForFunction(()=>document.querySelector('#source-save-state')?.dataset.state==='saved');
- if(await fileMenu.evaluate(el=>el.open))await fileMenu.locator('summary').click();
+ if(await fileMenu.evaluate(el=>el.open))await fileMenu.locator(':scope > summary').click();
  // Preview mode must be acknowledged by the actual iframe before clicking.
  await page.locator('#source-preview-mode').click();
  await live().waitForFunction(()=>!document.documentElement.hasAttribute('data-studio-editing'));
  await frame().locator('#toggle').click();
  await live().waitForFunction(()=>document.querySelector('#drawer').hidden&&getComputedStyle(document.querySelector('#drawer')).display==='none');
  await frame().locator('#toggle').click();
- await live().waitForFunction(()=>!document.querySelector('#drawer').hidden);
+ await live().waitForFunction(()=>!document.querySelector('#drawer').hidden&&getComputedStyle(document.querySelector('#drawer')).display==='block');
  console.log('PASS editor preview real click toggles drawer with original scripts disabled');
  await page.locator('#source-preview-mode').click();
  await live().waitForFunction(()=>document.documentElement.dataset.studioEditing==='true');

@@ -72,7 +72,7 @@ function appendNativeBehaviors(doc,pending,{path,residuals,applied,warnings}){
   }
  }
  if(!records.length)return;
- const style=doc.createElement('style');style.textContent='[data-webcraft-interaction-hidden="true"]{display:none!important}';(doc.head||doc.documentElement).append(style);
+ const style=doc.createElement('style');style.textContent='[data-webcraft-interaction-hidden="true"]:is(#__webcraft_visibility_a,[data-webcraft-interaction-hidden="true"]):is(#__webcraft_visibility_b,[data-webcraft-interaction-hidden="true"]){display:none!important}';(doc.head||doc.documentElement).append(style);
  const script=doc.createElement('script');script.dataset.webcraftInteractions='';
  script.textContent='('+mountNativeBehaviors.toString()+')('+escapedJson(records)+','+runVisibilityActions.toString()+')';
  (doc.body||doc.documentElement).append(script);
