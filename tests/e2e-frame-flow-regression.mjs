@@ -92,6 +92,12 @@ try{
   {x:freeBox.x+freeBox.width*.35+22,y:freeBox.y+freeBox.height*.60+10});
  assert.notEqual(await css(free,'translate'),'none');count('move free Frame while retaining its structure grip');
  const grip=overlay.locator('[data-handle=layout-structure]');
+ // A commit rebuilds the overlay; wait for the real control to be present
+ // and painted rather than sampling a possibly detached old button.
+ try{await grip.waitFor({state:'visible',timeout:4000});}catch(error){
+  console.log('missing structure grip',JSON.stringify(await free.evaluate(el=>{const css=getComputedStyle(el),host=document.querySelector('studio-overlay');return {position:css.position,transform:css.transform,translate:css.translate,rotate:css.rotate,scale:css.scale,handles:[...host.shadowRoot.querySelectorAll('[data-handle]')].map(h=>h.dataset.handle)};})));throw error;
+ }
+ await page.locator('.source-preview').evaluate(el=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
  const g=await grip.boundingBox(),parent=await object(sibling).boundingBox();
  assert(g&&parent,'Structure grip and its parent must be visible');
  const startPoint={x:g.x+g.width/2,y:g.y+g.height/2},endPoint={x:parent.x+parent.width*.45,y:parent.y+parent.height*.75};
