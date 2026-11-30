@@ -127,7 +127,11 @@ export function layoutEdit(css={},action,value,context={}){
   if(!['width','height','min-width','max-width','min-height','max-height'].includes(property))throw Error('请选择宽度或高度的约束');
   const input=String(raw??'').trim();
   if(!input)throw Error('请输入尺寸，例如 240px 或 60%');
-  next[property]=cssLength(input);
+  const keywords=property.startsWith('max-')?['none','min-content','max-content','fit-content']:['auto','min-content','max-content','fit-content'];
+  if(keywords.includes(input)){
+   if(typeof CSS!=='undefined'&&typeof CSS.supports==='function'&&!CSS.supports(property,input))throw Error('浏览器不支持此尺寸值');
+   next[property]=input;
+  }else next[property]=cssLength(input);
   const axis=property.endsWith('width')?'width':'height',min=next['min-'+axis],max=next['max-'+axis];
   const numeric=(v)=>/^(-?[0-9]+(?:\.[0-9]+)?)(px|%|em|rem)$/.exec(v||'');
   const lo=numeric(min),hi=numeric(max);

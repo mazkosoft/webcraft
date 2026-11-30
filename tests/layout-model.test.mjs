@@ -53,3 +53,12 @@ test('size mode is derived from explicit CSS, never inferred from measured width
  assert.equal(layoutSizeMode({height:'auto'},'height'),'content');
  assert.equal(layoutSizeMode({width:'60%'},'width'),null);
 });
+
+test('size constraints can restore native CSS keywords without fabricating zero or pixel values',()=>{
+ assert.equal(layoutEdit({'max-width':'240px'},'size-constraint',{property:'max-width',value:'none'})['max-width'],'none');
+ assert.equal(layoutEdit({width:'100%'},'size-constraint',{property:'width',value:'auto'}).width,'auto');
+ assert.equal(layoutEdit({'min-height':'0px'},'size-constraint',{property:'min-height',value:'auto'})['min-height'],'auto');
+ assert.equal(layoutEdit({},'size-constraint',{property:'width',value:'fit-content'}).width,'fit-content');
+ assert.throws(()=>layoutEdit({},'size-constraint',{property:'max-width',value:'auto'}));
+ assert.throws(()=>layoutEdit({},'size-constraint',{property:'width',value:'none'}));
+});

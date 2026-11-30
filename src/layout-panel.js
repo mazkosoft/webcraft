@@ -56,7 +56,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   <div class="layout-size-group"><span>高度</span><div>${[['content','自适应'],['fill','父容器全高'],['fixed','固定']].map(([v,n])=>`<button type="button" data-layout-edit="height-mode" data-value="${v}">${n}</button>`).join('')}</div></div>
   <button type="button" data-layout-fill-space hidden>使用父容器剩余空间</button>
   <p class="layout-size-hint">固定尺寸根据画布中的实际尺寸生成，不会将百分比误写为像素。</p><p class="layout-child-warning" role="status"></p>
- <details class="layout-dimension-limits"><summary>比例与最小／最大尺寸</summary><label>调整项目<select data-size-constraint><option value="width">宽度</option><option value="height">高度</option><option value="min-width">最小宽度</option><option value="max-width">最大宽度</option><option value="min-height">最小高度</option><option value="max-height">最大高度</option></select></label><label>尺寸<input data-size-constraint-value placeholder="如 60% 或 320px" type="text"></label><button type="button" data-apply-size-constraint>应用尺寸</button></details>
+ <details class="layout-dimension-limits"><summary>比例与最小／最大尺寸</summary><label>调整项目<select data-size-constraint><option value="width">宽度</option><option value="height">高度</option><option value="min-width">最小宽度</option><option value="max-width">最大宽度</option><option value="min-height">最小高度</option><option value="max-height">最大高度</option></select></label><label>尺寸<input data-size-constraint-value placeholder="如 60%、320px、auto、none" type="text"></label><button type="button" data-apply-size-constraint>应用尺寸</button></details>
  </section>
  <section class="layout-block layout-responsive"><div class="layout-block-heading"><strong>响应式修改范围</strong><small>避免误改其它屏幕</small></div>
   <p data-layout-range></p><div class="layout-responsive-options" role="group" aria-label="布局修改生效范围"><button type="button" data-layout-scope="base">所有屏幕</button><button type="button" data-layout-scope="device">仅当前宽度档</button></div><button type="button" data-layout-stack-mobile title="仅影响手机宽度（≤480px），桌面和原始 CSS 保持不变">手机端一键单列</button><button type="button" data-layout-reset>清除当前宽度档的布局修改</button>
@@ -379,7 +379,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
    trackSection.querySelector('.layout-track-note').textContent=disabled?(s.shared?'请先切换到当前对象。':info.reason||'请先解锁当前容器。'):
     (!Object.hasOwn(s.own||{},key)||info.inherited?'拖动会调整当前对象的行列。':'拖动会重新分配相邻两行或列的大小。')+' 支持撤销。';
   }else trackSignature='';
-  const sizeHint=element.querySelector('.layout-size-hint');if(sizeHint)sizeHint.textContent='选「固定大小」时使用画布上的当前尺寸。';
+  const sizeHint=element.querySelector('.layout-size-hint');if(sizeHint)sizeHint.textContent='固定：写入画布当前尺寸。未高亮的模式可能来自原网页或其他 CSS 规则；尺寸约束支持 auto、none 及长度表达式。';
   const auto=element.querySelector('[data-layout-auto]');auto.disabled=!s.enabled;auto.setAttribute('aria-pressed',String(d.autoColumnWidth!==null));
   // Preview mirrors direction and declared column count, without mutating the imported DOM.
   const diagram=element.querySelector('.layout-diagram');diagram.dataset.mode=d.mode;
