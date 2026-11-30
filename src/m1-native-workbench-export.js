@@ -14,7 +14,7 @@ const clone=value=>structuredClone(value);
 const canonical=value=>JSON.stringify(value,(key,item)=>item&&typeof item==='object'&&!Array.isArray(item)?
  Object.fromEntries(Object.entries(item).sort(([a],[b])=>a.localeCompare(b))):item);
 const same=(a,b)=>canonical(a)===canonical(b);
-const jsonSafe=(value,seen=new Set(),depth=0)=>{
+const jsonSafe=(value,allowedLegacyRoots,seen=new Set(),depth=0)=>{
  if(depth>60)return false;
  if(value===null||typeof value==='string'||typeof value==='boolean')return true;
  if(typeof value==='number')return Number.isFinite(value);
@@ -24,12 +24,43 @@ const jsonSafe=(value,seen=new Set(),depth=0)=>{
  seen.add(value);
  const safe=Object.keys(value).every(key=>{
   const descriptor=Object.getOwnPropertyDescriptor(value,key);
-  return !!descriptor&&'value'in descriptor&&jsonSafe(descriptor.value,seen,depth+1);
+  return !!descriptor&&'value'in descriptor&&
+   (key==='parent'&&descriptor.value===undefined&&allowedLegacyRoots.has(value)||jsonSafe(descriptor.value,allowedLegacyRoots,seen,depth+1));
  });
  seen.delete(value);return safe;
 };
 const projectIdOK=id=>typeof id==='string'&&/^[a-zA-Z0-9_-]{8,128}$/.test(id);
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+// Older canvas creation wrote parent:undefined on root snapshots. That's
+// the same as no parent, but IndexedDB kept the property and JSON cannot.
+// Repair only this exact editor-owned shape; leave other malformed history
+// entries subject to the original validation, budgets and roundtrip check.
+const own=(value,key)=>object(value)?Object.getOwnPropertyDescriptor(value,key)?.value:undefined;
+const addedRoot=/^\[data-studio-added="([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})"\]$/i;
+function legacyRootParents(map,accept){
+ if(!object(map))return;
+ for(const key of Object.keys(map)){
+  const id=addedRoot.exec(key)?.[1];
+  if(!id)continue;
+  const element=own(own(map,key),'element'),parent=object(element)&&Object.getOwnPropertyDescriptor(element,'parent');
+  if(parent&&'value'in parent&&parent.value===undefined&&own(element,'id')===id&&own(element,'kind')==='snapshot')
+   accept(element);
+ }
+}
+function legacyJournalRootParents(journal,accept){
+ for(const list of [journal.undo,journal.redo])for(const item of list){
+  const kind=own(item,'kind');
+  for(const field of ['before','after']){
+   const value=own(item,field);
+   if(kind==='patch')legacyRootParents(value,accept);
+   if(kind==='m5'){
+    const pages=own(value,'patches');
+    if(object(pages))for(const page of Object.keys(pages))legacyRootParents(own(pages,page),accept);
+   }
+  }
+ }
+}
+
 
 /**
  * Check that the full *saved* editor journal survives archive packing.
@@ -40,15 +71,20 @@ export function validateM1WorkbenchExportJournal(input){
  if(!object(input)||!Array.isArray(input.undo)||!Array.isArray(input.redo)||
   input.undo.length>JOURNAL_LIMIT||input.redo.length>JOURNAL_LIMIT||
   (input.format!==undefined&&input.format!=='homepage-studio-history')||
-  (input.version!==undefined&&input.version!==1)||
-  !jsonSafe(input.undo)||!jsonSafe(input.redo))
+  (input.version!==undefined&&input.version!==1))
   throw new Error('M1 导出历史格式不正确或超出 60 条上限');
+ const legacy=new WeakSet();
+ legacyJournalRootParents(input,element=>legacy.add(element));
+ if(!jsonSafe(input.undo,legacy)||!jsonSafe(input.redo,legacy))
+  throw new Error('M1 导出历史格式不正确或超出 60 条上限');
+ const normalized=clone({undo:input.undo,redo:input.redo});
+ legacyJournalRootParents(normalized,element=>{delete element.parent;});
  let packed;
- try{packed=packJournal(input.undo,input.redo);}
+ try{packed=packJournal(normalized.undo,normalized.redo);}
  catch{throw new Error('M1 导出历史无法序列化');}
  const unpacked=unpackJournal(packed);
- if(!same(packed.undo,input.undo)||!same(packed.redo,input.redo)||
-  !same(unpacked.undo,input.undo)||!same(unpacked.redo,input.redo))
+ if(!same(packed.undo,normalized.undo)||!same(packed.redo,normalized.redo)||
+  !same(unpacked.undo,normalized.undo)||!same(unpacked.redo,normalized.redo))
   throw new Error('M1 导出历史存在无效操作或超过预算；请先保留 JSON 备份');
  return {undo:clone(unpacked.undo),redo:clone(unpacked.redo)};
 }
@@ -66,6 +102,7 @@ export function stageM1NativeWorkbenchExport(projectInput,journalInput,presetsIn
  if(!projectIdOK(id)||id===source.id)
   throw new Error('M1 导出必须获得与当前工作台不同的全新工程 ID');
  const project=clone(source);
+ for(const patches of Object.values(project.patches||{}))legacyRootParents(patches,element=>{delete element.parent;});
  project.id=id;
  project.name=(source.name.trim().slice(0,91)||'未命名网页')+'（M1 原生副本）';
  project.runScripts=false;

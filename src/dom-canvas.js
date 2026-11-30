@@ -514,7 +514,7 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
 
  function appendFlowBlock({parent,tag,name,css={},children=[],attrs={},w=600,h=160}){
   const id=crypto.randomUUID(),key='[data-studio-added="'+id+'"]';
-  patches[key]={element:{kind:'snapshot',id,parent,x:0,y:0,w,h,snapshot:{tag,attrs,styles:{},children}},
+  patches[key]={element:{kind:'snapshot',id,...(parent===undefined?{}:{parent}),x:0,y:0,w,h,snapshot:{tag,attrs,styles:{},children}},
    design:{name,smart:false},css:{position:'relative',left:'auto',top:'auto',width:'100%',height:'auto','box-sizing':'border-box',...css}};
   return key;
  }

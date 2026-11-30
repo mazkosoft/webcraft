@@ -2919,5 +2919,51 @@ async function canvasCreate(tool,{drag=false}={}){
   if(!copy.includes('M1 导入副本')||copy===before)throw Error('Explicit restore did not create an independent copy');
   return {missingLocal:true,remoteNotClaimedMissing:true,cancelPreservedOriginal:true,confirmedIndependentCopy:true};
  });
+ await run('V34 author a blank root and reopen the original editable project ZIP',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden!==false"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false",12000);
+  await click('#home-new');
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'f',code:'KeyF',windowsVirtualKeyCode:70,text:'f'});
+  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'f',code:'KeyF',windowsVirtualKeyCode:70});
+  await untilFrame("!!document.querySelector('studio-overlay')?.shadowRoot?.querySelector('[data-creation-canvas-hint]')");
+  const view=await evaluate("(()=>{const r=document.querySelector('#source-frame').getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}})()");
+  const at={x:Math.round(view.x+view.w*.22),y:Math.round(view.y+Math.min(110,view.h*.16))};
+  const to={x:Math.round(view.x+view.w*.58),y:Math.round(view.y+Math.min(250,view.h*.42))};
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',...at});
+  await send('Input.dispatchMouseEvent',{type:'mousePressed',...at,button:'left',buttons:1,clickCount:1});
+  for(let i=1;i<=8;i++)await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:at.x+(to.x-at.x)*i/8,y:at.y+(to.y-at.y)*i/8,button:'left',buttons:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseReleased',...to,button:'left',buttons:0,clickCount:1});
+  await untilFrame("!!document.querySelector('body > section[data-studio-added]')");
+  const id=await frameEval("document.querySelector('body > section[data-studio-added]').dataset.studioAdded");
+  const existing=new Set(await readdir(out));
+  await click('[data-guide-menu]');
+  await until("document.querySelector('[data-guide-menu]')?.parentElement.open===true");
+  if(!await evaluate("document.querySelector('#source-m1-native-export')?.closest('.file-advanced-actions')?.open"))
+   await click('[data-guide-menu] + .ws-window-list .file-advanced-actions>summary');
+  await click('#source-m1-native-export');
+  await until("document.querySelector('#source-m1-export-preview')?.open===true").catch(async(error)=>{
+   throw Error(await evaluate("document.querySelector('#source-status')?.textContent"),{cause:error});
+  });
+  await click('#source-m1-export-confirm');
+  let archive;
+  for(let retry=0;retry<100;retry++){
+   archive=(await readdir(out)).find(name=>/-m1-[a-f0-9]+\.zip$/i.test(name)&&!existing.has(name));
+   if(archive)break;
+   await sleep(150);
+  }
+  if(!archive)throw Error('Editable project backup was not downloaded');
+  const path=join(out,archive),{openM1NativeRevisionArchive}=await import('../src/m1-native-revision-archive.js');
+  const payload=openM1NativeRevisionArchive(new Uint8Array(await readFile(path)));
+  const key='[data-studio-added="'+id+'"]';
+  const root=payload.record.project.patches['index.html']?.[key]?.element;
+  if(root?.kind!=='snapshot'||Object.hasOwn(root,'parent')||!payload.journal.undo.some(item=>item.after?.[key]?.element?.id===id))
+   throw Error('Archive did not preserve the authored root and its editable history');
+  await fileInput('#source-m1-zip-input',[path]);
+  await until("document.querySelector('#source-m1-native-preview')?.open===true",12000);
+  await click('#source-m1-native-confirm');
+  await untilFrame("!!document.querySelector("+JSON.stringify(key)+")");
+  return {editableRoot:id,undo:payload.journal.undo.length,restored:true};
+ });
+
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await Promise.all(profiles.map(profile=>rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{})));if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}

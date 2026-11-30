@@ -1,5 +1,7 @@
-## 当前开发分支进度（2026-11-30 · UX42）
-开发分支 `dev/chatgpt`，尚非正式发布。UX41 `f6f09f3` 构建、587/587 单测、9/9 Chrome 专项通过（[实际 CI](https://github.com/mazkosoft/webcraft/actions/runs/46454633522)），已验证空白网页材质创作、保存重开和静态 ZIP 离线渲染。UX37 `35345bf` Windows Chrome/Edge 各 67/67（[实际 CI](https://github.com/mazkosoft/webcraft/actions/runs/46450379672)），不同提交。UX42 默认在属性面板就地编辑布局，保留独立专业面板，待验收。复杂动态装饰、完整人工设计任务与发布准备仍有限制。详见 [交接与本地验收](qa/NEXT.md)。下文为历史记录。
+## 当前开发分支进度
+`dev/chatgpt` 是开发分支，不是正式发布。D60（`dbc419f`）的 Linux Chrome 与托管 Windows Chrome、Edge 完整工作台各 70/70；D62（`385278d`）的 [Linux 开发检查](https://github.com/mazkosoft/webcraft/actions/runs/46521407365) 包含原创交互组件及其离线导出。具体提交、浏览器和剩余人工门禁见 [验收台账](qa/V3_RELEASE_GATES.md) 与 [最近更改](qa/NEXT.md)。下面按历史记录保留以前的版本状态。
+
+**在另一地址或电脑验收：** 使用启动器显示的实际地址。浏览器本地工程按地址（包括端口）和浏览器使用者资料隔离，换地址后暂时看不到旧工程，并不意味着旧库已删除。先在原地址、原浏览器中打开原项目，再从文件菜单导出**可编辑工程**；在新地址导入这个副本。「导出网站 ZIP」另用于离线浏览发布效果，不替代可编辑工程备份。
 
 ## 最新开发状态（2026-11-20）
 

@@ -88,3 +88,27 @@ test('M1-01l rejects missing or invalid inputs without touching the source',()=>
  assert.throws(()=>buildM1WorkbenchExportZip(null));
  assert.equal(JSON.stringify(p),initial);
 });
+
+test('legacy root snapshot history remains portable without relaxing unrelated invalid data',()=>{
+ const p=example();
+ const id='cc363c00-2100-4000-8000-111122223333',key='[data-studio-added="'+id+'"]';
+ const patch={element:{kind:'snapshot',id,parent:undefined,x:0,y:0,w:200,h:100,snapshot:{tag:'section',attrs:{},styles:{},children:[]}}};
+ p.patches={'index.html':{[key]:patch}};
+ const history={undo:[{kind:'patch',path:'index.html',before:{},after:{[key]:patch}}],
+  redo:[{kind:'m5',path:'index.html',before:{patches:{}},after:{patches:p.patches}}]};
+ const staged=stageM1NativeWorkbenchExport(p,history,[],{idFactory});
+ for(const restored of [staged.record.project.patches['index.html'][key],staged.journal.undo[0].after[key],
+  staged.journal.redo[0].after.patches['index.html'][key]]){
+  assert.equal(restored.element.id,id);
+  assert.equal(Object.hasOwn(restored.element,'parent'),false);
+ }
+ assert.equal(Object.hasOwn(patch.element,'parent'),true);
+ assert.equal(staged.journal.undo.length,1);
+ assert.equal(staged.journal.redo.length,1);
+ const invalid=structuredClone(history);
+ invalid.undo[0].after[key].element.radius=undefined;
+ assert.throws(()=>stageM1NativeWorkbenchExport(p,invalid,[],{idFactory}),/历史/);
+ const related=structuredClone(history);
+ related.undo[0].after[key].element.parent='main';
+ assert.equal(validateM1WorkbenchExportJournal(related).undo[0].after[key].element.parent,'main');
+});

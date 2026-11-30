@@ -9,7 +9,8 @@ const {chromium}=createRequire(import.meta.url)(process.env.STUDIO_PLAYWRIGHT||'
 const browser=await chromium.launch({channel:process.env.WEBCRAFT_CHANNEL||'chrome'});
 const out=resolve('test-results/authored-interactive-component');
 await mkdir(out,{recursive:true});
-const page=await browser.newPage({viewport:{width:1600,height:1000},acceptDownloads:true});
+const context=await browser.newContext({viewport:{width:1600,height:1000},acceptDownloads:true});
+const page=await context.newPage();
 page.setDefaultTimeout(10000);
 const p=s=>page.locator(s),f=page.frameLocator('#source-frame');
 const ready=()=>p('#source-frame[data-preview-ready=true]').waitFor();
@@ -133,4 +134,43 @@ try{
   await verifyPreview(offline.getByRole('button').first(),offline.getByRole('button').nth(1),offline.mouse,path==='index.html'?undefined:inheritedHover);
  }
  console.log('PASS from blank to a three-page interactive component with durable state and offline ZIP');
+ const exportDialog=p('#source-export-dialog');
+ if(await exportDialog.evaluate(dialog=>dialog.open))await exportDialog.locator('[data-export-cancel]').click();
+ const nativeMenu=p('[data-guide-menu]');
+ await nativeMenu.click();
+ const advanced=p('#source-m1-native-export').locator('xpath=ancestor::details[1]');
+ if(!await advanced.evaluate(e=>e.open))await advanced.locator(':scope > summary').click();
+ await p('#source-m1-native-export').click();
+ await p('#source-m1-export-preview').waitFor().catch(async error=>{
+  throw Error(await p('#source-status').textContent(),{cause:error});
+ });
+ assert.equal(await p('#source-m1-export-presets').isChecked(),false);
+ const archiveDownload=page.waitForEvent('download');
+ await p('#source-m1-export-confirm').click();
+ const archive=resolve(out,'editable-project.zip');
+ await (await archiveDownload).saveAs(archive);
+ const reviewURL=process.env.WEBCRAFT_REVIEW_URL;
+ if(reviewURL)assert.notEqual(new URL(reviewURL).origin,new URL(process.env.WEBCRAFT_TEST_URL).origin);
+ const isolatedContext=reviewURL?context:await browser.newContext({viewport:{width:1600,height:1000}});
+ const isolated=await isolatedContext.newPage();
+ isolated.setDefaultTimeout(12000);
+ await isolated.goto(reviewURL||process.env.WEBCRAFT_TEST_URL);
+ await isolated.locator('#home-new').waitFor();
+ assert.equal(await isolated.locator('#home-resume').isVisible(),false,'isolated review must have a separate browser library');
+ await isolated.locator('#source-m1-zip-input').setInputFiles(archive);
+ await isolated.locator('#source-m1-native-preview').waitFor();
+ await isolated.locator('#source-m1-native-confirm').click();
+ const w=isolated.locator('#source-frame[data-preview-ready=true]');
+ await w.waitFor();
+ const remote=isolated.frameLocator('#source-frame');
+ await isolated.locator('#left-tab-pages').click();
+ await isolated.locator('[data-page-key="project-control.html"]').click();
+ await isolated.locator('#source-frame[src*="project-control.html"][data-preview-ready=true]').waitFor();
+ await isolated.locator('#source-preview-mode').click();
+ const restored=remote.getByRole('button',{name:'预览作品',exact:true});
+ await verifyPreview(restored,remote.getByRole('button',{name:'主按钮',exact:true}),isolated.mouse,inheritedHover);
+ await page.reload();
+ await page.locator('#home-resume').waitFor();
+ console.log('PASS isolated editable ZIP restores linked states without replacing the original workspace');
+
 }finally{await page.screenshot({path:resolve(out,'last-state.png')}).catch(()=>{});await browser.close();}
