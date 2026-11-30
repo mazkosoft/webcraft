@@ -40,8 +40,49 @@ try{
  await shadow.locator('[data-css-paint-add=box-shadow]').click();
  await shadow.locator('[data-shadow-inset]').check();
  await live().waitForFunction(key=>getComputedStyle(document.querySelector(key),'::before').boxShadow.includes('inset'),key);
- const read=el=>{const s=getComputedStyle(el,'::before');return Object.fromEntries(['content','background-image','box-shadow','opacity','position','pointer-events'].map(k=>[k,s.getPropertyValue(k)]));};
- const expected=await region.evaluate(read);await shot('created-material');
+ await click('button[data-category=appearance]');
+ const bg=page.locator('.local-background-disclosure');
+ if(!await bg.evaluate(el=>el.open))await bg.locator(':scope > summary').click();
+ await bg.locator('[data-css-paint-add=background-image]').click();
+ const layer=bg.locator('[data-css-paint-row="1"]');
+ await layer.locator('[data-css-paint-select]').click();
+ for(const [property,value] of [['background-size','18px 12px'],['background-repeat','repeat-x'],['background-position','left top'],['background-blend-mode','multiply']]){
+  const field=layer.locator('[data-background-peer='+property+']');
+  await field.fill(value);await field.press('Tab');
+ }
+ await live().waitForFunction(key=>getComputedStyle(document.querySelector(key),'::before').backgroundBlendMode.endsWith('multiply'),key);
+ const read=el=>{const s=getComputedStyle(el,'::before');return Object.fromEntries(['content','background-image','background-size','background-repeat','background-position','background-blend-mode','box-shadow','opacity','position','pointer-events'].map(k=>[k,s.getPropertyValue(k)]));};
+ const expected=await region.evaluate(read);
+ assert.match(expected['background-image'],/^radial-gradient\(.*linear-gradient\(/);
+ assert.ok(expected['background-size'].endsWith('18px 12px'));
+ assert.ok(expected['background-repeat'].endsWith('repeat-x'));
+ assert.ok(expected['background-position'].endsWith('0% 0%'));
+ assert.ok(expected['background-blend-mode'].endsWith('multiply'));
+ await shot('created-material');
+ const inspector=page.locator('.source-inspector');
+ await click('[data-appearance-layer=base]');
+ await click('button[data-category=layout]');
+ const advanced=inspector.locator('.layout-advanced:has(.layout-size-group)');
+ if(!await advanced.evaluate(el=>el.open))await advanced.locator(':scope > summary').click();
+ await inspector.locator('[data-layout-edit=width-mode][data-value=fill]').click();
+ await live().waitForFunction(key=>document.querySelector(key)?.style.width==='100%', key);
+ const geometry=el=>{const box=el.getBoundingClientRect(), pseudo=getComputedStyle(el,'::before');return {viewport:innerWidth, width:box.width,height:box.height,clientWidth:el.clientWidth,clientHeight:el.clientHeight,overlayWidth:parseFloat(pseudo.width),overlayHeight:parseFloat(pseudo.height),left:pseudo.left,top:pseudo.top};};
+ const readWidth=async width=>{
+  const viewport=page.locator('#canvas-width');await viewport.fill(String(width));await viewport.press('Tab');
+  await live().waitForFunction(w=>Math.abs(innerWidth-w)<2,width);
+  return await region.evaluate(geometry);
+ };
+ const wide=await readWidth(1050),narrow=await readWidth(390);
+ for(const size of [wide,narrow]){
+  assert.ok(Math.abs(size.clientWidth-size.overlayWidth)<1,JSON.stringify(size));
+  assert.ok(Math.abs(size.clientHeight*.28-size.overlayHeight)<1,JSON.stringify(size));
+  assert.equal(size.left,'0px');assert.equal(size.top,'0px');
+ }
+ assert.ok(wide.width-narrow.width>600);
+ assert.equal(wide.height,narrow.height);
+ assert.deepEqual(await region.evaluate(read),expected);
+ await shot('stretched-narrow-material');
+ await readWidth(1050);
  const menu=page.locator('.header-brand .ws-window-menu').filter({has:page.locator('#source-save')});
  await menu.locator(':scope > summary').click();await click('#source-save');
  await page.waitForFunction(()=>document.querySelector('#source-save-state')?.dataset.state==='saved');
@@ -64,6 +105,14 @@ try{
  await standalone.locator(key).waitFor();
  assert.deepEqual(await standalone.locator(key).evaluate(read),expected);
  assert.equal(await standalone.locator('script[data-studio-export-runtime],studio-overlay').count(),0);
+ for(const size of [wide,narrow]){
+  await standalone.setViewportSize({width:size.viewport,height:900});
+  const rendered=await standalone.locator(key).evaluate(geometry);
+  for(const prop of ['width','height','overlayWidth','overlayHeight'])assert.ok(Math.abs(rendered[prop]-size[prop])<2,JSON.stringify({prop,rendered,size}));
+  assert.equal(rendered.left,size.left);assert.equal(rendered.top,size.top);
+  assert.deepEqual(await standalone.locator(key).evaluate(read),expected);
+ }
+ console.log('PASS percentage decoration remains parent-anchored on narrow and wide editor canvases and offline ZIP');
  await standalone.screenshot({path:resolve(out,'offline-material.png')});
  assert.deepEqual(errors,[]);
  console.log('PASS blank canvas material design, automatic decoration selection, reload and offline ZIP rendering');
