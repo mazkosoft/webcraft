@@ -62,3 +62,14 @@ test('size constraints can restore native CSS keywords without fabricating zero 
  assert.throws(()=>layoutEdit({},'size-constraint',{property:'max-width',value:'auto'}));
  assert.throws(()=>layoutEdit({},'size-constraint',{property:'width',value:'none'}));
 });
+
+test('selecting an existing layout mode preserves reverse and inline formatting',()=>{
+ const reversed={display:'inline-flex','flex-direction':'row-reverse',gap:'1rem'};
+ assert.deepEqual(layoutEdit(reversed,'mode','row'),reversed);
+ assert.deepEqual(layoutEdit(reversed,'mode','column'),{...reversed,'flex-direction':'column'});
+ assert.equal(layoutEdit(reversed,'mode','grid').display,'inline-grid');
+ assert.equal(layoutEdit(reversed,'mode','flow').display,'inline-block');
+ const grid={display:'inline-grid','grid-template-columns':'repeat(3, 1fr)'};
+ assert.deepEqual(layoutEdit(grid,'mode','grid'),grid);
+ assert.equal(layoutEdit({display:'inline-block'},'mode','row').display,'inline-flex');
+});

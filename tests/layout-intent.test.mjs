@@ -73,3 +73,12 @@ test('fixed size writes explicit CSS when the browser merely resolves an inherit
  assert.deepEqual(planLayoutIntent({...s,own:{width:'100%'}},'width-mode','fixed').delta,{width:'640px'});
  assert.equal(layoutIntentIsCurrent(p,{...s,own:{width:'640px'}}),false);
 });
+
+test('explicit size constraints persist even when matching a computed dimension',()=>{
+ const s=state({css:{display:'grid',width:'640px','max-width':'none'},own:{}});
+ assert.deepEqual(planLayoutIntent(s,'size-constraint',{property:'width',value:'640px'}).delta,{width:'640px'});
+ assert.deepEqual(planLayoutIntent(s,'size-constraint',{property:'max-width',value:'none'}).delta,{'max-width':'none'});
+ assert.equal(planLayoutIntent({...s,own:{width:'640px'}},'size-constraint',{property:'width',value:'640px'}).noChange,true);
+ const reverse=state({css:{display:'inline-flex','flex-direction':'row-reverse'}});
+ assert.equal(planLayoutIntent(reverse,'mode','row').noChange,true);
+});

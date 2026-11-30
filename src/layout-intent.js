@@ -40,10 +40,11 @@ export function planLayoutIntent(state,action,value){
  // Fixed is an explicit authored decision, even when the computed browser
  // width already equals the requested pixel value. Otherwise an auto/percent
  // source width is silently left unchanged and responds to later resizing.
- const fixedProperty=value==='fixed'&&['width-mode','height-mode'].includes(action)?action.split('-')[0]:null;
+ const explicitProperty=action==='size-constraint'?value.property:
+  value==='fixed'&&['width-mode','height-mode'].includes(action)?action.split('-')[0]:null;
  const changes=keys.filter(key=>next[key]!==undefined&&(next[key]!==before[key]||
-  key===fixedProperty&&state.own?.[key]!==next[key]))
-  .map(property=>({property,before:asText(property===fixedProperty?state.own?.[property]:before[property]),after:asText(next[property])}));
+  key===explicitProperty&&state.own?.[key]!==next[key]))
+  .map(property=>({property,before:asText(property===explicitProperty?state.own?.[property]:before[property]),after:asText(next[property])}));
  const delta=Object.fromEntries(changes.map(x=>[x.property,x.after]));
  const count=Number(state.childCount)||0;
  const structural=previous.mode!==after.mode&&count>0&&['mode','columns','auto-columns','wrap'].includes(action);

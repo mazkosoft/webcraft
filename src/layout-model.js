@@ -96,11 +96,16 @@ export function layoutEdit(css={},action,value,context={}){
  const next={...css};
  if(action==='mode'){
   if(!['flow','row','column','grid'].includes(value))throw Error('未知排列方式');
+  // The selected visual mode describes an arrangement, not permission to
+  // normalize the imported element's display or reverse direction.
+  if(layoutDescription(css).mode===value)return next;
   if(value==='flow'){
    // Selecting an already-flowing element must not rewrite inline-block, inline, table etc.
-   if(['grid','inline-grid','flex','inline-flex'].includes(css.display))next.display='block';
+   if(['grid','flex'].includes(css.display))next.display='block';
+   else if(['inline-grid','inline-flex'].includes(css.display))next.display='inline-block';
   }else{
-   next.display=value==='grid'?'grid':'flex';
+   const inline=['inline','inline-block','inline-flex','inline-grid'].includes(css.display);
+   next.display=(inline?'inline-':'')+(value==='grid'?'grid':'flex');
    if(value==='row'||value==='column')next['flex-direction']=value;
    if(value==='grid'&&(!next['grid-template-columns']||next['grid-template-columns']==='none'))next['grid-template-columns']='repeat(2, minmax(0, 1fr))';
   }
