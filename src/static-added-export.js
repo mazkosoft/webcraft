@@ -9,8 +9,9 @@
 import {planResponsiveLayout,safeLayoutSnapshot,snapshotImageSources} from './native-responsive-layout.js';
 import {validateVector} from './drawing.js';
 import {validateVisualStates,validateBehavior} from './interaction-model.js';
+import {planStaticAppearance} from './native-appearance-export.js';
 const addedSelector=/^\[data-studio-added="([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})"\]$/i;
-const allowedPatch=new Set(['element','design','binding','text','css','attributes','color','background-color','variants','states','behavior','domOrder','componentRef','componentStyleSource']);
+const allowedPatch=new Set(['element','design','binding','text','css','attributes','color','background-color','variants','states','behavior','domOrder','componentRef','componentStyleSource','appearance']);
 const allowedDesign=new Set(['name','label','locked','smart','framePartition','z','width','height','fontSize','opacity','hidden','deleted','x','y','rotation','scaleX','scaleY']);
 const allowedText=new Set(['kind','id','text','x','y','w','h']);
 const allowedVector=new Set(['kind','id','vector','shape','svg','x','y','w','h']);
@@ -44,6 +45,11 @@ export function planStaticAddedElement(selector,patch,{path='index.html',assets=
  if(!match||!e||e.id!==match[1]||!patch||typeof patch!=='object')return null;
  if(Object.keys(patch).some(key=>!allowedPatch.has(key)))return null;
  if(patch.variants&&!planResponsiveLayout(patch.variants))return null;
+ // Only normal HTML content regions can carry the editor's native
+ // decorations. Use the same exact planner as the existing DOM compiler.
+ if(Object.hasOwn(patch,'appearance')&&(
+  e.kind!=='snapshot'||!['div','section','article','main','aside','header','footer','nav','figure','a','button','span','label'].includes(e.snapshot?.tag)||
+  planStaticAppearance(patch.appearance,patch.variants)===null))return null;
  if(patch.domOrder!==undefined&&(!Array.isArray(patch.domOrder)||patch.domOrder.some(key=>typeof key!=='string')||new Set(patch.domOrder).size!==patch.domOrder.length))return null;
  if(patch.behavior!==undefined){try{validateBehavior(patch.behavior);}catch{return null;}}
  if(patch.states!==undefined){try{validateVisualStates(patch.states);}catch{return null;}}

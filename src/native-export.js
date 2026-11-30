@@ -3,8 +3,8 @@ import {stateCSS,validateBehavior,runVisibilityActions} from './interaction-mode
 import {planStaticAddedElement} from './static-added-export.js';
 import {planResponsiveLayout} from './native-responsive-layout.js';
 import {parsePath} from './drawing.js';
-import {gradientPaint} from './gradient-data.js';
-import {validateAppearance} from './appearance-model.js';
+import {planStaticAppearance} from './native-appearance-export.js';
+export {planStaticAppearance} from './native-appearance-export.js';
 /**
  * Source-faithful export compiler.
  * Visual changes that can be described as persistent HTML attributes or inline CSS
@@ -99,32 +99,6 @@ const stylesheetSafe=(name,value)=>{
 // Only compile dimension-independent declarations. Gradient geometry and
 // breakpoint replacements still require the existing runtime; never bake
 // part of an appearance record when its remaining cascade is unresolved.
-export function planStaticAppearance(items,variants={}){
- try{validateAppearance(items);}catch{return null;}
- if(Object.values(variants||{}).some(v=>v&&Object.hasOwn(v,'appearance')))return null;
- const result=[];
- for(const [part,item] of Object.entries(items)){
-  if(!item)continue;
-  const css={...item.css};
-  if(item.gradient!=null){
-   // The normalized radial geometry and exact nondegenerate horizontal or
-   // vertical linear axes produce CSS independent of the rendered box size.
-   // A diagonal may change with aspect ratio; leave it to the runtime.
-   const g=item.gradient,dx=g.end.x-g.start.x,dy=g.end.y-g.start.y;
-   if(g.type!=='radial'&&!((dx===0&&dy!==0)||(dy===0&&dx!==0)))return null;
-   css['background-image']=gradientPaint(g,200,100);
-  }
-  if(item.hidden)css.display='none';
-  const declarations=[];
-  for(const [key,value] of Object.entries(css)){
-   if(!value.trim()||!stylesheetSafe(key,value)||/[<>\\]/.test(value)||/!\s*important/i.test(value)||value.includes('/*')||value.includes('*/'))return null;
-   if(typeof CSS!=='undefined'&&typeof CSS.supports==='function'&&!CSS.supports(key,value))return null;
-   declarations.push(key+':'+value+' !important;');
-  }
-  if(declarations.length)result.push({part,css:declarations.join('')});
- }
- return result;
-}
 function bakeStaticAppearance(doc,node,items,variants,sequence){
  const plan=planStaticAppearance(items,variants);
  if(!plan||node.namespaceURI!=='http://www.w3.org/1999/xhtml')return null;

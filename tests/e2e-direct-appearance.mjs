@@ -108,4 +108,24 @@ await page.locator('[data-dom-tool=gradient]').click();const handle=f().locator(
  await page.waitForFunction(()=>!document.querySelector('.local-shadow-stack [data-shadow-inset]'));
  assert.equal(await css('#b','box-shadow','::after'),'none');
  assert.deepEqual(errors,[]);
- console.log('PASS native decoration local shadow stack supports inset, undo and fresh controls after changing target');}catch(error){await page.screenshot({path:resolve(out,'failure.png')});console.log('ERRORS',errors);throw error;}finally{await browser.close();}
+ console.log('PASS native decoration local shadow stack supports inset, undo and fresh controls after changing target');
+ // Exercise the production compiler in a real browser with a newly created
+ // HTML content region, not a node that exists in the source document.
+ const result=await page.evaluate(async()=>{
+  const {compileNativePage}=await import('/src/native-export.js');
+  const id='12345678-1234-4abc-8abc-123456789abc',key='[data-studio-added="'+id+'"]';
+  const patch={element:{kind:'snapshot',id,snapshot:{tag:'section',attrs:{},styles:{position:'relative'},children:[]},x:20,y:40,w:240,h:120},css:{position:'relative'},appearance:{before:{css:{content:'""',position:'absolute',width:'100%',height:'24px','background-color':'#ffcc00','box-shadow':'inset 0 2px 5px #333'}}}};
+  const compiled=compileNativePage('<!doctype html><html><head></head><body></body></html>',{[key]:patch},{strict:true});
+  return {html:compiled.html,warnings:compiled.warnings,residuals:compiled.residuals,key};
+ });
+ assert.deepEqual(result.warnings,[]);assert.deepEqual(result.residuals,{});
+ const blank=await browser.newPage();
+ try{
+  await blank.setContent(result.html);
+  const node=blank.locator(result.key);
+  await node.waitFor();
+  const actual=await node.evaluate(el=>({tag:el.localName,content:getComputedStyle(el,'::before').content,background:getComputedStyle(el,'::before').backgroundColor,shadow:getComputedStyle(el,'::before').boxShadow}));
+  assert.equal(actual.tag,'section');assert.notEqual(actual.content,'none');assert.equal(actual.background,'rgb(255, 204, 0)');assert.ok(actual.shadow.includes('inset'));
+  assert.equal(await blank.locator('script[data-studio-export-runtime]').count(),0);
+ }finally{await blank.close();}
+ console.log('PASS newly created HTML content region with native decoration exports without editor runtime');}catch(error){await page.screenshot({path:resolve(out,'failure.png')});console.log('ERRORS',errors);throw error;}finally{await browser.close();}

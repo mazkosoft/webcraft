@@ -1,5 +1,5 @@
-## 当前开发分支进度（2026-11-30 · UX32）
-开发分支 `dev/chatgpt`；尚非正式发布。稳定基线 UX27 `953663a`：169 个生产 JS 模块检查通过、583/583 单测、Chrome 7/7 专项通过，见 [实际 CI](https://github.com/mazkosoft/webcraft/actions/runs/46441195441)。局部/共享装饰编辑、撤销、引导布局与新建装饰离线静态导出专项已签收。UX31 最新专项 584/584 单测、7/7 浏览器通过（run 46443047664）；UX28 Windows 全量 Edge 通过、Chrome 两项失败（run 46441748892），UX32 已补强实际绘制及保存验证，待复测；复杂装饰渐变与响应式覆盖静态编译、人工试用等仍有限制。详见 [交接与本地验收](qa/NEXT.md)。下文为历史记录，非最新回归成绩。
+## 当前开发分支进度（2026-11-30 · UX39）
+开发分支 `dev/chatgpt`，尚非正式发布。UX38 `db75698` 构建、586/586 单测、8/8 Chrome 专项通过（[实际 CI](https://github.com/mazkosoft/webcraft/actions/runs/46452198429)）；UX37 `35345bf` Windows Chrome/Edge 全量各 67/67（[实际 CI](https://github.com/mazkosoft/webcraft/actions/runs/46450379672)）。UX39 打通新建 HTML 内容区的原生装饰静态导出入口，尚待本轮验收。复杂斜向装饰渐变、响应式覆盖、人工设计任务与发布准备仍有限制。详见 [交接与本地验收](qa/NEXT.md)。下文为历史记录。
 
 ## 最新开发状态（2026-11-20）
 

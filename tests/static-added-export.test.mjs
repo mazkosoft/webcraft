@@ -122,3 +122,11 @@ test('explicit horizontal and vertical reflections are retained by static export
   assert.equal(plan.scaleX,-1);assert.equal(plan.scaleY,-2);
  }
 });
+
+test('new HTML content regions with native decorations are admitted only when their full appearance can be statically compiled',()=>{
+ const patch={element:{kind:'snapshot',id:uuid,snapshot:{tag:'section',attrs:{},styles:{position:'relative'},children:[]},x:20,y:40,w:240,h:120},appearance:{before:{css:{content:'""',position:'absolute',width:'100%','background-color':'#ffffff'}}}};
+ assert.equal(planStaticAddedElement(selector,patch)?.kind,'snapshot');
+ assert.equal(planStaticAddedElement(selector,{...patch,appearance:{before:{css:{content:'"</style>"'}}}}),null);
+ assert.equal(planStaticAddedElement(selector,{...patch,appearance:{before:{gradient:{}}}}),null);
+ assert.equal(planStaticAddedElement(selector,{...patch,variants:{mobile:{appearance:{before:null}}}}),null);
+});
