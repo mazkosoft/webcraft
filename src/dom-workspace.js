@@ -873,7 +873,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
   pendingColorSample={request,mode,key:selected[0],page,projectId:getProject().id,channel:sampleChannel.value,pathIndex,tag:lastSelectionInfo.tag,namespace:lastSelectionInfo.namespace};
   refreshSampleColor();
   command('sample-color',{enabled:true,request,mode});
-  frame.focus();
+  frame.focus({preventScroll:true});
  };
  sampleButton.onclick=()=>startCanvasSample('color');
  styleSampleButton.onclick=()=>startCanvasSample('style');

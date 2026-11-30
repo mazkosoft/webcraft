@@ -16,12 +16,22 @@ const errors=[];page.on('pageerror',e=>errors.push(e.message));
 const frame=page.frameLocator('#source-frame');
 const live=()=>page.frames().find(f=>f.parentFrame()&&f.url().includes('index.html'))||page.frames().find(f=>f.parentFrame());
 const viewState=()=>page.evaluate(()=>{const v=document.querySelector('.source-preview'),s=document.querySelector('.dom-stage')||document.querySelector('.canvas-surface')?.firstElementChild,f=document.querySelector('#source-frame'),r=f.getBoundingClientRect();return {left:v.scrollLeft,top:v.scrollTop,stageLeft:s?.offsetLeft,stageTop:s?.offsetTop,frameX:r.x,frameY:r.y,width:r.width,height:r.height,viewportWidth:v.clientWidth,viewportHeight:v.clientHeight,selection:document.querySelector('.edit-target-summary')?.dataset.targetKey};});
+// Use a physical mouse hit in the already-visible canvas, without the locator
+// auto-scroll behavior for transformed iframe descendants. Verify both document hits.
+async function clickCanvas(selector){
+ const location=await frame.locator(selector).evaluate(el=>{const r=el.getBoundingClientRect(),x=r.left+r.width*.3,y=r.top+r.height*.6;return {x,y,innerHit:el.contains(document.elementFromPoint(x,y)),innerWidth,innerHeight};});
+ const box=await page.locator('#source-frame').boundingBox();assert(box);assert(location.innerHit,'Fixture target is obscured inside the iframe: '+selector);
+ const point={x:box.x+location.x*box.width/location.innerWidth,y:box.y+location.y*box.height/location.innerHeight};
+ const hit=await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id,point);assert.equal(hit,'source-frame','Canvas target is not visible at the computed screen point: '+selector);
+ await page.mouse.click(point.x,point.y);
+ await page.waitForFunction(key=>document.querySelector('.edit-target-summary')?.dataset.targetKey===key,selector);
+}
 const waitStyle=(selector,property,value)=>live().waitForFunction(({selector,property,value})=>getComputedStyle(document.querySelector(selector)).getPropertyValue(property)===value,{selector,property,value});
 try{
  await page.goto(process.env.STUDIO_URL||process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:4287');
  await page.locator('#source-folder').setInputFiles(fixture);
  await page.locator('#source-frame[data-preview-ready=true]').waitFor();await frame.locator('#card').waitFor();
- await frame.locator('#card').click({position:{x:12,y:90}});
+ await clickCanvas('#card');
  await page.locator('[data-category=appearance]:enabled').click();
  const alpha=page.locator('[data-module=effects] [data-fill-alpha]');await alpha.waitFor({state:'visible'});
  assert.equal(await alpha.inputValue(),'100');
@@ -40,8 +50,9 @@ try{
  const afterMode=await viewState();
  console.log('view before/after outline',JSON.stringify({beforeMode,afterMode}));
  assert(Math.abs(beforeMode.frameX-afterMode.frameX)<=2&&Math.abs(beforeMode.frameY-afterMode.frameY)<=2,'Mode switch moved the design frame');
- await frame.locator('#other').click({position:{x:12,y:50}});
- console.log('view after selection click',JSON.stringify(await viewState()));
+ await clickCanvas('#other');
+ const afterSelection=await viewState();console.log('view after selection click',JSON.stringify(afterSelection));
+ assert(Math.abs(afterMode.frameX-afterSelection.frameX)<=2&&Math.abs(afterMode.frameY-afterSelection.frameY)<=2,'Clicking the visible object moved the design frame');
  await page.waitForFunction(()=>document.querySelector('[data-fill-alpha]')?.value==='100');
  await page.locator('[data-source-mode=resources]').click();
  const asset=page.locator('[data-asset-drag="pixel.png"]');await asset.waitFor({state:'visible'});

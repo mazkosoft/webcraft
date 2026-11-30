@@ -1008,7 +1008,10 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
    return;
   }
   if(e.button!==0||textEdit)return;if(!editing&&!space)return;const target=e.composedPath()[0],drawingTool=['text','rect','rounded','ellipse','line','polygon'].includes(tool),handle=drawingTool?null:target?.dataset?.handle;if(target?.dataset?.guideId){const guide=precision.guides.find(g=>g.id===target.dataset.guideId);if(guideClick?.id===guide.id&&performance.now()-guideClick.time<450&&Math.hypot(e.clientX-guideClick.x,e.clientY-guideClick.y)<4/viewScale){guideClick=null;send('source-guide',{id:guide.id,remove:true});e.preventDefault();e.stopImmediatePropagation();return;}gesture={kind:'guide',id:guide.id,axis:guide.axis,point:{x:e.clientX,y:e.clientY},before:copy(patches)};document.documentElement.setPointerCapture(e.pointerId);e.preventDefault();e.stopImmediatePropagation();return;}
-  if(target?.hasAttribute?.('data-frame-split-canvas')||!handle&&!drawingTool&&e.target.closest?.('[data-studio-ui]'))return;window.focus();e.preventDefault();e.stopImmediatePropagation();
+  if(target?.hasAttribute?.('data-frame-split-canvas')||!handle&&!drawingTool&&e.target.closest?.('[data-studio-ui]'))return;e.preventDefault();e.stopImmediatePropagation();
+  // Focus inside the iframe without scrolling the host's transformed artboard.
+  // Window.focus() can scroll the outer overflow viewport to the unscaled frame.
+  if(!document.hasFocus()){const body=document.body,had=body.hasAttribute('tabindex');if(!had)body.setAttribute('tabindex','-1');try{body.focus({preventScroll:true});}finally{if(!had)body.removeAttribute('tabindex');}}
   const before=copy(patches),point={x:e.clientX,y:e.clientY};if(styleDesignSession)styleDesignBase=styleBase();
   if(space||tool==='hand'){gesture={kind:'pan',point,before};return;}
   if(tool==='zoom'){send('source-zoom',{direction:e.altKey?-1:1,x:e.clientX,y:e.clientY});return;}
