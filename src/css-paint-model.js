@@ -81,3 +81,26 @@ export function editPixelBoxShadow(entry,field,value){
  }
  return (shadow.inset?'inset ':'')+shadow.values.map(n=>n+'px').join(' ')+' '+shadow.color;
 }
+
+/** CSS repeats a short background property list to match the image count.
+ * Materialize those effective assignments before reordering/removing images.
+ * Do not resolve a variable that could itself expand into a comma-separated list.
+ */
+export const backgroundPeerProperties=['background-size','background-position','background-repeat','background-origin','background-clip','background-attachment','background-blend-mode'];
+export function reorderBackgroundPeers(own={},expanded={},count,index,target=null){
+ if(!Number.isInteger(count)||count<1||!Number.isInteger(index)||index<0||index>=count||target!==null&&(!Number.isInteger(target)||target<0||target>=count))throw Error('背景图层索引无效');
+ const next={...own};
+ if(count===1||target===index)return next;
+ for(const key of backgroundPeerProperties){
+  const raw=own[key]??expanded[key];if(typeof raw!=='string'||!raw.trim())continue;
+  if(/^(initial|inherit|unset|revert|revert-layer)$/i.test(raw.trim()))continue;
+  const peers=splitCSSList(raw);
+  if(peers.some(value=>/^var\\(/i.test(value.trim())))throw Error('背景参数包含可能展开为多层的变量，请先明确其图层对应关系');
+  if(peers.length<=1)continue;
+  const assigned=Array.from({length:count},(_,i)=>peers[i%peers.length]);
+  if(target===null)assigned.splice(index,1);
+  else [assigned[index],assigned[target]]=[assigned[target],assigned[index]];
+  next[key]=assigned.join(', ');
+ }
+ return next;
+}

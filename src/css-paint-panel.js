@@ -1,7 +1,7 @@
 import {parseColor,colorRGB} from './color-model.js';
-import {splitCSSList, editCSSList, parsePixelBoxShadow,editPixelBoxShadow} from './css-paint-model.js';
+import {splitCSSList, editCSSList, parsePixelBoxShadow,editPixelBoxShadow,backgroundPeerProperties,reorderBackgroundPeers} from './css-paint-model.js';
 
-const PARALLEL_BACKGROUND = ['background-size','background-position','background-repeat','background-origin','background-clip','background-attachment'];
+const PARALLEL_BACKGROUND=backgroundPeerProperties;
 
 export function createCSSPaintPanel(root, {get, set, getComputed = () => ({}), onGradient = () => {}, onSelect = () => {}, properties = ['background-image','box-shadow'], getIdentity = () => '', onError = () => {}}) {
   if (!root || typeof get !== 'function' || typeof set !== 'function') throw new TypeError('root, get and set are required');
@@ -15,22 +15,11 @@ export function createCSSPaintPanel(root, {get, set, getComputed = () => ({}), o
     return typeof value === 'string' ? value : (getComputed()?.[property]||'none');
   }
   function commit(property, value, index, action) {
-    const next = {...(get() || {}), [property]: value};
-    if (property === 'background-image' && action !== 'append') {
-      const before = splitCSSList(read(property));
-      const after = splitCSSList(value);
-      const computed = getComputed() || {};
-      for (const name of PARALLEL_BACKGROUND) {
-        const raw = next[name];
-        if (typeof raw !== 'string' || !raw.trim() || raw.trim().toLowerCase() === 'initial') continue;
-        let list; try { list = splitCSSList(raw); } catch { continue; }
-        if (list.length !== before.length) continue;
-        if (action === 'remove') list.splice(index, 1);
-
-        if (list.length === after.length) { if(list.length)next[name] = list.join(', ');else delete next[name]; }
-      }
-    }
-    set(next);
+    const own=get()||{};
+    const peers=property==='background-image'&&action==='remove'
+      ?reorderBackgroundPeers(own,getComputed()||{},splitCSSList(read(property)).length,index)
+      :own;
+    set({...peers,[property]:value});
   }
   function mutate(property, index, replacement, mode) {
     try{mutateLayer(property,index,replacement,mode);}
@@ -44,14 +33,9 @@ export function createCSSPaintPanel(root, {get, set, getComputed = () => ({}), o
       if (target < 0 || target >= list.length) return;
       [list[index], list[target]] = [list[target], list[index]];
       value = list.join(', ');
-      const next = {...(get() || {}), [property]: value};
-      if (property === 'background-image') {
-        for (const name of PARALLEL_BACKGROUND) {
-          const raw = next[name]; if (typeof raw !== 'string' || !raw.trim()) continue;
-          let peers; try { peers = splitCSSList(raw); } catch { continue; }
-          if (peers.length === list.length) [peers[index], peers[target]] = [peers[target], peers[index]], next[name] = peers.join(', ');
-        }
-      }
+      const own=get()||{};
+      const peers=property==='background-image'?reorderBackgroundPeers(own,getComputed()||{},list.length,index,target):own;
+      const next={...peers,[property]:value};
       root.dataset.selectedPaint=property+':'+target;onSelect(property,target);set(next); return;
     }
     if(mode==='remove'){const target=Math.max(0,Math.min(index,list.length-2));root.dataset.selectedPaint=property+':'+target;onSelect(property,target);}value = editCSSList(source, index, replacement);

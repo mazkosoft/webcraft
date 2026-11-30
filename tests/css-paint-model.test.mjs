@@ -43,3 +43,14 @@ test('editing one shadow field preserves precise source color and neighboring la
  assert.throws(()=>editPixelBoxShadow(updated,'blur',-1));
  assert.throws(()=>editPixelBoxShadow(neighbor,'x',4));
 });
+
+import {reorderBackgroundPeers} from '../src/css-paint-model.js';
+test('background peers follow moved or removed images according to CSS list repetition',()=>{
+ const source={'background-position':'left top, right bottom','background-size':'cover, 25%','background-repeat':'no-repeat','background-blend-mode':'multiply, screen'};
+ assert.deepEqual(reorderBackgroundPeers(source,{},3,0,1),{...source,'background-position':'right bottom, left top, left top','background-size':'25%, cover, cover','background-blend-mode':'screen, multiply, multiply'});
+ assert.deepEqual(reorderBackgroundPeers(source,{},3,0),{...source,'background-position':'right bottom, left top','background-size':'25%, cover','background-blend-mode':'screen, multiply'});
+ assert.equal(reorderBackgroundPeers({}, {'background-position':'left, right'},3,1,2)['background-position'],'left, left, right');
+ assert.deepEqual(reorderBackgroundPeers(source,{},1,0),source);
+ assert.throws(()=>reorderBackgroundPeers({'background-size':'var(--sizes)'},{},3,0,1));
+ assert.equal(source['background-size'],'cover, 25%');
+});
