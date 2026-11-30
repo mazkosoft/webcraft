@@ -20,12 +20,32 @@ async function draw(valid){const b=await page.locator('#source-frame').boundingB
  const x=b.x+b.width*.17,y=b.y+b.height*.2;
  await page.mouse.move(x,y);await page.mouse.down();if(valid)await page.mouse.move(b.x+b.width*.76,b.y+b.height*.43,{steps:8});await page.mouse.up();}
 async function drag(locator,dx){
- await locator.waitFor({state:'visible'});
- await page.locator('.source-preview').evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
- const b=await locator.boundingBox();assert.ok(b,'layout handle must be painted');
- const x=b.x+b.width/2,y=b.y+b.height/2;
- const inner=await locator.evaluate(el=>{const r=el.getBoundingClientRect(),hit=el.getRootNode().elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {handle:el.dataset.handle,hit:hit?.dataset.handle};});
- const outer=await page.evaluate(({x,y})=>{const el=document.elementFromPoint(x,y);return {id:el?.id,tag:el?.localName,className:typeof el?.className==='string'?el.className:''};},{x,y});
+ // The preview overlay is rebuilt during layout updates and coach animation.
+ // Sample the live handle and its shadow-root hit target together, retrying
+ // transient detachments instead of hit-testing a detached element.
+ let point=null;
+ const deadline=Date.now()+10000;
+ while(Date.now()<deadline){
+  await locator.waitFor({state:'visible'});
+  const inner=await locator.evaluate(el=>{
+   const root=el.getRootNode();
+   if(!el.isConnected||typeof root.elementFromPoint!=='function')return null;
+   const r=el.getBoundingClientRect(),hit=root.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+   if(!r.width||!r.height||hit!==el)return null;
+   return {handle:el.dataset.handle,hit:hit.dataset.handle,x:r.x+r.width/2,y:r.y+r.height/2};
+  });
+  if(inner){
+   const frameBox=await page.locator('#source-frame').boundingBox();
+   if(frameBox){
+    const x=frameBox.x+inner.x,y=frameBox.y+inner.y;
+    const outer=await page.evaluate(({x,y})=>{const el=document.elementFromPoint(x,y);return {id:el?.id,tag:el?.localName,className:typeof el?.className==='string'?el.className:''};},{x,y});
+    if(outer.id==='source-frame'){point={inner,outer,x,y};break;}
+   }
+  }
+  await page.locator('.source-preview').evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ }
+ assert.ok(point,'live layout handle must be painted and hit-testable in both documents');
+ const {inner,outer,x,y}=point;
  console.log('guided handle hit',JSON.stringify({inner,outer,x,y}));
  assert.equal(inner.hit,inner.handle);assert.equal(outer.id,'source-frame');
  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y,{steps:8});await page.mouse.up();
