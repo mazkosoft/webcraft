@@ -1109,7 +1109,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  // opens automatically; advanced modules keep their user-controlled disclosure.
  const primaryModule={transform:'transform',layout:'layout',appearance:'effects',text:'type','layer-effects':'layer-effects',interaction:'states'};
  const inlineCategories=new Set(['appearance','transform','layout','text','layer-effects']);
- const setCategory=id=>{if(professionalWorkspaceReady&&professionalWindows?.isDetached(id)){layout.show('professional-'+id);if(id==='layout')command('layout-overlay',{active:true});if(id==='interaction')interactionStatePanel.render();return;}if(id!=='interaction'&&!professionalWindows?.isDetached('interaction'))interactionStatePanel.stopPreview();const ids=id==='common'&&!sharedStyles?.active?commonModules[inspectorKind]:categories.find(c=>c[0]===id)?.[2];for(const m of inspector.querySelectorAll('[data-module]')){m.classList.toggle('category-excluded',m.dataset.module==='interaction'?id!=='interaction'&&id!=='advanced':!!ids&&!ids.includes(m.dataset.module));if(primaryModule[id]===m.dataset.module||id==='appearance'&&['type','paint'].includes(m.dataset.module)||id==='text'&&m.dataset.module==='type')m.open=true;}for(const b of categoryButtons){const active=b.dataset.category===id;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;}inspector.dataset.category=id;if(id==='interaction')interactionStatePanel.render();inspectorTarget.hidden=id!=='common'||inspectorKind==='none'||!!sharedStyles?.active;if(ready){command('layout-overlay',{active:id==='layout'?true:id==='common'&&inspectorKind==='container'&&!sharedStyles?.active?'compact':false});}};
+ const setCategory=id=>{if(professionalWorkspaceReady&&id!=='common')returnToInline=null;if(professionalWorkspaceReady&&professionalWindows?.isDetached(id)){layout.show('professional-'+id);if(id==='layout')command('layout-overlay',{active:true});if(id==='interaction')interactionStatePanel.render();return;}if(id!=='interaction'&&!professionalWindows?.isDetached('interaction'))interactionStatePanel.stopPreview();const ids=id==='common'&&!sharedStyles?.active?commonModules[inspectorKind]:categories.find(c=>c[0]===id)?.[2];for(const m of inspector.querySelectorAll('[data-module]')){m.classList.toggle('category-excluded',m.dataset.module==='interaction'?id!=='interaction'&&id!=='advanced':!!ids&&!ids.includes(m.dataset.module));if(primaryModule[id]===m.dataset.module||id==='appearance'&&['type','paint'].includes(m.dataset.module)||id==='text'&&m.dataset.module==='type')m.open=true;}for(const b of categoryButtons){const active=b.dataset.category===id;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;}inspector.dataset.category=id;if(id==='interaction')interactionStatePanel.render();inspectorTarget.hidden=id!=='common'||inspectorKind==='none'||!!sharedStyles?.active;if(ready){command('layout-overlay',{active:id==='layout'?true:id==='common'&&inspectorKind==='container'&&!sharedStyles?.active?'compact':false});}};
  for(const [id,title] of categories){const b=document.createElement('button');b.type='button';b.textContent=title;b.dataset.category=id;b.setAttribute('role','tab');b.onclick=()=>{if(professionalWindows?.isDetached(id)||['interaction','advanced'].includes(id))openProfessional(id);else {if(inlineCategories.has(id))layout.show('properties');setCategory(id);}};if(inlineCategories.has(id)){b.title=title+' · 右键打开独立窗口';b.addEventListener('contextmenu',event=>{event.preventDefault();openProfessional(id);});}categoryTabs.append(b);}
  const professionalRail=document.createElement('nav');
  professionalRail.className='inspector-professional-rail';
@@ -1117,12 +1117,12 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  professionalRail.setAttribute('role','tablist');
  const professionalIcons={layout:'grid',text:'type','layer-effects':'fx',interaction:'clock',advanced:'settings'};
  let professionalWindows=null,professionalWorkspaceReady=false;
- const returnToInline=new Set();
+ let returnToInline=null;
  function openProfessional(id){
-  if(inlineCategories.has(id)&&!professionalWindows?.isDetached(id)){
-   if(inspector.dataset.category===id)returnToInline.add(id);else returnToInline.delete(id);
-  }
-  setCategory('common');layout.show('professional-'+id);
+  const restore=inlineCategories.has(id)&&inspector.dataset.category===id&&!professionalWindows?.isDetached(id);
+  // A newly chosen task supersedes the earlier window's return destination.
+  // Keep a return destination only for the window opened from inline editing.
+  setCategory('common');returnToInline=restore?id:null;layout.show('professional-'+id);
   if(id==='layout')command('layout-overlay',{active:true});if(id==='interaction')interactionStatePanel.render();
  }
  const categoryButtons=[...categoryTabs.children],professionalTabs=categoryButtons.slice(3);
@@ -1192,8 +1192,8 @@ geometry.remove();appearanceRoot.remove();const selectionPath=document.createEle
  const auditButton=document.createElement('button');auditButton.type='button';auditButton.textContent='响应式检查';auditButton.dataset.openResponsiveAudit='';auditButton.onclick=openResponsiveAudit;siteButton.after(auditButton);
  professionalWindows=createProfessionalWindows(inspector,[['appearance','外观',['effects','paint','shape','svgpaint','image-fill']],['transform','变换',['transform']],['layout','布局',['layout','spacing','sides']],['text','字符与段落',['type','content']],['layer-effects','图层效果',['layer-effects']],['interaction','交互',['states','interaction']],['advanced','高级编辑',['anchors','advanced','object-actions']]]);
  inspector.addEventListener('professional-placement',event=>{const {category,open}=event.detail;const button=categoryButtons.find(b=>b.dataset.category===category);if(button)button.setAttribute('aria-expanded',String(open));if(!open){
-  const restore=returnToInline.has(category)&&inspector.dataset.category==='common';
-  returnToInline.delete(category);
+  const restore=returnToInline===category&&inspector.dataset.category==='common';
+  if(returnToInline===category)returnToInline=null;
   setCategory(restore?category:inspector.dataset.category||'common');
   if(restore)layout.show('properties');
  }});

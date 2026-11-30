@@ -86,6 +86,21 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
    await page.waitForFunction(id=>document.querySelector('.source-inspector')?.dataset.category===id,category);
    assert(await page.evaluate(id=>window.__inlineModule===document.querySelector('[data-module="'+id+'"]'),moduleId));
   }
+  // Closing an older detached category must not steal a newer inline task.
+  const layoutButton=page.locator('button[data-category=layout]'),textButton=page.locator('button[data-category=text]');
+  await layoutButton.click();await layoutButton.click({button:'right'});
+  await panel('professional-layout').waitFor();
+  await tab('properties').click();
+  await textButton.click();
+  await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='text');
+  await tab('professional-layout').click();
+  await panel('professional-layout').locator('.dock-hide').click();
+  await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='text');
+  await tab('properties').click();
+  await textButton.click({button:'right'});
+  await panel('professional-text').waitFor();
+  await panel('professional-text').locator('.dock-hide').click();
+  await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='text');
   assert.deepEqual(errors,[]);console.log(channel+' UX05/06/07 dock identity, drag, split, whole-group float/merge/dock, cancellation, persistence and reset PASS');
  }catch(error){await page?.screenshot({path:resolve(output,channel+'-failure.png')}).catch(()=>{});throw error;}finally{await browser.close();}
 }
