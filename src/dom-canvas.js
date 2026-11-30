@@ -1042,10 +1042,10 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
    const boundary=Number(target.dataset.gridBoundary),info=gridTracks.describe(source,measured);
    if(!info.safePairs[boundary])return;
    if(creationHandle!=='layout-grid-track'&&(!patches[key]?.css?.[property]||info.inherited)&&!confirm('此操作会覆盖当前对象的原有网格轨道规则（生成局部 CSS 修改），可能影响其他屏幕宽度。可以撤销。继续吗？'))return;
-   gesture={kind:'layout-grid-track',before,point,key,boundary,axis,property,source,measured,matrix:elementMatrix(el).inverse()};return;
+   gesture={kind:'layout-grid-track',before,point,key,boundary,axis,property,source,measured,matrix:elementMatrix(el).inverse(),captured:true};document.documentElement.setPointerCapture(e.pointerId);return;
   }if(handle==='layout-gap'||handle==='layout-padding'){
    const el=locate(selected[0]),property=target.dataset.layoutProperty;
-   gesture={kind:handle,before,point,key:selected[0],property,value:parseFloat(getComputedStyle(el).getPropertyValue(property))||0,matrix:elementMatrix(el).inverse()};return;
+   if(!el||!property)return;gesture={kind:handle,before,point,key:selected[0],property,value:parseFloat(getComputedStyle(el).getPropertyValue(property))||0,matrix:elementMatrix(el).inverse(),captured:true};document.documentElement.setPointerCapture(e.pointerId);return;
   }if(handle==='css-radius'){gesture={kind:'css-radius',before,point,key:selected[0],radius:parseFloat(getComputedStyle(locate(selected[0])).borderTopLeftRadius)||0,matrix:elementMatrix(locate(selected[0])).inverse()};return;}if(activeAppearance&&!handle.startsWith('gradient-')){beginAppearance(handle==='rotate'?'rotate':'resize',point,before,handle);return;}if(handle==='native-point'||handle==='native-corner'){const el=locate(selected[0]);gesture={kind:handle,point,before,key:selected[0],matrix:el.getScreenCTM().inverse(),commands:native.path(el),command:Number(target.dataset.command),pair:Number(target.dataset.pair),rx:parseFloat(getComputedStyle(el).rx)||0,box:el.getBBox()};return;}if(handle==='polygon-sides'){gesture={kind:'polygon-sides',before,point,key:selected[0],sides:patches[selected[0]].element.shape.sides};return;}if(handle==='corner'){const key=selected[0],el=locate(key);gesture={kind:'corner',before,point,key,corner:Number(target.dataset.corner),matrix:el.querySelector('svg').getScreenCTM().inverse()};return;}if(handle.startsWith('gradient-')){const key=selected[0],el=locate(key),g=selectedGradient(key);gesture={kind:'gradient-handle',before,point,key,handle,gradient:copy(g),matrix:gradientBox(el).matrix.inverse(),w:gradientBox(el).w,h:gradientBox(el).h};return;}if(handle==='point'){const el=locate(selected[0]),pi=Number(target.dataset.path);gesture={kind:'point',before,point,key:selected[0],path:pi,command:Number(target.dataset.command),pair:Number(target.dataset.pair),matrix:el.querySelector(`[data-vector-path="${pi}"]`).getScreenCTM().inverse()};return;}const b=bounds();gesture={kind:handle==='rotate'?'rotate':'resize',handle,before,point,bounds:b,items:snapshots(),angle:Math.atan2(point.y-b.y-b.h/2,point.x-b.x-b.w/2)};return;}
   if(styleRuleEditing&&!['cursor','gradient','hand','zoom'].includes(tool)){send('source-notice',{message:'请先返回实例，再绘制或编辑结构'});return;}if(['rect','rounded','ellipse','line','polygon','text'].includes(tool)){gesture={kind:'draw',tool,point,before};return;}
   if(tool==='pen'){const p={x:e.clientX+scrollX,y:e.clientY+scrollY};if(pen.length>2&&Math.hypot(p.x-pen[0].x,p.y-pen[0].y)<8){send('source-draw',{kind:'pen',points:pen,closed:true});pen=[];draw();return;}pen.push({...p,in:{...p},out:{...p}});gesture={kind:'pen',point,before};draw();send('source-command',{action:'pen-point',count:pen.length});return;}
@@ -1092,7 +1092,9 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
    const axis=g.property==='column-gap'||g.property==='padding-left'||g.property==='padding-right'?'x':'y';
    const movement=(axis==='x'?b.x-a.x:b.y-a.y)*(g.kind==='layout-padding'?sign:1);
    const value=Math.max(0,Math.round((g.value+movement)*100)/100),p=patches[g.key]??={};
-   (p.css??={})[g.property]=value+'px';
+   // Returning to the initial value must preserve the authored declaration,
+   // rather than introducing a redundant px override or an undo entry.
+   if(Math.abs(value-g.value)<.005){const old=g.before[g.key];if(old)patches[g.key]=copy(old);else delete patches[g.key];}else (p.css??={})[g.property]=value+'px';
    distanceHint={x:e.clientX,y:e.clientY,text:(g.kind==='layout-gap'?'布局间距':'容器内边距')+' · '+value+' px · 预览中，松开应用 / Esc 取消'};
    apply();draw();stylePreview();return;
   }
