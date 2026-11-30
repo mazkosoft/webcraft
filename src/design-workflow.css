@@ -227,7 +227,7 @@
 @media(max-width:1250px){
  #source-workbench .source-header .workbench-version{display:none}
  #source-workbench .studio-workflow-actions #studio-more-tools{font-size:0}
- #source-workbench .studio-workflow-actions #studio-more-tools::after{content:"对齐";font-size:12px}
+ #source-workbench .studio-workflow-actions #studio-more-tools::after{content:"工具";font-size:12px}
 }
 @media(max-width:1050px){
  #source-workbench .context-quickbar>.context-target{display:none}

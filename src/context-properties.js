@@ -135,7 +135,7 @@ export function createContextProperties({root,before,getState,command,openLayout
  const gradientActions=document.createElement('div');gradientActions.className='quick-gradient-actions';for(const [name,label,action]of [['edit','渐变',openGradient],['reverse','反向',reverseGradient]]){const b=document.createElement('button');b.dataset.quickGradient=name;b.textContent=label;b.title=name==='edit'?'打开当前目标的可视渐变编辑窗口':'反转当前目标的渐变色标';b.onclick=action;gradientActions.append(b);}fields.append(gradientActions);
  const showTask=document.createElement('button');showTask.type='button';showTask.textContent='显示任务栏';showTask.dataset.uxTaskRestore='';showTask.hidden=true;showTask.onclick=()=>{ordinaryHidden=false;refresh();};fields.append(showTask);
  const more=document.createElement('details');more.className='ws-window-menu quick-more';
- more.innerHTML='<summary aria-label="更多快捷属性">更多</summary><div class="ws-window-list quick-overflow-fields" aria-label="更多快捷属性"></div>';
+ more.innerHTML='<summary aria-label="更多属性">更多属性</summary><div class="ws-window-list quick-overflow-fields" aria-label="更多快捷属性"></div>';
  const overflow=more.lastElementChild,controls=[paint,layout,...[...fields.children].filter(field=>field!==paint&&field!==layout)],labels=new Map();
  for(const label of fields.querySelectorAll('[data-quick-field]'))labels.set(label.dataset.quickField,label);
  element.insertBefore(more,split);

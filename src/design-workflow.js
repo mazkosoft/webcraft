@@ -11,13 +11,26 @@ export function installDesignWorkflow(root,{showPanel,openCommands,focusCanvas})
  actions.setAttribute('role','group');
  actions.setAttribute('aria-label','工作区操作');
  const more=document.createElement('button');more.type='button';more.id='studio-more-tools';
- more.textContent='更多';more.title='对齐基准、精确分布与当前工具参数';more.setAttribute('aria-pressed','false');
+ more.textContent='工具选项';more.setAttribute('aria-label','工具选项');more.title='对齐基准、精确分布与当前工具参数';more.setAttribute('aria-pressed','false');
  actions.append(more);bar.append(actions);
  const fixed=mountFixedOptions(root,bar,openCommands);
  const pageNavigator=mountPageNavigator(root.querySelector('#source-entry'));
  const advanced=root.querySelector('.context-toolbar');
  advanced.setAttribute('popover','auto');
- advanced.addEventListener('toggle',()=>{const open=advanced.matches(':popover-open');root.classList.toggle('design-show-advanced',open);more.setAttribute('aria-pressed',String(open));});
+ // Tie the invoker to the native popover so a second pointer click does not
+ // light-dismiss it on pointerdown and then inadvertently open it again.
+ more.popoverTargetElement=advanced;
+ more.popoverTargetAction='toggle';
+ more.addEventListener('click',event=>{if(advanced.inert)event.preventDefault();});
+ advanced.addEventListener('toggle',()=>{
+  const open=advanced.matches(':popover-open');
+  root.classList.toggle('design-show-advanced',open);
+  more.setAttribute('aria-pressed',String(open));
+  if(!open)return;
+  const rect=more.getBoundingClientRect();
+  advanced.style.left=Math.max(8,Math.min(rect.right-advanced.offsetWidth,innerWidth-advanced.offsetWidth-8))+'px';
+  advanced.style.top=rect.bottom+5+'px';
+ });
  const preset=document.createElement('select');preset.className='v3-workspace-preset';preset.setAttribute('aria-label','切换工作区');preset.innerHTML='<option value="">工作区</option><option value="design">设计</option><option value="animation">动画</option><option value="compact">专注画布</option>';preset.onchange=()=>{const original=root.querySelector('select[aria-label="工作区预设"]');if(original&&preset.value){original.value=preset.value;original.dispatchEvent(new Event('change',{bubbles:true}));}preset.value='';};
  const modebar=root.querySelector('.studio-modebar');if(modebar)modebar.append(preset);
  const command=document.createElement('button');command.type='button';command.id='studio-command-trigger';
@@ -33,12 +46,6 @@ export function installDesignWorkflow(root,{showPanel,openCommands,focusCanvas})
  root.addEventListener('click',onCategory);
  command.onclick=()=>openCommands();
  focus.onclick=()=>{const active=focus.getAttribute('aria-pressed')!=='true';focusCanvas(active);};
- more.onclick=()=>{
-  if(advanced.matches(':popover-open')){advanced.hidePopover();return;}
-  if(advanced.inert)return;
-  root.classList.add('design-show-advanced');advanced.showPopover();
-  const rect=more.getBoundingClientRect();advanced.style.left=Math.max(8,Math.min(rect.right-advanced.offsetWidth,innerWidth-advanced.offsetWidth-8))+'px';advanced.style.top=rect.bottom+5+'px';
- };
  return{
   updateSelection(){fixed.refresh();pageNavigator.refresh();},updateCount(){fixed.refresh();pageNavigator.refresh();},
   destroy(){fixed.destroy();pageNavigator.destroy();if(advanced.matches(':popover-open'))advanced.hidePopover();advanced.removeAttribute('popover');root.removeEventListener('studio:focus-change',focusChanged);root.removeEventListener('click',onCategory);actions.remove();preset.remove();command.remove();focus.remove();root.classList.remove('design-show-advanced');}

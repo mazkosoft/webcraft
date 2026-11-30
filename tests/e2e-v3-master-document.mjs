@@ -333,6 +333,7 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
   await page.locator('#m5-public-layout').selectOption({label:'作品集公共版式'});
   await page.locator('#m5-page-common').uncheck();
   await page.locator('#m5-page-create').click();
+  await frame.getByRole('heading',{name:'沿用公共版式',exact:true}).waitFor();
   const inheritedFooter=frame.locator('footer[data-studio-added]');
   await inheritedFooter.waitFor();
   assert.equal(await publicHeader.count(),0);
@@ -558,3 +559,4 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
   console.log(channel+' master canvas and linked instances passed');
  }finally{await browser.close();}
 }
+
