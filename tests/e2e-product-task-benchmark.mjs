@@ -31,7 +31,7 @@ async function task(name,execute){
  }));
  async function op(label,run){
   const t=performance.now(),entry={label};
-  try{return await run();}catch(error){entry.blocker=error.message.split('\n')[0];throw error;}
+  try{return await run();}catch(error){entry.blocker=error.message.split('\n').slice(0,6).join('\n');throw error;}
   finally{entry.ms=Math.round(performance.now()-t);entry.ui=await state();ops.push(entry);}
  }
  async function click(s,label=s){
@@ -85,7 +85,7 @@ async function task(name,execute){
   await execute({page,frame,op,click,field,width,draw,handle,save,zip,measured});
   assert.deepEqual(errors,[],'Unexpected editor browser errors');
   measured.success=true;
- }catch(error){measured.success=false;measured.blocker=error.message.split('\n')[0];}
+ }catch(error){measured.success=false;measured.blocker=error.message.split('\n').slice(0,6).join('\n');}
  finally{
   measured.totalMs=Math.round(performance.now()-start);
   measured.actions=ops.length;
@@ -101,10 +101,12 @@ try{
  await task('blank-home',async({page,frame,click,op,width,draw,handle,save,zip,measured})=>{
   await click('#home-guided','从空白开始');const step=name=>page.locator('.guided-creation[data-creation-step="'+name+'"]').waitFor();
   const action=label=>click('[data-creation-action]',label);
+  await step('style-start');
+  await click('[data-creation-skip]','选择先搭版式');
   await step('region');await frame.locator('[data-creation-canvas-hint]').waitFor();
   const columnsStart=performance.now();
-  await draw();await click('[data-region-apply]','确认区域');await step('split');
-  await action('分成两栏');await step('proportion');await handle('layout-grid-track',65);await step('gap');
+  await draw();await step('split');
+  await op('在画布分成两栏',()=>frame.locator('studio-overlay [data-frame-split-canvas][data-frame-split-axis=columns]').click());await step('proportion');await handle('layout-grid-track',65);await step('gap');
   measured.asymmetricColumnsMs=Math.round(performance.now()-columnsStart);
   await handle('layout-gap',24);await step('content');
   await op('输入首页标题',()=>page.locator('[data-creation-heading]').fill('石与竹设计'));
@@ -190,6 +192,7 @@ try{
   measured.directColumnsActions=measured.ops.length-firstAction;
   await click('#source-undo','撤销分割');
   await section.locator(':scope > section').first().waitFor({state:'detached'});
+  await op('重新选择画框',()=>section.click());
   await click('.quick-frame-split>summary','再次选择分割方式');
   await click('[data-quick-split=stack]','分成上下两区');
   await section.locator(':scope > section').nth(1).waitFor();
@@ -216,7 +219,8 @@ try{
   const reuseStart=measured.ops.length;
   await select(second);
   await click('[data-save-look]','打开选区的样式库快捷入口');
-  await click('[data-site-apply-style]','将外观套用到当前区块');
+  const savedLook=page.getByRole('button',{name:'应用「作品封面」到 1 个图层',exact:true});
+  await op('将「作品封面」套用到当前区块',()=>savedLook.click());
   await second.and(frame.locator('.hs-style-作品封面')).waitFor();
   assert.equal(await second.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(99, 130, 147)');
   measured.reuseActions=measured.ops.length-reuseStart;
@@ -237,7 +241,7 @@ try{
   await click('[data-creation-free]','退出绘制');
   await select(section);
   await click('[data-category=layout]','检查画框的尺寸条件');
-  await click('.layout-advanced > summary','打开尺寸适应');
+  await click('.layout-advanced > summary:text-is("尺寸适应与高级转换")','打开尺寸适应');
   await click('.layout-dimension-limits > summary','打开比例和尺寸范围');
   await op('设为相对宽度 80%',async()=>{
    await page.locator('[data-size-constraint]').selectOption('width');
