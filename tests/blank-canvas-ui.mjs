@@ -2187,7 +2187,15 @@ async function canvasCreate(tool,{drag=false}={}){
   await untilFrame("document.querySelectorAll('[data-studio-added]').length===2",12000);
   const target=await frameEval("([...document.querySelectorAll('[data-studio-added]')].find(e=>e.dataset.studioAdded!=="+JSON.stringify(source)+"))?.dataset.studioAdded");
   const targetOriginal=await frameEval("document.querySelector('[data-studio-added="+JSON.stringify(target)+"] [data-vector-path]')?.getAttribute('d')");
-  await click('[data-paste-layer-style]');
+  const width=await evaluate('innerWidth');
+  await send('Emulation.setDeviceMetricsOverride',{width,height:520,deviceScaleFactor:1,mobile:false});
+  try{
+   // Reproduce a long property panel scrolled so the button lies behind the
+   // sticky category strip. The ordinary nearest-scroll action must reveal it.
+   const placement=await evaluate(`(async()=>{const button=document.querySelector('[data-paste-layer-style]'),inspector=button.closest('.source-inspector'),tabs=inspector.querySelector('.inspector-category-tabs');const r=button.getBoundingClientRect(),intended=inspector.scrollTop+r.top+r.height/2-inspector.getBoundingClientRect().top-tabs.getBoundingClientRect().height/2;inspector.scrollTop=intended;await new Promise(r=>requestAnimationFrame(r));const target=button.getBoundingClientRect(),cover=document.elementFromPoint(target.left+target.width/2,target.top+target.height/2);return {covered:tabs.contains(cover), intended,actual:inspector.scrollTop,max:inspector.scrollHeight-inspector.clientHeight,rect:target.toJSON(),tab:tabs.getBoundingClientRect().toJSON(),cover:cover?.outerHTML?.slice(0,240)};})()`);
+   if(!placement.covered)throw Error('Paint stack fixture did not scroll underneath sticky property tabs '+JSON.stringify(placement));
+   await click('[data-paste-layer-style]');
+  }finally{await send('Emulation.clearDeviceMetricsOverride');}
   await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(target)+"]')?.querySelectorAll('[data-vector-fill-layer]').length===2",12000);
   const pasted=await frameEval("(()=>{const e=document.querySelector('[data-studio-added="+JSON.stringify(target)+"]');return {fills:e.querySelectorAll('[data-vector-fill-layer]').length,strokes:e.querySelectorAll('[data-vector-stroke-layer]').length,shape:e.querySelector('[data-vector-path]')?.getAttribute('d')}})()");
   if(pasted.shape!==targetOriginal||pasted.fills!==2||pasted.strokes!==1)throw Error('Copied stacked paints changed destination geometry '+JSON.stringify(pasted));
