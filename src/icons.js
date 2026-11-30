@@ -9,4 +9,5 @@ Object.assign(paths,{more:"M5 12h.01M12 12h.01M19 12h.01",settings:"M4 7h16M4 17
 Object.assign(paths,{up:'m5 15 7-7 7 7',swap:'M3 8h18m-4-4 4 4-4 4M21 16H3m4-4-4 4 4 4',pen:'m4 20 4-1L21 6l-3-3L5 16zM14 7l3 3',gradient:'M3 4h18v16H3zM7 4v16M11 4v16M15 4v16M19 4v16'});
 Object.assign(paths,{magnet:'M5 3v10a7 7 0 0 0 14 0V3h-5v10a2 2 0 0 1-4 0V3zM5 7h5m4 0h5',ruler:'M3 7h18v10H3zM7 7v5m4-5v3m4-3v5m4-5v3'});
 Object.assign(paths,{tag:'M3 3h8l10 10-8 8L3 11zM7 7h.01'});
+Object.assign(paths,{direct:'M5 3l14 12-7 1-3 7zM5 3v4',fx:'M4 20l4-13q1-4 5-3M4 10h9m0 4 7 7m0-7-7 7'});
 export function icon(name,size=18){return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]||paths.box}"/></svg>`;}

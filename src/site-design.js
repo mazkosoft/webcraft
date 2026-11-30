@@ -455,7 +455,7 @@ export function createSiteDesign({getProject,getState,commitFiles,commitSiteThem
   }catch(error){status(error.message);}
  });
  tab('overview');
- return {element,library,refresh,dropStyle(id,key){
+ return {element,library,refresh,applyNamedStyle(id){const rule=namedStyles().find(item=>item.id===id);if(!rule)throw Error('该外观已移除');return applyStyle(rule);},dropStyle(id,key){
   const project=getProject(),path=project.entry,rule=namedStyles().find(item=>item.id===id);
   if(!rule||!getState().enabled||getState().key!==key)throw Error('请放到可设置外观的网页对象上');
   const root=element.closest('#source-workbench');

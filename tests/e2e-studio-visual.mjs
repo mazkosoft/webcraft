@@ -71,18 +71,20 @@ for(const [width,height] of [[1440,900],[1280,720],[1920,1080],[600,840],[390,84
    await page.locator('[data-category=common]').click();
    assert.equal(await frame.locator('studio-overlay [data-handle=layout-padding]').count(),0,'Returning to common inspector restores compact canvas controls');
   }
-  // A Frame should expose layout first, without forcing designers through CSS effects.
+  // Keep high-frequency transform and appearance visible; layout remains reachable.
   const inspectorState=await page.locator('.source-inspector').evaluate(el=>({
    kind:el.dataset.focusKind,category:el.dataset.category,
-   layoutOpen:el.querySelector('[data-module=layout]')?.open,
+   transformOpen:el.querySelector('[data-module=transform]')?.open,
+   layoutReachable:!el.querySelector('[data-module=layout]')?.classList.contains('category-excluded'),
    effectsOpen:el.querySelector('[data-module=effects]')?.open,
    scopeOpen:el.querySelector('.layout-scope-disclosure')?.open,
    scopeLabel:el.querySelector('[data-layout-scope-summary]')?.textContent
   }));
   assert.equal(inspectorState.kind,'container','New Frame should be selected as a container');
   assert.equal(inspectorState.category,'common','New Frame should open its common inspector');
-  assert.equal(inspectorState.layoutOpen,true,'Frame layout controls must be the first open task');
-  assert.equal(inspectorState.effectsOpen,false,'CSS effects must not displace default layout task');
+  assert.equal(inspectorState.transformOpen,true,'Frame transform controls must be open');
+  assert.equal(inspectorState.effectsOpen,true,'Frame appearance controls must be open');
+  assert.equal(inspectorState.layoutReachable,true,'Frame layout controls must remain reachable');
   assert.equal(inspectorState.scopeOpen,false,'Detailed breakpoint controls must be optional');
   assert(inspectorState.scopeLabel?.includes('\u6240\u6709\u5c4f\u5e55'),'Effective scope must remain visible in collapsed state');
   const look=page.locator('[data-quick-look]');await look.waitFor();

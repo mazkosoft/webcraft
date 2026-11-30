@@ -372,15 +372,16 @@ export function bindSourceEditor({saveCanvas,toast}){
    compile:(copy,width)=>compilePatches(copy.patches[copy.entry]||{},copy.files,width),
    editAt:width=>workspace?.reviewWidth(width)});
  });
+ const previewDisabled=new Map();
  async function refresh({preservePageView=true}={}){
   if(!project)return;
-  syncStyleBoardMode();pendingSelection=selected?.page===project.entry?{key:selected.selector,nativeId:selected.nativeId}:activeMaster?{key:activeMaster.key}:null;const ticket=++loadTicket,target=project,frame=$('#source-frame'),entry=project.entry,stale=()=>ticket!==loadTicket||project!==target||$('#source-frame')!==frame||!dialog.open;delete frame.dataset.previewReady;workspace?.loading({preservePageView});for(const el of dialog.querySelectorAll('button, #source-entry, #source-scripts'))el.disabled=true;status('正在加载原网页…');
+  syncStyleBoardMode();pendingSelection=selected?.page===project.entry?{key:selected.selector,nativeId:selected.nativeId}:activeMaster?{key:activeMaster.key}:null;const ticket=++loadTicket,target=project,frame=$('#source-frame'),entry=project.entry,stale=()=>ticket!==loadTicket||project!==target||$('#source-frame')!==frame||!dialog.open;delete frame.dataset.previewReady;workspace?.loading({preservePageView});for(const el of dialog.querySelectorAll('button, #source-entry, #source-scripts')){if(!previewDisabled.has(el))previewDisabled.set(el,el.disabled);el.disabled=true;}status('正在加载原网页…');
   try{
    prepareProjectBindings(target,validateSource);validateSource(target);const response=await fetch('/api/source-project',{method:'POST',headers:{'Content-Type':'application/json',...(session?.id?{'X-Webcraft-Replaces-Preview':session.id}:{})},body:JSON.stringify(target)});
    if(!response.ok){let message='原网页预览需要使用“启动编辑器.bat”启动，请关闭旧服务后重新启动';try{message=(await response.json()).error||message;}catch{}throw new Error(message);}
    const next=await response.json(),discard=()=>next.id?fetch('/api/source-project/'+next.id,{method:'DELETE'}).catch(()=>{}):Promise.resolve();if(stale()){await discard();return;}if(next.runtimeVersion!==runtimeVersion){await discard();throw new Error('预览服务版本过旧或不匹配，请关闭旧启动器，重新运行本目录的启动编辑器.bat');}await release();if(stale()){await discard();return;}session=next;selected=null;$('#source-selection').textContent='属性检查器';$('#source-properties').hidden=true;
    frame.src=isolatedPreviewURL();status('原目录与样式已保留');
-  }catch(e){if(!stale())onError(e);}finally{if(!stale()){for(const el of dialog.querySelectorAll('button, #source-entry, #source-scripts'))el.disabled=false;$('#source-undo').disabled=!history.length;$('#source-redo').disabled=!redo.length;$('#source-apply-file').disabled=$('#source-code').disabled;}}
+  }catch(e){if(!stale())onError(e);}finally{if(!stale()){for(const [el,disabled]of previewDisabled)if(el.isConnected)el.disabled=disabled;previewDisabled.clear();$('#source-undo').disabled=!history.length;$('#source-redo').disabled=!redo.length;$('#source-apply-file').disabled=$('#source-code').disabled;}}
  }
  // Pending source code is a draft, not a silent replacement for visual design changes.
  function flushCodeEditor(){
@@ -460,7 +461,7 @@ export function bindSourceEditor({saveCanvas,toast}){
     if(!safeFlushCodeEditor().ok)return;
     const viewChanged=workspace?.capturePageView();
     if((dirty||draft||viewChanged||documentPhase!=='saved')&&!await save())return;
-    overview?.close();overview=null;await release();workspace?.destroy();workspace=null;
+    overview?.close();overview=null;await release();designFlow?.destroy();designFlow=null;workspace?.destroy();workspace=null;
     $('#source-frame').src='about:blank';
     stopTargetFeedback?.();stopTargetFeedback=null;designSession.clear('html');
     if(close){project=null;history=[];redo=[];authorityToken=null;dirty=false;pendingSelection=null;}
@@ -837,7 +838,7 @@ export function bindSourceEditor({saveCanvas,toast}){
    openSiteAction:(action,progress)=>{
     if(action==='theme'&&project.entry!==project.editorStylePage)$('#source-style-board')?.click();
     if(action==='style-example')$('#source-style-example')?.click();
-    if(action==='style-library'){workspace?.showPanel('layers');$('[data-source-mode=styles]')?.click();}
+    if(action==='style-library')workspace?.showPanel('styles');
     if(action==='components')m5Workbench?.open();
     if(action==='appearance'||action==='interaction'){
      if($('#source-select-mode')?.checked===false)$('#source-preview-mode')?.click();
@@ -1629,6 +1630,8 @@ export function bindSourceEditor({saveCanvas,toast}){
   const stylePanel=$('#left-panel-styles');
   const resourceMime='application/x-webcraft-project-resource';
   resourcePanel.addEventListener('dragstart',event=>{
+   const assetPath=event.target.closest('[data-asset-drag]')?.dataset.assetDrag;
+   if(assetPath){if(activeMaster||project.entry===project.editorStylePage||$('.source-center').classList.contains('is-artboard-overview'))return;draggedResource={id:assetPath,path:project.entry,owner:project,kind:'asset'};event.dataTransfer.setData(resourceMime,assetPath);event.dataTransfer.effectAllowed='copy';layoutDropZone.dataset.resourceKind='asset';layoutDropZone.textContent='放置图片素材';layoutDropZone.hidden=false;return;}
    const layoutId=event.target.closest('[data-public-layout-drag]')?.dataset.publicLayoutDrag;
    const componentId=event.target.closest('[data-component-drag]')?.dataset.componentDrag;
    const layout=project.publicLayouts?.find(item=>item.id===layoutId);
@@ -1643,7 +1646,7 @@ export function bindSourceEditor({saveCanvas,toast}){
    layoutDropZone.textContent=layout?'应用「'+layout.name+'」到当前页面 · 保留正文':'放置共享组件「'+component.name+'」';
    layoutDropZone.hidden=false;
   });
-  stylePanel.addEventListener('dragstart',event=>{
+  const startStyleDrag=event=>{
    const item=event.target.closest('[data-style-drag]');
    if(!item||activeMaster||project.entry===project.editorStylePage||$('.source-center').classList.contains('is-artboard-overview'))return;
    draggedResource={id:item.dataset.styleDrag,path:project.entry,owner:project,kind:'style'};
@@ -1652,7 +1655,9 @@ export function bindSourceEditor({saveCanvas,toast}){
    layoutDropZone.dataset.resourceKind='style';
    layoutDropZone.textContent='拖到要应用外观的对象';
    layoutDropZone.hidden=false;
-  });
+  };
+  stylePanel.addEventListener('dragstart',startStyleDrag);
+  resourcePanel.addEventListener('dragstart',startStyleDrag);
   const finishResourceDrag=()=>{draggedResource=null;layoutDropZone.hidden=true;layoutDropZone.removeAttribute('data-valid-drop');};
   resourcePanel.addEventListener('dragend',finishResourceDrag);
   stylePanel.addEventListener('dragend',finishResourceDrag);
@@ -1680,6 +1685,7 @@ export function bindSourceEditor({saveCanvas,toast}){
    const point=workspace?.canvasDropPoint(event.clientX,event.clientY);
    if(!point)return;
    if(kind==='style'){workspace.dropStyle(id,event.clientX,event.clientY);return;}
+   if(kind==='asset'){await workspace.insertAsset(id,point);return;}
    try{
     const {key}=await commitM5Change('放置共享组件',p=>addInstance(p,path,id,point));
     if(project===owner&&project.entry===path){
@@ -1963,9 +1969,10 @@ export function bindSourceEditor({saveCanvas,toast}){
   resourcesButton.className='canvas-resource-browser';
   resourcesButton.textContent='资源浏览器';
   resourcesButton.setAttribute('aria-controls','left-panel-resources');
+  resourcesButton.setAttribute('aria-expanded','false');
   resourcesButton.onclick=()=>{
-   workspace?.showPanel('layers');
-   $('#left-tab-resources').click();
+   if(!dialog.dispatchEvent(new CustomEvent('webcraft:toggle-resources',{cancelable:true})))return;
+   workspace?.showPanel('resources');
    $('#left-panel-resources input[type="search"]')?.focus({preventScroll:true});
   };
   footer.querySelector('.dom-quick-add').before(resourcesButton);
@@ -2205,9 +2212,9 @@ export function bindSourceEditor({saveCanvas,toast}){
    {id:'close',label:'关闭文档',group:'文件',run:()=>$('#source-close').click()},
    {id:'undo',label:'撤销',group:'编辑',hint:'Ctrl Z',enabled:()=>history.length>0,run:()=>undo(false)},
    {id:'redo',label:'重做',group:'编辑',hint:'Ctrl Shift Z',enabled:()=>redo.length>0,run:()=>undo(true)},
-   {id:'layers',label:'显示图层面板',group:'视图',keywords:'图层 layer',run:()=>$('[data-source-mode="layers"]')?.click()},
-   {id:'styles',label:'显示样式库',group:'视图',keywords:'样式 css',run:()=>$('[data-source-mode="styles"]')?.click()},
-   {id:'structure',label:'显示页面结构',group:'视图',keywords:'结构 大纲 outline',run:()=>{workspace.showPanel('layers');$('[data-source-mode="layers"]').click();}},
+   {id:'layers',label:'显示图层面板',group:'视图',keywords:'图层 layer',run:()=>workspace.showPanel('layers')},
+   {id:'styles',label:'显示样式库',group:'视图',keywords:'样式 css',run:()=>workspace.showPanel('styles')},
+   {id:'structure',label:'显示页面结构',group:'视图',keywords:'结构 大纲 outline',run:()=>workspace.showPanel('layers')},
    {id:'code',label:'展开源代码面板',group:'视图',keywords:'源码 html',run:()=>{const panel=$('.source-code-panel');if(panel)panel.open=!panel.open;}},
    {id:'fit',label:'画布适应窗口',group:'视图',keywords:'缩放 适应 zoom',run:()=>$('[data-dom-action="fit"]')?.click()},
    {id:'site',label:'打开网站设计面板',group:'视图',keywords:'网站设计 风格',run:()=>$('.site-design-entry')?.click()},
@@ -2244,7 +2251,7 @@ export function bindSourceEditor({saveCanvas,toast}){
   if(d?.type==='source-resources'&&Array.isArray(d.missing)){
    let list=$('#source-resources');if(!list){list=document.createElement('details');list.id='source-resources';list.innerHTML='<summary>资源加载诊断</summary><ul></ul>';$('.source-inspector').append(list);}const ul=list.querySelector('ul');ul.replaceChildren();for(const path of d.missing.slice(0,50)){const li=document.createElement('li');li.textContent=String(path).slice(0,500);ul.append(li);}
   }
-  if(d?.type!=='source-select'||d.page!==project.entry||typeof d.selector!=='string'||d.selector.length>3000)return;
+  if(d?.type!=='source-select'||d.page!==project.entry||typeof d.selector!=='string'||d.selector.length>3000||designSession.get().keys.length!==1||designSession.get().activeKey!==d.selector)return;
   designFlow?.updateSelection(d);guidedCreation?.coachSelection(d);
   const capture=$('#source-style-capture');if(capture)capture.disabled=d.nodeType===3||!!d.locked||!['section','article','div','main','aside'].includes(d.tag);
   if(selected?.selector!==d.selector||selected?.page!==d.page)delete $('#source-text').dataset.dirty;selected=d;m5Workbench?.refresh();$('#source-entry')?.dispatchEvent(new Event('page-selection'));if($('#source-class')!==document.activeElement)$('#source-class').value=d.attributes?.class||'';$('#source-class').dataset.original=d.attributes?.class||'';$('#source-class').disabled=d.nodeType===3||!!d.locked;$('#source-class').closest('label').hidden=d.nodeType===3;$('#source-selection').textContent=d.name||d.design?.name||d.tag;$('#source-properties').hidden=false;$('#source-text').disabled=d.text===null||!!d.runtimeOnly;if($('#source-text')!==document.activeElement&&!$('#source-text').dataset.dirty)$('#source-text').value=d.text===null?'':d.text;$('#source-text').placeholder=d.text===null?'请先选择具体文字图层':'输入文字内容';$('#source-text-note').textContent=d.runtimeOnly?'这是运行时替换的文本；请选择父对象或编辑源码。':d.nodeType===3?'这段文字与父元素共用样式。':d.text===null?'展开容器并选择具体文字节点后编辑。':'';$('#source-text-parent').hidden=!d.owner;

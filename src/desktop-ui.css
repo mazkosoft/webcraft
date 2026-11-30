@@ -109,7 +109,7 @@
 #source-workbench .appearance-fields label:has(input[type=number]){display:grid;align-items:center;gap:4px;min-height:var(--ui-field);}
 #source-workbench .appearance-fields label:has(input[type=number])>input{grid-column:2;grid-row:1;margin:0}
 #source-workbench .appearance-fields label:has(input[type=number])>.scrub-mark{left:40px;right:auto;top:7px;width:10px}
-#source-workbench .source-inspector[data-has-selection=false]>.parameter-module,#source-workbench .source-inspector[data-has-selection=false]>.module-reset{display:none!important}
+#source-workbench .source-inspector[data-has-selection=false]>.parameter-module:not([data-module=transform],[data-module=effects]),#source-workbench .source-inspector[data-has-selection=false]>.module-reset{display:none!important}
 #source-workbench .source-preview iframe{min-height:0}
 #source-workbench .dock-panel.is-floating.is-collapsed{min-height:28px;height:28px!important;resize:none}
 #source-workbench :is(.ws-left,.ws-right)[data-mode=icons]{overflow:visible;z-index:65;background:#292929}

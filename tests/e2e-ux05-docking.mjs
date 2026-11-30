@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {mkdir} from 'node:fs/promises';
+import {resolve} from 'node:path';
+const {chromium}=createRequire(import.meta.url)(process.env.STUDIO_PLAYWRIGHT||'playwright');
+const output=resolve('test-results/ux05/docking');await mkdir(output,{recursive:true});
+for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(',')){
+ const browser=await chromium.launch({channel});let page;
+ try{
+  page=await browser.newPage({viewport:{width:1440,height:900}});page.setDefaultTimeout(10000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(process.env.WEBCRAFT_TEST_URL);await page.locator('#home-open-paste').click();await page.locator('#source-paste-text').fill('<!doctype html><title>Docking</title><section id="card" style="width:240px;height:120px;background:#cfd9df">Card</section>');await page.locator('#source-paste-import').click();await page.locator('#source-frame[data-preview-ready=true]').waitFor();
+  const tab=id=>page.locator(`[data-panel-tab="${id}"]`),panel=id=>page.locator(`[data-panel="${id}"]`);
+  const group=id=>page.locator(`[data-dock-group="${id}"]`),side=id=>panel(id).evaluate(el=>el.closest('[data-dock]').dataset.dock);
+  const groupOf=id=>panel(id).evaluate(el=>el.closest('[data-dock-group]')?.dataset.dockGroup||null);
+  async function point(locator){const b=await locator.boundingBox();assert(b,'No visible rectangle: '+locator);return{x:b.x+b.width/2,y:b.y+b.height/2};}
+  async function drag(from,to,cancel=false){const a=await point(from),b=typeof to.boundingBox==='function'?await point(to):to;await page.mouse.move(a.x,a.y);await page.mouse.down();await page.mouse.move(b.x,b.y,{steps:12});if(cancel)await page.keyboard.press('Escape');await page.mouse.up();}
+  const screenshot=name=>page.screenshot({path:resolve(output,channel+'-'+name+'.png')});
+  assert.equal(await groupOf('pages'),'left-upper');assert.equal(await groupOf('layers'),'left-lower');assert.equal(await tab('pages').getAttribute('aria-selected'),'true');assert.equal(await tab('layers').getAttribute('aria-selected'),'true');await screenshot('01-default');
+  await tab('resources').click();await panel('resources').locator('input[type=search]').fill('保留搜索');await page.evaluate(()=>window.__resourceIdentity=document.querySelector('#left-panel-resources'));
+  await drag(tab('resources'),await point(page.locator('.source-preview')));await panel('resources').locator('.dock-header').waitFor();assert.equal(await side('resources'),'float');assert.equal(await tab('layers').getAttribute('aria-selected'),'true');assert.equal(await panel('resources').locator('input[type=search]').inputValue(),'保留搜索');assert(await page.evaluate(()=>window.__resourceIdentity===document.querySelector('#left-panel-resources')));await screenshot('02-float');
+  // Move the floating window by its own title bar, not by a resource card.
+  const header=panel('resources').locator('.dock-header>span');const before=await panel('resources').boundingBox();await drag(header,{x:before.x+before.width/2+75,y:before.y+50});const after=await panel('resources').boundingBox();assert(Math.abs(after.x-before.x)>10||Math.abs(after.y-before.y)>10);assert.equal(await side('resources'),'float');
+  await drag(header,tab('properties'));await tab('resources').waitFor();assert.equal(await side('resources'),'right');assert.equal(await groupOf('resources'),await groupOf('properties'));assert(await page.evaluate(()=>window.__resourceIdentity===document.querySelector('#left-panel-resources')));await screenshot('03-right-group');
+  // Cancel a tab tear-out; membership and layout should be restored.
+  const rightGroup=await groupOf('resources');await drag(tab('resources'),await point(page.locator('.source-preview')),true);assert.equal(await groupOf('resources'),rightGroup);assert.equal(await side('resources'),'right');
+  // Drag a tab to the lower edge of an existing group to make a third group.
+  const g=await group('left-upper').boundingBox();assert(g);await drag(tab('styles'),{x:g.x+g.width/2,y:g.y+g.height-8});assert.equal(await side('styles'),'left');assert.notEqual(await groupOf('styles'),'left-upper');assert.notEqual(await groupOf('styles'),'left-lower');await screenshot('04-split-group');
+  // Footer expands the same resource view in the bottom dock, never clones it.
+  await page.locator('.canvas-resource-browser').click();assert.equal(await side('resources'),'bottom');assert(await page.evaluate(()=>window.__resourceIdentity===document.querySelector('#left-panel-resources')));assert.equal(await page.locator('#left-panel-resources').count(),1);await screenshot('05-bottom');
+  await page.locator('.canvas-resource-browser').click();assert.equal(await panel('resources').isVisible(),false);await page.locator('.canvas-resource-browser').click();assert.equal(await side('resources'),'bottom');await panel('resources').waitFor();
+  // Verify group heights and persistence (keyboard adjustment is deterministic).
+  const splitter=group('left-upper').locator('.dock-group-grip');const ratio=Number(await splitter.getAttribute('aria-valuenow'));await splitter.press('ArrowDown');assert(Number(await splitter.getAttribute('aria-valuenow'))>ratio);const savedRatio=await splitter.getAttribute('aria-valuenow');const styleGroup=await groupOf('styles');
+  await page.keyboard.press('Control+s');await page.locator('#source-save-state[data-state=saved]').waitFor();await page.reload();await page.locator('#home-resume').click();await page.locator('#source-frame[data-preview-ready=true]').waitFor();assert.equal(await side('resources'),'bottom');assert.equal(await groupOf('styles'),styleGroup);assert.equal(await splitter.getAttribute('aria-valuenow'),savedRatio);await screenshot('06-restored');
+  const menu=page.locator('.ws-window-menu').filter({has:page.locator('[data-workspace-reset]')});await menu.locator('summary').click();await menu.locator('[data-workspace-reset]').click();assert.equal(await groupOf('resources'),'left-upper');assert.equal(await groupOf('styles'),'left-upper');assert.equal(await groupOf('paths'),'left-lower');await screenshot('07-reset');
+  assert.deepEqual(errors,[]);console.log(channel+' UX05 dock identity, drag, split, regroup, cancellation, persistence and reset PASS');
+ }catch(error){await page?.screenshot({path:resolve(output,channel+'-failure.png')}).catch(()=>{});throw error;}finally{await browser.close();}
+}

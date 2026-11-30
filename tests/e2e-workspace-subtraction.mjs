@@ -23,13 +23,15 @@ try{
  await page.goto(process.env.WEBCRAFT_TEST_URL);await click('#home-new');
  await frame.locator('html[data-studio-editing=true]').waitFor({state:'attached'});
  await task('empty-inspector',async()=>{
-  assert.equal(await page.locator('.source-inspector [data-module]:visible').count(),0);
+  assert.deepEqual((await page.locator('.source-inspector [data-module]:visible').evaluateAll(nodes=>nodes.map(n=>n.dataset.module))).sort(),['effects','transform']);
+  assert(await page.locator('.source-inspector [data-dom-prop]').evaluateAll(nodes=>nodes.every(n=>n.disabled&&n.value==='')));
+  assert(await page.locator('.source-inspector :is([data-module=transform],[data-module=effects])>.parameter-module-content').evaluateAll(nodes=>nodes.length===2&&nodes.every(n=>n.inert)));
   assert.equal(await page.locator('.source-inspector .layout-responsive-options:visible').count(),0);
   await page.screenshot({path:dir+'/empty-inspector.png'});
   return {};
  });
  await task('toolbar-and-layer-workflow',async()=>{
-  assert.equal(await page.locator('.dom-tools .tool-family>.tool-primary').count(),6);
+  assert.equal(await page.locator('.dom-tools .tool-family>.tool-primary').count(),8);
   assert.equal(await page.locator('.tool-family-toggle').count(),0);
   assert.equal(await page.locator('.source-files .layer-footer,.source-files .layer-advanced-actions').count(),0);
   assert.equal(await page.locator('[data-dom-tool=ellipse]').isVisible(),false);

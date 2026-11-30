@@ -55,8 +55,8 @@ export function planStaticAddedElement(selector,patch,{path='index.html',assets=
  if(d.x!==undefined&&!numeric(d.x,-100000,100000))return null;
  if(d.y!==undefined&&!numeric(d.y,-100000,100000))return null;
  if(d.rotation!==undefined&&!numeric(d.rotation,-100000,100000))return null;
- if(d.scaleX!==undefined&&!numeric(d.scaleX,.01,100))return null;
- if(d.scaleY!==undefined&&!numeric(d.scaleY,.01,100))return null;
+ if(d.scaleX!==undefined&&(typeof d.scaleX!=='number'||!numeric(Math.abs(d.scaleX),.01,100)))return null;
+ if(d.scaleY!==undefined&&(typeof d.scaleY!=='number'||!numeric(Math.abs(d.scaleY),.01,100)))return null;
  // The canvas applies design transforms after local CSS. Promoting a patch
  // that separately overrides those CSS longhands would silently change the
  // computed cascade, so retain the tested runtime fallback for such objects.

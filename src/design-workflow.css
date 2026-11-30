@@ -106,7 +106,7 @@
 #source-workbench .field-unit {color:#959595;font-size:10px}
 #source-workbench .choice-buttons button {min-height:28px;color:#d2d2d2;border:1px solid #505050;background:var(--ui-toolbar);border-radius:3px}
 #source-workbench .choice-buttons button[aria-pressed=true] {background:var(--ui-selected);border-color:#868686;color:var(--ui-selected-text)}
-#source-workbench .source-inspector:not([data-has-selection="true"]):not(:has(.style-edit-context[data-edit-scope="shared"])) .parameter-module {display:none}
+#source-workbench .source-inspector:not([data-has-selection="true"]):not(:has(.style-edit-context[data-edit-scope="shared"])) .parameter-module:not([data-module=transform],[data-module=effects]) {display:none}
 #source-workbench .source-center {position:relative}
 #source-workbench .dom-canvas-bar {min-height:30px;height:auto;background:var(--ui-surface);border-top:1px solid #424242;color:#bcbcbc}
 #source-workbench .dom-canvas-bar button {height:25px;min-height:25px;color:#d0d0d0;font-size:11px!important}
@@ -1515,7 +1515,7 @@
 #source-workbench .source-inspector [data-module]>summary{min-height:36px;font-size:12px;font-weight:600}
 #source-workbench .source-inspector :is(input,select,button){font-size:12px;font-variant-numeric:tabular-nums}
 #source-workbench .source-inspector :is(input[type=number],input[type=text],select){min-height:30px;border-radius:4px}
-#source-workbench .source-inspector:not([data-has-selection=true]) :is([data-module],.style-edit-context,.inspector-target-kind,.style-transfer-actions,.inspector-interaction-intro,.selection-path,.inspector-scope-feedback){display:none!important}
+#source-workbench .source-inspector:not([data-has-selection=true]) :is([data-module]:not([data-module=transform],[data-module=effects]),.style-edit-context,.inspector-target-kind,.style-transfer-actions,.inspector-interaction-intro,.selection-path,.inspector-scope-feedback){display:none!important}
 #source-workbench .source-inspector:not([data-has-selection=true]) #source-selection{font-size:14px;color:#e8e8e8;padding:4px 0 12px}
 #source-workbench .source-inspector:not([data-has-selection=true])::after{content:"在画布上选择对象以编辑。";display:block;color:#aaa;font-size:12px;line-height:1.7}
 #source-workbench .source-inspector:not([data-has-selection=true]) .workspace-technical{display:none}

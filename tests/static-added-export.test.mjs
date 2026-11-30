@@ -103,7 +103,7 @@ test('advanced workflows and unsafe dimensions always retain the previous runtim
   p=>p.appearance={before:{css:{}}},p=>p.states={invalid:{opacity:.6}},
   p=>p.element.x=Infinity,p=>p.element.h=0,p=>p.element.w=-2,
   p=>p.element.y=NaN,p=>p.design.rotation=Infinity,
-  p=>p.design.scaleX=0,p=>p.design.scaleY=-1,
+  p=>p.design.scaleX=0,p=>p.design.scaleY=-.001,p=>p.design.scaleY=-101,
   p=>p.css={translate:'40px 10px'},p=>p.css={rotate:'30deg'},p=>p.css={scale:'2 1'},
   p=>p.design.z=Infinity,p=>p.element.src='javascript:alert(1)',
   p=>p.element.text={value:'not-text'}
@@ -111,5 +111,14 @@ test('advanced workflows and unsafe dimensions always retain the previous runtim
  for(const mutate of additions){
   const p=textPatch();mutate(p);
   assert.equal(planStaticAddedElement(selector,p),null);
+ }
+});
+
+// Negative scales are intentional reflection transforms, not unsafe dimensions.
+test('explicit horizontal and vertical reflections are retained by static export planning',()=>{
+ for(const original of [textPatch(),shapePatch()]){
+  const patch=structuredClone(original);patch.design.scaleX=-1;patch.design.scaleY=-2;
+  const plan=planStaticAddedElement(selector,patch);assert.ok(plan);
+  assert.equal(plan.scaleX,-1);assert.equal(plan.scaleY,-2);
  }
 });

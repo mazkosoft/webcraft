@@ -1,0 +1,46 @@
+/** Actual-browser acceptance for the latest integrated UI changes.
+ * No fixture mutation after import; only real editor actions change the page.
+ * Run with STUDIO_SUITES=v3-ux-integration in the existing GUI runner. */
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+const {chromium}=createRequire(import.meta.url)(process.env.STUDIO_PLAYWRIGHT||'playwright');
+const out=resolve('test-results/v3-ux-integration'),fixture=resolve(out,'fixture');
+await mkdir(fixture,{recursive:true});
+await writeFile(resolve(fixture,'index.html'),'<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:20px}#card{width:280px;height:180px;background-color:#2468ac;opacity:.8;border:2px solid #123;color:#fff}#other{width:200px;height:80px;background-color:#fff}</style><div id="card">Card</div><div id="other">Other</div>');
+await writeFile(resolve(fixture,'pixel.png'),Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRk0AAAAASUVORK5CYII=','base64'));
+const browser=await chromium.launch({channel:process.env.WEBCRAFT_CHANNEL||'chrome',headless:process.env.WEBCRAFT_HEADED!=='1'});
+const page=await browser.newPage({viewport:{width:1440,height:900}});page.setDefaultTimeout(12000);
+const errors=[];page.on('pageerror',e=>errors.push(e.message));
+const frame=page.frameLocator('#source-frame');
+const live=()=>page.frames().find(f=>f.parentFrame()&&f.url().includes('index.html'))||page.frames().find(f=>f.parentFrame());
+const waitStyle=(selector,property,value)=>live().waitForFunction(({selector,property,value})=>getComputedStyle(document.querySelector(selector)).getPropertyValue(property)===value,{selector,property,value});
+try{
+ await page.goto(process.env.STUDIO_URL||process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:4287');
+ await page.locator('#source-folder').setInputFiles(fixture);
+ await page.locator('#source-frame[data-preview-ready=true]').waitFor();await frame.locator('#card').waitFor();
+ await frame.locator('#card').click({position:{x:12,y:90}});
+ await page.locator('[data-category=appearance]:enabled').click();
+ const alpha=page.locator('[data-module=effects] [data-fill-alpha]');await alpha.waitFor({state:'visible'});
+ assert.equal(await alpha.inputValue(),'100');
+ await alpha.fill('45');await alpha.press('Tab');
+ await waitStyle('#card','background-color','rgba(36, 104, 172, 0.45)');
+ assert.equal(await frame.locator('#card').evaluate(el=>getComputedStyle(el).opacity),'0.8');
+ assert.equal(await frame.locator('#card').evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
+ await page.screenshot({path:resolve(out,'solid-fill.png')});
+ await page.locator('[data-canvas-view=outline]').click();
+ await frame.locator('studio-overlay [data-studio-outline]').waitFor();
+ await page.screenshot({path:resolve(out,'outline.png')});
+ assert.equal(await frame.locator('#card').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(36, 104, 172, 0.45)');
+ await page.locator('[data-canvas-view=design]').click();
+ await frame.locator('studio-overlay [data-studio-outline]').waitFor({state:'detached'});
+ await frame.locator('#other').click({position:{x:12,y:50}});
+ await page.waitForFunction(()=>document.querySelector('[data-fill-alpha]')?.value==='100');
+ await page.locator('[data-source-mode=resources]').click();
+ const asset=page.locator('[data-asset-drag="pixel.png"]');await asset.waitFor({state:'visible'});
+ await asset.click();await frame.locator('img[data-studio-added]').waitFor();
+ assert.equal(await frame.locator('img[data-studio-added]').evaluate(el=>el.naturalWidth),1);
+ await page.screenshot({path:resolve(out,'asset.png')});
+ assert.deepEqual(errors,[]);console.log('PASS independent fill alpha, outline mode, selection refresh and raster asset insertion');
+}catch(error){console.error('Page errors:',errors);await page.screenshot({path:resolve(out,'failure.png')}).catch(()=>{});throw error;}finally{await browser.close();}
