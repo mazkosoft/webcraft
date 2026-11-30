@@ -2727,5 +2727,160 @@ async function canvasCreate(tool,{drag=false}={}){
   return {hover:true,focus:true,pressed:true,clickToggle:true,reopen:true,exportZIP:archived,
    reversibleEditable:true,privateManifestExcluded:true};
  });
+ await run('V01 project cover title metadata and keyboard open the correct saved project',async()=>{
+  const cases=[
+   {label:'V01 Studio Atlas',id:'v01-atlas',text:'Atlas content'},
+   {label:'V01 Type Workshop',id:'v01-type',text:'Type content'},
+  ];
+  const homeReady="document.querySelector('#studio-home')?.hidden===false";
+  const goHome=async()=>{
+   if(!await evaluate(homeReady))await click('#source-close');
+   await until(homeReady,14000);
+  };
+  for(const {label,id,text} of cases){
+   await goHome();
+   await click('#home-open-paste');
+   const markup=`<!doctype html><html><head><meta charset="utf-8"><title>${label}</title></head><body><h1 id="${id}">${text}</h1></body></html>`;
+   await evaluate(`document.querySelector('#source-paste-text').value=${JSON.stringify(markup)}`);
+   await click('#source-paste-import');
+   await untilFrame(`document.querySelector('#${id}')?.textContent===${JSON.stringify(text)}`,15000);
+   const entered=new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{ws.removeEventListener('message',onDialog);reject(Error('Project rename dialog did not open'));},8000);
+    function onDialog(event){
+     const message=JSON.parse(event.data);
+     if(message.method!=='Page.javascriptDialogOpening')return;
+     clearTimeout(timer);ws.removeEventListener('message',onDialog);
+     send('Page.handleJavaScriptDialog',{accept:true,promptText:label}).then(resolve,reject);
+    }
+    ws.addEventListener('message',onDialog);
+   });
+   await Promise.all([click('#source-project-name'),entered]);
+   await until(`document.querySelector('#source-project-name')?.textContent.trim()===${JSON.stringify(label)}`);
+   await click('#source-save');
+   await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",12000);
+  }
+  const openers=[
+   [0,'recent','grid','.ux-preview iframe'],
+   [1,'recent','grid','strong'],
+   [0,'all','list','small'],
+   [1,'all','list','empty card area'],
+   [0,'all','grid','keyboard'],
+  ];
+  const cleared=[];
+  for(const [index,section,mode,surface] of openers){
+   await goHome();
+   await click('.ux-navigation button:'+(section==='all'?'last-child':'first-child'));
+   await click('#studio-home .ux-viewbar [aria-label="'+(mode==='grid'?'缩略图视图':'列表视图')+'"]');
+   const target=cases[index],other=cases[1-index];
+   const query=`(() => Array.from(document.querySelectorAll('.home-recent-project')).filter(card=>!card.hidden).filter(card=>${JSON.stringify(cases.map(item=>item.label))}.includes(card.querySelector('strong')?.textContent)).length===2)()`;
+   await until(query,15000);
+   const cardId=await evaluate(`[...document.querySelectorAll('.home-recent-project')].find(card=>!card.hidden&&card.querySelector('strong')?.textContent===${JSON.stringify(target.label)})?.dataset.projectId`);
+   if(!cardId)throw Error('Saved project card missing: '+target.label);
+   const card='[data-project-id='+JSON.stringify(cardId)+']';
+   if(surface==='keyboard'){
+    await evaluate(`document.querySelector(${JSON.stringify(card+' button')}).focus()`);
+    const active=await evaluate("document.activeElement?.getAttribute('aria-label')");
+    if(active!=='打开网页工程：'+target.label)throw Error('Keyboard focused wrong project: '+active);
+    await send('Input.dispatchKeyEvent',{type:'keyDown',key:' ',code:'Space',text:' ',windowsVirtualKeyCode:32});
+    await send('Input.dispatchKeyEvent',{type:'keyUp',key:' ',code:'Space',windowsVirtualKeyCode:32});
+   }else if(surface.endsWith('iframe')){
+    await until(`document.querySelector(${JSON.stringify(card+' .ux-preview')})?.dataset.coverState==='ready'`,15000);
+    await click(card+' .ux-preview');
+   }else if(surface==='empty card area'){
+    const spot=await evaluate(`(()=>{const article=document.querySelector(${JSON.stringify(card)}),r=article.getBoundingClientRect(),x=r.right-12,y=r.top+r.height/2;return {x,y,empty:document.elementFromPoint(x,y)===article}})()`);
+    if(!spot.empty)throw Error('No empty card surface: '+JSON.stringify(spot));
+    await send('Input.dispatchMouseEvent',{type:'mousePressed',x:spot.x,y:spot.y,button:'left',clickCount:1});
+    await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:spot.x,y:spot.y,button:'left',clickCount:1});
+   }else await click(card+' '+surface);
+   try{
+    await until(`document.querySelector('#source-workbench')?.open&&document.querySelector('#source-project-name')?.textContent.trim()===${JSON.stringify(target.label)}`,15000);
+   }catch(error){
+    const seen=await evaluate("({opened:!!document.querySelector('#source-workbench')?.open,title:document.querySelector('#source-project-name')?.textContent,active:document.activeElement?.outerHTML?.slice(0,220),toast:document.querySelector('#toast')?.textContent})");
+    throw Error([section,mode,surface,target.label].join(' / ')+' could not reopen '+JSON.stringify(seen)+' after '+JSON.stringify(cleared));
+   }
+   await untilFrame(`document.querySelector('#${target.id}')?.textContent===${JSON.stringify(target.text)}&&!document.querySelector('#${other.id}')`,15000);
+   cleared.push({label:target.label,section,mode,surface});
+  }
+  await goHome();
+  await screenshot('v01-saved-project-cards');
+  return cleared;
+ });
+ await run('V33 native project export excludes personal palettes unless explicitly selected',async()=>{
+  const homeReady="document.querySelector('#studio-home')?.hidden===false";
+  if(!await evaluate(homeReady))await click('#source-close');
+  await until(homeReady);
+  await click('#home-open-paste');
+  const markup='<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Native gradient fixture</title></head><body><div id="v33-card" style="height:80px;background:linear-gradient(120deg,#142339,#7a3175)">Native gradient</div></body></html>';
+  await evaluate(`document.querySelector('#source-paste-text').value=${JSON.stringify(markup)}`);
+  await click('#source-paste-import');
+  await untilFrame("getComputedStyle(document.querySelector('#v33-card')).backgroundImage.startsWith('linear-gradient')");
+  const marker='V33 private unused client palette';
+  await evaluate(`(async()=>{
+   const {gradientPresetKey,initialGradientPresets}=await import('/src/gradient-presets.js');
+   const [sample]=initialGradientPresets();
+   localStorage.setItem(gradientPresetKey,JSON.stringify([{...sample,id:'v33-local-private',name:${JSON.stringify(marker)}}]));
+  })()`);
+  const downloadProject=async(include)=>{
+   const existing=new Set((await readdir(out)).filter(name=>/-m1-[a-f0-9]+\.zip$/i.test(name)));
+   await click('[data-guide-menu]');
+   await until("document.querySelector('[data-guide-menu]')?.parentElement.open===true");
+   if(!await evaluate("document.querySelector('#source-m1-native-export')?.closest('.file-advanced-actions')?.open"))
+    await click('[data-guide-menu] + .ws-window-list .file-advanced-actions>summary');
+   await until("document.querySelector('#source-m1-native-export')?.closest('.file-advanced-actions')?.open===true");
+   await click('#source-m1-native-export');
+   await until("document.querySelector('#source-m1-export-preview')?.open===true");
+   if(include)await click('#source-m1-export-presets');
+   const toggle=await evaluate("document.querySelector('#source-m1-export-presets')?.checked??null");
+   if(include&&toggle!==true)throw Error('Explicit palette choice did not stick');
+   await click('#source-m1-export-confirm');
+   for(let i=0;i<100;i++){
+    const found=(await readdir(out)).find(name=>/-m1-[a-f0-9]+\.zip$/i.test(name)&&!existing.has(name));
+    if(found){const bytes=await readFile(join(out,found));return {bytes,toggle};}
+    await sleep(150);
+   }
+   throw Error('Independent editable archive download missing');
+  };
+  const {openM1NativeRevisionArchive}=await import('../src/m1-native-revision-archive.js');
+  const plain=await downloadProject(false),plainArchive=openM1NativeRevisionArchive(new Uint8Array(plain.bytes));
+  const plainSite=Buffer.from(plainArchive.record.project.files.find(f=>f.path==='index.html').data,'base64').toString();
+  if(plainArchive.presets.length||plain.bytes.includes(Buffer.from(marker))||!plainSite.includes('#7a3175'))
+   throw Error('Default editable ZIP disclosed an unused personal gradient or lost the rendered design');
+  if(plain.toggle!==false)throw Error('Missing explicit unchecked inclusion control');
+  const included=await downloadProject(true),fullArchive=openM1NativeRevisionArchive(new Uint8Array(included.bytes));
+  if(fullArchive.presets.length!==1||fullArchive.presets[0].name!==marker||fullArchive.record.id===plainArchive.record.id)
+   throw Error('Explicit personal palette inclusion or independent identity did not round-trip');
+  return {defaultPresets:0,explicitPresets:1,renderedGradientPreserved:true,separateArchiveIdentities:true};
+ });
+ await run('V34 inspecting a native archive discloses missing local files before creating a copy',async()=>{
+  if(!await evaluate("document.querySelector('#source-workbench')?.open"))await click('#home-new');
+  await until("document.querySelector('#source-workbench')?.open");
+  const before=await evaluate("document.querySelector('#source-project-name').textContent");
+  const packed=await evaluate(`(async()=>{
+   const {stageM1NativeWorkbenchExport,buildM1WorkbenchExportZip}=await import('/src/m1-native-workbench-export.js');
+   const html='<!doctype html><html><body><main id="v34-save">Restored project</main><img src="assets/missing.png"><img src="https://example.invalid/remote.png"></body></html>';
+   const project={id:'v34-archive-source',name:'V34 material',entry:'index.html',files:[{path:'index.html',data:btoa(html)}],patches:{'index.html':{}}};
+   const saved=stageM1NativeWorkbenchExport(project,{undo:[],redo:[]},[]);
+   return btoa(String.fromCharCode(...buildM1WorkbenchExportZip(saved)));
+  })()`);
+  const archive=join(out,'v34-missing-local-fixture.zip');
+  await writeFile(archive,Buffer.from(packed,'base64'));
+  const inspect=async()=>{
+   await fileInput('#source-m1-zip-input',[archive]);
+   await until("document.querySelector('#source-m1-native-preview')?.open===true",12000);
+   return evaluate("document.querySelector('#source-m1-native-missing')?.textContent");
+  };
+  const warning=await inspect();
+  if(!warning?.includes('缺少 1')||!warning.includes('assets/missing.png')||warning.includes('example.invalid'))
+   throw Error('Native preview must distinguish a missing local image: '+warning);
+  await click('#source-m1-native-cancel');
+  if(await evaluate("document.querySelector('#source-project-name').textContent")!==before)
+   throw Error('Cancelling archive inspection replaced the existing project');
+  await inspect();
+  await click('#source-m1-native-confirm');
+  await untilFrame("document.querySelector('#v34-save')?.textContent==='Restored project'",16000);
+  const copy=await evaluate("document.querySelector('#source-project-name').textContent");
+  if(!copy.includes('M1 导入副本')||copy===before)throw Error('Explicit restore did not create an independent copy');
+  return {missingLocal:true,remoteNotClaimedMissing:true,cancelPreservedOriginal:true,confirmedIndependentCopy:true};
+ });
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}

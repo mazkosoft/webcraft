@@ -8,7 +8,7 @@
  */
 import {validateSource} from './source-project.js';
 import {validateM1CompleteSnapshot} from './m1-complete-revision-store.js';
-import {prepareProjectBindings} from './source-bindings.js';
+import {compareWorkbenchProjection} from './source-bindings.js';
 import {stageM1WorkbenchSync} from './m1-workbench-sync.js';
 import {unpackJournal,packJournal,JOURNAL_LIMIT} from './history-journal.js';
 
@@ -25,14 +25,13 @@ const result=(status,details,extra={})=>({
 const originIdentity=project=>project?.m1ImportedFrom;
 
 export function sourceProjection(native,authority){
- const projected=copy(native);
- prepareProjectBindings(projected,validateSource);
  const candidate=copy(authority);
  candidate.id=native.id;candidate.name=native.name;
  candidate.runScripts=native.runScripts;
  if(Object.hasOwn(native,'m1ImportedFrom'))candidate.m1ImportedFrom=copy(native.m1ImportedFrom);
  else delete candidate.m1ImportedFrom;
- return equal(candidate,projected);
+ const {expected,candidate:local}=compareWorkbenchProjection(native,candidate,validateSource);
+ return equal(local,expected);
 }
 function state(original,copyHistory,sourceProject){
  const originHistory=original.journal;

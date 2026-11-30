@@ -508,6 +508,11 @@
  border-radius:5px;background:#252525;color:#e8e8e8;overflow-wrap:anywhere;
 }
 .source-m1-native-preview .source-m1-native-note{color:#bfbfbf;margin:0 0 20px;overflow-wrap:anywhere}
+.source-m1-native-preview .source-m1-preset-choice{display:flex;align-items:flex-start;gap:8px;cursor:pointer}
+.source-m1-native-preview .source-m1-preset-choice input{margin:4px 0 0;flex:none;accent-color:#aaa}
+.source-m1-native-preview #source-m1-native-missing{padding:10px 13px;border:1px solid #626262;border-radius:5px}
+.source-m1-native-preview #source-m1-native-missing p,.source-m1-native-preview #source-m1-native-missing ul{margin-block:4px}
+
 .source-m1-native-preview .source-m1-native-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}
 .source-m1-native-preview button{
  font:inherit;padding:9px 15px;min-height:40px;border-radius:6px;

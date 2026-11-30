@@ -1357,25 +1357,44 @@ export function bindSourceEditor({saveCanvas,toast}){
    try{
     await workspace?.flush();
     if(!await save())return;
-    const source=await readM1ExportSource(),presets=currentM1Presets();
+    const source=await readM1ExportSource();
     // An older editor journal could have been trimmed during save; stop
     // rather than claiming the M1 ZIP includes every live undo/redo action.
     if(JSON.stringify(source.journal.undo)!==JSON.stringify(history)||
      JSON.stringify(source.journal.redo)!==JSON.stringify(redo))
      throw new Error('工作台历史与本地存档不完全一致；已停止 M1 导出，请先备份当前文档');
-    const staged=stageM1NativeWorkbenchExport(source.project,source.journal,presets);
+    let staged=stageM1NativeWorkbenchExport(source.project,source.journal,[]);
+    const archiveId=staged.record.id;
     const picker=document.createElement('dialog');
     picker.id='source-m1-export-preview';picker.className='source-m1-native-preview';
     const title=document.createElement('h2');title.textContent='导出独立 M1 原生工程 ZIP';picker.append(title);
     const info=document.createElement('p');info.id='source-m1-export-details';
-    info.textContent='来源：'+staged.source.name+' · '+staged.source.pages+' 页 / '+staged.source.files+
+    const refreshSummary=()=>{info.textContent='来源：'+staged.source.name+' · '+staged.source.pages+' 页 / '+staged.source.files+
      ' 文件 · 撤销 '+staged.source.undo+' / 重做 '+staged.source.redo+
-     ' · 预设 '+staged.source.presets+
-     ' · 新工程 ID：'+staged.record.id+' · 新 M1 修订 1';
+     ' · 个人渐变预设 '+staged.source.presets+
+     ' · 新工程 ID：'+staged.record.id+' · 新 M1 修订 1';};
+    refreshSummary();
+    info.setAttribute('aria-live','polite');
     picker.append(info);
     const note=document.createElement('p');note.className='source-m1-native-note';
     note.textContent='导出仅使用已保存的源文件、补丁和撤销/重做历史；为 ZIP 中的新工程生成独立 ID 与身份登记，脚本默认关闭。当前工作台工程及其自动保存、M1 实验库和已有 ZIP 均不会被改写。此新身份不代表自动继承以前 M1 工程的对象 ID；来源原始 ZIP 备份没有保存在本工作台，不能自动嵌入新包。请另存 ZIP 并留好原件。';
     picker.append(note);
+    const presetChoice=document.createElement('label');presetChoice.className='source-m1-native-note source-m1-preset-choice';
+    const includePresets=document.createElement('input');includePresets.type='checkbox';includePresets.id='source-m1-export-presets';
+    presetChoice.append(includePresets,' 同时打包当前浏览器的全部个人渐变预设（默认不分享；画面上已应用的渐变不受影响）');
+    picker.append(presetChoice);
+    let selectedPresets=[];
+    includePresets.onchange=()=>{
+     try{
+      const presets=includePresets.checked?currentM1Presets():[];
+      staged=stageM1NativeWorkbenchExport(source.project,source.journal,presets,{idFactory:()=>archiveId});
+      selectedPresets=presets;
+      refreshSummary();
+     }catch(error){
+      includePresets.checked=false;
+      onError(new Error('个人渐变预设未选入：'+(error?.message||String(error))));
+     }
+    };
     const controls=document.createElement('div');controls.className='source-m1-native-actions';
     const yes=document.createElement('button');yes.type='button';yes.id='source-m1-export-confirm';yes.textContent='确认导出新的 M1 ZIP';
     const no=document.createElement('button');no.type='button';no.id='source-m1-export-cancel';no.textContent='取消';no.className='secondary';
@@ -1385,13 +1404,13 @@ export function bindSourceEditor({saveCanvas,toast}){
     picker.addEventListener('cancel',event=>{if(yes.disabled){event.preventDefault();return;}picker.remove();});
     yes.onclick=async()=>{
      if(yes.disabled)return;
-     yes.disabled=true;no.disabled=true;
+     yes.disabled=true;no.disabled=true;includePresets.disabled=true;
      try{
-      // The preview is not authoritative after further changes. Re-read
-      // project + journal in one transaction before any download.
-      const latest=await readM1ExportSource(),recentPresets=currentM1Presets();
+      // Re-read project and journal before download. Personal palette changes
+      // only affect a preview that explicitly includes them.
+      const latest=await readM1ExportSource();
       if(JSON.stringify(latest)!==JSON.stringify(source)||
-       JSON.stringify(recentPresets)!==JSON.stringify(presets))
+       (includePresets.checked&&JSON.stringify(currentM1Presets())!==JSON.stringify(selectedPresets)))
        throw new Error('工程或预设自预览后已变化；请重新打开导出窗口以获取最新版本');
       const bytes=buildM1WorkbenchExportZip(staged);
       const name=(staged.source.name||'webcraft').replace(/[<>:"\\/|?*]+/g,'_').trim().slice(0,80)||'webcraft';
@@ -1400,7 +1419,7 @@ export function bindSourceEditor({saveCanvas,toast}){
       toast('新的 M1 原生 ZIP 已生成下载请求（'+bytes.length+' 字节）；工程 ID 为 '+staged.record.id+'，请保存下载文件。');
      }catch(error){
       onError(new Error('M1 导出失败（当前工程未被修改）：'+(error?.message||String(error))));
-     }finally{yes.disabled=false;no.disabled=false;}
+     }finally{yes.disabled=false;no.disabled=false;includePresets.disabled=false;}
     };
     document.body.append(picker);picker.showModal();
    }catch(error){onError(new Error('无法准备 M1 原生 ZIP 导出：'+(error?.message||String(error))));}
@@ -2397,6 +2416,26 @@ export function bindSourceEditor({saveCanvas,toast}){
     ' · 预设 '+staged.source.presets+
     ' · 来源包原版备份：'+(staged.source.originalBackup?'有（仅核验）':'没有');
    picker.append(details);
+   const missing=new Map();
+   for(const warning of scanProjectAssets(staged.project).warnings){
+    if(!missing.has(warning.resolved))missing.set(warning.resolved,warning.file);
+   }
+   if(missing.size){
+    const warning=document.createElement('section');warning.id='source-m1-native-missing';warning.className='source-m1-native-note';
+    warning.setAttribute('aria-label','缺少本地资源');
+    const summary=document.createElement('strong');
+    summary.textContent='原始文件中缺少 '+missing.size+' 个本地引用目标';
+    const message=document.createElement('p');
+    message.textContent='仍可另存独立副本；缺失的图片、字体等不会自动恢复。仅检查原始 HTML、CSS 和 SVG 的本地引用，不检查远程和动态资源。';
+    const list=document.createElement('ul');
+    for(const [path,from] of [...missing].slice(0,8)){
+     const item=document.createElement('li');item.textContent=path+'（引用于 '+from+'）';list.append(item);
+    }
+    if(missing.size>8){
+     const item=document.createElement('li');item.textContent='另有 '+(missing.size-8)+' 项，可打开工程后检查资源。';list.append(item);
+    }
+    warning.append(summary,message,list);picker.append(warning);
+   }
    const note=document.createElement('p');note.className='source-m1-native-note';
    note.textContent='确认后将另存为「'+staged.project.name+'」。项目 ID 会重新生成，HTML/CSS/SVG 及资源字节、设计补丁和可逆历史保留；脚本默认关闭。来源 M1 修订与身份仅用于标注出处，不把旧身份登记冒充新工程身份。原工程、本地旧文档和源 ZIP 均不会被覆盖；原 ZIP 及其中的原版备份字节不会自动写入新工作台，请自行保留。';
    picker.append(note);

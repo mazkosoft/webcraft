@@ -111,7 +111,7 @@ export function rankBindingMatches(oldDescriptors,newDescriptors){
  return results;
 }
 
-export function prepareProjectBindings(project,validate=()=>{}){
+export function prepareProjectBindings(project,validate=()=>{},{createPageId=()=>crypto.randomUUID()}={}){
  if(typeof DOMParser==='undefined')return;
  const legacy=!project.editorBindings;project.editorBindings??={};project.bindingDiagnostics??={};
  const pageOwners=new Map(Object.entries(project.editorBindings).filter(([,binding])=>binding.pageId).map(([path,binding])=>[binding.pageId,path]));
@@ -128,7 +128,10 @@ export function prepareProjectBindings(project,validate=()=>{}){
   }
   for(const script of doc.querySelectorAll('script[data-studio-export-runtime],script[data-studio-project-patches]'))script.remove();
   const rawPageId=previous?.pageId||doc.documentElement.getAttribute('data-studio-page')||'';
-  const pageId=sourcePageIdPattern.test(rawPageId)&&(!pageOwners.has(rawPageId)||pageOwners.get(rawPageId)===file.path)?rawPageId:crypto.randomUUID();
+  const pageId=sourcePageIdPattern.test(rawPageId)&&(!pageOwners.has(rawPageId)||pageOwners.get(rawPageId)===file.path)?
+   rawPageId:createPageId(file.path);
+  if(!sourcePageIdPattern.test(pageId)||pageOwners.has(pageId)&&pageOwners.get(pageId)!==file.path)
+   throw Error('页面身份不合法或重复');
   pageOwners.set(pageId,file.path);
   doc.documentElement.setAttribute('data-studio-page',pageId);
   doc.documentElement.setAttribute('data-studio-source',hash);
@@ -198,4 +201,21 @@ export function prepareProjectBindings(project,validate=()=>{}){
   const doctype=/<!doctype[^>]*>/i.exec(raw)?.[0]||'<!doctype html>';
   project.editorBindings[file.path]={version:3,pageId,hash,html:doctype+'\n'+doc.documentElement.outerHTML};
  }
+}
+
+// Rebuild and compare the complete source projection. Generated workbench
+// page UUIDs and local zoom/selection are not part of the source revision.
+export function compareWorkbenchProjection(source,workbench,validate){
+ const expected=structuredClone(source),candidate=structuredClone(workbench);
+ for(const field of ['editorView','editorPageViews']){delete expected[field];delete candidate[field];}
+ prepareProjectBindings(expected,validate,{createPageId:path=>{
+  // Reuse only a valid random page UUID, only if the intact source did not
+  // supply a page ID. The rebuilt cache still has to match every node,
+  // reference, hash and HTML byte. No candidate IDs enter the source ledger.
+  const assigned=candidate.editorBindings?.[path]?.pageId;
+  if(typeof assigned!=='string'||!/^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i.test(assigned))
+   throw new Error('M1 副本缺少合法的本地页面身份；请重新打开工程再试');
+  return assigned;
+ }});
+ return {expected,candidate};
 }

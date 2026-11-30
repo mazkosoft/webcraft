@@ -213,5 +213,49 @@ try{
  for(const id of independentKeys)assert.ok(home.includes('data-studio-added="'+id+'"'),'exported detached copy '+id);
  assert.deepEqual(errors,[]);
  console.log('PASS blank-authored card: raster asset, independent text/link overrides, shared update and static ZIP');
+ await p('#source-export-dialog [data-export-cancel]').click();
+ const unrelated=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=36;c.height=28;
+  const g=c.getContext('2d');g.fillStyle='#d8307d';g.fillRect(0,0,36,28);return c.toDataURL().split(',')[1];});
+ await p('#placed-image-file').setInputFiles({name:'unrelated-personal-image.png',mimeType:'image/png',buffer:Buffer.from(unrelated,'base64')});
+ await f.locator('body').evaluate(body=>new Promise((resolve,reject)=>{
+  const end=performance.now()+8000;
+  const check=()=>Array.from(body.querySelectorAll('img')).some(img=>img.naturalWidth===36)?resolve():
+   performance.now()>end?reject(Error('Unrelated image did not finish importing')):requestAnimationFrame(check);
+  check();
+ }));
+ await openComponents();
+ const sourceMasterId=await row.locator('[data-m5-pick]').getAttribute('data-m5-pick');
+ assert.equal(await p('#m5-include-private').isChecked(),false);
+ const packing=page.waitForEvent('download');
+ await p('#m5-export-pack').click();
+ const packBytes=await readFile(await(await packing).path());
+ const pack=JSON.parse(packBytes.toString());
+ assert.equal(pack.components.length,1);
+ assert.equal(pack.components[0].id,sourceMasterId);
+ assert.equal(pack.files.length,1,'only the linked card image belongs in its component pack');
+ assert.equal(pack.files[0].data,png,'linked component image must be byte-identical');
+ assert.notEqual(pack.files[0].data,unrelated);
+ const recipient=await browser.newPage({viewport:{width:1600,height:1000}});
+ const q=s=>recipient.locator(s);
+ await recipient.goto(process.env.WEBCRAFT_TEST_URL);
+ await q('#home-new').click();
+ await q('#source-frame[data-preview-ready=true]').waitFor();
+ await q('#left-tab-resources').click();
+ await recipient.getByRole('button',{name:'打开组件与资源'}).click();
+ assert.equal(await q('[data-m5-use-mine]').count(),0);
+ await q('#m5-pack-file').setInputFiles({name:'authored-card.m5.json',mimeType:'application/json',buffer:packBytes});
+ const restoredMaster=q('#m5-master-list .m5-library-row').filter({has:recipient.locator('b').filter({hasText:new RegExp('^'+name+'$')})});
+ await restoredMaster.waitFor();
+ assert.notEqual(await restoredMaster.locator('[data-m5-pick]').getAttribute('data-m5-pick'),sourceMasterId);
+ await restoredMaster.getByRole('button',{name:'插入当前页面'}).click();
+ await q('#m5-close').click();
+ const recipientCanvas=recipient.frameLocator('#source-frame');
+ await recipientCanvas.getByText('组件默认文案更新',{exact:true}).waitFor();
+ const sharedImage=recipientCanvas.locator('section[data-studio-added] img');
+ assert.equal(await sharedImage.evaluate(async image=>{await image.decode();return image.naturalWidth;}),84);
+ assert.equal(await recipientCanvas.locator('section[data-studio-added] a').getAttribute('href'),'index.html');
+ await recipient.close();
+ console.log('PASS shared component closes over its exact image bytes, excludes unrelated images and imports under a fresh identity');
+
 }catch(error){console.log(await p('#m5-status').textContent({timeout:1000}).catch(()=>''),await p('#source-status').textContent({timeout:1000}).catch(()=>''));await page.screenshot({path:resolve(out,'failure.png')});throw error;}
 finally{await browser.close();}

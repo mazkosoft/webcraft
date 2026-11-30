@@ -340,14 +340,15 @@ try{
  await waitFor('!!document.querySelector("#studio-home") && !document.querySelector("#studio-home").hidden');
  await evaluate('document.querySelector("#home-new").click();true');
  await waitFor('!!document.querySelector("#source-m1-migration")');
- await check('Existing HTML editor File menu exposes a clearly labeled experimental migration entry',`
+ await check('Help exposes a clearly labeled experimental migration entry under advanced recovery',`
   const item=document.querySelector('#source-m1-migration'),folder=document.querySelector('#source-new');
   const menu=item?.closest('details.ws-window-menu');
   return {label:item?.textContent,description:item?.title,
-   oldFolderImportStillPresent:!!folder,underFileMenu:!!menu?.querySelector('summary')?.textContent.includes('文件'),
+   oldFolderImportStillPresent:!!folder,underRecovery:menu?.querySelector(':scope>summary')?.textContent==='帮助'&&
+    item?.closest('.file-advanced-actions')?.querySelector(':scope>summary')?.textContent==='高级恢复与诊断',
    hasHandler:typeof item?.onclick==='function'};`,
   r=>{assert.match(r.label,/M1 实验/);assert.match(r.description,/独立/);
-   assert.ok(r.oldFolderImportStillPresent);assert.ok(r.underFileMenu);assert.ok(r.hasHandler);});
+   assert.ok(r.oldFolderImportStillPresent);assert.ok(r.underRecovery);assert.ok(r.hasHandler);});
 
  await check('Production HTML File menu exposes a separate manual M1 copy action',`
   const a=document.querySelector('#source-m1-capture');
@@ -388,12 +389,12 @@ try{
   r=>{assert.equal(r.revision,1);assert.ok(r.createdByCapture);});
 
 
- await check('M1-01k native project can be opened from home and existing workbench File menu',`
+ await check('M1-01k native project can be opened from home and advanced recovery',`
   const home=document.querySelector('#home-open-m1'),menu=document.querySelector('#source-m1-native-open');
   const file=document.querySelector('#source-m1-zip-input');
   return {home:home?.textContent,menu:menu?.textContent,accept:file?.accept,
    fromMenu:typeof menu?.onclick==='function',separateInput:file!==document.querySelector('#source-backup-input')};`,
-  r=>{assert.match(r.home,/M1 原生工程 ZIP/);assert.match(r.menu,/以新副本打开/);
+  r=>{assert.match(r.home,/打开工程或备份 ZIP/);assert.match(r.menu,/以新副本打开/);
    assert.match(r.accept,/\.zip/);assert.ok(r.fromMenu&&r.separateInput);});
 
  await evaluate(`(async()=>{
@@ -572,7 +573,7 @@ try{
   dt.items.add(new File([legacy],'corrupt-m1.zip',{type:'application/zip'}));
   input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));return true;
  })()`);
- await waitFor('document.querySelector("#source-status")?.textContent.includes("M1 工程 ZIP 校验失败")');
+ await waitFor('document.querySelector("#source-status")?.textContent.includes("工程 / 检查点 ZIP 读取失败")');
  await check('Corrupt native ZIP is rejected without overwriting current editor document',`
   const x=globalThis.__m1k,db=await new Promise((resolve,reject)=>{const req=indexedDB.open('homepage-studio-source');req.onsuccess=()=>resolve(req.result);req.onerror=reject;});
   const req=db.transaction('draft').objectStore('draft').get('current');
@@ -692,6 +693,7 @@ try{
  await evaluate('document.querySelector("#source-m1-native-export").click();true');
  await waitFor('document.querySelector("#source-m1-export-preview")?.open===true');
  await evaluate(`(()=>{
+  document.querySelector('#source-m1-export-presets').click();
   const key='studio-gradient-presets-v1';
   globalThis.__m1lPresetOriginal=localStorage.getItem(key);
   localStorage.setItem(key,'[]');
@@ -715,7 +717,7 @@ try{
   return true;
  })()`);
  await waitFor('document.querySelector("#source-m1-export-preview")?.open===true');
- await evaluate('document.querySelector("#source-m1-export-confirm").click();true');
+ await evaluate('document.querySelector("#source-m1-export-presets").click();document.querySelector("#source-m1-export-confirm").click();true');
  await waitFor('!!globalThis.__m1lNativeBlob');
  await check('Formal editor exports a validated new M1 ZIP containing fresh identity, CSS, assets, undo and presets',`
   const archive=await import('/src/m1-native-revision-archive.js');
@@ -951,7 +953,7 @@ try{
  await check('Homepage still exposes direct M1 library without uploading ZIP after full navigation',`
   const home=document.querySelector('#home-open-m1-saved');
   return {button:!!home,text:home?.textContent};`,
-  r=>{assert.ok(r.button);assert.match(r.text,/本机 M1 存档/);});
+  r=>{assert.ok(r.button);assert.match(r.text,/从本机备份恢复/);});
  await evaluate('document.querySelector("#home-resume").click();true');
  await waitFor('document.querySelector("#source-project-name")?.textContent.includes("M1 导入副本")');
  await check('Directly reopened saved M1 copy resumes with its own persistent history after complete navigation',`
@@ -983,6 +985,21 @@ try{
   const css=row?.files?.find(f=>f.path==='site.css')?.data;
   return !!css&&new TextDecoder().decode(Uint8Array.from(atob(css),ch=>ch.charCodeAt(0)))==='body{color:purple}';
  })()`);
+ await check('Safe CSS replay allows detached editor viewport but rejects edited bound DOM identity',`
+  const {stageM1WorkbenchSync}=await import('/src/m1-workbench-sync.js');
+  const db=await new Promise((resolve,reject)=>{const q=indexedDB.open('homepage-studio-source');q.onsuccess=()=>resolve(q.result);q.onerror=reject;});
+  const get=key=>new Promise((resolve,reject)=>{const q=db.transaction('draft').objectStore('draft').get(key);q.onsuccess=()=>resolve(q.result);q.onerror=reject;});
+  const id=await get('current'),copy=await get('project:'+id),journal=await get('history:'+id);db.close();
+  const store=await(await import('/src/m1-complete-revision-store.js')).openM1CompleteRevisionStore();
+  const original=await store.read(copy.m1ImportedFrom.sourceProjectId);store.close();
+  const staged=stageM1WorkbenchSync(original,copy,journal);
+  const invalid=structuredClone(copy);
+  const cache=invalid.editorBindings['index.html'];
+  cache.html=cache.html.replace(/data-studio-node="[^"]+"/,'data-studio-node="different-node"');
+  let rejected=false;
+  try{stageM1WorkbenchSync(original,invalid,journal);}catch(error){rejected=/editorBindings/.test(error.message);}
+  return {rejected,sameOriginView:JSON.stringify(staged.project.editorView)===JSON.stringify(original.record.project.editorView),sourceUnchanged:staged.project.id===original.record.project.id,applied:staged.applied};`,
+  r=>{assert.ok(r.rejected&&r.sameOriginView&&r.sourceUnchanged);assert.equal(r.applied,1);});
  await evaluate('document.querySelector("#source-m1-sync-origin").click();true');
  await waitFor('document.querySelector("#source-m1-sync-review")?.open===true || document.querySelector("#source-status")?.textContent.includes("M1 来源安全检查未通过")');
  await check('M1 sync diagnostic',`return {open:!!document.querySelector('#source-m1-sync-review')?.open,status:document.querySelector('#source-status')?.textContent};`,r=>assert.ok(r.open,JSON.stringify(r)));
@@ -1390,7 +1407,7 @@ try{
   db.close();return true;
  })()`);
  await send('Page.navigate',{url:base+'/?c4provenance=1'});
- await waitFor('location.search==="?c4provenance=1"&&document.readyState==="complete"&&!!document.querySelector("#home-resume")');
+ await waitFor('location.search==="?c4provenance=1"&&document.readyState==="complete"&&document.querySelector("#home-resume")?.hidden===false');
  await evaluate('document.querySelector("#home-resume").click();true');
  await waitFor('document.querySelector("#source-workbench")?.open===true');
  await waitFor('document.querySelector("#source-m1-reconcile")?.disabled===false||document.querySelector("#source-m1-reconcile-review")?.open===true');

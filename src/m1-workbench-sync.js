@@ -9,7 +9,7 @@
 import {validateSource} from './source-project.js';
 import {validateSourceIdentityLedger} from './source-identity-migration.js';
 import {stageM1EditorHistoryAction} from './m1-source-command-bridge.js';
-import {prepareProjectBindings} from './source-bindings.js';
+import {compareWorkbenchProjection} from './source-bindings.js';
 import {validateM1WorkbenchExportJournal} from './m1-native-workbench-export.js';
 
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),clone=x=>structuredClone(x);
@@ -67,11 +67,10 @@ export function stageM1WorkbenchSync(current,copyProjectInput,copyJournalInput){
  // anchors and caches the source DOM on first open. Re-run precisely that
  // canonicalization on a DETACHED copy of the replayed source to verify it;
  // the original ledger and patch selectors are NOT changed or transferred.
- const expectedWorkbench=clone(state.project);
- prepareProjectBindings(expectedWorkbench,validateSource);
- if(!same(comparison,expectedWorkbench)){
-  const differing=[...new Set([...Object.keys(comparison),...Object.keys(expectedWorkbench)])]
-   .filter(key=>!same(comparison[key],expectedWorkbench[key]));
+ const {expected:expectedWorkbench,candidate:local}=compareWorkbenchProjection(state.project,comparison,validateSource);
+ if(!same(local,expectedWorkbench)){
+  const differing=[...new Set([...Object.keys(local),...Object.keys(expectedWorkbench)])]
+   .filter(key=>!same(local[key],expectedWorkbench[key]));
   throw new Error('M1 副本含无法证明安全的资源、页面、HTML/SVG 或对象身份变更（字段：'+differing.join(',')+'）；请先另存原生 ZIP');
  }
  if(same(state.project,original))

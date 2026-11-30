@@ -90,6 +90,17 @@ test('M1 batch sync refuses history removal, empty delta, or redo history diverg
  journal.redo=[{kind:'file',path:'site.css',before:'x',after:'y'}];
  assert.throws(()=>stageM1WorkbenchSync(current,copy,journal),/重做历史/);
 });
+test('M1 sync leaves copy-local viewport and selection state out of the origin revision',()=>{
+ const current=origin();
+ current.record.project.editorView={width:1200,height:800,device:'custom',local:false};
+ const {copy,journal}=editCSS(current);
+ copy.editorView={width:390,height:844,device:'mobile',local:true};
+ copy.editorPageViews={'index.html':{selected:['#hero'],view:{fit:true}}};
+ const staged=stageM1WorkbenchSync(current,copy,journal);
+ assert.deepEqual(staged.project.editorView,current.record.project.editorView);
+ assert.equal(staged.project.editorPageViews,undefined);
+ assert.equal(staged.project.files[1].data,copy.files[1].data);
+});
 test('M1 batch sync refuses original source script re-enablement and unknown changes',()=>{
  const current=origin(),{copy,journal}=editCSS(current);
  copy.runScripts=true;
