@@ -22,6 +22,15 @@ async function trace(id,property='color'){
 }
 const waitText=text=>page.waitForFunction(text=>document.querySelector('[data-provenance-summary]')?.textContent.includes(text),text);
 const waitColor=(id,value)=>live().waitForFunction(({id,value})=>getComputedStyle(document.querySelector(id)).color===value,{id,value});
+async function setLocalScope(local){
+ await page.locator('button[data-category=layout]').click();
+ const details=page.locator('.layout-scope-disclosure');
+ if(!await details.evaluate(el=>el.open))await details.locator(':scope > summary').click();
+ await page.locator('[data-layout-scope="'+(local?'device':'base')+'"]').click();
+ await page.waitForFunction(local=>document.querySelector('#canvas-breakpoint')?.checked===local,local);
+ await page.locator('button[data-category=common]').click();
+ await trace('#hero');
+}
 async function localColor(value){
  await page.locator('[data-css-property-name]').fill('color');await page.locator('[data-css-property-value]').fill(value);await page.locator('[data-apply-css]').click();
 }
@@ -34,10 +43,15 @@ try{
  await trace('#inline');await waitText('HTML 行内样式');
  await trace('#ambiguous');await waitText('来源不能唯一确认');assert.ok((await summary.textContent()).includes('rgb(153, 136, 119)'));
  await trace('#hero');await waitText('源样式规则 · #hero');assert.match(await summary.textContent(),/rgb\(55, 86, 120\)/);
- // R2: A direct property on the canvas quickbar opens its actual computed CSS source.
- const quickSource=page.locator('[data-quick-style-source="font-size"]');await quickSource.waitFor();
- assert.equal(await quickSource.isDisabled(),false);
- await quickSource.click();await page.locator('.property-style-popover:popover-open').waitFor({timeout:2500});await waitText('浏览器计算');
+ // Open font-size provenance directly beside the current Text field.
+ await page.locator('button[data-category=text]').click();
+ const actualSource=page.locator('[data-parameter-source="font-size"]');
+ if(!await actualSource.isVisible()) {
+  const type=page.locator('[data-module=type]').filter({has:actualSource});
+  if(!await type.evaluate(el=>el.open))await type.locator(':scope > summary').click();
+ }
+ await actualSource.waitFor();assert.equal(await actualSource.isDisabled(),false);
+ await actualSource.click();await page.locator('.property-style-popover:popover-open').waitFor({timeout:2500});await waitText('页面计算值');
  assert.match(await summary.textContent(),/16px/);
  await page.locator('[data-provenance-property]').selectOption('color');await waitText('源样式规则 · #hero');
  await page.locator('[data-property-local-value]').fill('#824488');
@@ -47,13 +61,13 @@ try{
  console.log('PASS inherited variable, authored inline, regular selector and ambiguous cascade show actual computed value and source confidence');
 
  await waitText('当前对象覆盖');
- await page.locator('#canvas-width').fill('390');await page.locator('#canvas-width').press('Tab');await page.locator('#canvas-breakpoint').check();
+ await page.locator('#canvas-width').fill('390');await page.locator('#canvas-width').press('Tab');await setLocalScope(true);
  await localColor('#be5d3c');await waitColor('#hero','rgb(190, 93, 60)');
  await page.locator('[data-provenance-reset]').click();await waitColor('#hero','rgb(130, 68, 136)');
  assert.ok(await page.locator('[data-provenance-reset]').isHidden());
  await page.locator('#source-undo').click();await waitColor('#hero','rgb(190, 93, 60)');
  await page.locator('#source-redo').click();await waitColor('#hero','rgb(130, 68, 136)');
- await page.locator('#canvas-breakpoint').uncheck();await page.locator('[data-provenance-reset]').click();
+ await setLocalScope(false);await page.locator('[data-provenance-reset]').click();
  await waitColor('#hero','rgb(149, 68, 17)');await waitText('#hero');
  const candidate=page.locator('[data-provenance-candidate="#hero"]').filter({hasText:'max-width: 480px'});assert.equal(await candidate.count(),1);
  await page.locator('#canvas-width').fill('1440');await page.locator('#canvas-width').press('Tab');await waitColor('#hero','rgb(55, 86, 120)');
@@ -73,9 +87,11 @@ try{
  await page.screenshot({path:resolve(out,'shared-scope.png')});
  await page.locator('#source-entry').selectOption('second.html');await f.locator('#other').waitFor();await waitColor('#other','rgb(23, 139, 88)');
  assert.equal(await f.locator('#other').getAttribute('style'),null);
+ const files=page.locator('.header-brand .ws-window-menu').filter({has:page.locator('#source-save')});
+ if(!await files.evaluate(el=>el.open))await files.locator(':scope > summary').click();
  await page.locator('#source-save').click();await page.waitForFunction(()=>document.querySelector('#source-save-state')?.dataset.state==='saved');
  await page.locator('#source-close').click();await page.locator('#home-resume').click();await f.locator('#other').waitFor();await waitColor('#other','rgb(23, 139, 88)');
- await page.locator('#source-export').click();await page.locator('#source-export-mode').selectOption('static');
+ await page.locator('#source-export-top').click();await page.locator('#source-export-mode').selectOption('static');
  const download=page.waitForEvent('download');await page.locator('[data-export-confirm]').click();
  const zip=await JSZip.loadAsync(await readFile(await (await download).path()),{checkCRC32:true});
  assert.match(await zip.file('design.css').async('string'),/color:\s*#178b58/);

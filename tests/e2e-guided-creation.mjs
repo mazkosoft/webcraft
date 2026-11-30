@@ -24,6 +24,17 @@ async function drag(locator,dx){const b=await locator.boundingBox();assert.ok(b)
 try{
  await page.goto(process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:48236');
  await page.locator('#home-guided').click();await waitStep('style-start');await page.locator('.coach-options > summary').click();await page.locator('[data-creation-skip]').click();await waitStep('region');await overlay.locator('[data-creation-canvas-hint]').waitFor();
+ const coachMove=page.locator('[data-coach-move]');
+ const coachStart=await guide.boundingBox();assert.ok(coachStart);
+ const dx=coachStart.x>94?-60:60;
+ await drag(coachMove,dx);
+ await page.waitForFunction(({start,direction})=>{
+  const x=document.querySelector('.guided-creation').getBoundingClientRect().x;
+  return (x-start)*direction>=28;
+ },{start:coachStart.x,direction:Math.sign(dx)});
+ await waitStep('region');
+ assert.equal(await stage().count(),0,'moving the guide must not author content or advance the step');
+ console.log('PASS the floating guide is movable without changing the design step');
  const viewportEdge=page.locator('.viewport-edge'),canvasWidth=page.locator('#canvas-width');
  const startWidth=await canvasWidth.inputValue();
  await viewportEdge.focus();await viewportEdge.press('Shift+ArrowRight');assert.equal(+await canvasWidth.inputValue(),+startWidth+10);
@@ -96,6 +107,7 @@ try{
  assert.ok(await header.evaluate(el=>el.nextElementSibling?.localName==='section'));
  assert.equal(await header.locator(':scope > section').count(),3);
  assert.equal(await header.evaluate(el=>el.style.width),'100%');
+ await page.locator('[data-category=layout]').click();
  await action('[data-layout-edit=width-mode][data-value=fit]');await header.evaluate(el=>new Promise((resolve,reject)=>{
   const end=Date.now()+3000;const poll=()=>el.style.width==='fit-content'?resolve():Date.now()>end?reject(Error(el.style.width)):setTimeout(poll,30);poll();
  }));
