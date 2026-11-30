@@ -132,7 +132,7 @@ html:has(.css-popup-root),body:has(.css-popup-root){margin:0;height:100%;overflo
 
 /* Pseudo-elements share the object tools and also expose their independent values. */
 #source-workbench .source-inspector:is([data-appearance-target=before],[data-appearance-target=after]) .object-layout-modes{display:none}
-#source-workbench[data-editing-scope=instance] .source-inspector:is([data-appearance-target=before],[data-appearance-target=after]) .common-opacity{display:none}
+/* Native decoration targets reuse the common transform opacity control. */
 #source-workbench .appearance-geometry{margin-top:5px}
 #source-workbench .appearance-geometry summary{cursor:pointer;color:var(--ui-muted);padding-block:5px}
 #source-workbench[data-editing-appearance=before] .context-toolbar,#source-workbench[data-editing-appearance=after] .context-toolbar{opacity:1}
