@@ -67,3 +67,10 @@ test('project raster assets use local bytes and never interpret SVG or HTML as r
  assert.equal(rasterAssetURL({path:'assets/A.JPG',data:'AAEC'}),'data:image/jpeg;base64,AAEC');
  for(const file of [null,{path:'index.html',data:'AAEC'},{path:'icon.svg',data:'AAEC'},{path:'photo.png',data:'x;script'},{path:'photo.png',data:''}])assert.equal(rasterAssetURL(file),null);
 });
+
+test('following taskbar reserves clearance for structure and split handles',()=>{
+ const area={left:0,top:0,right:800,bottom:600},target={left:300,right:420,top:150,bottom:240};
+ const pos=taskbarPosition(area,target,220,32);
+ assert(pos);assert.equal(pos.overlap,0);assert(pos.x>=460||pos.x+220<=264||pos.y>=280||pos.y+32<=110);
+ assert.equal(taskbarPosition({left:0,top:0,right:300,bottom:200},{left:5,top:5,right:295,bottom:195},200,32),null);
+});

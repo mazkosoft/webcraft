@@ -95,9 +95,13 @@ try{
  const g=await grip.boundingBox(),parent=await object(sibling).boundingBox();
  assert(g&&parent,'Structure grip and its parent must be visible');
  const startPoint={x:g.x+g.width/2,y:g.y+g.height/2},endPoint={x:parent.x+parent.width*.45,y:parent.y+parent.height*.75};
- console.log('free-to-flow before',JSON.stringify({startPoint,endPoint,position:await css(free,'position'),translate:await css(free,'translate'),frame:await page.locator('#source-frame').boundingBox()}));
+ const outerHit=await page.evaluate(({x,y})=>{const el=document.elementFromPoint(x,y);return {id:el?.id,tag:el?.localName,className:typeof el?.className==='string'?el.className:'',taskbar:!!el?.closest('.canvas-taskbar')};},startPoint);
+ const innerHit=await grip.evaluate(el=>{const r=el.getBoundingClientRect(),hit=el.getRootNode().elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {handle:hit?.dataset.handle,tag:hit?.localName};});
+ console.log('free-to-flow before',JSON.stringify({startPoint,endPoint,outerHit,innerHit,position:await css(free,'position'),translate:await css(free,'translate'),frame:await page.locator('#source-frame').boundingBox()}));
+ assert.equal(outerHit.id,'source-frame','The structure grip is blocked by host UI');
+ assert.equal(innerHit.handle,'layout-structure','The structure grip is blocked inside the canvas');
  await page.mouse.move(startPoint.x,startPoint.y);await page.mouse.down();await page.mouse.move(endPoint.x,endPoint.y,{steps:12});
- const drop=overlay.locator('[data-layout-drop-status]');console.log('free-to-flow preview',JSON.stringify({status:await drop.getAttribute('data-layout-drop-status').catch(()=>null),message:await drop.textContent().catch(()=>null)}));await shot('free-to-flow');
+ const drop=overlay.locator('[data-layout-drop-status]');const preview=await drop.evaluate(el=>({status:el.dataset.layoutDropStatus,message:el.textContent}),undefined,{timeout:1500}).catch(()=>null);console.log('free-to-flow preview',JSON.stringify(preview));await shot('free-to-flow');assert.equal(preview?.status,'ready','A valid drop preview must appear before release');
  await page.mouse.up();
  await free.evaluate(el=>new Promise((resolve,reject)=>{
   const start=performance.now();const check=()=>getComputedStyle(el).position==='relative'?resolve():performance.now()-start>4000?reject(new Error('Frame did not enter flow')):requestAnimationFrame(check);check();

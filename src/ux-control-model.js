@@ -26,8 +26,14 @@ export function taskbarPosition(area,target,width,height,manual=null,pad=8){
  const clamp=(v,lo,hi)=>Math.max(lo,Math.min(v,hi));
  const fit=([x,y])=>({x:clamp(x,area.left+pad,area.right-width-pad),y:clamp(y,area.top+pad,area.bottom-height-pad)});
  if(manual)return fit([manual.x,manual.y]);
- const choices=[[target.right+10,target.top],[target.left-width-10,target.top],[target.left,target.bottom+10],[target.left,target.top-height-10]];
- return choices.map((c,i)=>{const p=fit(c);return {...p,i,overlap:Math.max(0,Math.min(p.x+width,target.right)-Math.max(p.x,target.left))*Math.max(0,Math.min(p.y+height,target.bottom)-Math.max(p.y,target.top))};}).sort((a,b)=>a.overlap-b.overlap||a.i-b.i)[0];
+ // Canvas handles extend outside the selected object at fixed screen-pixel
+ // distances, including the structure grip and Frame split buttons.
+ const safe={left:target.left-36,right:target.right+36,top:target.top-40,bottom:target.bottom+36};
+ const choices=[[safe.right+4,target.top],[safe.left-width-4,target.top],[target.left,safe.bottom+4],[target.left,safe.top-height-4]];
+ const best=choices.map((c,i)=>{const p=fit(c);return {...p,i,overlap:Math.max(0,Math.min(p.x+width,safe.right)-Math.max(p.x,safe.left))*Math.max(0,Math.min(p.y+height,safe.bottom)-Math.max(p.y,safe.top))};}).sort((a,b)=>a.overlap-b.overlap||a.i-b.i)[0];
+ // If there is no safe floating position, use the existing toolbar rather
+ // than covering a resize, split or structure control.
+ return best.overlap>0?null:best;
 }
 
 /** Retain authored units, including the unitless line-height multiplier. */
