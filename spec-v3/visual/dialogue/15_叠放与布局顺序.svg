@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 138" width="900" height="414" font-family="Noto Sans CJK SC, Arial, sans-serif">
+<g transform="translate(0 0)">
+<rect x="4" y="4" width="132" height="102" rx="3" fill="#e0e7ec" />
+<rect x="20" y="17" width="72" height="58" rx="3" fill="#a5bbcb" />
+<rect x="47" y="36" width="72" height="58" rx="3" fill="#6c8da5" />
+<text x="56" y="33" font-size="10" fill="#344b60" text-anchor="middle" font-weight="normal" font-style="normal">A</text>
+<text x="83" y="69" font-size="12" fill="#fff" text-anchor="middle" font-weight="normal" font-style="normal">B</text>
+<text x="70" y="124" font-size="11" fill="#333" text-anchor="middle" font-weight="bold" font-style="normal">叠放顺序</text>
+</g>
+<g transform="translate(155 0)">
+<rect x="4" y="4" width="132" height="102" rx="3" fill="#e0e7ec" />
+<rect x="17" y="14" width="106" height="37" rx="3" fill="#a5bbcb" />
+<rect x="17" y="59" width="106" height="37" rx="3" fill="#6c8da5" />
+<text x="70" y="36" font-size="12" fill="#344b60" text-anchor="middle" font-weight="normal" font-style="normal">A</text>
+<text x="70" y="81" font-size="12" fill="#fff" text-anchor="middle" font-weight="normal" font-style="normal">B</text>
+<text x="70" y="124" font-size="11" fill="#333" text-anchor="middle" font-weight="bold" font-style="normal">布局顺序</text>
+</g>
+</svg>

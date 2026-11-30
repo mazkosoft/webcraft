@@ -6,37 +6,93 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import {readStoredZip} from '../src/zip.js';
 const url=process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:43118';
 const exe=process.env.WEBCRAFT_CHROME||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-const out=resolve('test-results/ui-blank-canvas',exe.toLowerCase().includes('msedge')?'edge':'chrome');await mkdir(out,{recursive:true});
+const out=process.env.WEBCRAFT_GUI_OUTPUT?resolve(process.env.WEBCRAFT_GUI_OUTPUT):resolve('test-results/ui-blank-canvas',exe.toLowerCase().includes('msedge')?'edge':'chrome');await mkdir(out,{recursive:true});
 const profile=await mkdtemp(join(tmpdir(),'m0-accept-'));
 let child,ws,id=0;const pending=new Map(),steps=[],logs=[];
 const send=(method,params={})=>new Promise((resolve,reject)=>{const key=++id;pending.set(key,{resolve,reject});ws.send(JSON.stringify({id:key,method,params}));setTimeout(()=>{if(pending.has(key)){pending.delete(key);reject(Error('CDP timeout '+method));}},14000);});
 const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result?.value;};
 const frameEval=async expression=>{
- const tree=(await send('Page.getFrameTree')).frameTree;
- const frames=[];const visit=node=>{frames.push(node.frame);for(const x of node.childFrames||[])visit(x);};visit(tree);
- const preview=frames.find(x=>x.url.includes('127.0.0.1:')&&!x.url.startsWith(url)&&/\.html?(?:[?#]|$)/.test(x.url)) || frames.find(x=>x.parentId&&x.url!=='about:blank');
- if(!preview)throw Error('No preview frame: '+JSON.stringify(frames.map(x=>x.url)));
- const world=await send('Page.createIsolatedWorld',{frameId:preview.id,worldName:'m0-acceptance'});
- const r=await send('Runtime.evaluate',{expression,contextId:world.executionContextId,returnByValue:true,awaitPromise:true});
- if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result?.value;
+ for(let attempt=0;attempt<3;attempt++){
+  const src=await evaluate("document.querySelector('#source-frame')?.src");
+  const tree=(await send('Page.getFrameTree')).frameTree;
+  const preview=tree.childFrames?.find(node=>node.frame.url===src)?.frame;
+  if(!src||!preview){await sleep(80);continue;}
+  try{
+   const world=await send('Page.createIsolatedWorld',{frameId:preview.id,worldName:'m0-acceptance'});
+   const r=await send('Runtime.evaluate',{expression,contextId:world.executionContextId,returnByValue:true,awaitPromise:true});
+   if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);
+   return r.result?.value;
+  }catch(error){
+   if(attempt===2||!/context with specified id|frame with the given id|context was destroyed/i.test(error.message))throw error;
+   await sleep(80);
+  }
+ }
+ throw Error('Active canvas frame has not loaded');
 };
 const untilFrame=async(expr,ms=12000)=>{for(let n=0;n<ms/250;n++){try{if(await frameEval(expr))return;}catch{}await sleep(250);}throw Error('Timed out preview condition '+expr);};
 const until=async(expr,ms=12000)=>{for(let n=0;n<ms/250;n++){try{if(await evaluate(expr))return;}catch{}await sleep(250);}throw Error('Timed out condition '+expr);};
-async function click(selector){
+async function click(selector,modifiers=0){
+ const flyout=await evaluate("(()=>{const panel=document.querySelector("+JSON.stringify(selector)+")?.closest('.tool-family-popup[popover]');return panel&&!panel.matches(':popover-open')?panel.id:null;})()");
+ if(flyout){
+  const trigger=await evaluate("document.querySelector('[aria-controls='+JSON.stringify("+JSON.stringify(flyout)+")+']')?.getBoundingClientRect().toJSON()");
+  if(!trigger)throw Error('Tool group missing for '+selector);
+  await send('Input.dispatchMouseEvent',{type:'mousePressed',x:trigger.x+trigger.width/2,y:trigger.y+trigger.height/2,button:'right',clickCount:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:trigger.x+trigger.width/2,y:trigger.y+trigger.height/2,button:'right',clickCount:1});
+ }
+
+ const disclosure=await evaluate("(()=>{const el=document.querySelector("+JSON.stringify(selector)+");const dialog=el?.closest('dialog');if(!el||dialog&&!dialog.open)return null;let node=el.parentElement,closed=null;for(;node;node=node.parentElement)if(node.matches('details:not([open])')&&!node.querySelector(':scope>summary')?.contains(el))closed=node;if(!closed)return null;const anchor=closed.querySelector(':scope>summary');if(!anchor)return null;const value=String(++window.__webcraftTestDisclosure||1);window.__webcraftTestDisclosure=Number(value);anchor.dataset.guiDisclosure=value;return '[data-gui-disclosure='+JSON.stringify(value)+']';})()");
+ if(disclosure)await click(disclosure);
+
+ if(/^#dom-move-(group|native)-apply$/.test(selector)&&await evaluate("document.querySelector('.layer-move-disclosure')?.open===false"))await click('.layer-move-disclosure>summary');
  // The M7 style sampler now lives behind a deliberate disclosure. Browser
  // checks must open it with an actual pointer click before using its controls.
  if(/data-sample-layer-|data-sample-color-channel|style-preset-/.test(selector)){
   const closed=await evaluate("document.querySelector('#source-workbench .style-sampling-details')?.open===false");
   if(closed)await click('.style-sampling-details > summary');
  }
- const result=await evaluate("(()=>{const el=document.querySelector("+JSON.stringify(selector)+");if(!el||el.disabled)return null;el.scrollIntoView({block:'center',inline:'center',behavior:'instant'});const rect=el.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;return {x,y,visible:rect.width>0&&rect.height>0&&y>=0&&y<innerHeight&&x>=0&&x<innerWidth,hit:el.contains(document.elementFromPoint(x,y))};})()");
- if(!result?.visible||!result.hit)throw Error('Not visible or covered: '+selector+' '+JSON.stringify(result));
- await send('Input.dispatchMouseEvent',{type:'mousePressed',x:result.x,y:result.y,button:'left',clickCount:1});
- await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:result.x,y:result.y,button:'left',clickCount:1});
+ let result;
+ for(let attempt=0;attempt<12;attempt++){
+  result=await evaluate("(async()=>{const el=document.querySelector("+JSON.stringify(selector)+");if(!el||el.disabled)return null;el.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));if(!el.isConnected)return null;const rect=el.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2,top=document.elementFromPoint(x,y);return {x,y,visible:rect.width>0&&rect.height>0&&y>=0&&y<innerHeight&&x>=0&&x<innerWidth,hit:el.contains(top),coveredBy:top?.id||top?.className||top?.localName};})()");
+  if(result?.visible&&result.hit){
+   await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:result.x,y:result.y,modifiers});
+   const settled=await evaluate("document.querySelector("+JSON.stringify(selector)+")?.contains(document.elementFromPoint("+result.x+","+result.y+"))");
+   if(settled)break;
+   result.hit=false;
+  }
+  await sleep(40);
+ }
+ if(!result?.visible||!result.hit){
+  console.log('CONTROL STATE '+JSON.stringify(await evaluate("(()=>{const e=document.querySelector("+JSON.stringify(selector)+");return e?[e,...(function*(n){while(n.parentElement){n=n.parentElement;yield n;}})(e)].slice(0,9).map(n=>({tag:n.tagName,cls:n.className,hidden:n.hidden,open:n.open,display:getComputedStyle(n).display})):null})()")));
+  const context=await evaluate("({homeHidden:document.querySelector('#studio-home')?.hidden,workbenchOpen:document.querySelector('#source-workbench')?.open,modal:[...document.querySelectorAll('dialog[open]')].map(d=>d.id),project:document.querySelector('#source-project-name')?.textContent})");
+  throw Error('Not visible or covered: '+selector+' '+JSON.stringify({result,context}));
+ }
+ await send('Input.dispatchMouseEvent',{type:'mousePressed',x:result.x,y:result.y,button:'left',clickCount:1,modifiers});
+ await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:result.x,y:result.y,button:'left',clickCount:1,modifiers});
+ if(selector==='#source-close'){
+  await until("document.querySelector('#source-leave-dialog')?.open||!document.querySelector('#source-workbench')?.open",10000);
+  if(await evaluate("document.querySelector('#source-leave-dialog')?.open"))await click('#source-leave-dialog [value=save]');
+ }
+ if(['#home-new','#home-resume'].includes(selector))await until("document.querySelector('#source-workbench')?.open===true&&document.querySelector('#source-frame')?.dataset.previewReady==='true'&&document.querySelector('#studio-home')?.hidden===true",16000);
 }
+async function openGlobalStyles({create=false}={}){
+ if(!await evaluate("document.querySelector('[data-source-mode=styles]')?.getAttribute('aria-selected')==='true'"))await click('[data-source-mode=styles]');
+ if(!await evaluate("document.querySelector('[data-style-shelf=global]')?.getAttribute('aria-pressed')==='true'"))await click('[data-style-shelf=global]');
+ if(create&&!await evaluate("document.querySelector('.visual-style-create')?.open===true"))await click('.visual-style-create>summary');
+}
+const presetCard=id=>'[data-site-apply-style='+JSON.stringify(id)+']';
+const presetByName=name=>evaluate("[...document.querySelectorAll('[data-site-apply-style]')].find(b=>b.lastElementChild?.textContent==="+JSON.stringify(name)+")?.dataset.siteApplyStyle");
 async function fileInput(selector,paths){const d=await send('DOM.getDocument',{depth:1});const n=await send('DOM.querySelector',{nodeId:d.root.nodeId,selector});if(!n.nodeId)throw Error('Missing file input '+selector);await send('DOM.setFileInputFiles',{nodeId:n.nodeId,files:paths});}
 async function screenshot(name){const r=await send('Page.captureScreenshot',{format:'png'});await writeFile(join(out,name+'.png'),Buffer.from(r.data,'base64'));}
-async function run(name,task){if(process.env.WEBCRAFT_TEST_ONLY&&!name.includes(process.env.WEBCRAFT_TEST_ONLY))return;try{const data=await task();steps.push({name,status:'PASS',data:data??null});console.log('PASS '+name);}catch(e){steps.push({name,status:'FAIL',error:String(e?.message||e)});console.error('FAIL '+name+': '+e.message+(process.env.WEBCRAFT_TEST_ONLY?'\n'+(e.stack||'') :''));}}
+async function run(name,task){
+ if(process.env.WEBCRAFT_TEST_ONLY&&!process.env.WEBCRAFT_TEST_ONLY.split('|').some(filter=>name.includes(filter)))return;
+ const dialogs=await evaluate("[...document.querySelectorAll('dialog[open]')].map(el=>el.id)");
+ try{const data=await task();steps.push({name,status:'PASS',data:data??null});console.log('PASS '+name);}
+ catch(error){
+  const recovery=await evaluate("(()=>{const previous="+JSON.stringify(dialogs)+",closed=[];for(const dialog of [...document.querySelectorAll('dialog[open]')].reverse()){if(dialog.id!=='source-workbench'&&!previous.includes(dialog.id)){dialog.close();closed.push(dialog.id||dialog.className);}}return closed;})()").catch(()=>[]);
+  steps.push({name,status:'FAIL',error:error.message,recovery});
+  console.error('FAIL '+name+': '+error.message+(recovery.length?' | released '+recovery.join(', '):'')+(process.env.WEBCRAFT_TEST_ONLY?'\n'+(error.stack||''):''));
+ }
+}
 try{
  child=spawn(exe,['--headless=new','--no-first-run','--disable-extensions','--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+profile,'--window-size='+(process.env.WEBCRAFT_VIEWPORT||'1440,900'),'about:blank'],{stdio:'ignore',windowsHide:true});
  let port;
@@ -113,21 +169,12 @@ try{
    await click('[data-compact-dock-toggle="left"]');
    const closed=await measure();
    if(closed.left.display!=='none'||closed.right.display!=='none')throw Error('Compact drawers failed to close');
-   // Regression: a real tool workflow must reveal its dock in compact mode,
-   // not merely activate an off-screen tab behind the canvas.
-   await click('#m6-guide-open');
-   await until("document.querySelector('#m6-guide')?.hidden===false",5000);
-   await click('#m6-guide-next'); // The layout tool is step 2 of the real guide.
-   await click('#m6-guide-action');
-   const guidedDock=await evaluate("({side:document.querySelector('#source-workbench .workspace-layout')?.dataset.compactDock,shown:getComputedStyle(document.querySelector('#source-workbench .ws-right')).display,expanded:document.querySelector('[data-compact-dock-toggle=right]')?.getAttribute('aria-expanded')})");
-   if(guidedDock.side!=='right'||guidedDock.shown==='none'||guidedDock.expanded!=='true')
-    throw Error('Guide layout action did not reveal the compact inspector '+JSON.stringify(guidedDock));
+   await click('[data-compact-dock-toggle="right"]');
    // Independent browser dialogs (e.g. the color picker) are mounted at body.
    // Pointer interaction there must never silently hide the active inspector.
    await evaluate("document.body.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))");
    const externalDialogSide=await evaluate("document.querySelector('#source-workbench .workspace-layout')?.dataset.compactDock");
    if(externalDialogSide!=='right')throw Error('External modal interaction unexpectedly hid the property drawer');
-   await click('#m6-guide-close');
    // A click in the editor's document toolbar is outside the drawer and
    // must dismiss it instead of leaving a floating panel over the canvas.
    await evaluate("document.querySelector('#source-workbench .source-header').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))");
@@ -155,37 +202,34 @@ try{
    const publish=await evaluate("({named:document.querySelector('#m6-publish-dialog')?.getAttribute('aria-labelledby')==='m6-publish-heading',heading:document.querySelector('#m6-publish-heading')?.textContent,open:document.querySelector('#m6-publish-dialog')?.open})");
    if(!publish.named||!publish.heading||!publish.open)throw Error('Publish dialog lacks a programmatic name '+JSON.stringify(publish));
    await click('#m6-publish-close');
-   await click('#m6-guide-open');
-   await until("document.querySelector('#m6-guide')?.hidden===false",6500);
-   const stepFocus=await evaluate("({focused:document.activeElement?.id,live:document.querySelector('#m6-guide-step')?.getAttribute('aria-live'),outline:getComputedStyle(document.activeElement).outlineStyle})");
-   if(stepFocus.focused!=='m6-guide-step'||stepFocus.live!=='polite'||stepFocus.outline==='none')
-    throw Error('Guided workflow did not focus its announced heading '+JSON.stringify(stepFocus));
+   await click('#guided-creation-open');
+   await until("document.querySelector('.guided-creation')?.hidden===false",6500);
+   const stepFocus=await evaluate("({focused:document.activeElement?.hasAttribute('data-creation-title'),live:document.querySelector('[data-creation-title]')?.getAttribute('aria-live')})");
+   if(!stepFocus.focused||stepFocus.live!=='polite')throw Error('Guide heading focus or announcement missing '+JSON.stringify(stepFocus));
    await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,modifiers:8});
    await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,modifiers:8});
-   const closeFocus=await evaluate("document.activeElement?.id");
-   if(closeFocus!=='m6-guide-close')throw Error('Shift+Tab did not reach the guide close button: '+closeFocus);
-   await click('#m6-guide-close');
-   await until("document.querySelector('#m6-guide')?.hidden===true",6000);
-   const restored=await evaluate("document.activeElement?.id");
-   if(restored!=='m6-guide-open')throw Error('Keyboard close did not restore focus to the guide trigger: '+restored);
+   if(!await evaluate("document.activeElement?.hasAttribute('data-coach-close')"))throw Error('Shift+Tab did not reach the guide close button');
+   await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',text:'\r',windowsVirtualKeyCode:13});
+   await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+   await until("document.querySelector('.guided-creation')?.hidden===true",6000);
+   if(!await evaluate("document.activeElement?.hasAttribute('data-guide-menu')"))throw Error('Closing guide did not restore focus to Help');
   }finally{await send('Emulation.clearDeviceMetricsOverride');}
   await click('#source-close');
   await until("document.querySelector('#studio-home')?.hidden===false",12000);
   return {keyboardFocus:true,importNamed:true,narrowViewportHidden:true,publishNamed:true,noPublication:true};
  });
  await run('new blank document enters editable workspace',async()=>{await click('#home-new');await untilFrame('!!document.body',17000);await screenshot('03-new');return await evaluate("document.querySelector('#source-project-name').textContent");});
- await run('M7 UX empty state puts first action first and hides unavailable controls',async()=>{
-  await until("document.querySelector('#source-workbench')?.dataset.blankCanvas==='true'&&document.querySelector('.blank-canvas-guide')?.hidden===false",9000);
-  const state=await evaluate("(()=>{const root=document.querySelector('#source-workbench'),guide=root.querySelector('.blank-canvas-guide'),first=guide.querySelector('[data-blank-action=section]'),transfer=root.querySelector('.style-transfer-actions'),group=root.querySelector('#dom-move-group-target').closest('.layer-move-controls'),native=root.querySelector('.layer-native-controls');return {guideVisible:getComputedStyle(guide).display!=='none',firstText:first.textContent,firstGrid:first.getBoundingClientRect().width,copyVisible:getComputedStyle(transfer).display!=='none',groupVisible:getComputedStyle(group).display!=='none',nativeVisible:getComputedStyle(native).display!=='none',emptyToolbarVisible:getComputedStyle(root.querySelector('.source-files .layer-footer')).display!=='none',advancedVisible:getComputedStyle(root.querySelector('.source-files .layer-advanced-actions')).display!=='none',searchVisible:getComputedStyle(root.querySelector('#dom-layer-search')).display!=='none'};})()");
-  if(!state.guideVisible||!state.firstText.includes('创建内容区')||state.firstGrid<180||state.copyVisible||state.groupVisible||state.nativeVisible||state.emptyToolbarVisible||state.advancedVisible||state.searchVisible)
-   throw Error('First-use interface is still overloaded '+JSON.stringify(state));
+ await run('blank inspector has no duplicate teaching and hides unavailable controls',async()=>{
+  await until("document.querySelector('#source-workbench')?.dataset.blankCanvas==='true'",9000);
+  const state=await evaluate("(()=>{const root=document.querySelector('#source-workbench'),transfer=root.querySelector('.style-transfer-actions'),group=root.querySelector('#dom-move-group-target').closest('.layer-move-controls'),native=root.querySelector('.layer-native-controls');return {duplicateGuide:!!root.querySelector('.blank-canvas-guide,.inspector-starters'),quickInsert:!!root.querySelector('.dom-quick-add>summary'),copyVisible:getComputedStyle(transfer).display!=='none',groupVisible:getComputedStyle(group).display!=='none',nativeVisible:getComputedStyle(native).display!=='none',emptyToolbarVisible:!!root.querySelector('.source-files .layer-footer'),advancedVisible:!!root.querySelector('.source-files .layer-advanced-actions'),searchVisible:root.querySelector('#dom-layer-search').getClientRects().length>0};})()");
+  if(state.duplicateGuide||!state.quickInsert||state.copyVisible||state.groupVisible||state.nativeVisible||state.emptyToolbarVisible||state.advancedVisible||state.searchVisible)
+   throw Error('Empty state is overloaded '+JSON.stringify(state));
   await screenshot('m7-ux-start');
   return state;
  });
- await run('blank guide inserts a selected editable text object in one click',async()=>{
-  await until("document.querySelector('.blank-canvas-guide') && !document.querySelector('.blank-canvas-guide').hidden",9000);
+ await run('canvas insertion creates a selected editable text object',async()=>{
   const before=await frameEval("document.querySelectorAll('[data-studio-added]').length");
-  await click('.blank-canvas-guide [data-blank-action="text"]');
+  await click('[data-quick-add="text"]');
   await untilFrame("document.querySelectorAll('[data-studio-added]').length>"+before,11000);
   const state=await frameEval("({count:document.querySelectorAll('[data-studio-added]').length,added:[...document.querySelectorAll('[data-studio-added]')].map(x=>x.textContent?.trim()).filter(Boolean),selected:document.querySelectorAll('studio-overlay').length})");
   if(state.count!==before+1||!state.added.length)throw Error('Quick text did not create actual text source object '+JSON.stringify(state));
@@ -472,14 +516,12 @@ try{
    throw Error('Static nested page resource path was not portable '+JSON.stringify(result));
   return result;
  });
- await run('empty inspector inserts a rectangle directly even from interaction test mode',async()=>{
+ await run('canvas insertion creates a rectangle even from interaction test mode',async()=>{
   await click('#source-close');await until("!document.querySelector('#studio-home').hidden",9000);
   await click('#home-new');await untilFrame("!!document.body",13000);
-  await until("document.querySelector('.blank-canvas-guide') && !document.querySelector('.blank-canvas-guide').hidden",9000);
-  await click('.blank-guide-close');
   await click('#source-preview-mode');
   await until("document.querySelector('#source-select-mode')?.checked===false",4000);
-  await click('[data-inspector-insert="rect"]');
+  await click('[data-quick-add="rect"]');
   await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",11000);
   const state=await evaluate("({design:document.querySelector('#source-select-mode').checked,selection:document.querySelector('#source-selection')?.textContent,layers:document.querySelectorAll('#dom-layers [data-dom-select]').length})");
   if(!state.design||!state.layers)throw Error('Inspector quick shape did not enter editable design mode '+JSON.stringify(state));
@@ -517,14 +559,11 @@ try{
   await click('#home-new');await untilFrame("!!document.body",13000);
   return true;
  });
- await run('blank project displays actionable guidance and inserts a content section',async()=>{
-  await until("!!document.querySelector('.blank-canvas-guide')&&!document.querySelector('.blank-canvas-guide').hidden",9000);
-  const placement=await evaluate("({inspector:!!document.querySelector('.source-inspector .blank-canvas-guide'),canvasOverlay:!!document.querySelector('.source-center .blank-canvas-guide'),duplicateEmpty:!!document.querySelector('#inspector-empty')&&getComputedStyle(document.querySelector('#inspector-empty')).display!=='none'})");
-  if(!placement.inspector||placement.canvasOverlay||placement.duplicateEmpty)throw Error('Blank guide overlaps the canvas or duplicates empty inspector '+JSON.stringify(placement));
+ await run('blank project has one insertion menu and inserts a content section',async()=>{
+  if(await evaluate("!!document.querySelector('.blank-canvas-guide,.inspector-starters')"))throw Error('Duplicate coaching is mounted');
   await screenshot('blank-with-guide');
-  await click('.blank-canvas-guide [data-blank-action="section"]');
+  await click('[data-quick-add="section"]');
   await untilFrame("document.querySelectorAll('[data-studio-added]').length>0",9000);
-  await until("document.querySelector('.blank-canvas-guide')?.hidden===true",9000);
   return await frameEval("({elements:document.querySelectorAll('[data-studio-added]').length,html:document.body.children.length})");
  });
  await run('blank canvas draws a rectangle with visible toolbar',async()=>{
@@ -583,9 +622,9 @@ try{
   await until("!document.querySelector('#studio-home').hidden",10000);
   await click('#home-resume');
   await untilFrame("document.querySelectorAll('[data-studio-added]').length>=4",13000);
-  const state=await evaluate("({guideHidden:document.querySelector('.blank-canvas-guide')?.hidden,layers:document.querySelectorAll('#dom-layers [data-dom-select]').length})");
+  const state=await evaluate("({noDuplicateGuide:!document.querySelector('.blank-canvas-guide,.inspector-starters'),layers:document.querySelectorAll('#dom-layers [data-dom-select]').length})");
   await screenshot('blank-reopened');
-  if(!state.guideHidden)throw Error('Blank guidance unexpectedly reappeared');
+  if(!state.noDuplicateGuide)throw Error('Blank guidance unexpectedly reappeared');
   return state;
  });
  await run('mobile one-column shortcut preserves desktop and survives undo, redo, and reload',async()=>{
@@ -593,8 +632,7 @@ try{
   await until("!document.querySelector('#studio-home').hidden",10000);
   await click('#home-new');
   await untilFrame("!!document.body",13000);
-  await until("!!document.querySelector('.blank-canvas-guide')&&!document.querySelector('.blank-canvas-guide').hidden",9000);
-  await click('.blank-canvas-guide [data-blank-action="section"]');
+  await click('[data-quick-add="section"]');
   await untilFrame("!!document.querySelector('[data-studio-added]')",9000);
   await click('[data-category="layout"]');
   await evaluate("document.querySelector('.layout-insert').open=true;true");
@@ -691,8 +729,7 @@ try{
  await run('layer panel moves a third rectangle into an existing group with undo redo and persistence',async()=>{
   await click('#source-close');await until("!document.querySelector('#studio-home').hidden",9000);
   await click('#home-new');await untilFrame("!!document.body",14000);
-  await until("!!document.querySelector('.blank-canvas-guide')&&!document.querySelector('.blank-canvas-guide').hidden",9000);
-  await click('.blank-canvas-guide [data-blank-action="rect"]');
+  await click('[data-quick-add="rect"]');
   await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",8000);
   for(let count=2;count<=3;count++){
    await click('.dom-quick-add>summary');
@@ -702,14 +739,17 @@ try{
   const ids=await frameEval("[...document.querySelectorAll('[data-studio-added]')].map(el=>el.dataset.studioAdded)");
   const keys=ids.map(id=>'[data-studio-added="'+id+'"]');
   if(keys.length!==3||new Set(keys).size!==3)throw Error('Could not create three independent rectangles');
-  const select=async(key,ctrl=false)=>evaluate(`(()=>{const button=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(el=>el.dataset.domSelect===${JSON.stringify(key)});if(!button)return false;button.dispatchEvent(new MouseEvent('click',{bubbles:true,ctrlKey:${ctrl}}));return true})()`);
+  const select=async(key,ctrl=false)=>{await click('#dom-layers [data-dom-select='+JSON.stringify(key)+']',ctrl?2:0);return true;};
   const depth=key=>evaluate(`(()=>{const row=[...document.querySelectorAll('#dom-layers [data-dom-layer]')].find(el=>el.dataset.domLayer===${JSON.stringify(key)});return row?parseFloat(row.style.paddingLeft):-1})()`);
   if(!await select(keys[0]))throw Error('Layer 1 missing');
   await until("document.querySelectorAll('#dom-layers .dom-layer.selected').length===1",7000);
   if(!await select(keys[1],true))throw Error('Layer 2 missing');
   await until("document.querySelectorAll('#dom-layers .dom-layer.selected').length===2",7000);
-  await click('.layer-footer [data-dom-action="group"]');
-  await until("[...document.querySelectorAll('#dom-layers [data-dom-layer]')].some(el=>el.dataset.domLayer.startsWith('@group:'))",9000);
+  await click('[data-guide-object-menu]');await click('[data-dom-action="group"]');
+  await until("[...document.querySelectorAll('#dom-layers [data-dom-layer]')].some(el=>el.dataset.domLayer.startsWith('@group:'))",9000).catch(async error=>{
+   const state=await evaluate("({selection:[...document.querySelectorAll('#dom-layers .selected')].map(row=>row.dataset.domLayer),notice:document.querySelector('#toast')?.textContent,mode:document.querySelector('#source-select-mode')?.checked})");
+   throw Error(error.message+' '+JSON.stringify(state));
+  });
   const group=await evaluate("[...document.querySelectorAll('#dom-layers [data-dom-layer]')].find(el=>el.dataset.domLayer.startsWith('@group:'))?.dataset.domLayer");
   if(!await select(keys[2]))throw Error('Third original rectangle no longer selectable');
   await until("([...document.querySelectorAll('#dom-move-group-target option')].some(o=>o.value==="+JSON.stringify(group)+"))",8000);
@@ -737,8 +777,7 @@ try{
  await run('native HTML container reparent supports move, drag, Escape, undo redo and reload',async()=>{
   if(await evaluate("document.querySelector('#source-workbench')?.open===true"))await click('#source-close');await until("!document.querySelector('#studio-home').hidden",9000);
   await click('#home-new');await untilFrame("!!document.body",13000);
-  await until("!!document.querySelector('.blank-canvas-guide')&&!document.querySelector('.blank-canvas-guide').hidden",9000);
-  await click('.blank-canvas-guide [data-blank-action="section"]');
+  await click('[data-quick-add="section"]');
   await untilFrame("document.querySelectorAll('section[data-studio-added]').length===1",9000);
   for(let count=2;count<=3;count++){
    await click('.dom-quick-add>summary');
@@ -1141,7 +1180,7 @@ try{
   if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
   await until("document.querySelector('#studio-home')?.hidden===false",9000);
   await click('#home-new');await untilFrame('!!document.body',14000);
-  await click('.blank-canvas-guide [data-blank-action="rect"]');
+  await click('[data-quick-add="rect"]');
   await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",11000);
   const first=await frameEval("document.querySelector('[data-studio-added]')?.dataset.studioAdded");
   if(!first)throw Error('Source vector not inserted');
@@ -1225,7 +1264,7 @@ try{
   if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
   await until("document.querySelector('#studio-home')?.hidden===false",9000);
   await click('#home-new');await untilFrame('!!document.body',14000);
-  await click('.blank-canvas-guide [data-blank-action="rect"]');
+  await click('[data-quick-add="rect"]');
   await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",12000);
   const sourceId=await frameEval("document.querySelector('[data-studio-added]')?.dataset.studioAdded");
   const change=async(selector,value)=>evaluate("(()=>{const input=document.querySelector("+JSON.stringify(selector)+");if(!input||input.disabled)return false;input.value="+JSON.stringify(value)+";input.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
@@ -1320,7 +1359,7 @@ try{
   const imported=await inspect();
   if(imported.defs!==2||!imported.first.fill.startsWith('url(#')||!imported.first.stroke.startsWith('url(#')||imported.first.dash!=='8 4'||imported.first.offset!=='2'||imported.first.opacity!=='0.75'||imported.first.cap!=='round'||imported.first.join!=='bevel'||imported.second.dash!=='12 6')
    throw Error('Illustrator stroke gradient or inherited dash changed on import '+JSON.stringify(imported));
-  await until("document.querySelector('#dom-vector-path')?.options.length===2",9000);
+  await until("document.querySelector('#dom-vector-path')?.options.length===2&&!document.querySelector('#dom-vector-width').disabled",9000);
   const changed=await evaluate("(()=>{const el=document.querySelector('#dom-vector-path');el.value='1';el.dispatchEvent(new Event('change',{bubbles:true}));const w=document.querySelector('#dom-vector-width');if(w.disabled)return false;w.value='9';w.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
   if(!changed)throw Error('Imported path inspector was not editable');
   await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(id)+"] path[data-vector-path=\"1\"]')?.getAttribute('stroke-width')==='9'",10000);
@@ -1399,6 +1438,10 @@ try{
   await click('#home-new');await untilFrame('!!document.body',12000);
   await fileInput('#dom-svg-import-file',[resolve('tests/fixtures/m4/illustrator-like-paint.svg')]);
   await untilFrame("document.querySelector('[data-studio-added]')?.querySelectorAll('path[data-vector-path]').length===2",14000);
+  await until("document.querySelector('.source-inspector')?.dataset.focusKind==='shape'",10000);
+  await click('.source-inspector [data-category=advanced]');
+  await until("document.querySelector('[data-module=object-actions] > summary')?.getBoundingClientRect().height>0",10000).catch(async error=>{const state=await evaluate("(()=>{const el=document.querySelector('[data-module=object-actions]');return [el?.className,el?.hidden,el?.parentElement.dataset.category,el?.parentElement.dataset.appearanceTarget,el?.closest('#source-workbench')?.dataset.editingScope]})()");throw Error(error.message+' '+JSON.stringify(state));});
+  if(await evaluate("!document.querySelector('[data-module=object-actions]').open"))await click('[data-module=object-actions] > summary');
   await until("document.querySelector('[data-export-graphic-svg]')?.disabled===false",10000);
   const fresh=async ext=>{const seen=new Map(await Promise.all((await readdir(out)).filter(n=>n.endsWith(ext)).map(async n=>[n,(await stat(join(out,n))).mtimeMs])));
    return async()=>{for(let i=0;i<200;i++){for(const name of (await readdir(out)).filter(n=>n.endsWith(ext))){const time=(await stat(join(out,name))).mtimeMs;if(!seen.has(name)||time>seen.get(name))return name;}await sleep(140);}throw Error('Missing download '+ext+'; download directory contains '+JSON.stringify((await readdir(out)).filter(n=>n.endsWith(ext)||n.endsWith('.crdownload')||n.endsWith('.tmp')).slice(-20)));};
@@ -1427,7 +1470,7 @@ try{
   if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
   await until("document.querySelector('#studio-home')?.hidden===false",9000);
   await click('#home-new');await untilFrame('!!document.body',14000);
-  await click('.blank-canvas-guide [data-blank-action="rect"]');
+  await click('[data-quick-add="rect"]');
   await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",13000);
   const source=await frameEval("document.querySelector('[data-studio-added]').dataset.studioAdded");
   const change=async(s,value)=>evaluate("(()=>{const el=document.querySelector("+JSON.stringify(s)+");if(!el||el.disabled)return false;el.value="+JSON.stringify(value)+";el.dispatchEvent(new Event('change',{bubbles:true}));return true;})()");
@@ -1480,7 +1523,7 @@ try{
   if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
   await until("document.querySelector('#studio-home')?.hidden===false",9000);
   await click('#home-new');await untilFrame('!!document.body',12000);
-  await click('.blank-canvas-guide [data-blank-action="rect"]');
+  await click('[data-quick-add="rect"]');
   await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",11000);
   const target=await frameEval("document.querySelector('[data-studio-added]').dataset.studioAdded");
   await fileInput('#dom-svg-import-file',[resolve('tests/fixtures/m4/illustrator-like-paint.svg')]);
@@ -1518,7 +1561,7 @@ try{
   if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
   await until("document.querySelector('#studio-home')?.hidden===false",9000);
   await click('#home-new');await untilFrame('!!document.body',13000);
-  await click('.blank-canvas-guide [data-blank-action="rect"]');
+  await click('[data-quick-add="rect"]');
   await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",11000);
   const first=await frameEval("document.querySelector('[data-studio-added]')?.dataset.studioAdded");
   const change=async(s,value)=>evaluate("(()=>{const el=document.querySelector("+JSON.stringify(s)+");if(!el||el.disabled)return false;el.value="+JSON.stringify(value)+";el.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
@@ -1528,11 +1571,11 @@ try{
    !await change('[data-css="opacity"]','75'))
    throw Error('Failed to prepare double-gradient source style preset');
   await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(first)+"] path')?.getAttribute('stroke-width')==='6'",10000);
-  await evaluate("document.querySelector('.style-preset-library').open=true");
-  await until("document.querySelector('[data-style-preset-save]')?.disabled===false",10000);
-  if(!await change('[data-style-preset-name]','Electro chrome'))throw Error('Missing style preset name');
-  await click('[data-style-preset-save]');
-  await until("document.querySelectorAll('[data-style-preset-picker] option').length===2",10000);
+  await openGlobalStyles({create:true});
+  await until("document.querySelector('[data-site-style-save-only]')?.disabled===false",10000);
+  if(!await change('[data-site-style-name]','Electro chrome'))throw Error('Missing style preset name');
+  await click('[data-site-style-save-only]');
+  await until("document.querySelectorAll('[data-site-apply-style]').length===1",10000);
   const stored=await evaluate("JSON.parse(localStorage.getItem('studio-layer-style-presets-v1'))");
   if(stored.length!==1||stored[0].name!=='Electro chrome'||stored[0].style.vectorPaint.length!==1||
      stored[0].style.css.width!==undefined||stored[0].style.vectorPaint[0].strokeWidth!==6)
@@ -1544,9 +1587,8 @@ try{
   const second=await frameEval("([...document.querySelectorAll('[data-studio-added]')].find(el=>el.dataset.studioAdded!=="+JSON.stringify(first)+"))?.dataset.studioAdded");
   const read=()=>frameEval("(()=>{const el=document.querySelector('[data-studio-added="+JSON.stringify(second)+"]'),p=el?.querySelector('path');return {d:p?.getAttribute('d'),width:p?.getAttribute('stroke-width'),fill:p?.getAttribute('fill'),stroke:p?.getAttribute('stroke'),gradients:el?.querySelectorAll('linearGradient,radialGradient').length,shadow:getComputedStyle(el).boxShadow,filter:getComputedStyle(el).filter,opacity:getComputedStyle(el).opacity}})()");
   const original=await read();
-  await evaluate("document.querySelector('.style-preset-library').open=true");
-  if(!await change('[data-style-preset-picker]',id))throw Error('Could not select stored style preset');
-  await click('[data-style-preset-apply]');
+  await openGlobalStyles();
+  await click(presetCard(id));
   await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(second)+"] path')?.getAttribute('stroke-width')==='6'",11000);
   const applied=await read();
   if(applied.d!==original.d||applied.gradients!==2||!applied.fill.startsWith('url(#')||
@@ -1565,15 +1607,14 @@ try{
   // Presets are intentionally browser-local; a different project still sees the same library.
   await click('#source-close');await until("document.querySelector('#studio-home')?.hidden===false",9000);
   await click('#home-new');await untilFrame('!!document.body',13000);
-  await click('.blank-canvas-guide [data-blank-action="rect"]');
+  await click('[data-quick-add="rect"]');
   await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",11000);
-  await evaluate("document.querySelector('.style-preset-library').open=true");
-  await until("document.querySelector('[data-style-preset-picker] option[value="+JSON.stringify(id)+"]')!==null",9000);
-  if(!await change('[data-style-preset-picker]',id))throw Error('Preset missing across projects');
-  await click('[data-style-preset-apply]');
+  await openGlobalStyles();
+  await until("document.querySelector("+JSON.stringify(presetCard(id))+")!==null",9000);
+  await click(presetCard(id));
   await untilFrame("document.querySelector('[data-studio-added] path')?.getAttribute('stroke-width')==='6'",11000);
   const exportedBefore=new Map(await Promise.all((await readdir(out)).filter(n=>n.endsWith('.json')).map(async n=>[n,(await stat(join(out,n))).mtimeMs])));
-  await click('[data-style-preset-export]');
+  await click('[data-global-style-export]');
   let exportedFile;
   for(let i=0;i<75;i++){
    for(const n of (await readdir(out)).filter(n=>n.endsWith('.json'))){
@@ -1588,12 +1629,12 @@ try{
   if(exported.format!=='webcraft-style-presets'||exported.version!==1||exported.presets.length!==1||
     exported.presets[0].style.vectorPaint.length!==1)throw Error('Portable backup invalid '+JSON.stringify(exported));
   await evaluate("window.confirm=()=>true");
-  await click('[data-style-preset-delete]');
-  await until("document.querySelectorAll('[data-style-preset-picker] option').length===1",9000);
+  await click('[data-site-style-detail='+JSON.stringify(id)+']');
+  await until("document.querySelectorAll('[data-site-apply-style]').length===0",9000);
   if(await frameEval("document.querySelector('[data-studio-added] path')?.getAttribute('stroke-width')")!=='6')
    throw Error('Removing preset modified an already styled object');
   await fileInput('#dom-style-preset-file',[join(out,exportedFile)]);
-  await until("document.querySelectorAll('[data-style-preset-picker] option').length===2",10000);
+  await until("document.querySelectorAll('[data-site-apply-style]').length===1",10000);
   const safeSize=await evaluate("JSON.parse(localStorage.getItem('studio-layer-style-presets-v1')).length");
   if(safeSize!==1)throw Error('Backup import lost original style preset');
   const hostile=structuredClone(exported);
@@ -1608,7 +1649,8 @@ try{
   await send('Page.reload',{ignoreCache:true});
   await until("document.querySelector('#studio-home')?.hidden===false",17000);
   await click('#home-resume');await untilFrame("document.querySelector('[data-studio-added] path')?.getAttribute('stroke-width')==='6'",18000);
-  const afterReload=await evaluate("({count:JSON.parse(localStorage.getItem('studio-layer-style-presets-v1'))?.length,picker:[...document.querySelectorAll('[data-style-preset-picker] option')].map(x=>x.value)})");
+  await openGlobalStyles();
+  const afterReload=await evaluate("({count:JSON.parse(localStorage.getItem('studio-layer-style-presets-v1'))?.length,picker:[...document.querySelectorAll('[data-site-apply-style]')].map(x=>x.dataset.siteApplyStyle)})");
   if(afterReload.count!==1||!afterReload.picker.includes(id))throw Error('Styles did not survive browser reload '+JSON.stringify(afterReload));
   return {saved:stored[0].name,applied:{original,applied,reopened},portable:exportedFile,imported:true,rejectedHostile:true,afterReload};
  });
@@ -1616,7 +1658,7 @@ try{
   if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
   await until("document.querySelector('#studio-home')?.hidden===false",9000);
   await click('#home-new');await untilFrame('!!document.body',15000);
-  await click('.blank-canvas-guide [data-blank-action="rect"]');
+  await click('[data-quick-add="rect"]');
   await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",13000);
   const first=await frameEval("document.querySelector('[data-studio-added]')?.dataset.studioAdded");
   const change=async(sel,val)=>evaluate("(()=>{const element=document.querySelector("+JSON.stringify(sel)+");if(!element||element.disabled)return false;element.value="+JSON.stringify(val)+";element.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
@@ -1625,12 +1667,12 @@ try{
    !await change('[data-css="box-shadow"]','0 8px 24px rgba(0,0,0,0.2)'))
    throw Error('Failed to prepare multi-target gradient source');
   await untilFrame("document.querySelector('[data-studio-added="+JSON.stringify(first)+"] path')?.getAttribute('stroke-width')==='9'",9000);
-  await evaluate("document.querySelector('.style-preset-library').open=true");
-  await until("document.querySelector('[data-style-preset-save]')?.disabled===false",9000);
-  if(!await change('[data-style-preset-name]','Multi chroma'))throw Error('No preset naming field');
-  await click('[data-style-preset-save]');
-  await until("[...document.querySelectorAll('[data-style-preset-picker] option')].some(o=>o.textContent==='Multi chroma')",9000);
-  const presetId=await evaluate("[...document.querySelectorAll('[data-style-preset-picker] option')].find(o=>o.textContent==='Multi chroma')?.value");
+  await openGlobalStyles({create:true});
+  await until("document.querySelector('[data-site-style-save-only]')?.disabled===false",9000);
+  if(!await change('[data-site-style-name]','Multi chroma'))throw Error('No preset naming field');
+  await click('[data-site-style-save-only]');
+  const presetId=await presetByName('Multi chroma');
+  if(!presetId)throw Error('Saved visual style missing');
   const ids=[];
   for(const kind of ['ellipse','rect','ellipse']){
    await evaluate("document.querySelector('.dom-quick-add').open=true");
@@ -1649,12 +1691,10 @@ try{
    await until("document.querySelector('#source-selection')?.textContent.includes('已选择 "+idList.length+" 个对象')",10000);
   };
   await select(ids);
-  await evaluate("document.querySelector('.style-preset-library').open=true");
-  if(!await change('[data-style-preset-picker]',presetId))throw Error('Cannot choose style preset in multi-selection');
-  await until("document.querySelector('[data-style-preset-apply]')?.disabled===false",10000);
-  const label=await evaluate("document.querySelector('[data-style-preset-apply]').textContent");
-  if(!label.includes('3 个图层'))throw Error('Batch intent not disclosed by button '+label);
-  await click('[data-style-preset-apply]');
+  await openGlobalStyles();
+  const label=await evaluate("document.querySelector("+JSON.stringify(presetCard(presetId))+")?.getAttribute('aria-label')");
+  if(!label?.includes('3 个图层'))throw Error('Batch intent not disclosed by button '+label);
+  await click(presetCard(presetId));
   await untilFrame("([...document.querySelectorAll('[data-studio-added]')].filter(e=>"+JSON.stringify(ids)+".includes(e.dataset.studioAdded))).every(el=>el.querySelector('path')?.getAttribute('stroke-width')==='9')",13000);
   const applied=await inspect();
   if(applied.source.width!=='9'||JSON.stringify(applied.source)!==JSON.stringify(before.source)||
@@ -1680,14 +1720,10 @@ try{
   const imported=await frameEval("([...document.querySelectorAll('[data-studio-added]')].find(el=>!"+JSON.stringify([first,...ids])+".includes(el.dataset.studioAdded)))?.dataset.studioAdded");
   if(!imported)throw Error('Did not import multi-path rejection fixture');
   await select([ids[0],imported]);
-  await evaluate("document.querySelector('.style-preset-library').open=false");
-  const collapsed=await evaluate("getComputedStyle(document.querySelector('.style-preset-fields')).display");
-  if(collapsed!=='none')throw Error('Collapsed preset library is still interactable under transform controls: '+collapsed);
-  await evaluate("document.querySelector('.style-preset-library').open=true");
-  if(!await change('[data-style-preset-picker]',presetId))throw Error('Stored preset unavailable for incompatible batch');
-  await until("document.querySelector('[data-style-preset-apply]')?.disabled===false",10000);
+  await openGlobalStyles();
+  if(await evaluate("!!document.querySelector('.source-inspector .visual-style-library')"))throw Error('Duplicate preset UI in inspector');
   const beforeFailure=await frameEval("(()=>{const ids="+JSON.stringify([ids[0],imported])+";return ids.map(id=>{const el=document.querySelector('[data-studio-added=\"'+id+'\"]');return {id,html:el?.outerHTML}})})()");
-  await click('[data-style-preset-apply]');
+  await click(presetCard(presetId));
   await sleep(500);
   const afterFailure=await frameEval("(()=>{const ids="+JSON.stringify([ids[0],imported])+";return ids.map(id=>{const el=document.querySelector('[data-studio-added=\"'+id+'\"]');return {id,html:el?.outerHTML}})})()");
   if(JSON.stringify(beforeFailure)!==JSON.stringify(afterFailure))throw Error('Incompatible target caused partial batch mutation');
@@ -1698,7 +1734,7 @@ try{
   if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
   await until("document.querySelector('#studio-home')?.hidden===false",9000);
   await click('#home-new');await untilFrame('!!document.body',13000);
-  await click('.blank-canvas-guide [data-blank-action="rect"]');
+  await click('[data-quick-add="rect"]');
   await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",12000);
   const vector=await frameEval("document.querySelector('[data-studio-added]')?.dataset.studioAdded");
   const change=async(sel,val)=>evaluate("(()=>{const el=document.querySelector("+JSON.stringify(sel)+");if(!el||el.disabled)return false;el.value="+JSON.stringify(val)+";el.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
@@ -1718,11 +1754,11 @@ try{
   if(!sourceBefore.fill.startsWith('url(#')||sourceBefore.stroke!=='#aabbcc'||!sourceBefore.filter.includes('drop-shadow('))
    throw Error('Source vector paints not actually visible '+JSON.stringify(sourceBefore));
   await click('[data-copy-layer-style]');
-  await evaluate("document.querySelector('.style-preset-library').open=true");
-  if(!await change('[data-style-preset-name]','Glyph chrome'))throw Error('Preset naming unavailable');
-  await click('[data-style-preset-save]');
-  await until("[...document.querySelectorAll('[data-style-preset-picker] option')].some(o=>o.textContent==='Glyph chrome')",9000);
-  const preset=await evaluate("[...document.querySelectorAll('[data-style-preset-picker] option')].find(o=>o.textContent==='Glyph chrome')?.value");
+  await openGlobalStyles({create:true});
+  if(!await change('[data-site-style-name]','Glyph chrome'))throw Error('Preset naming unavailable');
+  await click('[data-site-style-save-only]');
+  const preset=await presetByName('Glyph chrome');
+  if(!preset)throw Error('Saved visual style missing');
   await evaluate("document.querySelector('.dom-quick-add').open=true");
   await click('[data-quick-add="text"]');
   await untilFrame("document.querySelectorAll('[data-studio-added]').length===2",12000);
@@ -1769,10 +1805,8 @@ try{
   await until("document.querySelector('[data-sample-layer-style]')?.textContent.includes('从画布吸取样式')",8000);
   const rejected=await read();
   if(JSON.stringify(rejected)!==JSON.stringify(sampled))throw Error('Unsupported gradient stroke partially mutated text '+JSON.stringify({sampled,rejected}));
-  await evaluate("document.querySelector('.style-preset-library').open=true");
-  if(!await change('[data-style-preset-picker]',preset))throw Error('Vector style preset missing after reopen');
-  await until("document.querySelector('[data-style-preset-apply]')?.disabled===false",8000);
-  await click('[data-style-preset-apply]');
+  await openGlobalStyles();
+  await click(presetCard(preset));
   await untilFrame("getComputedStyle(document.querySelector('[data-studio-added="+JSON.stringify(target)+"]')).webkitTextStrokeColor==='rgb(170, 187, 204)'",10000);
   const presetResult=await read();
   if(presetResult.strokeColor!=='rgb(170, 187, 204)'||presetResult.text!==original.text)throw Error('Saved SVG preset did not adapt to editable text');
@@ -2030,7 +2064,7 @@ try{
   if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
   await until("document.querySelector('#studio-home')?.hidden===false",9000);
   await click('#home-new');await untilFrame('!!document.body',13000);
-  await click('.blank-canvas-guide [data-blank-action="rect"]');
+  await click('[data-quick-add="rect"]');
   await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",13000);
   const source=await frameEval("document.querySelector('[data-studio-added]').dataset.studioAdded");
   const sourceD=await frameEval("document.querySelector('[data-studio-added] path')?.getAttribute('d')");
@@ -2120,7 +2154,7 @@ try{
   if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
   await until("document.querySelector('#studio-home')?.hidden===false",9000);
   await click('#home-new');await untilFrame('!!document.body',13000);
-  await click('.blank-canvas-guide [data-blank-action="rect"]');
+  await click('[data-quick-add="rect"]');
   await untilFrame("document.querySelectorAll('[data-studio-added]').length===1",13000);
   const source=await frameEval("document.querySelector('[data-studio-added]')?.dataset.studioAdded");
   const originalPath=await frameEval("document.querySelector('[data-vector-path]')?.getAttribute('d')");
@@ -2492,58 +2526,39 @@ try{
   await untilFrame("document.querySelectorAll('nav[data-studio-added] a').length===4",15000);
   return {blank:true,shared:true,independent:true,pageUndoRedo:true,reopen:true};
  });
- await run('M6 AT-01 interactive real-project guide progress skip back reopen recent project',async()=>{
+ await run('Single real editor guide progresses, pauses and reopens saved project',async()=>{
   if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');
   await until("document.querySelector('#studio-home')?.hidden===false",13000);
-  if(!await evaluate("!!document.querySelector('#home-guided')&&!!document.querySelector('#home-recent-list')"))
-   throw Error('M6 home entry and recent projects missing');
+  if(await evaluate("!!document.querySelector('#home-guide-tour,#m6-guide,#m6-guide-open')"))throw Error('Duplicate teaching control exists');
   await click('#home-guided');
-  await until("document.querySelector('#m6-guide')?.hidden===false",14000);
-  await untilFrame('!!document.body',14000);
-  const title=await evaluate("document.querySelector('#m6-guide-step').textContent");
-  if(!title.includes('1 / 7'))throw Error('Guide first stage missing '+title);
-  await click('#m6-guide-action');
-  await click('#m6-guide-next');
-  await until("document.querySelector('#m6-guide-step')?.textContent.includes('2 / 7')",7000);
-  await click('#m6-guide-skip');
-  await until("document.querySelector('#m6-guide-step')?.textContent.includes('3 / 7')",7000);
-  await click('#m6-guide-back');
-  await until("document.querySelector('#m6-guide-step')?.textContent.includes('2 / 7')",7000);
-  await click('#m6-guide-next');
-  await until("document.querySelector('#m6-guide-step')?.textContent.includes('3 / 7')",7000);
-  await click('#m6-guide-skip');
-  await until("document.querySelector('#m6-guide-step')?.textContent.includes('4 / 7')",7000);
-  await click('#m6-guide-action');
-  await until("document.querySelector('#m5-dialog')?.open===true",7000);
-  await click('#m5-close');
-  await click('#m6-guide-next');
-  await until("document.querySelector('#m6-guide-step')?.textContent.includes('5 / 7')",7000);
-  const count=await frameEval("document.querySelectorAll('[data-studio-added]').length");
-  await click('#m6-guide-action');
-  await untilFrame("document.querySelectorAll('[data-studio-added]').length>"+count,11000);
-  await click('#m6-guide-next');
-  await until("document.querySelector('#m6-guide-step')?.textContent.includes('6 / 7')",7000);
-  await click('#m6-guide-close');
+  await untilFrame("document.documentElement.dataset.studioEditing==='true'",14000);
+  const guideStep=(step,phase)=>until("document.querySelector('.guided-creation')?.dataset.creationStep==="+JSON.stringify(step),12000).catch(async error=>{
+   const state=await evaluate("({step:document.querySelector('.guided-creation')?.dataset.creationStep,hidden:document.querySelector('.guided-creation')?.hidden,notice:document.querySelector('#toast')?.textContent})");
+   throw Error(phase+': '+error.message+' '+JSON.stringify(state));
+  });
+  await guideStep('style-start','initial guide');
+  await click('[data-creation-skip]');
+  await guideStep('region','choose layout-first route');
+  await click('[data-coach-demo]');
+  await until("document.querySelector('.creation-editor-demo')?.hidden===false",5000);
+  if(!await evaluate("document.querySelector('.creation-editor-demo').parentElement.id==='source-workbench'"))throw Error('Guide demo is not on the editor');
+  await click('[data-creation-skip]');
+  await until("document.querySelector('.guided-creation')?.dataset.creationStep==='split'",6500);
+  await click('[data-creation-back]');
+  await guideStep('region','return to skipped step');
+  await click('[data-creation-next]');
+  await until("document.querySelector('.guided-creation')?.dataset.creationStep==='split'",6500);
+  await click('[data-coach-close]');
   await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",10000);
   await click('#source-close');
   await until("document.querySelector('#studio-home')?.hidden===false",11000);
   await until("document.querySelectorAll('#home-recent-list [data-project-id]').length>0",9500);
-  await click('#home-recent-list [data-project-id]');
-  await untilFrame("document.querySelectorAll('[data-studio-added]').length>"+count,14000);
-  await click('#m6-guide-open');
-  await until("document.querySelector('#m6-guide-step')?.textContent.includes('6 / 7')",8000);
-  await click('#m6-guide-skip');
-  await until("document.querySelector('#m6-guide-step')?.textContent.includes('7 / 7')",8000);
-  await click('#m6-guide-action');
-  await until("document.querySelector('#source-preview-mode')?.getAttribute('aria-pressed')==='true'",9000);
-  await click('#m6-guide-next');
-  await until("document.querySelector('#m6-guide-step')?.textContent.includes('已走完')",8000);
-  await click('#m6-guide-next');
-  await until("document.querySelector('#m6-guide')?.hidden===true",7000);
-  await click('#source-preview-mode');
-  await untilFrame("document.querySelectorAll('[data-studio-added]').length>"+count,13000);
-  return {recentProjectOpen:true,progressPersisted:true,skipBack:true,realTextCreated:true,
-   originalProjectContinued:true,guideCompletesWithoutPublishing:true};
+  await click('#home-recent-list [data-project-id] .home-project-open');
+  await untilFrame("document.documentElement.dataset.studioEditing==='true'",14000);
+  await click('#guided-creation-open');
+  await until("document.querySelector('.guided-creation')?.dataset.creationStep==='split'",8000);
+  await click('[data-coach-close]');
+  return {recentProjectOpen:true,progressPersisted:true,skipBack:true,realCanvasHighlight:true,oneController:true};
  });
  await run('M6 AT-14 AT-15 public ZIP fallback authorized directory and independent publish',async()=>{
   if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');

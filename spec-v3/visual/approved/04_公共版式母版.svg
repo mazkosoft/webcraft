@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 278" width="1500" height="834" font-family="Noto Sans CJK SC, Arial, sans-serif">
+<rect x="1" y="1" width="498" height="276" rx="4" fill="#292929" stroke="#777" stroke-width="1" />
+<rect x="2" y="2" width="496" height="22" rx="0" fill="#333" />
+<text x="10" y="16" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">W.　文件　编辑　对象　图层　视图　窗口</text>
+<text x="488" y="16" font-size="9" fill="#ddd" text-anchor="end" font-weight="normal" font-style="normal">网站样式　<tspan font-family="DejaVu Sans">│</tspan>　网页设计</text>
+<rect x="2" y="25" width="496" height="23" rx="0" fill="#414141" />
+<text x="10" y="40" font-size="9" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">↖</tspan>　自动选择　<tspan font-family="DejaVu Sans">│</tspan>　对齐　分布　排列　编组</text>
+<rect x="2" y="49" width="496" height="21" rx="0" fill="#303030" />
+<text x="13" y="63" font-size="9" fill="#aaa" text-anchor="start" font-weight="normal" font-style="normal">Art Studio.webcraft　<tspan font-family="DejaVu Sans">×</tspan></text>
+<rect x="148" y="51" width="132" height="17" rx="2" fill="#666" />
+<text x="159" y="63" font-size="9" fill="#fff" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">▤</tspan> 网站主版式　<tspan font-family="DejaVu Sans">×</tspan></text>
+<rect x="2" y="71" width="23" height="187" rx="0" fill="#373737" />
+<text x="13" y="88" font-size="13" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">↖</tspan></text>
+<text x="13" y="111" font-size="13" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">➤</tspan></text>
+<text x="13" y="134" font-size="13" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">▣</tspan></text>
+<text x="13" y="157" font-size="13" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">□</tspan></text>
+<text x="13" y="180" font-size="13" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">✒</tspan></text>
+<text x="13" y="203" font-size="13" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal">T</text>
+<text x="13" y="226" font-size="13" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">▧</tspan></text>
+<rect x="26" y="71" width="98" height="187" rx="0" fill="#292929" />
+<text x="33" y="86" font-size="9" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">页面　资源　样式</text>
+<text x="33" y="105" font-size="9" fill="#ccc" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">▤</tspan> 网站主版式</text>
+<rect x="27" y="119" width="96" height="20" rx="0" fill="#414141" />
+<text x="34" y="133" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">图层　路径</text>
+<text x="34" y="153" font-size="9" fill="#ccc" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">◉</tspan>　公共页眉</text>
+<text x="34" y="173" font-size="9" fill="#ccc" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">◉</tspan>　公共导航</text>
+<text x="34" y="193" font-size="9" fill="#ccc" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">◉</tspan>　页面内容区</text>
+<text x="34" y="213" font-size="9" fill="#ccc" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">◉</tspan>　公共侧栏</text>
+<text x="34" y="233" font-size="9" fill="#ccc" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">◉</tspan>　公共页脚</text>
+<rect x="125" y="71" width="262" height="187" rx="0" fill="#191919" />
+<rect x="138" y="83" width="236" height="163" rx="0" fill="#dce4eb" />
+<rect x="148" y="93" width="216" height="24" rx="3" fill="#8faabd" />
+<text x="256" y="108" font-size="11" fill="#fff" text-anchor="middle" font-weight="normal" font-style="normal">公共页眉</text>
+<rect x="148" y="122" width="216" height="12" rx="2" fill="#a4b9c9" />
+<rect x="148" y="140" width="151" height="80" rx="0" fill="none" stroke="#91aabd" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="223" y="178" font-size="11" fill="#6b859a" text-anchor="middle" font-weight="normal" font-style="normal">页面独立内容区</text>
+<rect x="306" y="140" width="58" height="80" rx="3" fill="#a4b9c9" />
+<text x="335" y="183" font-size="9" fill="#425b70" text-anchor="middle" font-weight="normal" font-style="normal">侧栏</text>
+<rect x="148" y="226" width="216" height="12" rx="2" fill="#8faabd" />
+<rect x="388" y="71" width="110" height="187" rx="0" fill="#292929" />
+<text x="395" y="86" font-size="9" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">属性　外观　变换</text>
+<text x="396" y="106" font-size="9" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">变换</text>
+<rect x="396" y="112" width="45" height="13" rx="2" fill="#444" />
+<rect x="445" y="112" width="45" height="13" rx="2" fill="#444" />
+<text x="396" y="142" font-size="9" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">布局</text>
+<rect x="396" y="148" width="45" height="13" rx="2" fill="#444" />
+<rect x="445" y="148" width="45" height="13" rx="2" fill="#444" />
+<text x="396" y="178" font-size="9" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">外观</text>
+<rect x="396" y="184" width="45" height="13" rx="2" fill="#444" />
+<rect x="445" y="184" width="45" height="13" rx="2" fill="#444" />
+<text x="396" y="214" font-size="9" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">图层效果</text>
+<rect x="396" y="220" width="45" height="13" rx="2" fill="#444" />
+<rect x="445" y="220" width="45" height="13" rx="2" fill="#444" />
+<rect x="2" y="259" width="496" height="17" rx="0" fill="#3b3b3b" />
+<text x="9" y="270" font-size="8" fill="#bbb" text-anchor="start" font-weight="normal" font-style="normal">正在编辑资源母版 · 3 个页面正在引用</text>
+<text x="489" y="270" font-size="8" fill="#bbb" text-anchor="end" font-weight="normal" font-style="normal">吸附　100%</text>
+</svg>

@@ -1,0 +1,7 @@
+
+> homepage-studio@0.44.0 test:e2e
+> node tests/e2e-suite.mjs
+
+Testing startup-import
+PASS a late response for the first opened project cannot overwrite a newer import
+All requested browser suites passed.

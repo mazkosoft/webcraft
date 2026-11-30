@@ -1,0 +1,111 @@
+import {createRequire} from 'node:module';
+import {mkdir,writeFile,readFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import assert from 'node:assert/strict';
+const require=createRequire(import.meta.url),{chromium}=require(process.env.STUDIO_PLAYWRIGHT||'playwright');
+const JSZip=require(process.env.STUDIO_JSZIP||'jszip');
+const out=resolve('test-results/site-theme'),fixture=resolve(out,'fixture');
+await mkdir(resolve(fixture,'work'),{recursive:true});
+const html=(href,title)=>'<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><link rel="stylesheet" href="'+href+'"></head><body><main><h1>'+title+'</h1><button id="first">一号</button><button id="second">二号</button><p class="author">原有文字</p></main></body></html>';
+const base='body{margin:40px}.author{color:#884433}button{padding:8px;background:var(--site-accent,#cad8df);border-radius:4px}#first{color:#234568}@media(max-width:480px){#first{color:#954411}}';
+await writeFile(resolve(fixture,'index.html'),html('author.css','设计笔记'));
+await writeFile(resolve(fixture,'work/another.html'),html('../author.css','第二页'));
+await writeFile(resolve(fixture,'author.css'),base);
+const browser=await chromium.launch({headless:true,channel:process.env.WEBCRAFT_CHANNEL||'chrome'});
+const page=await browser.newPage({viewport:{width:1700,height:1100},acceptDownloads:true});page.setDefaultTimeout(15000);
+const errors=[];page.on('pageerror',error=>errors.push(error.message));
+const frame=page.frameLocator('#source-frame'),root=page.locator('.site-design-panel');
+const theme=()=>frame.locator('link[href$="webcraft-theme.css"]');
+async function css(selector,property,value){
+ await frame.locator(selector).first().evaluate((el,{property,value})=>new Promise((resolve,reject)=>{
+  const end=Date.now()+3800;
+  const check=()=>getComputedStyle(el).getPropertyValue(property)===value?resolve():Date.now()>end?reject(Error(property+' '+getComputedStyle(el).getPropertyValue(property)+' ≠ '+value)):setTimeout(check,30);
+  check();
+ }),{property,value});
+}
+async function openPage(path,title){
+ await page.locator('#source-entry').selectOption(path);await frame.getByRole('heading',{name:title}).waitFor();
+}
+try{
+ await page.goto(process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:48237');
+ await page.locator('#source-folder').setInputFiles(fixture);await frame.getByRole('heading',{name:'设计笔记'}).waitFor();
+ await css('button','background-color','rgb(202, 216, 223)');
+ await page.locator('[data-open-site-design]').click();await root.waitFor();
+ assert.equal(await theme().count(),0);assert.ok(await page.locator('#source-undo').isDisabled());
+ await page.locator('[data-site-connect]').click();
+ await theme().waitFor({state:'attached'});await css('button','background-color','rgb(115, 156, 199)');
+ assert.equal(await page.locator('[data-site-source]').inputValue(),'webcraft-theme.css');
+ assert.match(await page.locator('[data-site-impact]').textContent(),/影响 2 个页面/);
+ await page.locator('#source-undo').click();await theme().waitFor({state:'detached'});await frame.getByRole('heading',{name:'设计笔记'}).waitFor();await css('button','background-color','rgb(202, 216, 223)');
+ await page.locator('#source-redo').click();await theme().waitFor({state:'attached'});await css('button','background-color','rgb(115, 156, 199)');
+ console.log('PASS explicit theme link is one reversible project-wide operation; opening the panel leaves source untouched');
+
+ const swatch=root.getByRole('button',{name:'选择强调色'});
+ await swatch.click();const picker=page.locator('.studio-color-dialog[open]');await picker.waitFor();
+ await picker.locator('#picker-hex').fill('#8655c8');await picker.locator('#picker-hex').press('Tab');
+ await css('#first','background-color','rgb(134, 85, 200)');
+ await picker.locator('[data-picker=cancel]').click();
+ await css('#first','background-color','rgb(115, 156, 199)');
+ await swatch.click();await picker.waitFor();
+ await picker.locator('#picker-hex').fill('#8655c8');await picker.locator('#picker-hex').press('Tab');
+ await picker.locator('[data-picker=apply]').click();
+ await css('#first','background-color','rgb(134, 85, 200)');await css('#second','background-color','rgb(134, 85, 200)');
+ await css('.author','color','rgb(136, 68, 51)');
+ const font=root.locator('[data-site-token="--site-font"]');
+ await root.getByRole('group',{name:'文字',exact:true}).waitFor();
+ await root.locator('[data-site-preset="--site-font"]').selectOption('Georgia, serif');
+ assert.equal(await font.inputValue(),'Georgia, serif');
+ const titleSize=root.locator('[data-site-token="--site-title-size"]');await titleSize.fill('34px');await titleSize.press('Tab');
+ await root.locator('[data-site-base]').click();
+ await css('body','font-family','Georgia, serif');await css('h1','font-size','34px');
+ await page.locator('#source-undo').click();await css('body','font-family','"Times New Roman"');await css('h1','font-size','32px');
+ await page.locator('#source-redo').click();await css('body','font-family','Georgia, serif');await css('h1','font-size','34px');
+ await page.screenshot({path:resolve(out,'theme.png')});
+ await page.locator('[data-dom-select="#first"]').click();
+ await root.locator('[data-site-tab=styles]').click();
+ await root.locator('[data-site-style-name]').fill('按钮外观');
+ await root.locator('[data-site-style-save-only]').click({timeout:2500});
+ await root.locator('[data-site-apply-style]').waitFor();
+ assert.equal(await frame.locator('#first.hs-style-按钮外观').count(),0);
+ await root.locator('[data-site-apply-style]').click();
+ await root.locator('[data-site-apply-style]').waitFor();
+ await frame.locator('#first.hs-style-按钮外观').waitFor();
+ await page.locator('#canvas-width').fill('390');await page.locator('#canvas-width').press('Tab');
+ await css('#first','color','rgb(149, 68, 17)');
+ await page.locator('#canvas-width').fill('1440');await page.locator('#canvas-width').press('Tab');
+ await css('#first','color','rgb(35, 69, 104)');
+ await openPage('work/another.html','第二页');
+ await css('#first','background-color','rgb(134, 85, 200)');await css('body','font-family','Georgia, serif');await css('h1','font-size','34px');
+ assert.equal(await theme().getAttribute('href'),'../webcraft-theme.css');await css('.author','color','rgb(136, 68, 51)');
+ await page.locator('[data-dom-select="#second"]').click();
+ await page.locator('[data-quick-style-source="font-size"]').click();
+ await page.locator('.property-style-popover:popover-open').waitFor();
+ await page.locator('[data-provenance-property]').selectOption('color');
+ await page.locator('[data-property-local-value]').fill('#824488');await page.locator('[data-property-local-apply]').click();
+ await css('#second','color','rgb(130, 68, 136)');
+ await page.locator('[data-open-site-design]').click();await page.locator('[data-dom-select='+JSON.stringify('#second')+']').click();
+ await root.locator('[data-site-apply-style]').click();
+ await css('#second','color','rgb(130, 68, 136)');
+ await frame.locator('#second.hs-style-按钮外观').waitFor();
+ assert.equal(await frame.locator('#second').textContent(),'二号');
+ await page.locator('#source-undo').click();await frame.locator('#second.hs-style-按钮外观').waitFor({state:'detached'});
+ await page.locator('#source-redo').click();await frame.locator('#second.hs-style-按钮外观').waitFor();
+ await css('#second','color','rgb(130, 68, 136)');
+ await root.locator('[data-site-replace-local]').check();await root.locator('[data-site-apply-style]').click();
+ await css('#second','color','rgb(35, 69, 104)');
+ await page.locator('#source-undo').click();await css('#second','color','rgb(130, 68, 136)');
+ console.log('PASS association preserves local paint unless explicitly cleared; undo restores the override');
+ console.log('PASS one shared style is extracted, applied on another page and restored through actual undo/redo');
+ console.log('PASS visual color, type, shared references and undo/redo update CSS in multiple actual pages');
+
+ await page.locator('#source-export').click();await page.locator('#source-export-mode').selectOption('static');
+ const pending=page.waitForEvent('download');await page.locator('[data-export-confirm]').click();const download=await pending;
+ const zip=await JSZip.loadAsync(await readFile(await download.path()),{checkCRC32:true});
+ const sheet=await zip.file('webcraft-theme.css').async('string');assert.match(sheet,/--site-accent:\s*#8655c8/i);
+ assert.match(sheet,/--site-font:\s*Georgia, serif/);assert.match(sheet,/\.hs-style-按钮外观/);
+ assert.match(await zip.file('index.html').async('string'),/href="webcraft-theme.css"/);
+ assert.match(await zip.file('work/another.html').async('string'),/href="\.\.\/webcraft-theme.css"/);
+ assert.equal(await zip.file('author.css').async('string'),base);
+ assert.deepEqual(errors,[]);console.log('PASS strict ZIP preserves authored CSS and includes portable shared CSS and links');
+}catch(error){await page.screenshot({path:resolve(out,'failure.png')});console.error(errors,await root.locator('.site-design-status').textContent().catch(()=>null));throw error;}
+finally{await browser.close();}

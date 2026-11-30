@@ -1,7 +1,35 @@
+import {behaviorSteps} from './interaction-model.js';
 /** Stable annotation IDs for editable DOM objects, with conservative migration. */
 export function sourceHash(text){let n=2166136261;for(let i=0;i<text.length;i++){n^=text.charCodeAt(i);n=Math.imul(n,16777619);}return (n>>>0).toString(16);}
 export function bindingHTML(project,path,raw){const b=project.editorBindings?.[path];return b?.hash===sourceHash(raw)&&typeof b.html==='string'?b.html:raw;}
 
+export function remapEditorLocator(locator,aliases){
+ if(typeof locator!=='string')return locator;
+ if(aliases.has(locator))return aliases.get(locator);
+ if(locator.startsWith('@text/')){
+  const end=locator.lastIndexOf('/');
+  if(end<=6)return locator;
+  try{
+   const owner=decodeURIComponent(locator.slice(6,end)),next=remapEditorLocator(owner,aliases);
+   return next===owner?locator:'@text/'+encodeURIComponent(next)+locator.slice(end);
+  }catch{return locator;}
+ }
+ const root=/^\[data-studio-added="[-a-z0-9]+"\](?= > )/i.exec(locator)?.[0];
+ return root&&aliases.has(root)?aliases.get(root)+locator.slice(root.length):locator;
+}
+export function remapEditorPatchReferences(patch,aliases){
+ const map=value=>remapEditorLocator(value,aliases);
+ if(patch.element){
+  for(const key of ['source','parent'])if(patch.element[key])patch.element[key]=map(patch.element[key]);
+  if(patch.element.members)patch.element.members=patch.element.members.map(map);
+ }
+ if(patch.visualMask?.source)patch.visualMask.source=map(patch.visualMask.source);
+ if(patch.domOrder)patch.domOrder=patch.domOrder.map(map);
+ if(patch.domParent?.parent)patch.domParent.parent=map(patch.domParent.parent);
+ for(const step of behaviorSteps(patch.behavior))step.target=map(step.target);
+ return patch;
+}
+export const sourcePageIdPattern=/^[a-z0-9-]{8,90}$/i;
 const stableAttributes=['id','data-testid','data-test','name','role','aria-label','href','src','alt'];
 function nodeDescriptor(el,cache=new WeakMap()){
  const path=[],parentPath=[];let node=el,lastGroup=null;
@@ -86,21 +114,39 @@ export function rankBindingMatches(oldDescriptors,newDescriptors){
 export function prepareProjectBindings(project,validate=()=>{}){
  if(typeof DOMParser==='undefined')return;
  const legacy=!project.editorBindings;project.editorBindings??={};project.bindingDiagnostics??={};
+ const pageOwners=new Map(Object.entries(project.editorBindings).filter(([,binding])=>binding.pageId).map(([path,binding])=>[binding.pageId,path]));
  for(const file of project.files){
   if(!/\.html?$/i.test(file.path))continue;
   const raw=new TextDecoder().decode(Uint8Array.from(atob(file.data),c=>c.charCodeAt(0))),hash=sourceHash(raw);
-  const previous=project.editorBindings[file.path];if(previous?.hash===hash)continue;
-  const doc=new DOMParser().parseFromString(raw,'text/html');
+  const previous=project.editorBindings[file.path],unchanged=previous?.hash===hash;
+  if(unchanged&&previous.version===3&&previous.pageId)continue;
+  const doc=new DOMParser().parseFromString(unchanged?previous.html:raw,'text/html');
   const manifest=doc.querySelector('script[data-studio-project-patches]');
   if(legacy&&manifest&&!Object.keys(project.patches[file.path]||{}).length){
    try{const data=JSON.parse(manifest.textContent);if(data.format!=='homepage-studio-patches'||data.version!==1)throw Error('记录格式无效');project.patches[file.path]=data.patches;validate(project);}
    catch(error){throw Error('导出页编辑记录无效：'+error.message);}
   }
   for(const script of doc.querySelectorAll('script[data-studio-export-runtime],script[data-studio-project-patches]'))script.remove();
+  const rawPageId=previous?.pageId||doc.documentElement.getAttribute('data-studio-page')||'';
+  const pageId=sourcePageIdPattern.test(rawPageId)&&(!pageOwners.has(rawPageId)||pageOwners.get(rawPageId)===file.path)?rawPageId:crypto.randomUUID();
+  pageOwners.set(pageId,file.path);
+  doc.documentElement.setAttribute('data-studio-page',pageId);
   doc.documentElement.setAttribute('data-studio-source',hash);
   const accept=el=>!['script','style','link','meta','template'].includes(el.localName);
   const fresh=[...doc.body.querySelectorAll('*')].filter(accept);
-  const assigned=new Set(fresh.map(el=>el.getAttribute('data-studio-node')).filter(Boolean));
+  const bindingIds=new Map();
+  for(const el of fresh){
+   const id=el.getAttribute('data-studio-node');
+   if(id)bindingIds.set(id,(bindingIds.get(id)||0)+1);
+  }
+  const assigned=new Set(),ambiguousIds=new Set();
+  for(const el of fresh){
+   const id=el.getAttribute('data-studio-node');
+   if(id===null)continue;
+   if(!/^[-a-z0-9]{1,90}$/i.test(id)||bindingIds.get(id)!==1){
+    ambiguousIds.add(id);el.removeAttribute('data-studio-node');
+   }else assigned.add(id);
+  }
   let transferred=0;
   if(previous?.html){
    const oldDoc=new DOMParser().parseFromString(previous.html,'text/html');
@@ -109,14 +155,13 @@ export function prepareProjectBindings(project,validate=()=>{}){
    const oldCache=new WeakMap(),newCache=new WeakMap();
    const matches=rankBindingMatches(old.map(el=>nodeDescriptor(el,oldCache)),candidates.map(el=>nodeDescriptor(el,newCache)));
    for(const [i,j]of matches){
-    const id=old[i].getAttribute('data-studio-node');if(!id||assigned.has(id))continue;
+    const id=old[i].getAttribute('data-studio-node');if(!id||assigned.has(id)||ambiguousIds.has(id)||!/^[-a-z0-9]{1,90}$/i.test(id))continue;
     candidates[j].setAttribute('data-studio-node',id);assigned.add(id);transferred++;
    }
   }
   const idCounts=new Map();for(const el of doc.querySelectorAll('[id]'))idCounts.set(el.id,(idCounts.get(el.id)||0)+1);
   let ordinal=0;
   for(const el of fresh){
-   if(el.id&&idCounts.get(el.id)===1)continue;
    if(!el.hasAttribute('data-studio-node')){
     let id;do{id='s'+hash+'-'+(++ordinal);}while(assigned.has(id));
     el.setAttribute('data-studio-node',id);assigned.add(id);
@@ -125,25 +170,32 @@ export function prepareProjectBindings(project,validate=()=>{}){
   if(legacy){
    const patches=project.patches[file.path]||{},aliases=new Map(),references=new Set(Object.keys(patches));
    for(const p of Object.values(patches)){
-    for(const key of p.element?.members||[])references.add(key);
-    for(const key of [p.element?.source,p.element?.parent,p.domParent?.parent])if(key&&key!=='body')references.add(key);
+    for(const key of [...(p.element?.members||[]),...(p.domOrder||[])])references.add(key);
+    for(const key of [p.element?.source,p.element?.parent,p.domParent?.parent,...behaviorSteps(p.behavior).map(step=>step.target)])if(key&&key!=='body')references.add(key);
    }
    for(const key of references){
     if(key.startsWith('@')||patches[key]?.element)continue;
-    try{const els=doc.querySelectorAll(key),el=els[0];if(els.length===1&&el?.hasAttribute('data-studio-node'))aliases.set(key,'[data-studio-node="'+el.getAttribute('data-studio-node')+'"]');}catch{}
+    try{const els=doc.querySelectorAll(key),el=els[0];if(els.length===1&&el?.hasAttribute('data-studio-node')&&!(el.id&&idCounts.get(el.id)===1))aliases.set(key,'[data-studio-node="'+el.getAttribute('data-studio-node')+'"]');}catch{}
    }
-   const next={};for(const [key,value]of Object.entries(patches)){
-    if(value.element?.members)value.element.members=value.element.members.map(k=>aliases.get(k)||k);
-    if(value.element?.source)value.element.source=aliases.get(value.element.source)||value.element.source;
-    if(value.element?.parent)value.element.parent=aliases.get(value.element.parent)||value.element.parent;
-    if(value.domParent?.parent)value.domParent.parent=aliases.get(value.domParent.parent)||value.domParent.parent;
-    next[aliases.get(key)||key]=value;
-   }project.patches[file.path]=next;
+   // Preserve either legacy record when two old locators already point to the same element.
+   const keyCounts=new Map();
+   for(const key of Object.keys(patches)){
+    const target=remapEditorLocator(key,aliases);
+    keyCounts.set(target,(keyCounts.get(target)||0)+1);
+   }
+   if([...keyCounts.values()].some(count=>count>1)){
+    // Avoid a partial rewrite when relationships would become ambiguous too.
+    aliases.clear();
+   }
+   const next=Object.fromEntries(Object.entries(patches).map(([key,value])=>[
+    remapEditorLocator(key,aliases),remapEditorPatchReferences(value,aliases)
+   ]));
+   project.patches[file.path]=next;
   }
   const refs=Object.keys(project.patches[file.path]||{}).filter(k=>!k.startsWith('@')&&!project.patches[file.path][k]?.element);
   const unresolved=refs.filter(selector=>{try{return doc.querySelectorAll(selector).length!==1;}catch{return true;}});
   project.bindingDiagnostics[file.path]={transferred,unresolved};
   const doctype=/<!doctype[^>]*>/i.exec(raw)?.[0]||'<!doctype html>';
-  project.editorBindings[file.path]={hash,html:doctype+'\n'+doc.documentElement.outerHTML};
+  project.editorBindings[file.path]={version:3,pageId,hash,html:doctype+'\n'+doc.documentElement.outerHTML};
  }
 }

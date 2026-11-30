@@ -1,0 +1,9 @@
+
+> homepage-studio@0.44.0 test:e2e
+> node tests/e2e-suite.mjs
+
+Testing product-scale
+{"pages":5,"objects":50,"openMs":274,"selectMedianMs":58,"exportMs":53,"reopenMs":284,"hostHeapAfterOpen":7856456,"hostHeapAfterExport":16237272,"selections":[178,61,58,58,56],"budgetMisses":[]}
+{"pages":20,"objects":500,"openMs":680,"selectMedianMs":175,"exportMs":97,"reopenMs":1139,"hostHeapAfterOpen":11846236,"hostHeapAfterExport":32394900,"selections":[301,163,180,124,175],"budgetMisses":[]}
+{"pages":100,"objects":2000,"openMs":1440,"selectMedianMs":342,"exportMs":225,"reopenMs":2498,"hostHeapAfterOpen":39788132,"hostHeapAfterExport":47725448,"selections":[337,342,313,363,435],"budgetMisses":[]}
+All requested browser suites passed.

@@ -91,10 +91,16 @@ test('image publishing refuses traversal, remote URLs, SVG and unmatched or unsa
   {...base,motion:{frames:[]}}
  ])assert.equal(planStaticAddedElement(selector,patch,opts),null);
 });
+test('pure CSS visual states remain eligible for new static elements',()=>{
+ const patch=textPatch();patch.states={hover:{color:'#454545'},pressed:{opacity:'0.5'}};
+ assert.equal(planStaticAddedElement(selector,patch)?.kind,'text');
+ patch.states.hover.color='red</style>';
+ assert.equal(planStaticAddedElement(selector,patch),null);
+});
 test('advanced workflows and unsafe dimensions always retain the previous runtime fallback',()=>{
  const additions=[
   p=>p.motion={frames:[]},p=>p.variants={mobile:{css:{}}},
-  p=>p.appearance={before:{css:{}}},p=>p.states={hover:{opacity:.6}},
+  p=>p.appearance={before:{css:{}}},p=>p.states={invalid:{opacity:.6}},
   p=>p.element.x=Infinity,p=>p.element.h=0,p=>p.element.w=-2,
   p=>p.element.y=NaN,p=>p.design.rotation=Infinity,
   p=>p.design.scaleX=0,p=>p.design.scaleY=-1,

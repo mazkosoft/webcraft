@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 192" width="1020" height="576" font-family="Noto Sans CJK SC, Arial, sans-serif">
+<rect x="4" y="5" width="104" height="156" rx="3" fill="#dce5ec" stroke="#91a7b8" stroke-width="1" />
+<rect x="11" y="12" width="90" height="22" rx="3" fill="#8ca8bd" />
+<rect x="11" y="39" width="90" height="11" rx="0" fill="#9eb5c6" />
+<rect x="11" y="57" width="90" height="50" rx="3" fill="#7594ad" />
+<rect x="11" y="113" width="28" height="26" rx="2" fill="#a3b8ca" />
+<rect x="41" y="113" width="28" height="26" rx="2" fill="#a3b8ca" />
+<rect x="71" y="113" width="28" height="26" rx="2" fill="#a3b8ca" />
+<rect x="11" y="145" width="90" height="9" rx="2" fill="#8ca8bd" />
+<text x="56" y="178" font-size="10" fill="#333" text-anchor="middle" font-weight="normal" font-style="normal">原始首页</text>
+<rect x="118" y="5" width="104" height="156" rx="3" fill="#dce5ec" stroke="#91a7b8" stroke-width="1" />
+<rect x="125" y="12" width="90" height="22" rx="3" fill="#8ca8bd" />
+<rect x="125" y="39" width="90" height="11" rx="0" fill="#9eb5c6" />
+<rect x="125" y="57" width="90" height="82" rx="0" fill="none" stroke="#879daf" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="170" y="100" font-size="9" fill="#58758c" text-anchor="middle" font-weight="normal" font-style="normal">独立内容区</text>
+<rect x="125" y="145" width="90" height="9" rx="2" fill="#8ca8bd" />
+<text x="170" y="178" font-size="10" fill="#333" text-anchor="middle" font-weight="normal" font-style="normal">公共版式</text>
+<rect x="232" y="5" width="104" height="156" rx="3" fill="#dce5ec" stroke="#91a7b8" stroke-width="1" />
+<rect x="239" y="12" width="90" height="22" rx="3" fill="#8ca8bd" />
+<rect x="239" y="39" width="90" height="11" rx="0" fill="#9eb5c6" />
+<rect x="239" y="57" width="44" height="38" rx="2" fill="#9eb5c6" />
+<rect x="285" y="57" width="44" height="38" rx="2" fill="#9eb5c6" />
+<rect x="239" y="99" width="44" height="38" rx="2" fill="#9eb5c6" />
+<rect x="285" y="99" width="44" height="38" rx="2" fill="#9eb5c6" />
+<rect x="239" y="145" width="90" height="9" rx="2" fill="#8ca8bd" />
+<text x="284" y="178" font-size="10" fill="#333" text-anchor="middle" font-weight="normal" font-style="normal">新作品页</text>
+<path d="M109 86h8m-3-3 3 3-3 3M223 86h8m-3-3 3 3-3 3" fill="none" stroke="#333" stroke-width="1" />
+</svg>

@@ -1,4 +1,5 @@
-import {stateCSS} from './interaction-model.js';
+import {applyDOMOrder} from './layout-structure.js';
+import {stateCSS,validateBehavior,runVisibilityActions} from './interaction-model.js';
 import {planStaticAddedElement} from './static-added-export.js';
 import {planResponsiveLayout} from './native-responsive-layout.js';
 import {parsePath} from './drawing.js';
@@ -9,13 +10,13 @@ import {parsePath} from './drawing.js';
  * patches for the original runtime, never silently ignored.
  */
 const clone=value=>structuredClone(value);
-const passiveDesign=new Set(['name','label','locked','smart']);
+const passiveDesign=new Set(['name','label','locked','smart','framePartition']);
 const staticDesign={width:'width',height:'height',fontSize:'font-size',opacity:'opacity',background:'background-image'};
 
 export function nativePatchPlan(patch={}){
  const native={},residual={},uncompiled=[];
  for(const [key,value] of Object.entries(patch)){
-  if(['text','src','color','background-color','attributes','svgAttrs','css','states'].includes(key))native[key]=clone(value);
+  if(['text','src','color','background-color','attributes','svgAttrs','css','states','behavior'].includes(key))native[key]=clone(value);
   else if(key==='design'){
    const baked={},left={};
    for(const [name,v] of Object.entries(value||{})){
@@ -36,6 +37,44 @@ export function nativePatchPlan(patch={}){
 }
 
 const escapedJson=object=>JSON.stringify(object).replace(/</g,'\\u003c');
+
+function mountNativeBehaviors(records,apply){
+ const lookup=id=>document.querySelector('[data-webcraft-interaction-node="'+id+'"]');
+ for(const {source,event,steps} of records){
+  const node=lookup(source);if(!node)continue;
+  const actions=steps.map(step=>({step,target:lookup(step.target)}));
+  node.addEventListener(event,event=>apply(node,event,actions,'data-webcraft-interaction-hidden'));
+ }
+}
+
+function appendNativeBehaviors(doc,pending,{path,residuals,applied,warnings}){
+ const records=[],labels=new Map();let index=0;
+ function label(node){
+  if(labels.has(node))return labels.get(node);
+  let key;do{key='wc'+(++index);}while(doc.querySelector('[data-webcraft-interaction-node="'+key+'"]'));
+  node.setAttribute('data-webcraft-interaction-node',key);labels.set(node,key);return key;
+ }
+ for(const {selector,node,behavior,binding} of pending){
+  try{
+   validateBehavior(behavior);
+   if(!node.isConnected||!node.matches('button, a[href], input[type=button], input[type=submit], input[type=reset]'))throw Error('请选择原生按钮或链接，保证键盘可触发');
+   const joined=[behavior,...(behavior.steps||[])].map(step=>({step,target:selectorNode(doc,step.target)}));
+   if(joined.some(({target})=>!target||target===node||node.contains(target)||target.contains(node)||target.closest('head')||target===doc.documentElement||target===doc.body))throw Error('行为目标无法静态定位或会隐藏触发对象');
+   records.push({source:label(node),event:behavior.event,steps:joined.map(({step,target})=>({action:step.action,condition:step.condition,target:label(target)}))});
+   applied.push(selector+' · 原生网页交互');
+  }catch(error){
+   const rest=(residuals[selector]??={});rest.behavior=behavior;if(binding&&!rest.binding)rest.binding=binding;
+   const warning=warnings.find(item=>item.selector===selector);
+   const reason='无法静态编译交互：'+error.message;
+   if(warning)warning.uncompiled.push(reason);else warnings.push({path,selector,uncompiled:[reason]});
+  }
+ }
+ if(!records.length)return;
+ const style=doc.createElement('style');style.textContent='[data-webcraft-interaction-hidden="true"]{display:none!important}';(doc.head||doc.documentElement).append(style);
+ const script=doc.createElement('script');script.dataset.webcraftInteractions='';
+ script.textContent='('+mountNativeBehaviors.toString()+')('+escapedJson(records)+','+runVisibilityActions.toString()+')';
+ (doc.body||doc.documentElement).append(script);
+}
 const selectorNode=(doc,selector)=>{
  try{const matches=doc.querySelectorAll(selector);return matches.length===1?matches[0]:null;}catch{return null;}
 };
@@ -136,6 +175,9 @@ function staticSnapshotNode(doc,model){
  if(Object.hasOwn(model,'text'))return doc.createTextNode(model.text);
  const node=doc.createElement(model.tag);
  if(model.tag==='a'&&model.attrs?.href)node.setAttribute('href',model.attrs.href);
+ if(model.tag==='img'){
+  node.setAttribute('src',model.attrs.src);node.setAttribute('alt',model.attrs.alt??'');
+ }
  for(const [key,value] of Object.entries(model.styles))
   if(!style(node,key,value,''))return null;
  for(const child of model.children){
@@ -222,7 +264,10 @@ export function compileNativePage(html,patches,{runtimeScript=null,strict=false,
  if(typeof DOMParser==='undefined')throw new Error('静态编译需要浏览器 DOMParser；请在编辑器中导出');
  const doc=new DOMParser().parseFromString(html,'text/html');
  for(const old of doc.querySelectorAll('script[data-studio-project-patches],script[data-studio-export-runtime]'))old.remove();
- const residuals={},applied=[],warnings=[],stateRules=[],responsiveRules=[];
+ const residuals={},applied=[],warnings=[],stateRules=[],responsiveRules=[],pendingBehaviors=[];
+ const authoredOrderNodes=new Map();
+ for(const patch of Object.values(patches))for(const key of patch.domOrder||[])
+  if(!authoredOrderNodes.has(key))authoredOrderNodes.set(key,selectorNode(doc,key));
  for(const [selector,patch] of nativePatchDependencyOrder(patches)){
   const {native,residual,uncompiled}=nativePatchPlan(patch);
   const isText=selector.startsWith('@text/');
@@ -267,7 +312,7 @@ export function compileNativePage(html,patches,{runtimeScript=null,strict=false,
     const imported=/^#[a-zA-Z_][a-zA-Z0-9_-]*$/.test(selector)||
      /^\[data-studio-node="[a-zA-Z0-9-]{1,90}"\]$/.test(selector);
     const parent=parentKey==='body'?doc.body:selectorNode(doc,parentKey);
-    const allowedSource=new Set(['section','article','main','div','header','footer','nav','aside','p','h1','h2','h3','h4','h5','h6','img','figure','figcaption','span','ul','ol','li']);
+    const allowedSource=new Set(['section','article','main','div','header','footer','nav','aside','p','h1','h2','h3','h4','h5','h6','img','figure','figcaption','span','ul','ol','li','a','button']);
     const allowedTarget=new Set(['body','section','article','main','div','header','footer','nav','aside']);
     if(imported&&!staticCreated&&allowedSource.has(node.localName)&&parent&&
        allowedTarget.has(parent.localName)&&parent!==node&&!node.contains(parent)&&node.parentNode!==parent){
@@ -306,6 +351,7 @@ export function compileNativePage(html,patches,{runtimeScript=null,strict=false,
     if(nativeStyle(name,value))applied.push(selector+' · '+name);
     else failed[name]=value;
    }if(Object.keys(failed).length){remaining.css={...remaining.css,...failed};notDone.push('CSS 表达式不能安全写入');}}
+   if(native.behavior)pendingBehaviors.push({selector,node,behavior:native.behavior,binding:patch.binding});
    if(native.states){const owner='native-'+stateRules.length;node.setAttribute('data-studio-state-owner',owner);stateRules.push(stateCSS(owner,native.states));applied.push(selector+' · 状态样式');}
    if(native.design){for(const [name,value] of Object.entries(native.design)){
     if(name==='hidden'||name==='deleted'){
@@ -346,6 +392,32 @@ export function compileNativePage(html,patches,{runtimeScript=null,strict=false,
    warnings.push({path,selector,uncompiled:[...new Set(notDone)]});
   }
  }
+ // Parents, including newly created ones, and their children are all present.
+ for(const edge of ['start','end']){
+  const regions=Object.entries(patches).filter(([,patch])=>patch.element?.flowEdge===edge)
+   .map(([key])=>selectorNode(doc,key)).filter(node=>node?.parentNode===doc.body);
+  if(regions.length)applyDOMOrder(doc.body,regions,edge);
+ }
+ for(const [key,patch] of Object.entries(patches)){
+  if(!patch.domOrder)continue;
+  const parent=selectorNode(doc,key);
+  if(!parent||patch.binding&&(patch.binding.tag!==parent.localName||patch.binding.namespace!==parent.namespaceURI))continue;
+  const ordered=patch.domOrder.map(child=>selectorNode(doc,child));
+  if(ordered.some((node,index)=>!node&&!authoredOrderNodes.get(patch.domOrder[index])))continue;
+  const direct=ordered.filter(node=>node?.parentNode===parent);
+  if(!applyDOMOrder(parent,direct))continue;
+  if(residuals[key]){
+   delete residuals[key].domOrder;
+   if(!Object.keys(residuals[key]).some(field=>field!=='binding'))delete residuals[key];
+  }
+  const warning=warnings.find(item=>item.selector===key);
+  if(warning){
+   warning.uncompiled=warning.uncompiled.filter(field=>field!=='domOrder');
+   if(!warning.uncompiled.length)warnings.splice(warnings.indexOf(warning),1);
+  }
+  applied.push(key+' · 原生 HTML 子项顺序');
+ }
+ if(pendingBehaviors.length)appendNativeBehaviors(doc,pendingBehaviors,{path,residuals,applied,warnings});
  if(stateRules.length){const sheet=doc.createElement('style');sheet.setAttribute('data-studio-native-states','');sheet.textContent=stateRules.join('\n');(doc.head||doc.documentElement).append(sheet);}
  if(responsiveRules.length){const sheet=doc.createElement('style');sheet.setAttribute('data-studio-native-responsive','');sheet.textContent=responsiveRules.join('\n');(doc.head||doc.documentElement).append(sheet);}
  if(strict&&warnings.length)throw new Error('纯静态导出被阻止：'+warnings.slice(0,5).map(w=>w.selector+'（'+w.uncompiled.join('、')+'）').join('；')+(warnings.length>5?'……':''));

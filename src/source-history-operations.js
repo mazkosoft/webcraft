@@ -29,6 +29,26 @@ export function applySourceHistoryChange(project,change,{forward=false}={}){
   return {kind:'patch',path:change.path,refreshPatches:true};
  }
  if(!value||typeof value!=='object'||!Array.isArray(value.files))throw Error('样式历史记录无效');
+ if(change.reloadPreview===true){
+  const opposite=forward?change.before:change.after;
+  if(!Array.isArray(opposite?.files)||value.files.some(file=>!file?.path||typeof file.data!=='string'))throw Error('主题文件历史记录无效');
+  const touched=new Set([...opposite.files,...value.files].map(file=>file.path));
+  const wanted=new Map(value.files.map(file=>[file.path,file]));
+  project.files=project.files.flatMap(file=>{
+   if(!touched.has(file.path))return [file];
+   const next=wanted.get(file.path);wanted.delete(file.path);return next?[next]:[];
+  }).concat([...wanted.values()]);
+  project.editorBindings??={};
+  for(const path of touched)if(/\.html?$/i.test(path)){
+   if(value.bindings?.[path])project.editorBindings[path]=value.bindings[path];
+   else delete project.editorBindings[path];
+  }
+  if(value.pagePatches){
+   project.patches??={};
+   for(const [path,patches] of Object.entries(value.pagePatches))project.patches[path]=patches;
+  }
+  return {kind:'styles',path:change.path,refresh:true,refreshFiles:true};
+ }
  const files=value.files.map(file=>{
   const target=project.files.find(item=>item.path===file.path);
   if(!target||typeof file.data!=='string')throw Error('样式文件不存在或历史无效：'+file.path);

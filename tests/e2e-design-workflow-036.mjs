@@ -21,7 +21,7 @@ try{
  assert.equal(await page.locator('[data-design-task]').count(),0);
  assert.equal(await page.locator('.context-quickbar').count(),1);
  for(const category of ['layout','appearance','text','interaction','common']){
-  const tab=page.locator(`.inspector-category-tabs [data-category="${category}"]`);
+  const tab=page.locator(`.source-inspector [data-category="${category}"]`);
   await tab.click();
   assert.equal(await tab.getAttribute('aria-selected'),'true');
  }

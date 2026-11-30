@@ -12,5 +12,5 @@ export function shortcutAction(e){
  }
  if(e.key==='F2')return 'rename';
  if(e.code==='Space'||key===' ')return 'space';
- return {v:'cursor',h:'hand',z:'zoom',t:'text',u:e.shiftKey?'cycle-shape':'rect',p:'pen',a:'path',g:'gradient',escape:'cancel',enter:'confirm',delete:'delete',backspace:'delete',arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down'}[key]||null;
+ return {v:'cursor',h:'hand',z:'zoom',t:'text',f:e.shiftKey?'frame-nested':'frame',u:e.shiftKey?'cycle-shape':'rect',p:'pen',a:'path',g:'gradient',escape:'cancel',enter:'confirm',delete:'delete',backspace:'delete',arrowleft:'left',arrowright:'right',arrowup:'up',arrowdown:'down'}[key]||null;
 }

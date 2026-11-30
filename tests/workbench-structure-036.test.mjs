@@ -12,7 +12,7 @@ test('workspace has one options bar, not a second five-step task navigation',()=
 });
 test('inspector is the only category owner, and interaction documents actual support boundaries',()=>{
  const panel=src('dom-workspace.js');
- assert.match(panel,/\['common','常用'/);
+ assert.match(panel,/\['common','属性'/);
  assert.match(panel,/\['interaction','交互'/);
  assert.match(panel,/已有网站的任意 JavaScript 不会被自动转换/);
  assert.match(src('design-workflow.css'),/\.inspector-category-tabs \{display:flex/);

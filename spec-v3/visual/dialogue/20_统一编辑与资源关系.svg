@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 262" width="1020" height="786" font-family="Noto Sans CJK SC, Arial, sans-serif">
+<rect x="7" y="4" width="326" height="27" rx="3" fill="#414141" />
+<text x="170" y="21" font-size="12" fill="#eee" text-anchor="middle" font-weight="bold" font-style="normal">Webcraft 项目</text>
+<path d="M170 31v13H86v12M170 44h84v12" fill="none" stroke="#888" stroke-width="1" />
+<rect x="7" y="56" width="158" height="65" rx="4" fill="#8ba5b9" stroke="#8ba5b9" stroke-width="1" fill-opacity=".17"/>
+<text x="86" y="72" font-size="11" fill="#333" text-anchor="middle" font-weight="bold" font-style="normal">网站样式</text>
+<rect x="18" y="81" width="42" height="31" rx="2" fill="#b4c6d3" />
+<rect x="22" y="85" width="34" height="7" rx="0" fill="#819bad" />
+<rect x="22" y="96" width="34" height="11" rx="0" fill="#dce5ec" />
+<rect x="64" y="81" width="42" height="31" rx="2" fill="#b4c6d3" />
+<rect x="68" y="85" width="34" height="7" rx="0" fill="#819bad" />
+<rect x="68" y="96" width="34" height="11" rx="0" fill="#dce5ec" />
+<rect x="110" y="81" width="42" height="31" rx="2" fill="#b4c6d3" />
+<rect x="114" y="85" width="34" height="7" rx="0" fill="#819bad" />
+<rect x="114" y="96" width="34" height="11" rx="0" fill="#dce5ec" />
+<rect x="175" y="56" width="158" height="65" rx="4" fill="#8ba5b9" stroke="#8ba5b9" stroke-width="1" fill-opacity=".17"/>
+<text x="254" y="72" font-size="11" fill="#333" text-anchor="middle" font-weight="bold" font-style="normal">网页设计</text>
+<rect x="186" y="81" width="42" height="31" rx="2" fill="#b4c6d3" />
+<rect x="190" y="85" width="34" height="7" rx="0" fill="#819bad" />
+<rect x="190" y="96" width="34" height="11" rx="0" fill="#dce5ec" />
+<rect x="232" y="81" width="42" height="31" rx="2" fill="#b4c6d3" />
+<rect x="236" y="85" width="34" height="7" rx="0" fill="#819bad" />
+<rect x="236" y="96" width="34" height="11" rx="0" fill="#dce5ec" />
+<rect x="278" y="81" width="42" height="31" rx="2" fill="#b4c6d3" />
+<rect x="282" y="85" width="34" height="7" rx="0" fill="#819bad" />
+<rect x="282" y="96" width="34" height="11" rx="0" fill="#dce5ec" />
+<path d="M86 121v17h168v-17M170 138v16" fill="none" stroke="#888" stroke-width="1" />
+<rect x="7" y="154" width="326" height="46" rx="4" fill="#526878" />
+<text x="170" y="172" font-size="11" fill="#eee" text-anchor="middle" font-weight="bold" font-style="normal">共享编辑系统</text>
+<text x="170" y="188" font-size="10" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal">绘图 · 图层 · 布局 · 蒙版 · 属性 · 隔离编辑</text>
+<path d="M170 200v15" fill="none" stroke="#888" stroke-width="1" />
+<rect x="7" y="215" width="326" height="43" rx="4" fill="#eaeaea" stroke="#bbb" stroke-width="1" />
+<text x="170" y="231" font-size="11" fill="#333" text-anchor="middle" font-weight="bold" font-style="normal">统一资源库</text>
+<text x="170" y="247" font-size="9.5" fill="#333" text-anchor="middle" font-weight="normal" font-style="normal">样式 · 模板 · 智能对象 · 公共版式 · 素材</text>
+</svg>

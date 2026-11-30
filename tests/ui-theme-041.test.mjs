@@ -27,14 +27,14 @@ test('0.41 base buttons in workbench are always dark unless explicitly overridde
  assert.doesNotMatch(s,/#source-workbench button\{[^}]*background:white/i);
  const d=css('design-workflow.css');
  assert.match(d,/#source-workbench button \{background:var\(--ui-control\)/);
- assert.match(d,/#source-workbench \.header-actions #source-save \{[^\n]*background:#46525a/);
+ assert.match(d,/#source-workbench \.header-actions #source-save \{[^\n]*background:var\(--ui-selected\)/);
 });
 
 test('0.41 popup confirmation buttons are not light themed',()=>{
  const s=css('studio-shell.css');
  const w=css('workbench-ui.css');
- assert.match(s,/#source-paste #source-paste-import\{background:#465159/);
- assert.match(w,/\.studio-color-dialog \[data-picker=apply\]\{background:#46525a/);
+ assert.match(s,/#source-paste #source-paste-import\{background:var\(--ui-selected\)/);
+ assert.match(w,/\.studio-color-dialog \[data-picker=apply\]\{background:var\(--ui-selected\)/);
  assert.doesNotMatch(s,/\/\* 0\.33 light studio chrome, dark canvas \*\//);
 });
 

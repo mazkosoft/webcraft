@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import { mkdir } from 'node:fs/promises';
+import { resolve } from 'node:path';
+
+const {chromium}=createRequire(import.meta.url)(process.env.STUDIO_PLAYWRIGHT||'playwright');
+const output=resolve('test-results/spec-v3/left-dock');
+await mkdir(output,{recursive:true});
+
+for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(',')){
+ const browser=await chromium.launch({channel});
+ try{
+  const page=await browser.newPage({viewport:{width:1440,height:900}});
+  page.setDefaultTimeout(8000);
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto(process.env.WEBCRAFT_TEST_URL);
+  await page.locator('#home-open-paste').click();
+  await page.locator('#source-paste-text').fill('<!doctype html><title>左侧工作台</title><svg width="120" height="100" viewBox="0 0 120 100"><path id="ink" d="M 10 10 L 90 75" stroke="black" fill="none"/></svg>');
+  await page.locator('#source-paste-import').click();
+  await page.locator('#source-frame[data-preview-ready=true]').waitFor();
+  const tab=key=>page.locator('#left-tab-'+key);
+  const split=page.getByRole('separator',{name:'调整上方与下方的面板高度'});
+  await tab('styles').click();
+  await page.locator('#left-panel-styles').waitFor();
+  assert.equal(await tab('layers').getAttribute('aria-selected'),'true');
+  await tab('paths').click();
+  await page.locator('[data-path-layer="#ink"]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-path-layer="#ink"]')?.getAttribute('aria-pressed')==='true');
+  const canvas=page.frameLocator('#source-frame');
+  const anchor=canvas.locator('studio-overlay [data-handle=native-point]').last();
+  await anchor.waitFor();
+  const authored=await canvas.locator('#ink').getAttribute('d');
+  const pointOnPath=await anchor.boundingBox();
+  const x=pointOnPath.x+pointOnPath.width/2,y=pointOnPath.y+pointOnPath.height/2;
+  await page.mouse.move(x,y);await page.mouse.down();
+  await page.mouse.move(x+25,y+14,{steps:6});await page.mouse.up();
+  const pathDocument=page.frames().find(frame=>frame.parentFrame());
+  const pathChanged=()=>pathDocument.waitForFunction(value=>document.querySelector('#ink').getAttribute('d')!==value,authored);
+  await pathChanged();
+  const edited=await canvas.locator('#ink').getAttribute('d');
+  await page.locator('#source-undo').click();
+  await pathDocument.waitForFunction(value=>document.querySelector('#ink').getAttribute('d')===value,authored);
+  await page.locator('#source-redo').click();
+  await pathChanged();
+  assert.equal(await tab('styles').getAttribute('aria-selected'),'true');
+  await page.screenshot({path:resolve(output,channel+'-styles-path.png')});
+  await tab('resources').click();
+  await page.getByRole('button',{name:'打开组件与资源'}).click();
+  await page.locator('#m5-dialog[open]').waitFor();
+  await page.locator('#m5-close').click();
+  await tab('pages').click();
+  assert(await page.locator('#source-entry').isVisible());
+  assert(await page.locator('#m5-new-page').isVisible());
+  const before=Number(await split.getAttribute('aria-valuenow'));
+  const point=await split.boundingBox();
+  await page.mouse.move(point.x+point.width/2,point.y+point.height/2);
+  await page.mouse.down();
+  await page.mouse.move(point.x+point.width/2,point.y+point.height/2+65,{steps:5});
+  await page.mouse.up();
+  const after=Number(await split.getAttribute('aria-valuenow'));
+  assert(after>before);
+  await page.keyboard.press('Control+s');
+  await page.locator('#source-save-state[data-state=saved]').waitFor();
+  await page.reload();
+  await page.locator('#home-resume').click();
+  await page.locator('#source-frame[data-preview-ready=true]').waitFor();
+  assert.equal(await canvas.locator('#ink').getAttribute('d'),edited);
+  assert.equal(Number(await split.getAttribute('aria-valuenow')),after);
+  await split.press('ArrowUp');
+  assert.equal(Number(await split.getAttribute('aria-valuenow')),after-4);
+  await page.setViewportSize({width:390,height:840});
+  await page.locator('[data-compact-dock-toggle=left]').click();
+  await tab('paths').click();
+  await page.locator('[data-path-layer="#ink"]').waitFor();
+  await page.screenshot({path:resolve(output,channel+'-390.png')});
+  await page.locator('[data-path-layer="#ink"]').click();
+  assert.equal(await page.locator('[data-compact-dock-toggle=left]').getAttribute('aria-expanded'),'false');
+  await anchor.waitFor();
+  await page.screenshot({path:resolve(output,channel+'-390-path-edit.png')});
+  assert.deepEqual(errors,[]);
+  console.log(channel+' passed independent tab selection, paths, resources and saved divider');
+ } finally {
+  await browser.close();
+ }
+}

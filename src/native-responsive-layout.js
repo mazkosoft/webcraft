@@ -1,13 +1,15 @@
 import {layoutProperties} from './layout-model.js';
 import {mediaFor} from './document-model.js';
 
-const layoutCSS=new Set(layoutProperties);
-const safe=(key,value)=>layoutCSS.has(key)&&typeof value==='string'&&value.length>0&&value.length<=1500&&
- !/[<>{};\x00-\x1f]/.test(value)&&
+const responsiveCSS=new Set([...layoutProperties,'grid-row','grid-column',
+ 'background-color','background-image','border-color','border-style','border-width','border-radius',
+ 'color','font-family','font-size','font-weight','line-height','letter-spacing','text-align','opacity','box-shadow']);
+const safe=(key,value)=>responsiveCSS.has(key)&&typeof value==='string'&&value.length>0&&value.length<=1500&&
+ !/[<>{};\\\x00-\x1f]/.test(value)&&!/url\s*\(/i.test(value)&&
  (typeof CSS==='undefined'||typeof CSS.supports!=='function'||CSS.supports(key,value));
 
 /**
- * Admit only CSS-layout-only breakpoint variants. Advanced/unknown variants
+ * Admit passive CSS layout and appearance variants. Advanced/unknown variants
  * stay in the explicit runtime fallback rather than being silently omitted.
  */
 export function planResponsiveLayout(variants){
@@ -25,21 +27,41 @@ export function planResponsiveLayout(variants){
  return rules;
 }
 
-const snapshotTags=new Set('section article main header footer nav aside div p span h1 h2 h3 h4 h5 h6 ul ol li strong em b i small a'.split(' '));
+const snapshotTags=new Set('section article main header footer nav aside div p span h1 h2 h3 h4 h5 h6 ul ol li strong em b i small a img button'.split(' '));
 const snapshotStyles=new Set([...layoutProperties,
  'position','left','right','top','bottom','margin','margin-top','margin-right','margin-bottom','margin-left',
- 'background-color','color','border','border-radius','font-size','font-family','font-weight','line-height','text-align','overflow','min-height','box-sizing','white-space','text-decoration']);
-/** Deliberately narrow: plain passive content containers, not imported DOM. */
+ 'background-color','color','border','border-radius','font-size','font-family','font-weight','line-height','text-align','overflow','min-height','box-sizing','white-space','text-decoration','object-fit','object-position','aspect-ratio','font-style','letter-spacing','opacity','box-shadow','background-image','background-size','background-position','background-repeat','grid-column','grid-row','flex-grow','flex-shrink','flex-basis','align-self',...['top','right','bottom','left'].flatMap(side=>['width','style','color'].map(part=>'border-'+side+'-'+part))]);
+export function portableSnapshotStyle(key,value){
+ return snapshotStyles.has(key)&&typeof value==='string'&&value.length>0&&value.length<=1000&&
+  !/[<>{};\\\x00-\x1f]/.test(value)&&!/url\s*\(/i.test(value)&&
+  (typeof CSS==='undefined'||typeof CSS.supports!=='function'||CSS.supports(key,value));
+}
+export function snapshotRasterPath(path){
+ return typeof path==='string'&&path.length<500&&/\.(?:png|jpe?g|gif|webp|avif)$/i.test(path)&&
+  !/[\\?#:\x00-\x1f]/.test(path)&&path.split('/').every(part=>part&&!part.startsWith('.')&&part!=='node_modules'&&part!=='__MACOSX');
+}
+export function snapshotImageSources(snapshot){
+ const result=[];
+ function visit(node){
+  if(node?.tag==='img'&&node.attrs?.src)result.push(node.attrs);
+  node?.children?.forEach(visit);
+ }
+ visit(snapshot);return result;
+}
+export const siteSnapshotClasses=value=>typeof value==='string'&&value.length<=512&&value.split(' ').every(name=>/^hs-style-[\p{L}\p{N}_-]+$/u.test(name));
+/** Deliberately narrow: content blocks and explicit non-submitting buttons. */
 export function safeLayoutSnapshot(node,depth=0,count={value:0}){
  if(++count.value>40||depth>6||!node||typeof node!=='object'||Array.isArray(node))return false;
  if(Object.hasOwn(node,'text'))return Object.keys(node).length===1&&typeof node.text==='string'&&node.text.length<=10000;
  if(!snapshotTags.has(node.tag)||Object.keys(node).some(key=>!['tag','attrs','styles','children'].includes(key))||
- !node.attrs||Object.keys(node.attrs).some(key=>node.tag!=='a'||key!=='href')||
+ !node.attrs||Array.isArray(node.attrs)||Object.keys(node.attrs).some(key=>!(key==='class'&&siteSnapshotClasses(node.attrs.class)||node.tag==='a'&&key==='href'||node.tag==='img'&&['src','alt'].includes(key)||node.tag==='button'&&key==='type'))||
+ (node.tag==='button'&&node.attrs.type!=='button')||
+ (node.tag==='img'&&(!snapshotRasterPath(typeof node.attrs.src==='string'?node.attrs.src.replace(/^(?:\.\.\/)+/,''):null)||
+   node.attrs.alt!==undefined&&(typeof node.attrs.alt!=='string'||node.attrs.alt.length>500)||node.children?.length))||
  (node.tag==='a'&&(!node.attrs.href||!(/^(?:#[A-Za-z0-9_-]{1,80}|\/?(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.html?(?:#[A-Za-z0-9_-]{1,80})?|https:\/\/[a-z0-9.-]+(?:\/[^\s<>\"'\\]*)?)$/i.test(node.attrs.href))))||
  !node.styles||!Array.isArray(node.children)||node.children.length>30)return false;
  for(const [key,value]of Object.entries(node.styles)){
-  if(!snapshotStyles.has(key)||typeof value!=='string'||value.length>1000||
-   /[<>{};\x00-\x1f]/.test(value)||(typeof CSS!=='undefined'&&typeof CSS.supports==='function'&&!CSS.supports(key,value)))return false;
+  if(!portableSnapshotStyle(key,value))return false;
  }
  return node.children.every(child=>safeLayoutSnapshot(child,depth+1,count));
 }

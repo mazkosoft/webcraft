@@ -8,8 +8,8 @@ await writeFile(resolve(fixture,'index.html'),'<link rel=stylesheet href=style.c
 await writeFile(resolve(fixture,'style.css'),'body{margin:20px}.item{position:relative;width:180px;height:40px;background:#678;border-radius:6px;margin:4px}'+Array.from({length:120},(_,i)=>`.s${i}{color:rgb(${i},100,120)}`).join('')+'.item::after{content:"";position:absolute;left:2px;top:2px;width:100px;height:10px;background:linear-gradient(white,transparent)}.item:hover{opacity:.6}@media(max-width:600px){.item{width:120px}}');
 const browser=await chromium.launch({headless:true,channel:'msedge'}),page=await browser.newPage({viewport:{width:1800,height:1100}});page.setDefaultTimeout(15000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
 try{
- await page.goto(process.env.STUDIO_URL);await page.frameLocator('#source-frame').locator('body').waitFor();await page.locator('#source-folder').setInputFiles(fixture);await page.frameLocator('#source-frame').locator('.item').first().waitFor();
- const zoom=await page.locator('#dom-zoom').textContent();await page.locator('[data-source-mode=styles]').click();await page.waitForTimeout(1000);
+ await page.goto(process.env.STUDIO_URL);await page.locator('#source-folder').setInputFiles(fixture);await page.frameLocator('#source-frame').locator('.item').first().waitFor();
+ const zoom=await page.locator('#dom-zoom').textContent();await page.locator('[data-source-mode=styles]').click();await page.locator('[data-library-advanced]').click();await page.waitForTimeout(1000);
  const afterZoom=await page.locator('#dom-zoom').textContent();const initialFrames=await page.locator('.css-sample-card iframe').count();
  await page.locator('[data-style-search]').fill('.item');await page.locator('.style-rule-row').evaluateAll(els=>els.find(el=>el.querySelector('span').textContent==='.item'&&!el.textContent.includes('@media')).click());
  await page.locator('.css-sample-card.selected [data-sample-handle=width]').waitFor();
@@ -19,7 +19,7 @@ try{
  await writeFile(resolve(out,process.env.STUDIO_BASELINE?'baseline.json':'optimized.json'),JSON.stringify({zoom,afterZoom,initialFrames,elapsed,...metrics},null,2));console.log('METRICS',JSON.stringify({zoom,afterZoom,initialFrames,elapsed,p95:metrics.p95,samples:metrics.samples,bytes:metrics.bytes,longTasks:metrics.long.length}));
  if(process.env.STUDIO_BASELINE)process.exitCode=0;else{
  assert.equal(afterZoom,zoom,'opening styles must preserve webpage zoom');assert.ok(initialFrames<=4,'only visible samples may have live documents');
- await page.locator('[data-style-search]').fill('');await page.locator('[data-style-kind]').selectOption('pseudo');assert.equal(await page.locator('.style-rule-row').count(),1);await page.locator('[data-style-kind]').selectOption('all');
+ await page.locator('[data-style-search]').fill('');await page.locator('[data-library-filters] > summary').click();await page.locator('[data-style-kind]').selectOption('pseudo');assert.equal(await page.locator('.style-rule-row').count(),1);await page.locator('[data-style-kind]').selectOption('all');
  await page.locator('[data-board-page-size]').selectOption('6');await page.locator('[data-board-jump]').fill('3');await page.locator('[data-board-jump]').press('Enter');assert.equal(await page.locator('[data-board-jump]').inputValue(),'3');assert.ok((await page.locator('[data-board-count]').textContent()).includes('125'));console.log('PASS zoom preservation, lazy documents, categorized rules and direct pagination');
  assert.deepEqual(errors,[]);console.log('PASS style library performance and pagination; full internal document editing is covered by css-document');
  }

@@ -28,7 +28,9 @@ test('plain nested layout snapshots and mobile CSS variant are static-plan eligi
  assert.deepEqual(planResponsiveLayout(patch.variants).map(x=>x.breakpoint),['mobile']);
 });
 
-test('responsive plan refuses unknown/active declarations and keeps property values',()=>{
+test('responsive plan preserves local appearance and rejects active or unknown declarations',()=>{
+ const css={'border-radius':'26px','background-image':'linear-gradient(62deg, #fff, #000)','font-size':'22px'};
+ assert.deepEqual(planResponsiveLayout({mobile:{css}})[0].declarations,Object.entries(css));
  assert.equal(planResponsiveLayout({mobile:{css:{display:'flex','flex-direction':'column'}}})[0].declarations[1][1],'column');
  for(const variants of [
   {mobile:{design:{opacity:.5},css:{display:'grid'}}},

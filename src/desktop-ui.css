@@ -93,10 +93,10 @@
 #source-workbench .gradient-presets button{width:100%;height:48px;padding:3px;border:1px solid #555!important;background:transparent;min-width:0;display:flex;flex-direction:column;gap:3px}
 #source-workbench .gradient-presets button>span{display:block;width:100%;height:23px;flex:none;background:var(--preset-gradient),repeating-conic-gradient(#666 0% 25%,#aaa 0% 50%) 0 0 / 6px 6px}
 #source-workbench .gradient-presets button>small{font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;width:100%;text-align:left}
-#source-workbench .gradient-presets button[aria-pressed=true]{outline:1px solid #b9c9dc;border-color:#ddd!important}
+#source-workbench .gradient-presets button[aria-pressed=true]{outline:1px solid #c7c7c7;border-color:#ddd!important}
 #source-workbench .gradient-preset-actions{display:grid;grid-template-columns:minmax(70px,1fr) auto auto;gap:4px;align-items:center}
 #source-workbench .gradient-preset-actions button{font-size:11px;padding:2px 5px;white-space:nowrap}
-#source-workbench .gradient-library-status{font-size:11px;min-height:16px;color:#b8c6d6;margin:5px 0 0}
+#source-workbench .gradient-library-status{font-size:11px;min-height:16px;color:#c4c4c4;margin:5px 0 0}
 #source-workbench #dom-apply-gradient{display:none}
 #source-workbench .gradient-pane.is-unavailable{opacity:.6}
 #source-workbench .is-floating .gradient-container{height:100%}
@@ -133,7 +133,7 @@
 #source-workbench .animation-pane label,#source-workbench .animation-pane button{font-size:var(--ui-font)!important}
 /* Precision overlays are editing chrome, separate from document layout. */
 #source-workbench .precision-quick{display:flex;gap:3px;align-items:center;margin-right:8px}
-#source-workbench .precision-quick button[aria-pressed=true]{background:#4b5260;border-color:#8e9cb0}
+#source-workbench .precision-quick button[aria-pressed=true]{background:#525252;border-color:#9a9a9a}
 #source-workbench .precision-panel{padding:12px;font-size:12px}
 #source-workbench .precision-panel p{font-size:11px;line-height:1.6;color:#bbb}
 #source-workbench .precision-switches{display:grid;gap:8px;padding:8px 0}
@@ -158,13 +158,13 @@
 #source-workbench .object-layout-modes{display:flex;gap:3px;align-items:center;border-top:1px solid #3c3c3c;margin-top:7px;padding-top:7px;flex-wrap:wrap}
 #source-workbench .object-layout-modes>span{width:100%;font-size:11px;color:#bbb}
 #source-workbench .object-layout-modes button{flex:1;font-size:11px}
-#source-workbench .object-layout-modes button[aria-pressed=true]{background:#4b5260;border-color:#8e9cb0}
+#source-workbench .object-layout-modes button[aria-pressed=true]{background:#525252;border-color:#9a9a9a}
 #source-workbench .selection-path{display:flex;align-items:center;overflow:auto;scrollbar-width:thin;}
 #source-workbench .selection-path:empty{display:none}
 #source-workbench .selection-path button{min-height:22px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 #source-workbench .selection-path button+button:before{content:"/";margin-right:5px;color:#777}
-#source-workbench .selection-path button[aria-current=true]{border-color:#5b6678;}
-#source-workbench .layer-kind{flex:none;font-size:9px;line-height:16px;color:#abb4c4;border:1px solid #505967;padding:0 2px;border-radius:2px;margin-left:auto;white-space:nowrap}
+#source-workbench .selection-path button[aria-current=true]{border-color:#656565;}
+#source-workbench .layer-kind{flex:none;font-size:9px;line-height:16px;color:#b3b3b3;border:1px solid #585858;padding:0 2px;border-radius:2px;margin-left:auto;white-space:nowrap}
 #source-workbench .guide-list label{position:relative;display:flex;align-items:center;gap:6px;margin:2px 0}
 #source-workbench .guide-list label>.scrub-mark{right:83px;top:8px;opacity:.65}
 #source-workbench .precision-status{min-height:16px;margin:0 0 6px;color:#d5c49b;font-size:11px}
@@ -173,8 +173,8 @@
 
 #source-workbench .module-grip{opacity:.25}
 #source-workbench .parameter-module>summary:hover .module-grip{opacity:.8}
-#source-workbench .scrub-mark{opacity:.35;color:#bbc1ca}
-#source-workbench .is-scrubbable:hover .scrub-mark{opacity:1;color:#dde2e9}
+#source-workbench .scrub-mark{opacity:.35;color:#c0c0c0}
+#source-workbench .is-scrubbable:hover .scrub-mark{opacity:1;color:#e1e1e1}
 #source-workbench .choice-buttons button{border-color:#414141;}
 
 #source-workbench .smart-actions{gap:3px}
@@ -183,9 +183,8 @@
 /* Integrated properties: one quiet hierarchy, consistent fields and contextual categories. */
 #source-workbench .inspector-category-tabs{margin:0 -8px 5px;}
 #source-workbench .inspector-category-tabs button{border-bottom:2px solid transparent;}
-#source-workbench .inspector-category-tabs button[aria-selected=true]{border-bottom-color:#aebbcf;}
+#source-workbench .inspector-category-tabs button[aria-selected=true]{border-bottom-color:#bababa;}
 #source-workbench .parameter-module.category-excluded{display:none!important}
-#source-workbench .source-inspector[data-has-selection=false] .inspector-category-tabs{display:none}
 #source-workbench .parameter-module{margin:0;border:0;border-bottom:1px solid #353535;border-radius:0;background:transparent}
 #source-workbench .parameter-module>summary{padding:5px 2px;color:#ddd;font-weight:500;border:0;gap:5px;}
 
@@ -198,7 +197,7 @@
 #source-workbench :is(.dom-fields,.appearance-fields) label:has(input[type=number])>input{grid-column:2;grid-row:1;width:100%;min-width:0;height:var(--ui-field);border:1px solid #484848;background:#1e1e1e;color:#eee;padding:2px 23px 2px 5px;text-align:right;font-size:var(--ui-font)}
 #source-workbench :is(.dom-fields,.appearance-fields) label:has(input[type=number])>.field-unit{position:absolute;line-height:14px;pointer-events:none;}
 #source-workbench input[type=number]::-webkit-inner-spin-button{appearance:none;margin:0}
-#source-workbench :is(input,textarea,select):focus-visible{outline:1px solid #a5b5cc;outline-offset:0;border-color:#a5b5cc}
+#source-workbench :is(input,textarea,select):focus-visible{outline:1px solid #b3b3b3;outline-offset:0;border-color:#b3b3b3}
 #source-workbench .common-opacity{grid-template-columns:1fr;}
 #source-workbench .resize-options{display:flex;align-items:center;gap:4px;border:0;margin:8px 0 0;padding:0;flex-wrap:wrap}
 #source-workbench .resize-options>span{color:#a5a5a5;margin-right:auto}
@@ -210,7 +209,7 @@
 #source-workbench #dom-enter-contents:disabled{color:#838383;background:#292929;border-color:#363636}
 #source-workbench .smart-actions>label{grid-column:1/-1;color:#aaa}
 #source-workbench .selection-path{border:0;gap:2px;}
-#source-workbench .selection-path button{max-width:120px;padding:2px 5px;font-size:11px;color:#aeb5c0;background:transparent;border-color:transparent}
+#source-workbench .selection-path button{max-width:120px;padding:2px 5px;font-size:11px;color:#b4b4b4;background:transparent;border-color:transparent}
 #source-workbench .selection-path button[aria-current=true]{color:#eee;background:#383838}
 #source-workbench .module-reset{color:#a0a0a0;margin:8px 0;}
 #source-workbench :is(.dom-fields,.appearance-fields) label:has(input[type=number]){grid-template-columns:42px minmax(0,1fr)}

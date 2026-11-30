@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 141" width="990" height="423" font-family="Noto Sans CJK SC, Arial, sans-serif">
+<g transform="translate(0 0)">
+<rect x="3" y="3" width="144" height="109" rx="3" fill="#dce4eb" />
+<circle cx="48" cy="47" r="30" fill="#7997ae" />
+<rect x="56" y="34" width="75" height="55" rx="5" fill="#b1c3d1" opacity=".8"/>
+<rect x="54" y="32" width="79" height="59" rx="0" fill="none" stroke="#527caa" stroke-width="1" stroke-dasharray="4 2"/>
+<rect x="52" y="30" width="4" height="4" rx="0" fill="#fff" stroke="#527caa" stroke-width="1" />
+<rect x="131" y="30" width="4" height="4" rx="0" fill="#fff" stroke="#527caa" stroke-width="1" />
+<rect x="52" y="89" width="4" height="4" rx="0" fill="#fff" stroke="#527caa" stroke-width="1" />
+<rect x="131" y="89" width="4" height="4" rx="0" fill="#fff" stroke="#527caa" stroke-width="1" />
+<text x="75" y="130" font-size="11" fill="#333" text-anchor="middle" font-weight="bold" font-style="normal">编辑隔离</text>
+</g>
+<g transform="translate(166 0)">
+<rect x="3" y="3" width="144" height="109" rx="3" fill="#dce4eb" />
+<circle cx="48" cy="47" r="30" fill="#7997ae" />
+<rect x="56" y="34" width="75" height="55" rx="5" fill="#b1c3d1" />
+<rect x="52" y="30" width="83" height="63" rx="4" fill="none" stroke="#ac8750" stroke-width="1.5" />
+<path d="M86 30v-9h38" fill="none" stroke="#ac8750" stroke-width="1" />
+<text x="123" y="18" font-size="8" fill="#8a6b3f" text-anchor="end" font-weight="normal" font-style="normal">独立混合</text>
+<text x="75" y="130" font-size="11" fill="#333" text-anchor="middle" font-weight="bold" font-style="normal">渲染隔离</text>
+</g>
+</svg>

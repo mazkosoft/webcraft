@@ -2,7 +2,7 @@
  * Layout edits intentionally preserve imported CSS expressions and unrelated declarations.
  * A computed style is not the same thing as the authored CSS. Nothing is coerced on read.
  */
-export const layoutProperties='display flex-direction flex-wrap justify-content align-items align-content justify-items gap row-gap column-gap grid-template-columns grid-template-rows grid-auto-flow padding padding-top padding-right padding-bottom padding-left width height min-width max-width min-height max-height box-sizing overflow-x overflow-y'.split(' ');
+export const layoutProperties='display flex-direction flex-wrap justify-content align-items align-content justify-items gap row-gap column-gap grid-template-columns grid-template-rows grid-auto-flow padding padding-top padding-right padding-bottom padding-left width height min-width max-width min-height max-height box-sizing overflow-x overflow-y flex-grow flex-basis'.split(' ');
 const number=(value,min,max)=>{const n=Number(value);if(value===''||value===null||value===undefined||!Number.isFinite(n)||n<min||n>max)throw Error(`请输入 ${min}–${max} 之间的数值`);return n;};
 const positions=['flex-start','center','flex-end'];
 const px=value=>{if(typeof value==='number'&&Number.isFinite(value))return value;if(typeof value!=='string'||!/^\s*-?(?:\d+\.?\d*|\.\d+)px\s*$/i.test(value))return null;return Number.parseFloat(value);};
@@ -102,16 +102,34 @@ export function layoutEdit(css={},action,value,context={}){
   else if(d.mode==='grid'){next['justify-items']=horizontal;next['align-items']=vertical;}
   else if(d.mode==='row'){next['justify-content']=horizontal;next['align-items']=vertical;}
   else throw Error('常规流不支持此种对齐方式，请先切换为横排、竖排或网格');
+ }else if(action==='size-constraint'){
+  const property=value?.property,raw=value?.value;
+  if(!['width','height','min-width','max-width','min-height','max-height'].includes(property))throw Error('请选择宽度或高度的约束');
+  const input=String(raw??'').trim();
+  if(!input)throw Error('请输入尺寸，例如 240px 或 60%');
+  next[property]=cssLength(input);
+  const axis=property.endsWith('width')?'width':'height',min=next['min-'+axis],max=next['max-'+axis];
+  const numeric=(v)=>/^(-?[0-9]+(?:\.[0-9]+)?)(px|%|em|rem)$/.exec(v||'');
+  const lo=numeric(min),hi=numeric(max);
+  if(lo&&hi&&lo[2]===hi[2]&&Number(lo[1])>Number(hi[1]))throw Error('最小尺寸不能大于最大尺寸');
  }else if(action==='width-mode'||action==='height-mode'){
-  const property=action.split('-')[0];if(!['fill','content','fixed'].includes(value))throw Error('未知尺寸适应方式');
+  const property=action.split('-')[0],adaptive=property==='width'&&['fit','limit'].includes(value);if(!adaptive&&!['fill','content','fixed'].includes(value))throw Error('未知尺寸适应方式');
   if(value==='fill'){
    next[property]='100%';next['box-sizing']='border-box';
+   if(property==='width'&&next['max-width']&&next['max-width']!=='none')next['max-width']='none';
   }else if(value==='content')next[property]='auto';
+  else if(value==='fit')next.width='fit-content';
   else{
    const resolved=px(css[property])??px(context.computed?.[property])??context.rendered?.[property];
    if(!Number.isFinite(resolved)||resolved<=0)throw Error('无法安全推算当前尺寸。请先在画布上选中可见对象，再设置固定尺寸。');
-   next[property]=Number(resolved.toFixed(2))+'px';
+   const size=Number(resolved.toFixed(2))+'px';
+   if(value==='limit'){next.width='100%';next['box-sizing']='border-box';next['max-width']=size;}
+   else next[property]=size;
   }
+ }else if(action==='fill-space'){
+  const axis=context.flexItemAxis;
+  if(value!==true||!['width','height'].includes(axis))throw Error('请选择横排或竖排容器中的对象');
+  next['flex-grow']='1';next['flex-basis']='0px';next['min-'+axis]='0px';
  }else if(action==='allow-shrink'){
   // Grid/Flex children default to auto minimum sizes. Opt in to shrink without
   // changing their authored width, height, tracks, or child order.

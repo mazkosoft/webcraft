@@ -13,3 +13,27 @@ test('source preview API enforces origin, isolated serving, script gate and clos
   assert.equal((await fetch(origin+'/api/source-project/'+session.id,{method:'DELETE',headers:{Origin:origin}})).status,204);session=null;
  }finally{if(session)await fetch(origin+'/api/source-project/'+session.id,{method:'DELETE',headers:{Origin:origin}});await new Promise(resolve=>editor.close(resolve));}
 });
+
+test('saved covers cannot enable author scripts, fetch remote resources, or refresh away',async()=>{
+ const editor=createServer((req,res)=>sourceAPI(req,res,`http://${req.headers.host}`));
+ await new Promise(resolve=>editor.listen(0,'127.0.0.1',resolve));
+ const origin=`http://127.0.0.1:${editor.address().port}`;
+ let session;
+ try{
+  const html='<meta charset="utf-8"><meta http-equiv="refresh" content="0;url=https://example.invalid/"><h1>封面</h1>';
+  const project={id:'cover-fixture',name:'Cover',entry:'index.html',runScripts:true,patches:{},files:[{path:'index.html',data:Buffer.from(html).toString('base64')}]};
+  const response=await fetch(origin+'/api/source-project',{method:'POST',headers:{Origin:origin,'X-Webcraft-Project-Cover':'1'},body:JSON.stringify(project)});
+  assert.equal(response.status,200);
+  session=await response.json();
+  const cover=await fetch(session.url+'/index.html?webcraft_mode=test');
+  const policy=cover.headers.get('content-security-policy'),contents=await cover.text();
+  assert.match(policy,/script-src 'nonce-/);
+  assert.match(policy,/default-src 'none'/);
+  assert.match(policy,/frame-src 'none'/);
+  assert.match(contents,/<h1>封面<\/h1>/);
+  assert.doesNotMatch(contents,/http-equiv="refresh"/);
+ }finally{
+  if(session)await fetch(origin+'/api/source-project/'+session.id,{method:'DELETE',headers:{Origin:origin}});
+  await new Promise(resolve=>editor.close(resolve));
+ }
+});

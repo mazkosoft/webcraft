@@ -35,8 +35,9 @@ test('document badge and selected object feedback use the shared target model',(
  assert.match(ui,/source-save-state/);
  assert.match(dom,/describeDesignerScope/);
  assert.match(dom,/inspector-scope-feedback/);
- assert.match(ui,/data-inspector-tool="text"/);
- assert.match(ui,/data-inspector-tool="rect"/);
+ assert.doesNotMatch(ui,/data-inspector-tool="(?:text|rect)"/);
+ assert.match(dom,/data-quick-add="text"/);
+ assert.match(dom,/data-quick-add="rect"/);
 });
 
 test('release version comes from runtime, not a stale hardcoded version',()=>{

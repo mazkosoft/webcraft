@@ -25,12 +25,12 @@
 #source-workbench .header-actions button,#source-workbench .header-actions .workflow-icon{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid transparent;border-radius:var(--s-radius);color:var(--s-muted);background:transparent;font-size:12px;white-space:nowrap}
 
 #source-workbench .header-actions .doc-primary{font-weight:600;}
-#source-workbench .header-actions .doc-primary:hover{background:#56616a;border-color:#71808a;color:#f0f1f2}
+#source-workbench .header-actions .doc-primary:hover{background:#5f5f5f;border-color:#7e7e7e;color:#f0f1f2}
 #source-workbench .header-actions svg{width:15px;height:15px}
 #source-workbench .header-actions .workflow-icon{width:auto}
 
 /* ── page / mode bar ──────────────────────────────────────────── */
-#source-workbench .studio-modebar{display:flex;align-items:center;overflow-x:auto;flex-wrap:nowrap;}
+#source-workbench .studio-modebar{display:flex;align-items:center;flex-wrap:wrap;}
 #source-workbench .studio-modebar>label{display:inline-flex;align-items:center;gap:6px;color:var(--s-muted);white-space:nowrap}
 #source-workbench .studio-modebar select{padding:0 6px;border:1px solid var(--s-line);}
 
@@ -264,7 +264,7 @@
 #source-workbench .source-inspector .context-toolbar .distribution-controls{width:100%;padding-top:0}
 
 #source-workbench .source-inspector .context-toolbar .alignment-reference{display:flex!important;flex-wrap:wrap;width:100%;margin-left:0;padding-top:2px}
-#source-workbench .context-quickbar{overflow-x:auto!important;overflow-y:hidden;scrollbar-width:none}
+#source-workbench .context-quickbar{overflow:hidden; }
 #source-workbench .context-quickbar::-webkit-scrollbar{height:0;width:0}
 #source-workbench .context-quick-fields{flex-wrap:nowrap}
 #source-workbench .source-center{position:relative;min-width:0}
@@ -272,13 +272,13 @@
 .studio-palette-item{justify-content:flex-start;text-align:left}
 .studio-palette-item>span:first-child{flex:1;text-align:left}
 #source-paste{width:min(760px,86vw);padding:20px;border:1px solid #33353b;border-radius:10px;}
-#source-paste::backdrop{background:#08090bcc}
+#source-paste::backdrop{background:#090909cc}
 #source-paste h2{margin:0 0 6px;font-size:15px}
 #source-paste p{margin:0 0 12px;color:#a2a5ad;font-size:12px;line-height:1.6}
 #source-paste textarea{width:100%;height:300px;padding:12px;border:1px solid #33353b;border-radius:6px;font:12px/1.6 Consolas,monospace;resize:vertical;}
 #source-paste .source-paste-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
-#source-paste button{height:30px;padding:0 12px;border:1px solid #33353b;border-radius:6px;background:#282a2f;color:#e8e9ec}
-#source-paste #source-paste-import{background:#465159;border-color:#64737b;color:#eef0f1;font-weight:600}
+#source-paste button{height:30px;padding:0 12px;border:1px solid #33353b;border-radius:6px;background:#2a2a2a;color:#e9e9e9}
+#source-paste #source-paste-import{background:var(--ui-selected);border-color:var(--ui-selected-border);color:var(--ui-selected-text);font-weight:600}
 #studio-home nav{display:flex;flex-wrap:wrap;gap:8px}
 /* Removed 0.33 light-workspace overrides: workbench chrome is dark in all states. */
 

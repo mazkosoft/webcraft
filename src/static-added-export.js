@@ -6,15 +6,16 @@
  * Only trivial root-level text, raster images and parametric vector shapes can be baked
  * without reproducing the entire runtime/layout engine.
  */
-import {planResponsiveLayout,safeLayoutSnapshot} from './native-responsive-layout.js';
+import {planResponsiveLayout,safeLayoutSnapshot,snapshotImageSources} from './native-responsive-layout.js';
 import {validateVector} from './drawing.js';
+import {validateVisualStates,validateBehavior} from './interaction-model.js';
 const addedSelector=/^\[data-studio-added="([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})"\]$/i;
-const allowedPatch=new Set(['element','design','binding','text','css','attributes','color','background-color','variants','componentRef','componentStyleSource']);
-const allowedDesign=new Set(['name','label','locked','smart','z','width','height','fontSize','opacity','hidden','deleted','x','y','rotation','scaleX','scaleY']);
+const allowedPatch=new Set(['element','design','binding','text','css','attributes','color','background-color','variants','states','behavior','domOrder','componentRef','componentStyleSource']);
+const allowedDesign=new Set(['name','label','locked','smart','framePartition','z','width','height','fontSize','opacity','hidden','deleted','x','y','rotation','scaleX','scaleY']);
 const allowedText=new Set(['kind','id','text','x','y','w','h']);
 const allowedVector=new Set(['kind','id','vector','shape','svg','x','y','w','h']);
 const allowedImage=new Set(['kind','id','src','x','y','w','h','naturalWidth','naturalHeight']);
-const allowedSnapshot=new Set(['kind','id','snapshot','parent','x','y','w','h']);
+const allowedSnapshot=new Set(['kind','id','snapshot','parent','x','y','w','h','flowEdge']);
 const safeImageExtension=/\.(?:png|jpe?g|gif|webp|avif|svg)$/i;
 function portableImageURL(src,page,assets){
  if(typeof src!=='string'||src.length>520||!assets||!assets.size||
@@ -38,10 +39,14 @@ const simpleShapes=new Set(['rect','rounded','ellipse','line','polygon']);
 const numeric=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 
 export function planStaticAddedElement(selector,patch,{path='index.html',assets=null}={}){
+ let snapshot;
  const match=addedSelector.exec(selector),e=patch?.element,d=patch?.design||{};
  if(!match||!e||e.id!==match[1]||!patch||typeof patch!=='object')return null;
  if(Object.keys(patch).some(key=>!allowedPatch.has(key)))return null;
  if(patch.variants&&!planResponsiveLayout(patch.variants))return null;
+ if(patch.domOrder!==undefined&&(!Array.isArray(patch.domOrder)||patch.domOrder.some(key=>typeof key!=='string')||new Set(patch.domOrder).size!==patch.domOrder.length))return null;
+ if(patch.behavior!==undefined){try{validateBehavior(patch.behavior);}catch{return null;}}
+ if(patch.states!==undefined){try{validateVisualStates(patch.states);}catch{return null;}}
  if(patch.binding&&(patch.binding.tag!==(e.kind==='image'?'img':e.kind==='snapshot'?e.snapshot?.tag:'div')||patch.binding.namespace!=='http://www.w3.org/1999/xhtml'))return null;
  if(Object.keys(d).some(key=>!allowedDesign.has(key)))return null;
  if(!numeric(e.x,-100000,100000)||!numeric(e.y,-100000,100000)
@@ -66,6 +71,11 @@ export function planStaticAddedElement(selector,patch,{path='index.html',assets=
  }else if(e.kind==='snapshot'){
   if(Object.keys(e).some(key=>!allowedSnapshot.has(key))||!safeLayoutSnapshot(e.snapshot)||
    e.parent!==undefined&&(typeof e.parent!=='string'||e.parent.length>3000||e.parent===selector||e.parent.startsWith('@text/')))return null;
+  snapshot=structuredClone(e.snapshot);
+  for(const attrs of snapshotImageSources(snapshot)){
+   const src=portableImageURL(attrs.src,path,assets);if(!src)return null;
+   attrs.src=src;
+  }
  }else if(e.kind==='image'){
   if(Object.keys(e).some(key=>!allowedImage.has(key)))return null;
   if(e.naturalWidth!==undefined&&!numeric(e.naturalWidth,1,100000))return null;
@@ -84,6 +94,6 @@ export function planStaticAddedElement(selector,patch,{path='index.html',assets=
   text:e.kind==='text'?e.text:undefined,svg:e.kind==='vector'?e.svg:undefined,z:d.z,
   translateX:d.x,translateY:d.y,rotation:d.rotation,scaleX:d.scaleX,scaleY:d.scaleY,
   src:e.kind==='image'?portableImageURL(e.src,path,assets):undefined,
-  snapshot:e.kind==='snapshot'?e.snapshot:undefined,
+  snapshot,
   parent:e.kind==='snapshot'?e.parent:undefined};
 }

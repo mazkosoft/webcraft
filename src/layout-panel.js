@@ -1,10 +1,12 @@
 import {layoutDescription,layoutEdit} from './layout-model.js';
+import {planLayoutIntent,layoutImpactLabel} from './layout-intent.js';
+import {createLayoutIntentReview} from './layout-intent-review.js';
 import {breakpointFor} from './document-model.js';
 import {visualChildren,reorderCapability,planVisualReorder} from './layout-reorder.js';
 import {createGridTrackEditor} from './grid-track-editor.js';
 import {gridTrackExpression} from './grid-track-expression.js';
 import {nudgeCSSLength} from './css-length-nudge.js';
-import {layoutSectionDefaults,normalizeLayoutSections,setLayoutSection,expandLayoutSections,allLayoutSectionsExpanded,relevantLayoutSections} from './inspector-sections.js';
+import {layoutSectionDefaults,normalizeLayoutSections,setLayoutSection,relevantLayoutSections} from './inspector-sections.js';
 const gridTracks=createGridTrackEditor();
 
 const visual={
@@ -20,14 +22,14 @@ const positionNames=['左上','上','右上','左','居中','右','左下','下'
 export function createLayoutPanel({getState,apply,command,insert,scope,reset,reorderChildren,mobileStack=()=>{},notice}){
  const element=document.createElement('section');element.className='visual-layout-panel';
  element.innerHTML=`
- <div class="layout-intro"><p class="layout-target-note" role="status"></p><button type="button" class="layout-parent-link" data-layout-parent hidden>选择父容器</button><span class="layout-target-count" aria-live="polite"></span><button type="button" data-layout-expand-all class="layout-density-toggle" aria-pressed="false" title="一次展开全部布局选项或恢复精简视图">展开全部</button></div>
+ <div class="layout-intro"><p class="layout-target-note" role="status"></p><button type="button" class="layout-parent-link" data-layout-parent hidden>选择父容器</button><span class="layout-target-count" aria-live="polite"></span></div>
  <section class="layout-block"><div class="layout-block-heading"><strong>排列</strong><small class="layout-impact">当前对象</small></div>
   <div class="layout-mode-buttons" role="group" aria-label="容器排列方式">
-   ${Object.keys(modeNames).map(mode=>`<button type="button" data-layout-edit="mode" data-value="${mode}" title="${{flow:'标准网页文档流',row:'Flex：子项横向排列',column:'Flex：子项纵向排列',grid:'CSS Grid：子项按行列排列'}[mode]}"><span class="layout-mode-symbol" data-mode="${mode}" aria-hidden="true">${visual[mode]}</span><span>${modeNames[mode]}</span></button>`).join('')}
+   ${Object.keys(modeNames).map(mode=>`<button type="button" data-layout-edit="mode" data-value="${mode}" title="${{flow:'按页面阅读顺序排列',row:'子项左右排列',column:'子项上下排列',grid:'子项按行列排列'}[mode]}"><span class="layout-mode-symbol" data-mode="${mode}" aria-hidden="true">${visual[mode]}</span><span>${modeNames[mode]}</span></button>`).join('')}
   </div>
   <div class="layout-preview-card"><div class="layout-preview-header"><span>子项顺序</span><small class="layout-preview-caption">拖动排列 · 点击选择</small></div><div class="layout-diagram" aria-label="容器内的直接子项"></div><p class="layout-order-note" role="status"></p></div>
   <div class="layout-grid-options"><label>固定列数<input type="number" data-layout-input="columns" min="1" max="24" step="1" placeholder="自动"></label><label>最小列宽<input type="number" data-layout-input="auto-columns" min="20" max="2000" step="1" value="220"><small>px</small></label><button type="button" data-layout-auto title="根据容器宽度自动调整列数">使用自适应列</button></div>
-  <div class="layout-grid-expressions" data-layout-grid-expressions hidden><label>列宽 CSS（原样保留单位）<input type="text" data-grid-expression="columns" spellcheck="false" autocomplete="off" placeholder="minmax(12rem, 2fr) minmax(30%, 1fr)" aria-label="Grid 列宽原始 CSS"></label><label>行高 CSS（可选）<input type="text" data-grid-expression="rows" spellcheck="false" autocomplete="off" placeholder="auto minmax(5rem, 1fr)" aria-label="Grid 行高原始 CSS"></label><small>直接输入 rem / % / fr / repeat() / minmax() 等原始 CSS；修改前确认上方的响应式生效范围。</small></div><div class="layout-track-editor" hidden><div class="layout-preview-header"><span>网格轨道 · 直接调整</span><div class="layout-track-axis" role="group" aria-label="轨道方向"><button type="button" data-track-axis="column" aria-pressed="true">列</button><button type="button" data-track-axis="row" aria-pressed="false">行</button></div><small>拖动分界线 / 方向键微调</small></div><div class="layout-track-diagram" data-axis="column" role="group" aria-label="Grid 轨道编辑"><div class="layout-track-bars"></div><div class="layout-track-dividers"></div></div><p class="layout-track-note" role="status"></p></div>
+  <details data-layout-grid-expressions hidden><summary>高级网格设置</summary><div class="layout-grid-expressions"><label>列宽 CSS（原样保留单位）<input type="text" data-grid-expression="columns" spellcheck="false" autocomplete="off" placeholder="minmax(12rem, 2fr) minmax(30%, 1fr)" aria-label="Grid 列宽原始 CSS"></label><label>行高 CSS（可选）<input type="text" data-grid-expression="rows" spellcheck="false" autocomplete="off" placeholder="auto minmax(5rem, 1fr)" aria-label="Grid 行高原始 CSS"></label><small>直接输入 rem / % / fr / repeat() / minmax() 等原始 CSS；修改前确认上方的响应式生效范围。</small></div></details><div class="layout-track-editor" hidden><div class="layout-preview-header"><span>调整行列大小</span><div class="layout-track-axis" role="group" aria-label="行列方向"><button type="button" data-track-axis="column" aria-pressed="true">列</button><button type="button" data-track-axis="row" aria-pressed="false">行</button></div><small>拖动分界线 / 方向键微调</small></div><div class="layout-track-diagram" data-axis="column" role="group" aria-label="调整每行或列的大小"><div class="layout-track-bars"></div><div class="layout-track-dividers"></div></div><p class="layout-track-note" role="status"></p></div>
  </section>
  <section class="layout-block layout-alignment-section"><div class="layout-block-heading"><strong>对齐与分布</strong><small class="layout-align-context">请选择排列方式</small></div>
   <div class="layout-align-workspace"><div class="layout-align-matrix" role="group" aria-label="可视化九宫格对齐">${positionNames.map((name,i)=>`<button type="button" data-layout-align="${i}" title="${name}对齐" aria-label="${name}对齐"><span></span></button>`).join('')}</div>
@@ -37,7 +39,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
  </section>
  <section class="layout-block"><div class="layout-block-heading"><strong>间距</strong><small>调整子项之间的距离</small></div>
   <div class="layout-gap-presets" role="group" aria-label="统一行列间距">${[0,8,16,24,32].map(v=>`<button type="button" data-layout-gap-preset="${v}" title="横向和纵向间距均设为 ${v}px">${v}</button>`).join('')}</div>
-  <div class="layout-fields"><label>横向间距<div class="layout-value"><input data-layout-input="column-gap" type="text" inputmode="decimal" placeholder="16px / 1rem"><small>CSS</small></div></label><label>纵向间距<div class="layout-value"><input data-layout-input="row-gap" type="text" inputmode="decimal" placeholder="16px / 1rem"><small>CSS</small></div></label></div>
+  <div class="layout-fields"><label>横向间距<div class="layout-value"><input data-layout-input="column-gap" type="text" inputmode="decimal" placeholder="16"><small>像素</small></div></label><label>纵向间距<div class="layout-value"><input data-layout-input="row-gap" type="text" inputmode="decimal" placeholder="16"><small>像素</small></div></label></div>
  </section>
  <section class="layout-block"><div class="layout-block-heading"><strong>内边距</strong><button type="button" class="layout-padding-link" data-layout-padding-link aria-pressed="true" title="链接四边：修改任意一边时四边同步">四边联动</button></div>
   <div class="layout-padding-box" aria-label="内边距可视化输入">
@@ -50,14 +52,16 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   <p class="layout-padding-hint">右侧联动只影响数值输入；画布把手始终单独调整一边。</p>
  </section>
  <section class="layout-block"><div class="layout-block-heading"><strong>尺寸适应</strong><small>控制容器尺寸</small></div>
-  <div class="layout-size-group"><span>宽度</span><div>${[['content','自适应'],['fill','填满'],['fixed','固定']].map(([v,n])=>`<button type="button" data-layout-edit="width-mode" data-value="${v}">${n}</button>`).join('')}</div></div>
-  <div class="layout-size-group"><span>高度</span><div>${[['content','自适应'],['fill','填满'],['fixed','固定']].map(([v,n])=>`<button type="button" data-layout-edit="height-mode" data-value="${v}">${n}</button>`).join('')}</div></div>
+  <div class="layout-size-group"><span>宽度</span><div>${[['content','自动'],['fit','随内容'],['fill','父容器全宽'],['limit','当前宽度设上限'],['fixed','固定']].map(([v,n])=>`<button type="button" data-layout-edit="width-mode" data-value="${v}">${n}</button>`).join('')}</div></div>
+  <div class="layout-size-group"><span>高度</span><div>${[['content','自适应'],['fill','父容器全高'],['fixed','固定']].map(([v,n])=>`<button type="button" data-layout-edit="height-mode" data-value="${v}">${n}</button>`).join('')}</div></div>
+  <button type="button" data-layout-fill-space hidden>使用父容器剩余空间</button>
   <p class="layout-size-hint">固定尺寸根据画布中的实际尺寸生成，不会将百分比误写为像素。</p><p class="layout-child-warning" role="status"></p>
+ <details class="layout-dimension-limits"><summary>比例与最小／最大尺寸</summary><label>调整项目<select data-size-constraint><option value="width">宽度</option><option value="height">高度</option><option value="min-width">最小宽度</option><option value="max-width">最大宽度</option><option value="min-height">最小高度</option><option value="max-height">最大高度</option></select></label><label>尺寸<input data-size-constraint-value placeholder="如 60% 或 320px" type="text"></label><button type="button" data-apply-size-constraint>应用尺寸</button></details>
  </section>
  <section class="layout-block layout-responsive"><div class="layout-block-heading"><strong>响应式修改范围</strong><small>避免误改其它屏幕</small></div>
-  <p data-layout-range></p><div class="layout-responsive-options" role="group" aria-label="布局修改生效范围"><button type="button" data-layout-scope="base">所有屏幕</button><button type="button" data-layout-scope="device">仅当前宽度档</button></div><button type="button" data-layout-stack-mobile title="仅影响手机宽度（≤480px），桌面和原始 CSS 保持不变">手机端一键单列</button><button type="button" data-layout-reset>恢复当前宽度档的继承布局</button>
+  <p data-layout-range></p><div class="layout-responsive-options" role="group" aria-label="布局修改生效范围"><button type="button" data-layout-scope="base">所有屏幕</button><button type="button" data-layout-scope="device">仅当前宽度档</button></div><button type="button" data-layout-stack-mobile title="仅影响手机宽度（≤480px），桌面和原始 CSS 保持不变">手机端一键单列</button><button type="button" data-layout-reset>清除当前宽度档的布局修改</button>
  </section>
- <details class="layout-overflow-controls"><summary>溢出与滚动</summary><p class="layout-shrink-help">Grid/Flex 子项被长文本或图片撑开时，可允许当前对象在父容器内收缩；不会更改原始宽高、Grid 轨道或 HTML。</p><button type="button" data-layout-allow-shrink title="将最小宽高设为 0，解除 Grid/Flex 子项的自动最小尺寸限制">允许当前对象收缩</button><div class="layout-overflow-fields"><label>水平内容<select data-layout-overflow="x" aria-label="水平溢出处理"><option value="visible">显示超出</option><option value="auto">自动滚动</option><option value="hidden">隐藏超出</option><option value="scroll">始终可滚动</option><option value="clip">裁切（不滚动）</option></select></label><label>垂直内容<select data-layout-overflow="y" aria-label="垂直溢出处理"><option value="visible">显示超出</option><option value="auto">自动滚动</option><option value="hidden">隐藏超出</option><option value="scroll">始终可滚动</option><option value="clip">裁切（不滚动）</option></select></label></div><div class="layout-overflow-actions"><button type="button" data-layout-overflow-both="visible" title="同时恢复两个方向的内容显示，不删除或移动任何子元素">两个方向显示内容</button><button type="button" data-layout-overflow-both="auto" title="两个方向都使用按需滚动，保留子元素及其布局">两个方向按需滚动</button></div><p class="layout-overflow-note" role="status">调整显示范围不会删除图层；修改前请确认上方的断点作用范围。</p></details>
+ <details class="layout-overflow-controls"><summary>溢出与滚动</summary><p class="layout-shrink-help">长文字或大图片撑开布局时，可以允许当前对象在容器内缩小。</p><button type="button" data-layout-allow-shrink title="允许对象缩小到内容的自然尺寸以下">允许当前对象收缩</button><div class="layout-overflow-fields"><label>水平内容<select data-layout-overflow="x" aria-label="水平溢出处理"><option value="visible">显示超出</option><option value="auto">自动滚动</option><option value="hidden">隐藏超出</option><option value="scroll">始终可滚动</option><option value="clip">裁切（不滚动）</option></select></label><label>垂直内容<select data-layout-overflow="y" aria-label="垂直溢出处理"><option value="visible">显示超出</option><option value="auto">自动滚动</option><option value="hidden">隐藏超出</option><option value="scroll">始终可滚动</option><option value="clip">裁切（不滚动）</option></select></label></div><div class="layout-overflow-actions"><button type="button" data-layout-overflow-both="visible" title="同时恢复两个方向的内容显示，不删除或移动任何子元素">两个方向显示内容</button><button type="button" data-layout-overflow-both="auto" title="两个方向都使用按需滚动，保留子元素及其布局">两个方向按需滚动</button></div><p class="layout-overflow-note" role="status">调整显示范围不会删除图层；修改前请确认上方的断点作用范围。</p></details>
  <details class="layout-insert"><summary>添加页面结构</summary><p>选择一个容器后添加为子项；没有选择时添加到页面。</p><div>${[['section','内容区'],['header','页头'],['footer','页脚'],['nav','导航'],['columns','双栏'],['cards','卡片网格']].map(([v,n])=>`<button type="button" data-layout-insert="${v}">${n}</button>`).join('')}</div></details>`;
  // One stable inspector: common edits remain visible, secondary controls fold away.
  // Fold preferences are local UI state, never CSS or project undo history.
@@ -72,8 +76,6 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
    node.button.setAttribute('aria-expanded',String(opened));
    node.section.dataset.folded=String(!opened);
   }
-  const all=allLayoutSectionsExpanded(folds),toggle=element.querySelector('[data-layout-expand-all]');
-  toggle.textContent=all?'精简视图':'展开全部';toggle.setAttribute('aria-pressed',String(all));
  }
  for(const [key,index] of Object.keys(layoutSectionDefaults).map((key,index)=>[key,index])){
   const section=[...element.querySelectorAll(':scope > .layout-block')].find((node,i)=>i===index);
@@ -102,32 +104,28 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   try{order.open=localStorage.getItem(orderPreferenceKey)==='open';}catch{}
   order.addEventListener('toggle',()=>{try{localStorage.setItem(orderPreferenceKey,order.open?'open':'closed');}catch{}});
  }
- // Responsive scope is a safety control, never hidden beneath an advanced panel.
+ // Always display the effective edit scope, but only expand complex breakpoint
+ // controls when requested. Opening the disclosure does not change project CSS.
  const responsive=element.querySelector('.layout-responsive'),intro=element.querySelector('.layout-intro');
- intro.after(responsive);
+ const responsiveDisclosure=document.createElement('details');
+ responsiveDisclosure.className='layout-advanced layout-scope-disclosure';
+ responsiveDisclosure.innerHTML='<summary>修改范围 · <span data-layout-scope-summary>所有屏幕</span></summary>';
+ responsiveDisclosure.append(responsive);intro.after(responsiveDisclosure);
  // Optional controls stay available without forcing every designer to scan a long form.
  const size=element.querySelector('.layout-size-group')?.closest('.layout-block');
  if(size){const more=document.createElement('details');more.className='layout-advanced';more.innerHTML='<summary>尺寸适应与高级转换</summary>';size.before(more);more.append(size);}
  let state=null,signature='',trackSignature='',trackAxis='column',linked=true,lastTarget=null,draggingChild=null,pendingFocusKey=null,pendingTrackFocus=null,trackDrag=null;
  const valid=()=>{const s=getState();return s.enabled?s:null;};
+ const layoutReview=createLayoutIntentReview({
+  host:element,getState,apply,notice,refresh:()=>refresh()
+ });
  function applyAction(action,value){
   try{
    const s=valid();if(!s)return;
-   const before={...s.css,...s.own};
-   if(action==='mode'&&layoutDescription(before).mode!==value&&
-      ['grid','inline-grid','flex','inline-flex'].includes(before.display)&&(s.children||[]).length>0&&
-      !confirm('切换排列方式将改变现有子项的位置。原 CSS 规则保留，当前更改可以撤销。确认切换吗？'))return;
-   const next=layoutEdit(before,action,value,{computed:s.css,rendered:s.rendered});
-   let keys=action==='mode'?(value==='grid'?['display','grid-template-columns']:value==='flow'?['display']:['display','flex-direction']):
-    ['columns','auto-columns'].includes(action)?['display','grid-template-columns']:
-    action==='wrap'?['flex-wrap',...(next.display!==before.display?['display']:[])]:
-    action==='gap-preset'?['column-gap','row-gap']:
-    action==='overflow-both'?['overflow-x','overflow-y']:
-     action==='allow-shrink'?['min-width','min-height']:
-    action==='alignment'?(layoutDescription(before).mode==='grid'?['justify-items','align-items']:['justify-content','align-items']):
-    action.endsWith('-mode')?[action.split('-')[0],...(value==='fill'?['box-sizing']:[])]:[action];
-   const delta=Object.fromEntries(keys.filter(k=>next[k]!==undefined&&next[k]!==before[k]).map(k=>[k,next[k]]));
-   if(Object.keys(delta).length)apply({...s.own,...delta});
+   const plan=planLayoutIntent(s,action,value);
+   if(plan.noChange)return;
+   if(plan.requiresReview){layoutReview.present(plan);return;}
+   apply({...s.own,...plan.delta});
   }catch(error){notice(error.message);refresh();}
  }
  function setPadding(side,value){
@@ -139,7 +137,8 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
  element.addEventListener('click',event=>{
   const button=event.target.closest('button');if(!button)return;
   if(button.dataset.layoutFold){folds=setLayoutSection(folds,button.dataset.layoutFold,!folds[button.dataset.layoutFold]);syncFolds();storeFolds();return;}
-  if(button.hasAttribute('data-layout-expand-all')){folds=allLayoutSectionsExpanded(folds)?{...layoutSectionDefaults}:expandLayoutSections();syncFolds();storeFolds();return;}
+  if(button.hasAttribute('data-layout-fill-space')){applyAction('fill-space',true);return;}
+  if(button.hasAttribute('data-apply-size-constraint')){applyAction('size-constraint',{property:element.querySelector('[data-size-constraint]').value,value:element.querySelector('[data-size-constraint-value]').value});return;}
   if(button.dataset.layoutEdit)applyAction(button.dataset.layoutEdit,button.dataset.value);
   else if(button.hasAttribute('data-layout-align')){
    const n=Number(button.dataset.layoutAlign);applyAction('alignment',{horizontal:positionValues[n%3],vertical:positionValues[Math.floor(n/3)]});
@@ -313,10 +312,12 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   element.querySelector('.layout-target-note').textContent=s.enabled?'直接调整所选容器的子项排列':'请选择 HTML 容器；图片或文字需先选择父容器';
   if(!s.enabled&&s.reason)element.querySelector('.layout-target-note').textContent=s.reason;
   const parentButton=element.querySelector('[data-layout-parent]');parentButton.hidden=!!s.enabled||!s.parentKey;
+  const fillSpace=element.querySelector('[data-layout-fill-space]');fillSpace.hidden=!s.enabled||!s.flexItemAxis;fillSpace.setAttribute('aria-pressed',String(css['flex-grow']==='1'&&css['flex-basis']==='0px'&&css['min-'+s.flexItemAxis]==='0px'));
   const children=s.children||[];element.querySelector('.layout-target-count').textContent=s.enabled?`${s.childCount??children.length} 个子项`:'未选择容器';
   for(const button of element.querySelectorAll('[data-layout-edit]')){
    const action=button.dataset.layoutEdit,value=button.dataset.value,property=action.endsWith('-mode')?action.split('-')[0]:null,modeValue=property?css[property]:'';
-   let active=action==='mode'?d.mode===value:property?(value==='fill'?modeValue==='100%':value==='content'?modeValue==='auto':/^[\d.]+px$/.test(modeValue||'')):css[action]===value;
+   const limited=property==='width'&&modeValue==='100%'&&/^[\d.]+px$/.test(css['max-width']||'');
+   let active=action==='mode'?d.mode===value:property?(value==='limit'?limited:value==='fit'?modeValue==='fit-content':value==='fill'?modeValue==='100%'&&!limited:value==='content'?modeValue==='auto':/^[\d.]+px$/.test(modeValue||'')):css[action]===value;
    button.setAttribute('aria-pressed',String(active));button.disabled=!s.enabled||action==='justify-content'&&d.mode==='flow';
   }
   const horizontal=positionValues.indexOf(d.horizontal),vertical=positionValues.indexOf(d.vertical);
@@ -337,7 +338,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
    else if(key==='auto-columns')input.value=d.autoColumnWidth??220;
    else if(key==='column-gap')input.value=d.columnGapRaw;
    else if(key==='row-gap')input.value=d.rowGapRaw;
-   else if(key.startsWith('padding-')){const index=['top','right','bottom','left'].indexOf(key.slice(8));input.value=d.paddingRawSides[index]??'';input.placeholder='0px / 1rem';}
+   else if(key.startsWith('padding-')){const index=['top','right','bottom','left'].indexOf(key.slice(8));input.value=d.paddingRawSides[index]??'';input.placeholder='0';}
   }
   const wrap=element.querySelector('[data-layout-wrap]');wrap.checked=d.wrap;wrap.disabled=!s.enabled||!['row','column'].includes(d.mode);
   element.querySelector('.layout-grid-options').hidden=d.mode!=='grid';
@@ -362,7 +363,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
     const total=info.widths.reduce((a,b)=>a+b,0);let acc=0;
     info.tracks.forEach((track,index)=>{
      const bar=document.createElement('div');bar.className='layout-track-bar';bar.style.flexGrow=String(info.widths[index]||1);
-     bar.textContent=info.parsed[index]?Number(info.parsed[index].n.toFixed(2))+info.parsed[index].unit:track;bar.title='第 '+(index+1)+(trackAxis==='row'?' 行':' 列')+' · '+track+' · 计算尺寸 '+Math.round(info.widths[index])+'px';bars.append(bar);
+     bar.textContent=info.widths[index]>0?Math.round(info.widths[index])+' px':'自动';bar.title='第 '+(index+1)+(trackAxis==='row'?' 行':' 列');bars.append(bar);
      acc+=info.widths[index]||0;
      if(index>=info.tracks.length-1||!total)return;
      const handle=document.createElement('button');handle.type='button';handle.className='layout-track-divider';handle.dataset.gridBoundary=String(index);
@@ -372,10 +373,10 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
     });
     if(pendingTrackFocus!==null){const target=dividers.querySelector('[data-grid-boundary="'+pendingTrackFocus+'"]');pendingTrackFocus=null;if(target)requestAnimationFrame(()=>target.isConnected&&target.focus({preventScroll:true}));}
    }
-   trackSection.querySelector('.layout-track-note').textContent=disabled?(s.shared?'共享 CSS 规则请在样式编辑中调整。':info.reason||'请先解锁当前容器。'):
-    (!Object.hasOwn(s.own||{},key)||info.inherited?'来自原网页的轨道；拖动后将生成当前对象的局部覆盖。':'调整相邻轨道；保留原有 fr/px 单位和总比例。')+' 支持撤销。';
+   trackSection.querySelector('.layout-track-note').textContent=disabled?(s.shared?'请先切换到当前对象。':info.reason||'请先解锁当前容器。'):
+    (!Object.hasOwn(s.own||{},key)||info.inherited?'拖动会调整当前对象的行列。':'拖动会重新分配相邻两行或列的大小。')+' 支持撤销。';
   }else trackSignature='';
-  const sizeHint=element.querySelector('.layout-size-hint');if(sizeHint)sizeHint.textContent='固定尺寸会使用浏览器测得的当前像素值；百分比、内容自适应与 CSS 变量在转换前不会被猜测。';
+  const sizeHint=element.querySelector('.layout-size-hint');if(sizeHint)sizeHint.textContent='选「固定大小」时使用画布上的当前尺寸。';
   const auto=element.querySelector('[data-layout-auto]');auto.disabled=!s.enabled;auto.setAttribute('aria-pressed',String(d.autoColumnWidth!==null));
   // Preview mirrors direction and declared column count, without mutating the imported DOM.
   const diagram=element.querySelector('.layout-diagram');diagram.dataset.mode=d.mode;
@@ -391,15 +392,18 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   }
   diagram.classList.toggle('is-empty',!children.length);
   element.querySelector('.layout-preview-caption').textContent=orderAbility.ok?'拖动排序 · Alt + 方向键':'点击选择';
-  element.querySelector('.layout-order-note').textContent=orderAbility.ok?'调整的是视觉顺序（CSS order），不会改变 HTML 阅读及键盘焦点顺序。':orderAbility.reason;
+  element.querySelector('.layout-order-note').textContent=orderAbility.ok?'只调整画面上的顺序，阅读和键盘导航仍沿用原顺序。':orderAbility.reason;
   const free=children.filter(c=>c.outOfFlow).length;element.querySelector('.layout-child-warning').textContent=free?`${free} 个自由摆放的子项不受自动布局控制。选中子项后使用“跟随排版”即可恢复。`:'';
-  element.querySelector('[data-layout-range]').textContent=(s.shared?'共享样式 · ':s.local?'当前对象 · ':'当前对象 · ')+(s.shared?(s.conditions?.join(' / ')||'所有宽度'):s.local?range+' 当前档':'所有屏幕')+(s.hasOverride?' · 已单独覆盖':'');
+  element.querySelector('[data-layout-range]').textContent=layoutImpactLabel(s)+(s.hasOverride?' · 已有布局覆盖':'');
+  const scopeSummary=element.querySelector('[data-layout-scope-summary]');
+  scopeSummary.textContent=(s.local?'仅当前宽度档':'所有屏幕')+(s.hasOverride?' · 已有覆盖':'');
+  scopeSummary.dataset.local=String(!!s.local);
   for(const button of element.querySelectorAll('[data-layout-scope]')){button.setAttribute('aria-pressed',String((button.dataset.layoutScope==='device')===!!s.local));button.disabled=!s.enabled;}
   element.querySelector('[data-layout-reset]').disabled=!s.enabled||!s.local||!s.hasOverride;
   const stack=element.querySelector('[data-layout-stack-mobile]');
   stack.hidden=current!=='mobile';
   stack.disabled=!s.enabled||s.shared||s.locked||!['row','grid'].includes(d.mode)||(s.childCount||children.length)<2;
-  stack.setAttribute('aria-label','仅将手机端的 '+(d.mode==='grid'?'网格':'横向 Flex')+' 布局改成一列');
+  stack.setAttribute('aria-label','仅将手机端的 '+(d.mode==='grid'?'网格':'横向')+' 布局改成一列');
   for(const button of element.querySelectorAll('[data-layout-insert]'))button.disabled=!!s.shared||!!s.part||s.locked||!!s.unsupported;
  }
  return {element,refresh};

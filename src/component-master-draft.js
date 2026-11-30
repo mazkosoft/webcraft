@@ -1,0 +1,121 @@
+import {instantiateComponent} from './m5-component-model.js';
+import {validateSource,publicLayoutZones} from './source-project.js';
+import {esc} from './render.js';
+import {applyPublicLayout} from './m5-project-ops.js';
+
+const documentHTML='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Component master</title><style>html,body{margin:0;min-height:100%;}*{box-sizing:border-box;}</style></head><body></body></html>';
+
+// A master draft is an isolated project branch for the existing HTML canvas.
+// The original project remains the only persisted or exported document.
+export function createComponentMasterDraft(project,masterId){
+ const master=project.components?.find(item=>item.id===masterId);
+ if(!master)throw Error('找不到组件母版');
+ const branch=structuredClone(project);
+ const paths=new Set(branch.files.map(file=>file.path));
+ const stem='webcraft-component-draft-'+masterId;
+ let page=stem+'.html';
+ for(let suffix=2;paths.has(page);suffix++)page=stem+'-'+suffix+'.html';
+ const id=crypto.randomUUID();
+ const key='[data-studio-added="'+id+'"]';
+ const patch=instantiateComponent(master,{id,x:32,y:32});
+ delete patch.componentRef;
+ branch.files.push({path:page,data:btoa(documentHTML)});
+ if(branch.pageOrder)branch.pageOrder.push(page);
+ branch.entry=page;
+ branch.patches[page]={[key]:patch};
+ branch.runScripts=false;
+ delete branch.m1ImportedFrom;
+ validateSource(branch);
+ return {masterId,page,key,branch,baseline:structuredClone(patch)};
+}
+
+export function createPublicLayoutDraft(project,layoutId){
+ const layout=project.publicLayouts?.find(item=>item.id===layoutId);
+ if(!layout)throw Error('公共版式已不存在');
+ const draft=createComponentMasterDraft(project,layout.regionIds[0]);
+ const {branch,page:oldPage}=draft;
+ const paths=new Set(branch.files.map(file=>file.path));
+ const stem='webcraft-layout-draft-'+layoutId;
+ let page=stem+'.html';
+ for(let suffix=2;paths.has(page);suffix++)page=stem+'-'+suffix+'.html';
+ const file=branch.files.find(item=>item.path===oldPage);
+ file.path=page;
+ const contentKey='#public-content-zone';
+ const zones=publicLayoutZones(layout);
+ const placeholders=zones.map(zone=>'<section data-public-layout-zone="'+zone.id+'" style="padding:16px;border:1px dashed #aaa"><strong>'+esc(zone.name)+'</strong></section>').join('');
+ const body='<main id="public-content-zone" style="min-height:320px;padding:32px;border:1px dashed #999">'+
+  (zones.length?'<p>此处显示各页独立正文</p>'+placeholders:'<p>此版式目前没有共享尺寸的正文区</p>')+'</main>';
+ const html=documentHTML.replace('<body></body>','<body>'+body+'</body>');
+ file.data=btoa(String.fromCharCode(...new TextEncoder().encode(html)));
+ if(branch.pageOrder)branch.pageOrder=branch.pageOrder.map(path=>path===oldPage?page:path);
+ delete branch.patches[oldPage];
+ branch.entry=page;
+ const {inserted}=applyPublicLayout(branch,page,layoutId);
+ const regions=inserted.map(key=>{
+  const patch=branch.patches[page][key],masterId=patch.componentRef.masterId;
+  delete patch.componentRef;
+  return {key,masterId,baseline:structuredClone(patch)};
+ });
+ if(layout.contentCSS)branch.patches[page][contentKey]={css:structuredClone(layout.contentCSS)};
+ validateSource(branch);
+ return {layoutId,page,key:regions[0].key,branch,regions,contentKey};
+}
+
+export function readComponentMasterArtwork(draft,locators={}){
+ const patches=draft.branch.patches[draft.page]||{};
+ const object=patches[draft.key];
+ if(!object?.element||object.design?.deleted||object.design?.hidden)
+  throw Error('母版必须保留一个可见的根对象');
+ if(Object.keys(object).some(field=>!['element','css','text','src','attributes','binding','design','color','background-color'].includes(field)))
+  throw Error('母版根对象包含当前无法同步的编辑，请撤销该项后再保存');
+ const artwork=structuredClone(object);
+ if(artwork.element.kind==='text'&&typeof artwork.text==='string')artwork.element.text=artwork.text;
+ if(artwork.element.kind==='image'&&typeof artwork.src==='string')artwork.element.src=artwork.src.replace(/^\//,'');
+ for(const [property,dimension] of [['width','w'],['height','h']]){
+  if(Number.isFinite(artwork.design?.[property]))artwork.element[dimension]=artwork.design[property];
+ }
+ artwork.css??={};
+ for(const property of ['color','background-color'])if(object[property])artwork.css[property]=object[property];
+ if(Number.isFinite(object.design?.fontSize))artwork.css['font-size']=object.design.fontSize+'px';
+ if(object.design?.background)artwork.css['background-image']=object.design.background;
+ const snapshot=artwork.element.snapshot;
+ const removedPaths=new Map();
+ if(snapshot&&artwork.attributes)Object.assign(snapshot.attrs,artwork.attributes);
+ if(snapshot&&typeof artwork.text==='string'&&snapshot.children.length===1&&Object.hasOwn(snapshot.children[0],'text'))
+  snapshot.children[0].text=artwork.text;
+ for(const [key,patch] of Object.entries(patches)){
+  if(key===draft.key)continue;
+  const path=locators[key];
+  let node=snapshot;
+  if(Array.isArray(path)&&path.length>0)for(const index of path)node=node?.children?.[index];
+  else node=null;
+  if(node&&patch.design?.deleted&&!patch.element){removedPaths.set(path.join('/'),path);continue;}
+  if(!node||patch.element||Object.keys(patch).some(field=>!['css','text','src','attributes','binding','color','background-color'].includes(field)))
+   throw Error('此项子对象编辑无法合并到母版，请撤销该项后再保存');
+  if(typeof patch.text==='string'){
+   if(Object.hasOwn(node,'text'))node.text=patch.text;
+   else if(node.children.length===1&&Object.hasOwn(node.children[0],'text'))node.children[0].text=patch.text;
+   else throw Error('请选择单独的文字图层修改母版内容');
+  }
+  if(!Object.hasOwn(node,'text')){
+   if(patch.css)Object.assign(node.styles,patch.css);
+   for(const property of ['color','background-color'])if(patch[property])node.styles[property]=patch[property];
+   if(patch.attributes)Object.assign(node.attrs,patch.attributes);
+   if(typeof patch.src==='string'&&node.tag==='img')node.attrs.src=patch.src.replace(/^\//,'');
+  }
+ }
+ if(removedPaths.size){
+  const compare=(a,b)=>{
+   for(let i=0;i<Math.min(a.length,b.length);i++)if(a[i]!==b[i])return b[i]-a[i];
+   return b.length-a.length;
+  };
+  const removals=[...removedPaths.values()].sort(compare);
+  for(const path of removals){
+   let parent=snapshot;
+   for(const index of path.slice(0,-1))parent=parent.children[index];
+   parent.children.splice(path.at(-1),1);
+  }
+  artwork.removedSnapshotPaths=removals;
+ }
+ return artwork;
+}

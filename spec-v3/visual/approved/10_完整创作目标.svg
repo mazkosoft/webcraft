@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 280" width="1050" height="840" font-family="Noto Sans CJK SC, Arial, sans-serif">
+<defs><linearGradient id="m08" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f9fcff"/><stop offset="46%" stop-color="#b6cbdc"/><stop offset="50%" stop-color="#758da3"/><stop offset="100%" stop-color="#cedee9"/></linearGradient></defs>
+<defs><linearGradient id="h08" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#192f43"/><stop offset="100%" stop-color="#a5c5db"/></linearGradient><pattern id="p08" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0h4" stroke="#fff" stroke-width=".5" opacity=".22"/></pattern></defs>
+<rect x="2" y="2" width="346" height="276" rx="4" fill="#bacad7" />
+<rect x="13" y="13" width="324" height="254" rx="0" fill="#e5edf3" stroke="#829aaf" stroke-width="1" />
+<rect x="20" y="20" width="310" height="36" rx="6" fill="url(#m08)" stroke="#8198ac" stroke-width="1" />
+<text x="29" y="43" font-size="22" fill="#344d63" text-anchor="start" font-weight="bold" font-style="italic">ART STUDIO</text>
+<text x="320" y="34" font-size="7" fill="#435e73" text-anchor="end" font-weight="normal" font-style="normal">EST. 2006</text>
+<text x="320" y="45" font-size="7" fill="#435e73" text-anchor="end" font-weight="normal" font-style="normal">VISUAL SYSTEM 01</text>
+<rect x="20.0" y="61" width="60" height="17" rx="3" fill="url(#m08)" stroke="#92a9bb" stroke-width="1" />
+<text x="50.0" y="72" font-size="7.5" fill="#405a70" text-anchor="middle" font-weight="bold" font-style="normal">HOME</text>
+<rect x="82.4" y="61" width="60" height="17" rx="3" fill="url(#m08)" stroke="#92a9bb" stroke-width="1" />
+<text x="112.4" y="72" font-size="7.5" fill="#405a70" text-anchor="middle" font-weight="bold" font-style="normal">WORKS</text>
+<rect x="144.8" y="61" width="60" height="17" rx="3" fill="url(#m08)" stroke="#92a9bb" stroke-width="1" />
+<text x="174.8" y="72" font-size="7.5" fill="#405a70" text-anchor="middle" font-weight="bold" font-style="normal">ARCHIVE</text>
+<rect x="207.2" y="61" width="60" height="17" rx="3" fill="url(#m08)" stroke="#92a9bb" stroke-width="1" />
+<text x="237.2" y="72" font-size="7.5" fill="#405a70" text-anchor="middle" font-weight="bold" font-style="normal">ABOUT</text>
+<rect x="269.6" y="61" width="60" height="17" rx="3" fill="url(#m08)" stroke="#92a9bb" stroke-width="1" />
+<text x="299.6" y="72" font-size="7.5" fill="#405a70" text-anchor="middle" font-weight="bold" font-style="normal">CONTACT</text>
+<rect x="20" y="84" width="220" height="86" rx="4" fill="url(#h08)" />
+<rect x="20" y="84" width="220" height="86" rx="4" fill="url(#p08)" />
+<g transform="translate(173 126) rotate(-24)"><ellipse rx="54" ry="15" fill="none" stroke="#d6e7f2" stroke-width="3"/><circle r="29" fill="url(#m08)" stroke="#c8deed"/><ellipse rx="13" ry="29" fill="none" stroke="#e4f0fa"/><path d="M-28 0h56M-22-18h44M-22 18h44" fill="none" stroke="#edf6ff" opacity=".7"/></g>
+<text x="30" y="103" font-size="8" fill="#e5f3ff" text-anchor="start" font-weight="normal" font-style="normal">INDEPENDENT ARTIST</text>
+<text x="30" y="125" font-size="15" fill="#fff" text-anchor="start" font-weight="bold" font-style="italic">NEW VISIONS.</text>
+<text x="30" y="137" font-size="7" fill="#d7e8f4" text-anchor="start" font-weight="normal" font-style="normal">DIGITAL ART / DESIGN / CULTURE</text>
+<rect x="246" y="84" width="84" height="86" rx="4" fill="#f3f7fa" stroke="#94aabd" stroke-width="1" />
+<rect x="249" y="87" width="78" height="17" rx="3" fill="url(#m08)" />
+<text x="288" y="98" font-size="9" fill="#405a70" text-anchor="middle" font-weight="normal" font-style="normal">PROFILE</text>
+<circle cx="288" cy="122" r="13" fill="#9fb6c8" stroke="#fff" />
+<rect x="256" y="143" width="64" height="3" rx="0" fill="#9aafbf" />
+<rect x="256" y="150" width="56" height="3" rx="0" fill="#9aafbf" />
+<rect x="256" y="157" width="48" height="3" rx="0" fill="#9aafbf" />
+<text x="20" y="184" font-size="10" fill="#425d74" text-anchor="start" font-weight="bold" font-style="normal">SELECTED WORKS / 001—003</text>
+<rect x="20" y="190" width="102" height="57" rx="4" fill="#f4f8fb" stroke="#90a8ba" stroke-width="1" />
+<rect x="24" y="194" width="94" height="32" rx="2" fill="#7895ad" />
+<g transform="translate(71 210) rotate(-20)"><ellipse rx="32" ry="7" stroke="#e4f0fa" stroke-width="2" fill="none"/><circle r="11" fill="url(#m08)"/></g>
+<rect x="25" y="232" width="42" height="3" rx="0" fill="#849daf" />
+<rect x="78" y="230" width="39" height="12" rx="3" fill="url(#m08)" stroke="#99adbd" stroke-width="1" />
+<text x="97" y="238" font-size="6" fill="#40596f" text-anchor="middle" font-weight="normal" font-style="normal">VIEW</text>
+<rect x="124" y="190" width="102" height="57" rx="4" fill="#f4f8fb" stroke="#90a8ba" stroke-width="1" />
+<rect x="128" y="194" width="94" height="32" rx="2" fill="#a4b8c8" />
+<g transform="translate(175 210) rotate(10)"><ellipse rx="32" ry="7" stroke="#e4f0fa" stroke-width="2" fill="none"/><circle r="11" fill="url(#m08)"/></g>
+<rect x="129" y="232" width="42" height="3" rx="0" fill="#849daf" />
+<rect x="182" y="230" width="39" height="12" rx="3" fill="url(#m08)" stroke="#99adbd" stroke-width="1" />
+<text x="201" y="238" font-size="6" fill="#40596f" text-anchor="middle" font-weight="normal" font-style="normal">VIEW</text>
+<rect x="228" y="190" width="102" height="57" rx="4" fill="#f4f8fb" stroke="#90a8ba" stroke-width="1" />
+<rect x="232" y="194" width="94" height="32" rx="2" fill="#5f7c94" />
+<g transform="translate(279 210) rotate(40)"><ellipse rx="32" ry="7" stroke="#e4f0fa" stroke-width="2" fill="none"/><circle r="11" fill="url(#m08)"/></g>
+<rect x="233" y="232" width="42" height="3" rx="0" fill="#849daf" />
+<rect x="286" y="230" width="39" height="12" rx="3" fill="url(#m08)" stroke="#99adbd" stroke-width="1" />
+<text x="305" y="238" font-size="6" fill="#40596f" text-anchor="middle" font-weight="normal" font-style="normal">VIEW</text>
+<rect x="20" y="253" width="310" height="8" rx="2" fill="#879fb3" />
+</svg>

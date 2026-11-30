@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 206" width="1020" height="618" font-family="Noto Sans CJK SC, Arial, sans-serif">
+<rect x="4" y="8" width="158" height="173" rx="3" fill="#dce5ed" />
+<rect x="18" y="18" width="130" height="22" rx="3" fill="#88a2b6" />
+<rect x="18" y="45" width="130" height="10" rx="0" fill="#a5b9c8" />
+<rect x="18" y="63" width="130" height="55" rx="3" fill="#6f8da5" />
+<rect x="18" y="126" width="42" height="39" rx="2" fill="#9eb6c8" />
+<rect x="62" y="126" width="42" height="39" rx="2" fill="#9eb6c8" />
+<rect x="106" y="126" width="42" height="39" rx="2" fill="#9eb6c8" />
+<path d="M18 5v180M148 5v180" fill="none" stroke="#b77b3e" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="83" y="198" font-size="10" fill="#333" text-anchor="middle" font-weight="normal" font-style="normal">首页</text>
+<rect x="178" y="8" width="158" height="173" rx="3" fill="#dce5ed" />
+<rect x="192" y="18" width="130" height="22" rx="3" fill="#88a2b6" />
+<rect x="192" y="45" width="130" height="10" rx="0" fill="#a5b9c8" />
+<rect x="192" y="63" width="86" height="102" rx="3" fill="#adc1d0" />
+<rect x="284" y="63" width="38" height="102" rx="3" fill="#eff3f6" stroke="#9fb2c0" stroke-width="1" />
+<path d="M192 5v180M322 5v180" fill="none" stroke="#b77b3e" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="257" y="198" font-size="10" fill="#333" text-anchor="middle" font-weight="normal" font-style="normal">作品详情页</text>
+<path d="M4 18h332" fill="none" stroke="#b77b3e" stroke-width="1" stroke-dasharray="4 3" stroke-opacity=".8"/>
+<path d="M4 40h332" fill="none" stroke="#b77b3e" stroke-width="1" stroke-dasharray="4 3" stroke-opacity=".8"/>
+<path d="M4 55h332" fill="none" stroke="#b77b3e" stroke-width="1" stroke-dasharray="4 3" stroke-opacity=".8"/>
+<path d="M4 63h332" fill="none" stroke="#b77b3e" stroke-width="1" stroke-dasharray="4 3" stroke-opacity=".8"/>
+</svg>

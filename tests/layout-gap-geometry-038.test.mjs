@@ -18,3 +18,19 @@ test('复杂页面限制把手数量并合并重复中心点',()=>{
  const handles=layoutGapHandles(blocks,{max:8});
  assert.equal(handles.length,8);
 });
+
+test('CSS gap handles reject visual spacing caused by margins or distributed alignment',()=>{
+ const boxes=[{x:0,y:0,w:80,h:40},{x:120,y:0,w:80,h:40}];
+ assert.equal(layoutGapHandles(boxes,{expectedGaps:{x:0,y:0}}).length,0);
+ assert.equal(layoutGapHandles(boxes,{expectedGaps:{x:20,y:0}}).length,0);
+ const exact=layoutGapHandles(boxes,{expectedGaps:{x:40,y:0}});
+ assert.equal(exact.length,1);
+ assert.equal(exact[0].axis,'x');
+ assert.equal(exact[0].gap,40);
+});
+test('inherited CSS gap can be edited only where the measured adjacency agrees',()=>{
+ const boxes=[{x:0,y:0,w:100,h:50},{x:116,y:0,w:100,h:50}];
+ assert.equal(layoutGapHandles(boxes,{expectedGaps:{x:16,y:0}}).length,1);
+ assert.equal(layoutGapHandles(boxes,{expectedGaps:{x:12,y:0}}).length,0);
+ assert.equal(layoutGapHandles(boxes).length,1,'existing geometry-only consumers still work');
+});

@@ -3,12 +3,25 @@ const clamp=(v,a,b,f)=>Number.isFinite(Number(v))?Math.max(a,Math.min(b,Number(v
 export function normalizeWorkspace(value={}){
  const panels={};for(const [id,p]of Object.entries(value.panels||{}))panels[id]={side:['left','right','bottom','float'].includes(p.side)?p.side:'left',hidden:!!p.hidden,collapsed:!!p.collapsed,weight:clamp(p.weight,.1,20,1),x:clamp(p.x,0,4000,80),y:clamp(p.y,0,3000,60),w:clamp(p.w,200,1000,320),h:clamp(p.h,120,1200,360)};
  const modes={},active={};for(const side of ['left','right','bottom']){modes[side]=['tabs','stack','icons'].includes(value.modes?.[side])?value.modes[side]:'tabs';if(typeof value.active?.[side]==='string')active[side]=value.active[side];}
- return {iconOpen:{},density:value.density==='comfortable'?'comfortable':'compact',modes,active,left:clamp(value.left,180,600,254),right:clamp(value.right,180,600,338),bottom:clamp(value.bottom,140,600,240),panels};
+ return {iconOpen:{},density:value.density==='comfortable'?'comfortable':'compact',modes,active,left:clamp(value.left,180,600,240),right:clamp(value.right,180,600,310),bottom:clamp(value.bottom,140,600,240),panels};
 }
 /** Panel elements retain their event handlers while moving between docks. */
-export function createWorkspace({root,center,tools,panels,menuHost,key='designer',onLayout=()=>{}}){
+export function createWorkspace({root,center,tools,panels,menuHost,compactOptionsHost,key='designer',onLayout=()=>{}}){
  const storageKey='homepage-workspace:'+key,defaults=Object.fromEntries(panels.map(p=>[p.id,{side:p.side||'right',hidden:!!p.hidden,collapsed:false,x:p.x??80,y:p.y??60,w:p.w??320,h:p.h??360,weight:1}]));let state;
  try{state=normalizeWorkspace(JSON.parse(localStorage.getItem(storageKey)||'{}'));}catch{state=normalizeWorkspace();}
+ // Migrate only the previous untouched default dock sizes. Preserve all custom panel placements,
+ // user-defined widths and presets; perform this once per workspace.
+ try{
+  const migrationKey=storageKey+':canvas-first-v1';
+  if(!localStorage.getItem(migrationKey)){
+   const previous=JSON.parse(localStorage.getItem(storageKey)||'{}');
+   if(previous?.left===254&&previous?.right===338){
+    state.left=205;state.right=265;
+    localStorage.setItem(storageKey,JSON.stringify({...previous,left:205,right:265}));
+   }
+   localStorage.setItem(migrationKey,'1');
+  }
+ }catch{}
  state.panels={...structuredClone(defaults),...state.panels};let temporary=null,drag=null;
  root.classList.add('workspace-layout');const docks={};
  for(const side of ['left','right','bottom','float']){const d=document.createElement('div');d.className='ws-dock ws-'+side;d.dataset.dock=side;d.id='workspace-'+key+'-dock-'+side;root.append(d);docks[side]=d;}
@@ -17,11 +30,11 @@ export function createWorkspace({root,center,tools,panels,menuHost,key='designer
  // transient drawers. This never changes the user's persisted desktop layout.
  const compactSwitcher=document.createElement('nav');compactSwitcher.className='ws-compact-switcher';compactSwitcher.setAttribute('aria-label','窄屏工作区面板');
  const compactButtons={};let compactDock='';
- for(const [side,label]of [['left','图层与文件'],['right','属性与工具']]){
+ for(const [side,label]of [['left','图层'],['right','属性']]){
   const button=document.createElement('button');button.type='button';button.textContent=label;button.dataset.compactDockToggle=side;
   button.setAttribute('aria-controls',docks[side].id);button.setAttribute('aria-expanded','false');compactSwitcher.append(button);compactButtons[side]=button;
  }
- root.append(compactSwitcher);
+ (compactOptionsHost||root).append(compactSwitcher);
  const compactViewport=()=>matchMedia('(max-width:650px)').matches;
  function syncCompact(){
   if(!compactViewport()||compactDock&&docks[compactDock].classList.contains('is-empty'))compactDock='';
@@ -51,6 +64,10 @@ export function createWorkspace({root,center,tools,panels,menuHost,key='designer
  document.addEventListener('pointerdown',closeCompactOutside,true);
  window.addEventListener('keydown',closeCompactOnEscape,true);
  const elements=new Map(),observers=[],bars={};let layoutFrame;for(const side of ['left','right','bottom']){const bar=document.createElement('div');bar.className='dock-tabs-bar';const tabs=document.createElement('div');tabs.className='dock-tabs';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label',({left:'左侧',right:'右侧',bottom:'底部'})[side]+'面板');bar.append(tabs);docks[side].append(bar);bars[side]=bar;}const notifyLayout=()=>{cancelAnimationFrame(layoutFrame);layoutFrame=requestAnimationFrame(onLayout);};
+ if(compactOptionsHost){
+  const measureFooter=()=>root.style.setProperty('--compact-footer-height',compactOptionsHost.offsetHeight+'px');
+  const observer=new ResizeObserver(measureFooter);observer.observe(compactOptionsHost);observers.push(observer);
+ }
  const persist=()=>{try{localStorage.setItem(storageKey,JSON.stringify(state));}catch{}notifyLayout();};
  const menu=document.createElement('details');menu.className='ws-window-menu';menu.innerHTML='<summary>窗口</summary><div class="ws-window-list"></div>';menuHost.append(menu);
  const list=menu.querySelector('div');
@@ -133,7 +150,14 @@ export function createWorkspace({root,center,tools,panels,menuHost,key='designer
   e.preventDefault();e.stopImmediatePropagation();focusCanvas(!temporary);
  };
  document.addEventListener('keydown',focusShortcut,true);
- apply();return {focus:focusCanvas,show(id,visible=true){if(state.panels[id]){state.panels[id].hidden=!visible;if(visible&&state.panels[id].side!=='float'){state.iconOpen[state.panels[id].side]=true;state.active[state.panels[id].side]=id;state.panels[id].collapsed=false;}apply();
+ apply();return {focus:focusCanvas,dismissCompact(side){
+  if(compactDock!==side||!compactViewport())return false;
+  compactDock='';syncCompact();return true;
+ },show(id,visible=true){if(state.panels[id]){const panel=state.panels[id],side=panel.side;
+  const opened=!panel.hidden&&!panel.collapsed&&(side==='float'||(state.active[side]===id&&(state.modes[side]!=='icons'||state.iconOpen[side])));
+  if(visible&&opened&&(!compactViewport()||!['left','right'].includes(side)||compactDock===side))return;
+  if(!visible&&panel.hidden)return;
+  panel.hidden=!visible;if(visible&&side!=='float'){state.iconOpen[state.panels[id].side]=true;state.active[state.panels[id].side]=id;state.panels[id].collapsed=false;}apply();
   // A tool command must open the actual inspector/layers drawer on narrow
   // windows, not just select an invisible tab behind the canvas.
   if(visible&&compactViewport()&&['left','right'].includes(state.panels[id].side)){

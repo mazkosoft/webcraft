@@ -1,3 +1,4 @@
+import {behaviorSteps} from './interaction-model.js';
 /**
  * M1 D1: a single reviewed DOM/SVG selector-key rebind.
  *
@@ -27,9 +28,7 @@ const encode=s=>{
 };
 function rewriteBehaviorTarget(patch,remaps){
  const updated=clone(patch);
- const target=updated?.behavior?.target;
- if(typeof target==='string'&&remaps.has(target))
-  updated.behavior.target=remaps.get(target);
+ for(const step of behaviorSteps(updated?.behavior))if(remaps.has(step.target))step.target=remaps.get(step.target);
  return updated;
 }
 /** All deterministic relationship rewrites needing separate user approval. */
@@ -38,12 +37,14 @@ export function collectM1RebindRelationships(project,path,candidates){
  const lookup=new Map(candidates.map(c=>[c.selector,c.toSelector]));
  const result=[];
  for(const [owner,patch] of Object.entries(project.patches[path])){
-  const target=patch?.behavior?.target,to=lookup.get(target);
+  for(const target of new Set(behaviorSteps(patch?.behavior).map(step=>step.target))){
+   const to=lookup.get(target);
   if(typeof target!=='string'||!to||to===target)continue;
   const ownerAfter=lookup.get(owner);
   if(!ownerAfter)throw Error('交互关系所属对象未纳入逐项审核');
   result.push({ownerBefore:owner,ownerAfter,kind:'behavior-target',from:target,to,
    approvalKey:JSON.stringify([owner,target,to])});
+  }
  }
  return result;
 }
@@ -127,8 +128,8 @@ function guardReferences(project,page,renames){
   if(path===page&&links.some(link=>typeof link==='string'&&
    [...renames].some(old=>link.includes(old))))
    throw Error('对象 '+selector+' 的父级/编组/复制关系依赖已更名的选择器，需要单独审核');
-  if(path===page&&typeof patch?.behavior?.target==='string'&&
-   [...renames].some(old=>patch.behavior.target!==old&&patch.behavior.target.includes(old)))
+  if(path===page&&behaviorSteps(patch?.behavior).some(({target})=>
+   [...renames].some(old=>target!==old&&target.includes(old))))
    throw Error('交互行为使用复合旧选择器，需要单独审核后再迁移');
  }
 }

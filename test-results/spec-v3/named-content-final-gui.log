@@ -1,0 +1,10 @@
+
+> homepage-studio@0.44.0 test:e2e
+> node tests/e2e-suite.mjs
+
+Testing v3-master-document
+chrome created 18 additional pages through the UI in 3831 ms
+chrome master canvas and linked instances passed
+msedge created 18 additional pages through the UI in 3813 ms
+msedge master canvas and linked instances passed
+All requested browser suites passed.

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 256" width="1020" height="768" font-family="Noto Sans CJK SC, Arial, sans-serif">
+<rect x="4" y="4" width="161" height="106" rx="3" fill="#262626" />
+<rect x="18" y="12" width="133" height="89" rx="0" fill="#dfe6ed" />
+<path d="M25 15v83" fill="none" stroke="#aebac4" stroke-width="1" stroke-dasharray="2 2"/>
+<path d="M54 15v83" fill="none" stroke="#aebac4" stroke-width="1" stroke-dasharray="2 2"/>
+<path d="M83 15v83" fill="none" stroke="#aebac4" stroke-width="1" stroke-dasharray="2 2"/>
+<path d="M112 15v83" fill="none" stroke="#aebac4" stroke-width="1" stroke-dasharray="2 2"/>
+<path d="M141 15v83" fill="none" stroke="#aebac4" stroke-width="1" stroke-dasharray="2 2"/>
+<text x="84" y="122" font-size="10" fill="#333" text-anchor="middle" font-weight="normal" font-style="normal">① 创建画板</text>
+<rect x="175" y="4" width="161" height="106" rx="3" fill="#262626" />
+<rect x="189" y="12" width="133" height="89" rx="0" fill="#dfe6ed" />
+<rect x="196" y="19" width="119" height="13" rx="2" fill="#b7c5cf" />
+<rect x="196" y="36" width="80" height="36" rx="2" fill="#becbd4" stroke="#95a9b9" stroke-width="1" />
+<rect x="280" y="36" width="35" height="36" rx="2" fill="#b5c5d1" />
+<rect x="196" y="77" width="38" height="17" rx="2" fill="#c5d1d9" />
+<rect x="236" y="77" width="38" height="17" rx="2" fill="#c5d1d9" />
+<rect x="276" y="77" width="38" height="17" rx="2" fill="#c5d1d9" />
+<text x="255" y="122" font-size="10" fill="#333" text-anchor="middle" font-weight="normal" font-style="normal">② 绘制布局</text>
+<rect x="4" y="130" width="161" height="106" rx="3" fill="#262626" />
+<rect x="18" y="138" width="133" height="89" rx="0" fill="#dfe6ed" />
+<rect x="25" y="145" width="119" height="13" rx="2" fill="#b7c5cf" />
+<rect x="25" y="162" width="80" height="36" rx="2" fill="#becbd4" stroke="#95a9b9" stroke-width="1" />
+<rect x="109" y="162" width="35" height="36" rx="2" fill="#b5c5d1" />
+<rect x="25" y="203" width="38" height="17" rx="2" fill="#c5d1d9" />
+<rect x="65" y="203" width="38" height="17" rx="2" fill="#c5d1d9" />
+<rect x="105" y="203" width="38" height="17" rx="2" fill="#c5d1d9" />
+<rect x="96" y="161" width="50" height="28" rx="3" fill="#454545" stroke="#888" stroke-width="1" />
+<rect x="102" y="166" width="37" height="12" rx="3" fill="#9bb5c8" />
+<path d="M105 181l-28 14m2-5-2 5 6 1" fill="none" stroke="#bd9250" stroke-width="1.5" />
+<text x="84" y="248" font-size="10" fill="#333" text-anchor="middle" font-weight="normal" font-style="normal">③ 拖放资源</text>
+<rect x="175" y="130" width="161" height="106" rx="3" fill="#262626" />
+<rect x="189" y="138" width="133" height="89" rx="0" fill="#dfe6ed" />
+<rect x="196" y="145" width="119" height="13" rx="2" fill="#8baabd" />
+<rect x="196" y="162" width="80" height="36" rx="2" fill="#7798af" stroke="#95a9b9" stroke-width="1" />
+<rect x="280" y="162" width="35" height="36" rx="2" fill="#b5c5d1" />
+<rect x="196" y="203" width="38" height="17" rx="2" fill="#9bb4c7" />
+<rect x="236" y="203" width="38" height="17" rx="2" fill="#9bb4c7" />
+<rect x="276" y="203" width="38" height="17" rx="2" fill="#9bb4c7" />
+<text x="204" y="154" font-size="9" fill="#3c566c" text-anchor="start" font-weight="bold" font-style="normal">ART STUDIO</text>
+<circle cx="260" cy="181" r="8" fill="#dceaf5" />
+<path d="M196 198l24-24 12 14 15-18 29 28z" fill="#4f718b" />
+<text x="255" y="248" font-size="10" fill="#333" text-anchor="middle" font-weight="normal" font-style="normal">④ 完成设计</text>
+</svg>

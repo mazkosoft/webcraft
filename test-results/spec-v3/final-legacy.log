@@ -1,0 +1,743 @@
+
+> homepage-studio@0.44.0 test:e2e
+> node tests/e2e-suite.mjs
+
+Testing style-pagination
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.click: Timeout 10000ms exceeded.
+Call log:
+  - waiting for locator('.source-inspector').getByRole('tab', { name: '常用', exact: true })
+
+    at M:\git clone\webcraft\tests\e2e-style-pagination.mjs:4:1451 {
+  log: [
+    "  - waiting for locator('.source-inspector').getByRole('tab', { name: '常用', exact: true })"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3
+style-pagination: Browser test exited 1
+Testing unified-workflow
+ERRORS []
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 10000ms exceeded.
+Call log:
+  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible
+
+    at M:\git clone\webcraft\tests\e2e-unified-workflow.mjs:15:68 {
+  log: [
+    "  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3
+unified-workflow: Browser test exited 1
+Testing path-image
+node:internal/modules/cjs/loader:1564
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module 'jszip'
+Require stack:
+- M:\git clone\webcraft\tests\e2e-path-image.mjs
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    at Module._load (node:internal/modules/cjs/loader:1341:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.require (node:internal/modules/cjs/loader:1674:12)
+    at require (node:internal/modules/helpers:157:16)
+    at file:///M:/git%20clone/webcraft/tests/e2e-path-image.mjs:2:116
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ 'M:\\git clone\\webcraft\\tests\\e2e-path-image.mjs' ]
+}
+
+Node.js v24.22.3
+path-image: Browser test exited 1
+Testing scope-feedback
+ERRORS []
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 10000ms exceeded.
+Call log:
+  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible
+
+    at M:\git clone\webcraft\tests\e2e-scope-feedback.mjs:3:71 {
+  log: [
+    "  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3
+scope-feedback: Browser test exited 1
+Testing responsive-design
+node:internal/modules/cjs/loader:1564
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module 'jszip'
+Require stack:
+- M:\git clone\webcraft\tests\e2e-responsive-design.mjs
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    at Module._load (node:internal/modules/cjs/loader:1341:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.require (node:internal/modules/cjs/loader:1674:12)
+    at require (node:internal/modules/helpers:157:16)
+    at file:///M:/git%20clone/webcraft/tests/e2e-responsive-design.mjs:5:116
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ 'M:\\git clone\\webcraft\\tests\\e2e-responsive-design.mjs' ]
+}
+
+Node.js v24.22.3
+responsive-design: Browser test exited 1
+Testing live-shapes
+ERRORS []
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 10000ms exceeded.
+Call log:
+  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible
+
+    at M:\git clone\webcraft\tests\e2e-live-shapes.mjs:6:71 {
+  log: [
+    "  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3
+live-shapes: Browser test exited 1
+Testing site-design
+ERRORS []
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 20000ms exceeded.
+Call log:
+  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible
+
+    at M:\git clone\webcraft\tests\e2e-site-design.mjs:4:71 {
+  log: [
+    "  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3
+site-design: Browser test exited 1
+Testing simplified-workspace
+ERRORS []
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 10000ms exceeded.
+Call log:
+  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible
+
+    at M:\git clone\webcraft\tests\e2e-simplified-workspace.mjs:2:71 {
+  log: [
+    "  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3
+simplified-workspace: Browser test exited 1
+Testing whole-drag
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 10000ms exceeded.
+Call log:
+  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible
+
+    at M:\git clone\webcraft\tests\e2e-whole-drag.mjs:1:1886 {
+  log: [
+    "  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3
+whole-drag: Browser test exited 1
+Testing direct-appearance
+ERRORS []
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 10000ms exceeded.
+Call log:
+  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible
+
+    at M:\git clone\webcraft\tests\e2e-direct-appearance.mjs:2:71 {
+  log: [
+    "  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3
+direct-appearance: Browser test exited 1
+Testing style-workview
+node:internal/modules/cjs/loader:1564
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module 'jszip'
+Require stack:
+- M:\git clone\webcraft\tests\e2e-style-workview.mjs
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    at Module._load (node:internal/modules/cjs/loader:1341:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.require (node:internal/modules/cjs/loader:1674:12)
+    at require (node:internal/modules/helpers:157:16)
+    at file:///M:/git%20clone/webcraft/tests/e2e-style-workview.mjs:5:116
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ 'M:\\git clone\\webcraft\\tests\\e2e-style-workview.mjs' ]
+}
+
+Node.js v24.22.3
+style-workview: Browser test exited 1
+Testing css-document
+node:internal/modules/cjs/loader:1564
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module 'jszip'
+Require stack:
+- M:\git clone\webcraft\tests\e2e-css-document.mjs
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    at Module._load (node:internal/modules/cjs/loader:1341:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.require (node:internal/modules/cjs/loader:1674:12)
+    at require (node:internal/modules/helpers:157:16)
+    at file:///M:/git%20clone/webcraft/tests/e2e-css-document.mjs:2:116
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ 'M:\\git clone\\webcraft\\tests\\e2e-css-document.mjs' ]
+}
+
+Node.js v24.22.3
+css-document: Browser test exited 1
+Testing css-workspace
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 15000ms exceeded.
+Call log:
+  - waiting for locator('.css-sample-card.selected [data-sample-handle=width]') to be visible
+
+    at M:\git clone\webcraft\tests\e2e-css-workspace.mjs:15:77 {
+  log: [
+    "  - waiting for locator('.css-sample-card.selected [data-sample-handle=width]') to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3
+css-workspace: Browser test exited 1
+Testing startup-import
+startup-import: Browser test exited 4294967295
+Testing import-entries
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#source-close')
+
+    at M:\git clone\webcraft\tests\e2e-import-entries.mjs:7:38 {
+  log: [ "  - waiting for locator('#source-close')" ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3
+import-entries: Browser test exited 1
+Testing css-artboard
+node:internal/modules/cjs/loader:1564
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module 'jszip'
+Require stack:
+- M:\git clone\webcraft\tests\e2e-css-artboard.mjs
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    at Module._load (node:internal/modules/cjs/loader:1341:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.require (node:internal/modules/cjs/loader:1674:12)
+    at require (node:internal/modules/helpers:157:16)
+    at file:///M:/git%20clone/webcraft/tests/e2e-css-artboard.mjs:2:116
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ 'M:\\git clone\\webcraft\\tests\\e2e-css-artboard.mjs' ]
+}
+
+Node.js v24.22.3
+css-artboard: Browser test exited 1
+Testing css-artboard-tools
+node:internal/modules/cjs/loader:1564
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module 'jszip'
+Require stack:
+- M:\git clone\webcraft\tests\e2e-css-artboard-tools.mjs
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    at Module._load (node:internal/modules/cjs/loader:1341:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.require (node:internal/modules/cjs/loader:1674:12)
+    at require (node:internal/modules/helpers:157:16)
+    at file:///M:/git%20clone/webcraft/tests/e2e-css-artboard-tools.mjs:2:116
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ 'M:\\git clone\\webcraft\\tests\\e2e-css-artboard-tools.mjs' ]
+}
+
+Node.js v24.22.3
+css-artboard-tools: Browser test exited 1
+Testing css-assets
+node:internal/modules/cjs/loader:1564
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module 'jszip'
+Require stack:
+- M:\git clone\webcraft\tests\e2e-css-assets.mjs
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    at Module._load (node:internal/modules/cjs/loader:1341:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.require (node:internal/modules/cjs/loader:1674:12)
+    at require (node:internal/modules/helpers:157:16)
+    at file:///M:/git%20clone/webcraft/tests/e2e-css-assets.mjs:2:116
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ 'M:\\git clone\\webcraft\\tests\\e2e-css-assets.mjs' ]
+}
+
+Node.js v24.22.3
+css-assets: Browser test exited 1
+Testing shared-css
+node:internal/modules/cjs/loader:1564
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module 'C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1111-570-0_26.1111.570.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules/jszip'
+Require stack:
+- M:\git clone\webcraft\tests\e2e-shared-css.mjs
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    at Module._load (node:internal/modules/cjs/loader:1341:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.require (node:internal/modules/cjs/loader:1674:12)
+    at require (node:internal/modules/helpers:157:16)
+    at file:///M:/git%20clone/webcraft/tests/e2e-shared-css.mjs:1:423
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ 'M:\\git clone\\webcraft\\tests\\e2e-shared-css.mjs' ]
+}
+
+Node.js v24.22.3
+shared-css: Browser test exited 1
+Testing css-resources
+node:internal/modules/cjs/loader:1564
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module 'jszip'
+Require stack:
+- M:\git clone\webcraft\tests\e2e-css-resources.mjs
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    at Module._load (node:internal/modules/cjs/loader:1341:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.require (node:internal/modules/cjs/loader:1674:12)
+    at require (node:internal/modules/helpers:157:16)
+    at file:///M:/git%20clone/webcraft/tests/e2e-css-resources.mjs:5:116
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ 'M:\\git clone\\webcraft\\tests\\e2e-css-resources.mjs' ]
+}
+
+Node.js v24.22.3
+css-resources: Browser test exited 1
+Testing direct-editing
+node:internal/modules/cjs/loader:1564
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module 'C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1111-570-0_26.1111.570.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules/jszip'
+Require stack:
+- M:\git clone\webcraft\tests\e2e-direct-editing.mjs
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    at Module._load (node:internal/modules/cjs/loader:1341:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.require (node:internal/modules/cjs/loader:1674:12)
+    at require (node:internal/modules/helpers:157:16)
+    at file:///M:/git%20clone/webcraft/tests/e2e-direct-editing.mjs:5:251
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ 'M:\\git clone\\webcraft\\tests\\e2e-direct-editing.mjs' ]
+}
+
+Node.js v24.22.3
+direct-editing: Browser test exited 1
+Testing source-faithful
+node:internal/modules/cjs/loader:1564
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module 'C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1111-570-0_26.1111.570.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules/jszip'
+Require stack:
+- M:\git clone\webcraft\tests\e2e-source-faithful.mjs
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    at Module._load (node:internal/modules/cjs/loader:1341:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.require (node:internal/modules/cjs/loader:1674:12)
+    at require (node:internal/modules/helpers:157:16)
+    at file:///M:/git%20clone/webcraft/tests/e2e-source-faithful.mjs:1:423
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ 'M:\\git clone\\webcraft\\tests\\e2e-source-faithful.mjs' ]
+}
+
+Node.js v24.22.3
+source-faithful: Browser test exited 1
+Testing scoped-structure
+ERRORS []
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 10000ms exceeded.
+Call log:
+  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible
+
+    at M:\git clone\webcraft\tests\e2e-scoped-structure.mjs:2:71 {
+  log: [
+    "  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3
+scoped-structure: Browser test exited 1
+Testing appearance
+node:internal/modules/cjs/loader:1564
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module 'C:/Program Files/WindowsApps/OpenAI.CodexPrimaryRuntime.v26-1111-570-0_26.1111.570.0_x64__3k8sg7r9htsxt/dependencies/node/node_modules/jszip'
+Require stack:
+- M:\git clone\webcraft\tests\e2e-appearance.mjs
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    at Module._load (node:internal/modules/cjs/loader:1341:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.require (node:internal/modules/cjs/loader:1674:12)
+    at require (node:internal/modules/helpers:157:16)
+    at file:///M:/git%20clone/webcraft/tests/e2e-appearance.mjs:1:423
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ 'M:\\git clone\\webcraft\\tests\\e2e-appearance.mjs' ]
+}
+
+Node.js v24.22.3
+appearance: Browser test exited 1
+Testing desktop-workflow
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert.ok(await page.locator('#'+id+' svg').count())
+
+    at file:///M:/git%20clone/webcraft/tests/e2e-desktop-workflow.mjs:4:310 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 0,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.22.3
+desktop-workflow: Browser test exited 1
+Testing contents
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 8000ms exceeded.
+Call log:
+  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible
+
+    at M:\git clone\webcraft\tests\e2e-contents.mjs:6:71 {
+  log: [
+    "  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3
+contents: Browser test exited 1
+Testing interaction
+ERRORS []
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 8000ms exceeded.
+Call log:
+  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible
+
+    at M:\git clone\webcraft\tests\e2e-interaction.mjs:2:75 {
+  log: [
+    "  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3
+interaction: Browser test exited 1
+Testing precision
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.textContent: Timeout 20000ms exceeded.
+Call log:
+  - waiting for locator('#source-status')
+
+    at M:\git clone\webcraft\tests\e2e-precision.mjs:3:4938 {
+  log: [ "  - waiting for locator('#source-status')" ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3
+precision: Browser test exited 1
+Testing layout-backup
+node:internal/modules/cjs/loader:1564
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module 'jszip'
+Require stack:
+- M:\git clone\webcraft\tests\e2e-layout-backup.mjs
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    at Module._load (node:internal/modules/cjs/loader:1341:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.require (node:internal/modules/cjs/loader:1674:12)
+    at require (node:internal/modules/helpers:157:16)
+    at file:///M:/git%20clone/webcraft/tests/e2e-layout-backup.mjs:1:280
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ 'M:\\git clone\\webcraft\\tests\\e2e-layout-backup.mjs' ]
+}
+
+Node.js v24.22.3
+layout-backup: Browser test exited 1
+Testing workspace-ux
+PAGE ERRORS []
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 8000ms exceeded.
+Call log:
+  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible
+
+    at M:\git clone\webcraft\tests\e2e-workspace-ux.mjs:2:96 {
+  log: [
+    "  - waiting for locator('#source-frame').contentFrame().locator('body') to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3
+workspace-ux: Browser test exited 1
+Testing designer-ux
+ERRORS []
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 12000ms exceeded.
+Call log:
+  - waiting for locator('#source-workbench[open] .workbench-version') to be visible
+
+    at M:\git clone\webcraft\tests\e2e-designer-ux.mjs:2:92 {
+  log: [
+    "  - waiting for locator('#source-workbench[open] .workbench-version') to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3
+designer-ux: Browser test exited 1
+Testing html-objects
+ERRORS []
+IMAGE DIAGNOSTIC []
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 10000ms exceeded.
+Call log:
+  - waiting for locator('#source-workbench[open] .workbench-version') to be visible
+
+    at M:\git clone\webcraft\tests\e2e-html-objects.mjs:2:92 {
+  log: [
+    "  - waiting for locator('#source-workbench[open] .workbench-version') to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3
+html-objects: Browser test exited 1
+Testing workflow
+node:internal/modules/cjs/loader:1564
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module 'jszip'
+Require stack:
+- M:\git clone\webcraft\tests\e2e-workflow.mjs
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    at Module._load (node:internal/modules/cjs/loader:1341:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.require (node:internal/modules/cjs/loader:1674:12)
+    at require (node:internal/modules/helpers:157:16)
+    at file:///M:/git%20clone/webcraft/tests/e2e-workflow.mjs:2:52
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ 'M:\\git clone\\webcraft\\tests\\e2e-workflow.mjs' ]
+}
+
+Node.js v24.22.3
+workflow: Browser test exited 1
+Testing import-workflow
+node:internal/modules/cjs/loader:1564
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module 'jszip'
+Require stack:
+- M:\git clone\webcraft\tests\e2e-import-workflow.mjs
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    at Module._load (node:internal/modules/cjs/loader:1341:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.require (node:internal/modules/cjs/loader:1674:12)
+    at require (node:internal/modules/helpers:157:16)
+    at file:///M:/git%20clone/webcraft/tests/e2e-import-workflow.mjs:2:116
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ 'M:\\git clone\\webcraft\\tests\\e2e-import-workflow.mjs' ]
+}
+
+Node.js v24.22.3
+import-workflow: Browser test exited 1
+Testing designer
+node:internal/modules/cjs/loader:1564
+  const err = new Error(message);
+              ^
+
+Error: Cannot find module 'jszip'
+Require stack:
+- M:\git clone\webcraft\tests\e2e-designer.mjs
+    at Module._resolveFilename (node:internal/modules/cjs/loader:1564:15)
+    at wrapResolveFilename (node:internal/modules/cjs/loader:1118:27)
+    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1142:10)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1169:12)
+    at Module._load (node:internal/modules/cjs/loader:1341:5)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)
+    at Module.require (node:internal/modules/cjs/loader:1674:12)
+    at require (node:internal/modules/helpers:157:16)
+    at file:///M:/git%20clone/webcraft/tests/e2e-designer.mjs:6:13
+    at ModuleJob.run (node:internal/modules/esm/module_job:561:25) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ 'M:\\git clone\\webcraft\\tests\\e2e-designer.mjs' ]
+}
+
+Node.js v24.22.3
+designer: Browser test exited 1
+Testing compatibility
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.waitFor: Timeout 15000ms exceeded.
+Call log:
+  - waiting for locator('#source-workbench[open] .workbench-version') to be visible
+
+    at M:\git clone\webcraft\tests\e2e-compatibility.mjs:14:89 {
+  log: [
+    "  - waiting for locator('#source-workbench[open] .workbench-version') to be visible"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3
+compatibility: Browser test exited 1
+Failed suites: style-pagination, unified-workflow, path-image, scope-feedback, responsive-design, live-shapes, site-design, simplified-workspace, whole-drag, direct-appearance, style-workview, css-document, css-workspace, startup-import, import-entries, css-artboard, css-artboard-tools, css-assets, shared-css, css-resources, direct-editing, source-faithful, scoped-structure, appearance, desktop-workflow, contents, interaction, precision, layout-backup, workspace-ux, designer-ux, html-objects, workflow, import-workflow, designer, compatibility

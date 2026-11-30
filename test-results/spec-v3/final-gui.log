@@ -1,0 +1,145 @@
+
+> homepage-studio@0.44.0 test:e2e
+> node tests/e2e-suite.mjs
+
+Testing current Chrome workbench
+PASS fresh visit opens project home before entering editor
+PASS project home offers new and open actions
+PASS M7 UX home presents normal imports before optional legacy recovery
+M7 VIEWPORT {"narrow600":{"viewport":600,"documentScroll":600,"layout":{"x":0,"width":600,"height":580,"scroll":600,"client":600,"display":"grid"},"canvas":{"x":44,"width":556,"height":580,"scroll":556,"client":556,"display":"flex"},"left":{"x":0,"width":0,"height":0,"scroll":0,"client":0,"display":"none"},"right":{"x":0,"width":0,"height":0,"scroll":0,"client":0,"display":"none"},"header":{"x":0,"width":600,"height":44,"scroll":600,"client":600,"display":"flex"}},"narrow390":{"viewport":390,"documentScroll":390,"layout":{"x":0,"width":390,"height":580,"scroll":390,"client":390,"display":"grid"},"canvas":{"x":44,"width":346,"height":580,"scroll":346,"client":346,"display":"flex"},"left":{"x":0,"width":0,"height":0,"scroll":0,"client":0,"display":"none"},"right":{"x":0,"width":0,"height":0,"scroll":0,"client":0,"display":"none"},"header":{"x":0,"width":390,"height":44,"scroll":390,"client":390,"display":"flex"}},"openRight":{"viewport":390,"documentScroll":390,"layout":{"x":0,"width":390,"height":580,"scroll":390,"client":390,"display":"grid"},"canvas":{"x":44,"width":346,"height":300,"scroll":346,"client":346,"display":"flex"},"left":{"x":0,"width":0,"height":0,"scroll":0,"client":0,"display":"none"},"right":{"x":44,"width":346,"height":280,"scroll":344,"client":344,"display":"flex"},"header":{"x":0,"width":390,"height":44,"scroll":390,"client":390,"display":"flex"}},"openLeft":{"viewport":390,"documentScroll":390,"layout":{"x":0,"width":390,"height":580,"scroll":390,"client":390,"display":"grid"},"canvas":{"x":44,"width":346,"height":580,"scroll":346,"client":346,"display":"flex"},"left":{"x":44,"width":300,"height":515,"scroll":299,"client":299,"display":"flex"},"right":{"x":0,"width":0,"height":0,"scroll":0,"client":0,"display":"none"},"header":{"x":0,"width":390,"height":44,"scroll":390,"client":390,"display":"flex"}},"wideRestore":{"viewport":1024,"documentScroll":1024,"layout":{"x":0,"width":1024,"height":580,"scroll":1024,"client":1024,"display":"grid"},"canvas":{"x":284,"width":430,"height":580,"scroll":430,"client":430,"display":"flex"},"left":{"x":44,"width":240,"height":580,"scroll":239,"client":239,"display":"flex"},"right":{"x":714,"width":310,"height":580,"scroll":309,"client":309,"display":"flex"},"header":{"x":0,"width":1024,"height":44,"scroll":1024,"client":1024,"display":"flex"}}}
+PASS M7 keyboard focus, named import and publish dialogs, narrow home visibility
+PASS new blank document enters editable workspace
+PASS blank inspector has no duplicate teaching and hides unavailable controls
+PASS canvas insertion creates a selected editable text object
+PASS M7 UX transform appears before optional style sampling after selecting a layer
+PASS one-click text keeps undo, redo and reopen persistence
+PASS one-click new text focuses inline editor, accepts keyboard input and survives reopen
+PASS persistent quick-insert menu adds a new editable ellipse onto an existing page
+PASS precise X/Y rotation and scale X/Y edit a selected free vector without losing it
+PASS quick-added text and vector produce a script-free native static website ZIP
+PASS quick insert photo picker uploads a real local PNG and survives close/reopen
+PASS uploaded image exports as independent static IMG plus byte-identical local asset
+PASS selected image supports non-destructive cover crop with focus and undo/redo
+PASS replacing image retains crop, original asset and reversible undo history
+PASS replaced image publishes as script-free cropped IMG with the unmodified new binary
+PASS nested-page image URL remains correct after strict static publication
+PASS untrusted SVG markup cannot silently enter strict static exports
+PASS static export rebases nested-page root-relative CSS assets
+PASS canvas insertion creates a rectangle even from interaction test mode
+PASS restore untouched blank canvas before normal drag-draw workflows
+PASS secondary controls are discoverable in a compact menu
+PASS immediate rectangle drawing on untouched blank canvas
+PASS reset to a new blank document for first-use guidance
+PASS blank project has one insertion menu and inserts a content section
+PASS blank canvas draws a rectangle with visible toolbar
+PASS single click with ellipse tool inserts a default shape
+PASS ellipse exposes shape-specific inspector controls
+PASS text tool single click creates an editable text object
+PASS blank shapes survive save and reopen
+PASS mobile one-column shortcut preserves desktop and survives undo, redo, and reload
+PASS mobile-only layout publishes as independent static HTML and responsive CSS
+PASS layer panel moves a third rectangle into an existing group with undo redo and persistence
+PASS native HTML container reparent supports move, drag, Escape, undo redo and reload
+PASS M3 FIX-B imported image reparent supports drag Escape, geometry, history, reopen and static export
+PASS M3 imported image returns to body in actual GUI with undo redo reopen and static ZIP
+PASS M3 FIX-B responsive multipage preserves rem percent minmax layouts at three widths
+PASS M3 AT-12 long-content multipage layout remains readable across desktop tablet and phone
+PASS M4 style copy and paste keeps imported layout geometry and supports undo redo
+PASS M4 editable SVG path paint style paste keeps independent geometry and history
+PASS M3 overflow dual-axis recovery is one undoable scoped GUI edit
+PASS M4 canvas eyedropper samples editable SVG paint without switching target or losing history
+PASS M4 imported HTML canvas eyedropper rejects gradients and persists sampled solid background
+PASS M4 Illustrator-like SVG imports fill and stroke gradients, dash styles and editable path history
+PASS M4 script-free multipath SVG promotion rejects active markup and unsafe gradient references
+PASS M4 complex Illustrator SVG offers intact asset or explicit lossy path conversion, both cancellable
+PASS M4 standalone artwork exports editable SVG and transparent PNG with preserved gradients
+PASS M4 vector appearance eyedropper copies both gradients shadow opacity and independently edits target
+PASS M4 appearance eyedropper rejects incompatible multipath and Escape without mutation
+PASS M4 reusable style presets save apply across projects export import and survive reload
+PASS M4 batch style preset applies atomically to three shapes and refuses incompatible source
+PASS M4 SVG vector gradient and stroke adapt to editable text via paste preset and canvas sampler
+PASS M4 AT-13 Illustrator filter clip mask SVG preserves native asset undo reopen and strict static export
+PASS M4 AT-13 active and external SVG content rejects preserved asset and lossy conversion is explicit
+PASS M4 AT-13 Illustrator metadata text tspan CDATA namespaced SVG remains intact and static, lossy warning names text
+PASS M4 AT-13 SVG pattern symbol use local references retain native static visual and reject recursion
+PASS M4 ordered editable SVG shadow stack adds edits reorders preserves history clipboard and native export
+PASS M4 closing real multi-fill multi-stroke stack edits paths and static site without flattening
+PASS M5 AT-08 shared navigation three pages instance override detached independence and static publishing
+PASS M5 AT-09 project and my libraries default private exclusion portable imports and explicit conflict resolution
+PASS M5 AT-02 blank shared independent page creation and reversible page history
+PASS Single real editor guide progresses, pauses and reopens saved project
+PASS M6 AT-14 AT-15 public ZIP fallback authorized directory and independent publish
+PASS M6 AT-16 third party scripts execute only in cross-origin test and cannot forge editor patches
+PASS M6 AT-11 AT-20 editable hover focus toggle behavior preview and portable website
+RESULT {"pass":67,"fail":0,"checks":[["fresh visit opens project home before entering editor","PASS",null],["project home offers new and open actions","PASS",null],["M7 UX home presents normal imports before optional legacy recovery","PASS",null],["M7 keyboard focus, named import and publish dialogs, narrow home visibility","PASS",null],["new blank document enters editable workspace","PASS",null],["blank inspector has no duplicate teaching and hides unavailable controls","PASS",null],["canvas insertion creates a selected editable text object","PASS",null],["M7 UX transform appears before optional style sampling after selecting a layer","PASS",null],["one-click text keeps undo, redo and reopen persistence","PASS",null],["one-click new text focuses inline editor, accepts keyboard input and survives reopen","PASS",null],["persistent quick-insert menu adds a new editable ellipse onto an existing page","PASS",null],["precise X/Y rotation and scale X/Y edit a selected free vector without losing it","PASS",null],["quick-added text and vector produce a script-free native static website ZIP","PASS",null],["quick insert photo picker uploads a real local PNG and survives close/reopen","PASS",null],["uploaded image exports as independent static IMG plus byte-identical local asset","PASS",null],["selected image supports non-destructive cover crop with focus and undo/redo","PASS",null],["replacing image retains crop, original asset and reversible undo history","PASS",null],["replaced image publishes as script-free cropped IMG with the unmodified new binary","PASS",null],["nested-page image URL remains correct after strict static publication","PASS",null],["untrusted SVG markup cannot silently enter strict static exports","PASS",null],["static export rebases nested-page root-relative CSS assets","PASS",null],["canvas insertion creates a rectangle even from interaction test mode","PASS",null],["restore untouched blank canvas before normal drag-draw workflows","PASS",null],["secondary controls are discoverable in a compact menu","PASS",null],["immediate rectangle drawing on untouched blank canvas","PASS",null],["reset to a new blank document for first-use guidance","PASS",null],["blank project has one insertion menu and inserts a content section","PASS",null],["blank canvas draws a rectangle with visible toolbar","PASS",null],["single click with ellipse tool inserts a default shape","PASS",null],["ellipse exposes shape-specific inspector controls","PASS",null],["text tool single click creates an editable text object","PASS",null],["blank shapes survive save and reopen","PASS",null],["mobile one-column shortcut preserves desktop and survives undo, redo, and reload","PASS",null],["mobile-only layout publishes as independent static HTML and responsive CSS","PASS",null],["layer panel moves a third rectangle into an existing group with undo redo and persistence","PASS",null],["native HTML container reparent supports move, drag, Escape, undo redo and reload","PASS",null],["M3 FIX-B imported image reparent supports drag Escape, geometry, history, reopen and static export","PASS",null],["M3 imported image returns to body in actual GUI with undo redo reopen and static ZIP","PASS",null],["M3 FIX-B responsive multipage preserves rem percent minmax layouts at three widths","PASS",null],["M3 AT-12 long-content multipage layout remains readable across desktop tablet and phone","PASS",null],["M4 style copy and paste keeps imported layout geometry and supports undo redo","PASS",null],["M4 editable SVG path paint style paste keeps independent geometry and history","PASS",null],["M3 overflow dual-axis recovery is one undoable scoped GUI edit","PASS",null],["M4 canvas eyedropper samples editable SVG paint without switching target or losing history","PASS",null],["M4 imported HTML canvas eyedropper rejects gradients and persists sampled solid background","PASS",null],["M4 Illustrator-like SVG imports fill and stroke gradients, dash styles and editable path history","PASS",null],["M4 script-free multipath SVG promotion rejects active markup and unsafe gradient references","PASS",null],["M4 complex Illustrator SVG offers intact asset or explicit lossy path conversion, both cancellable","PASS",null],["M4 standalone artwork exports editable SVG and transparent PNG with preserved gradients","PASS",null],["M4 vector appearance eyedropper copies both gradients shadow opacity and independently edits target","PASS",null],["M4 appearance eyedropper rejects incompatible multipath and Escape without mutation","PASS",null],["M4 reusable style presets save apply across projects export import and survive reload","PASS",null],["M4 batch style preset applies atomically to three shapes and refuses incompatible source","PASS",null],["M4 SVG vector gradient and stroke adapt to editable text via paste preset and canvas sampler","PASS",null],["M4 AT-13 Illustrator filter clip mask SVG preserves native asset undo reopen and strict static export","PASS",null],["M4 AT-13 active and external SVG content rejects preserved asset and lossy conversion is explicit","PASS",null],["M4 AT-13 Illustrator metadata text tspan CDATA namespaced SVG remains intact and static, lossy warning names text","PASS",null],["M4 AT-13 SVG pattern symbol use local references retain native static visual and reject recursion","PASS",null],["M4 ordered editable SVG shadow stack adds edits reorders preserves history clipboard and native export","PASS",null],["M4 closing real multi-fill multi-stroke stack edits paths and static site without flattening","PASS",null],["M5 AT-08 shared navigation three pages instance override detached independence and static publishing","PASS",null],["M5 AT-09 project and my libraries default private exclusion portable imports and explicit conflict resolution","PASS",null],["M5 AT-02 blank shared independent page creation and reversible page history","PASS",null],["Single real editor guide progresses, pauses and reopens saved project","PASS",null],["M6 AT-14 AT-15 public ZIP fallback authorized directory and independent publish","PASS",null],["M6 AT-16 third party scripts execute only in cross-origin test and cannot forge editor patches","PASS",null],["M6 AT-11 AT-20 editable hover focus toggle behavior preview and portable website","PASS",null]]}
+Testing current Edge workbench
+PASS fresh visit opens project home before entering editor
+PASS project home offers new and open actions
+PASS M7 UX home presents normal imports before optional legacy recovery
+M7 VIEWPORT {"narrow600":{"viewport":600,"documentScroll":600,"layout":{"x":0,"width":600,"height":580,"scroll":600,"client":600,"display":"grid"},"canvas":{"x":44,"width":556,"height":580,"scroll":556,"client":556,"display":"flex"},"left":{"x":0,"width":0,"height":0,"scroll":0,"client":0,"display":"none"},"right":{"x":0,"width":0,"height":0,"scroll":0,"client":0,"display":"none"},"header":{"x":0,"width":600,"height":44,"scroll":600,"client":600,"display":"flex"}},"narrow390":{"viewport":390,"documentScroll":390,"layout":{"x":0,"width":390,"height":580,"scroll":390,"client":390,"display":"grid"},"canvas":{"x":44,"width":346,"height":580,"scroll":346,"client":346,"display":"flex"},"left":{"x":0,"width":0,"height":0,"scroll":0,"client":0,"display":"none"},"right":{"x":0,"width":0,"height":0,"scroll":0,"client":0,"display":"none"},"header":{"x":0,"width":390,"height":44,"scroll":390,"client":390,"display":"flex"}},"openRight":{"viewport":390,"documentScroll":390,"layout":{"x":0,"width":390,"height":580,"scroll":390,"client":390,"display":"grid"},"canvas":{"x":44,"width":346,"height":300,"scroll":346,"client":346,"display":"flex"},"left":{"x":0,"width":0,"height":0,"scroll":0,"client":0,"display":"none"},"right":{"x":44,"width":346,"height":280,"scroll":344,"client":344,"display":"flex"},"header":{"x":0,"width":390,"height":44,"scroll":390,"client":390,"display":"flex"}},"openLeft":{"viewport":390,"documentScroll":390,"layout":{"x":0,"width":390,"height":580,"scroll":390,"client":390,"display":"grid"},"canvas":{"x":44,"width":346,"height":580,"scroll":346,"client":346,"display":"flex"},"left":{"x":44,"width":300,"height":515,"scroll":299,"client":299,"display":"flex"},"right":{"x":0,"width":0,"height":0,"scroll":0,"client":0,"display":"none"},"header":{"x":0,"width":390,"height":44,"scroll":390,"client":390,"display":"flex"}},"wideRestore":{"viewport":1024,"documentScroll":1024,"layout":{"x":0,"width":1024,"height":580,"scroll":1024,"client":1024,"display":"grid"},"canvas":{"x":284,"width":430,"height":580,"scroll":430,"client":430,"display":"flex"},"left":{"x":44,"width":240,"height":580,"scroll":239,"client":239,"display":"flex"},"right":{"x":714,"width":310,"height":580,"scroll":309,"client":309,"display":"flex"},"header":{"x":0,"width":1024,"height":44,"scroll":1024,"client":1024,"display":"flex"}}}
+PASS M7 keyboard focus, named import and publish dialogs, narrow home visibility
+PASS new blank document enters editable workspace
+PASS blank inspector has no duplicate teaching and hides unavailable controls
+PASS canvas insertion creates a selected editable text object
+PASS M7 UX transform appears before optional style sampling after selecting a layer
+PASS one-click text keeps undo, redo and reopen persistence
+PASS one-click new text focuses inline editor, accepts keyboard input and survives reopen
+PASS persistent quick-insert menu adds a new editable ellipse onto an existing page
+PASS precise X/Y rotation and scale X/Y edit a selected free vector without losing it
+PASS quick-added text and vector produce a script-free native static website ZIP
+PASS quick insert photo picker uploads a real local PNG and survives close/reopen
+PASS uploaded image exports as independent static IMG plus byte-identical local asset
+PASS selected image supports non-destructive cover crop with focus and undo/redo
+PASS replacing image retains crop, original asset and reversible undo history
+PASS replaced image publishes as script-free cropped IMG with the unmodified new binary
+PASS nested-page image URL remains correct after strict static publication
+PASS untrusted SVG markup cannot silently enter strict static exports
+PASS static export rebases nested-page root-relative CSS assets
+PASS canvas insertion creates a rectangle even from interaction test mode
+PASS restore untouched blank canvas before normal drag-draw workflows
+PASS secondary controls are discoverable in a compact menu
+PASS immediate rectangle drawing on untouched blank canvas
+PASS reset to a new blank document for first-use guidance
+PASS blank project has one insertion menu and inserts a content section
+PASS blank canvas draws a rectangle with visible toolbar
+PASS single click with ellipse tool inserts a default shape
+PASS ellipse exposes shape-specific inspector controls
+PASS text tool single click creates an editable text object
+PASS blank shapes survive save and reopen
+PASS mobile one-column shortcut preserves desktop and survives undo, redo, and reload
+PASS mobile-only layout publishes as independent static HTML and responsive CSS
+PASS layer panel moves a third rectangle into an existing group with undo redo and persistence
+PASS native HTML container reparent supports move, drag, Escape, undo redo and reload
+PASS M3 FIX-B imported image reparent supports drag Escape, geometry, history, reopen and static export
+PASS M3 imported image returns to body in actual GUI with undo redo reopen and static ZIP
+PASS M3 FIX-B responsive multipage preserves rem percent minmax layouts at three widths
+PASS M3 AT-12 long-content multipage layout remains readable across desktop tablet and phone
+PASS M4 style copy and paste keeps imported layout geometry and supports undo redo
+PASS M4 editable SVG path paint style paste keeps independent geometry and history
+PASS M3 overflow dual-axis recovery is one undoable scoped GUI edit
+PASS M4 canvas eyedropper samples editable SVG paint without switching target or losing history
+PASS M4 imported HTML canvas eyedropper rejects gradients and persists sampled solid background
+PASS M4 Illustrator-like SVG imports fill and stroke gradients, dash styles and editable path history
+PASS M4 script-free multipath SVG promotion rejects active markup and unsafe gradient references
+PASS M4 complex Illustrator SVG offers intact asset or explicit lossy path conversion, both cancellable
+PASS M4 standalone artwork exports editable SVG and transparent PNG with preserved gradients
+PASS M4 vector appearance eyedropper copies both gradients shadow opacity and independently edits target
+PASS M4 appearance eyedropper rejects incompatible multipath and Escape without mutation
+PASS M4 reusable style presets save apply across projects export import and survive reload
+PASS M4 batch style preset applies atomically to three shapes and refuses incompatible source
+PASS M4 SVG vector gradient and stroke adapt to editable text via paste preset and canvas sampler
+PASS M4 AT-13 Illustrator filter clip mask SVG preserves native asset undo reopen and strict static export
+PASS M4 AT-13 active and external SVG content rejects preserved asset and lossy conversion is explicit
+PASS M4 AT-13 Illustrator metadata text tspan CDATA namespaced SVG remains intact and static, lossy warning names text
+PASS M4 AT-13 SVG pattern symbol use local references retain native static visual and reject recursion
+PASS M4 ordered editable SVG shadow stack adds edits reorders preserves history clipboard and native export
+PASS M4 closing real multi-fill multi-stroke stack edits paths and static site without flattening
+PASS M5 AT-08 shared navigation three pages instance override detached independence and static publishing
+PASS M5 AT-09 project and my libraries default private exclusion portable imports and explicit conflict resolution
+PASS M5 AT-02 blank shared independent page creation and reversible page history
+PASS Single real editor guide progresses, pauses and reopens saved project
+PASS M6 AT-14 AT-15 public ZIP fallback authorized directory and independent publish
+PASS M6 AT-16 third party scripts execute only in cross-origin test and cannot forge editor patches
+PASS M6 AT-11 AT-20 editable hover focus toggle behavior preview and portable website
+RESULT {"pass":67,"fail":0,"checks":[["fresh visit opens project home before entering editor","PASS",null],["project home offers new and open actions","PASS",null],["M7 UX home presents normal imports before optional legacy recovery","PASS",null],["M7 keyboard focus, named import and publish dialogs, narrow home visibility","PASS",null],["new blank document enters editable workspace","PASS",null],["blank inspector has no duplicate teaching and hides unavailable controls","PASS",null],["canvas insertion creates a selected editable text object","PASS",null],["M7 UX transform appears before optional style sampling after selecting a layer","PASS",null],["one-click text keeps undo, redo and reopen persistence","PASS",null],["one-click new text focuses inline editor, accepts keyboard input and survives reopen","PASS",null],["persistent quick-insert menu adds a new editable ellipse onto an existing page","PASS",null],["precise X/Y rotation and scale X/Y edit a selected free vector without losing it","PASS",null],["quick-added text and vector produce a script-free native static website ZIP","PASS",null],["quick insert photo picker uploads a real local PNG and survives close/reopen","PASS",null],["uploaded image exports as independent static IMG plus byte-identical local asset","PASS",null],["selected image supports non-destructive cover crop with focus and undo/redo","PASS",null],["replacing image retains crop, original asset and reversible undo history","PASS",null],["replaced image publishes as script-free cropped IMG with the unmodified new binary","PASS",null],["nested-page image URL remains correct after strict static publication","PASS",null],["untrusted SVG markup cannot silently enter strict static exports","PASS",null],["static export rebases nested-page root-relative CSS assets","PASS",null],["canvas insertion creates a rectangle even from interaction test mode","PASS",null],["restore untouched blank canvas before normal drag-draw workflows","PASS",null],["secondary controls are discoverable in a compact menu","PASS",null],["immediate rectangle drawing on untouched blank canvas","PASS",null],["reset to a new blank document for first-use guidance","PASS",null],["blank project has one insertion menu and inserts a content section","PASS",null],["blank canvas draws a rectangle with visible toolbar","PASS",null],["single click with ellipse tool inserts a default shape","PASS",null],["ellipse exposes shape-specific inspector controls","PASS",null],["text tool single click creates an editable text object","PASS",null],["blank shapes survive save and reopen","PASS",null],["mobile one-column shortcut preserves desktop and survives undo, redo, and reload","PASS",null],["mobile-only layout publishes as independent static HTML and responsive CSS","PASS",null],["layer panel moves a third rectangle into an existing group with undo redo and persistence","PASS",null],["native HTML container reparent supports move, drag, Escape, undo redo and reload","PASS",null],["M3 FIX-B imported image reparent supports drag Escape, geometry, history, reopen and static export","PASS",null],["M3 imported image returns to body in actual GUI with undo redo reopen and static ZIP","PASS",null],["M3 FIX-B responsive multipage preserves rem percent minmax layouts at three widths","PASS",null],["M3 AT-12 long-content multipage layout remains readable across desktop tablet and phone","PASS",null],["M4 style copy and paste keeps imported layout geometry and supports undo redo","PASS",null],["M4 editable SVG path paint style paste keeps independent geometry and history","PASS",null],["M3 overflow dual-axis recovery is one undoable scoped GUI edit","PASS",null],["M4 canvas eyedropper samples editable SVG paint without switching target or losing history","PASS",null],["M4 imported HTML canvas eyedropper rejects gradients and persists sampled solid background","PASS",null],["M4 Illustrator-like SVG imports fill and stroke gradients, dash styles and editable path history","PASS",null],["M4 script-free multipath SVG promotion rejects active markup and unsafe gradient references","PASS",null],["M4 complex Illustrator SVG offers intact asset or explicit lossy path conversion, both cancellable","PASS",null],["M4 standalone artwork exports editable SVG and transparent PNG with preserved gradients","PASS",null],["M4 vector appearance eyedropper copies both gradients shadow opacity and independently edits target","PASS",null],["M4 appearance eyedropper rejects incompatible multipath and Escape without mutation","PASS",null],["M4 reusable style presets save apply across projects export import and survive reload","PASS",null],["M4 batch style preset applies atomically to three shapes and refuses incompatible source","PASS",null],["M4 SVG vector gradient and stroke adapt to editable text via paste preset and canvas sampler","PASS",null],["M4 AT-13 Illustrator filter clip mask SVG preserves native asset undo reopen and strict static export","PASS",null],["M4 AT-13 active and external SVG content rejects preserved asset and lossy conversion is explicit","PASS",null],["M4 AT-13 Illustrator metadata text tspan CDATA namespaced SVG remains intact and static, lossy warning names text","PASS",null],["M4 AT-13 SVG pattern symbol use local references retain native static visual and reject recursion","PASS",null],["M4 ordered editable SVG shadow stack adds edits reorders preserves history clipboard and native export","PASS",null],["M4 closing real multi-fill multi-stroke stack edits paths and static site without flattening","PASS",null],["M5 AT-08 shared navigation three pages instance override detached independence and static publishing","PASS",null],["M5 AT-09 project and my libraries default private exclusion portable imports and explicit conflict resolution","PASS",null],["M5 AT-02 blank shared independent page creation and reversible page history","PASS",null],["Single real editor guide progresses, pauses and reopens saved project","PASS",null],["M6 AT-14 AT-15 public ZIP fallback authorized directory and independent publish","PASS",null],["M6 AT-16 third party scripts execute only in cross-origin test and cannot forge editor patches","PASS",null],["M6 AT-11 AT-20 editable hover focus toggle behavior preview and portable website","PASS",null]]}
+All requested browser suites passed.

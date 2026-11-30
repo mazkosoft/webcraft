@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 265" width="1440" height="795" font-family="Noto Sans CJK SC, Arial, sans-serif">
+<defs><linearGradient id="asset07" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff"/><stop offset="48%" stop-color="#adc3d3"/><stop offset="51%" stop-color="#7892a8"/><stop offset="100%" stop-color="#d2e1ec"/></linearGradient></defs>
+<rect x="2" y="2" width="476" height="261" rx="4" fill="#292929" stroke="#777" stroke-width="1" />
+<rect x="3" y="3" width="474" height="27" rx="0" fill="#414141" />
+<text x="13" y="21" font-size="12" fill="#eee" text-anchor="start" font-weight="normal" font-style="normal">资源浏览器</text>
+<rect x="122" y="8" width="109" height="18" rx="2" fill="#555" />
+<text x="133" y="20" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">当前项目　<tspan font-family="DejaVu Sans">⌄</tspan></text>
+<rect x="243" y="8" width="175" height="18" rx="2" fill="#242424" />
+<text x="252" y="20" font-size="10" fill="#aaa" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">⌕</tspan> 搜索资源...</text>
+<text x="449" y="21" font-size="12" fill="#ccc" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">▦</tspan>　<tspan font-family="DejaVu Sans">≡</tspan></text>
+<rect x="3" y="31" width="117" height="230" rx="0" fill="#303030" />
+<text x="14" y="52" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">▣</tspan>　全部资源</text>
+<rect x="6" y="61" width="111" height="22" rx="0" fill="#555" />
+<text x="14" y="76" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">▣</tspan>　外观样式</text>
+<text x="14" y="100" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">▣</tspan>　结构模板</text>
+<text x="14" y="124" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">▣</tspan>　智能对象</text>
+<text x="14" y="148" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">▣</tspan>　公共版式</text>
+<text x="14" y="172" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">▣</tspan>　图片与矢量</text>
+<text x="14" y="196" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">▣</tspan>　字体与其他</text>
+<text x="14" y="220" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">▣</tspan>　收藏</text>
+<text x="14" y="250" font-size="10" fill="#aaa" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">＋</tspan> 新建资源分组</text>
+<rect x="129" y="40" width="106" height="92" rx="3" fill="#3d3d3d" stroke="#e8bb6a" stroke-width="1" />
+<rect x="135" y="46" width="94" height="61" rx="2" fill="#232323" />
+<rect x="144" y="62" width="76" height="28" rx="5" fill="url(#asset07)" stroke="#8ba4b8" stroke-width="1" />
+<text x="182" y="80" font-size="10" fill="#40596c" text-anchor="middle" font-weight="normal" font-style="normal">ENTER</text>
+<text x="182" y="120" font-size="10" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal">金属按钮</text>
+<rect x="243" y="40" width="106" height="92" rx="3" fill="#3d3d3d" stroke="#555" stroke-width="1" />
+<rect x="249" y="46" width="94" height="61" rx="2" fill="#232323" />
+<rect x="258" y="62" width="76" height="28" rx="5" fill="#b6cbd9" stroke="#8ba4b8" stroke-width="1" />
+<text x="296" y="120" font-size="10" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal">玻璃窗口</text>
+<rect x="357" y="40" width="106" height="92" rx="3" fill="#3d3d3d" stroke="#555" stroke-width="1" />
+<rect x="363" y="46" width="94" height="61" rx="2" fill="#232323" />
+<rect x="372" y="62" width="76" height="28" rx="5" fill="#90bddc" stroke="#deefff" stroke-width="1" />
+<text x="410" y="120" font-size="10" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal">蓝色发光</text>
+<rect x="129" y="140" width="106" height="92" rx="3" fill="#3d3d3d" stroke="#555" stroke-width="1" />
+<rect x="135" y="146" width="94" height="61" rx="2" fill="#232323" />
+<rect x="144" y="162" width="76" height="28" rx="2" fill="url(#asset07)" stroke="#8ba4b8" stroke-width="1" />
+<text x="182" y="220" font-size="10" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal">银色边框</text>
+<rect x="243" y="140" width="106" height="92" rx="3" fill="#3d3d3d" stroke="#555" stroke-width="1" />
+<rect x="249" y="146" width="94" height="61" rx="2" fill="#232323" />
+<rect x="258" y="162" width="76" height="28" rx="5" fill="url(#asset07)" stroke="#8ba4b8" stroke-width="1" />
+<text x="296" y="220" font-size="10" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal">导航栏外观</text>
+<rect x="357" y="140" width="106" height="92" rx="3" fill="#3d3d3d" stroke="#555" stroke-width="1" />
+<rect x="363" y="146" width="94" height="61" rx="2" fill="#232323" />
+<text x="410" y="186" font-size="25" fill="#b9cbd9" text-anchor="middle" font-weight="bold" font-style="italic">Aa</text>
+<text x="410" y="220" font-size="10" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal">标题文字</text>
+<rect x="122" y="242" width="353" height="19" rx="0" fill="#353535" />
+<text x="131" y="255" font-size="9" fill="#bbb" text-anchor="start" font-weight="normal" font-style="normal">6 项资源　<tspan font-family="DejaVu Sans">│</tspan>　已选：金属按钮</text>
+<text x="464" y="255" font-size="9" fill="#bbb" text-anchor="end" font-weight="normal" font-style="normal">缩略图大小　━●─</text>
+</svg>

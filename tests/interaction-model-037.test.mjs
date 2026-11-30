@@ -15,3 +15,19 @@ test('state and behavior edit inputs reject executable CSS and unknown actions',
  assert.deepEqual(validateBehavior({event:'click',action:'toggle-hidden',target:'#mobile-menu'}),{event:'click',action:'toggle-hidden',target:'#mobile-menu'});
  assert.throws(()=>validateBehavior({event:'click',action:'execute-js',target:'#menu'}),/当前只支持/);
 });
+
+test('display conditions are optional and closed to authored values',()=>{
+ const b={event:'click',action:'hide',target:'#menu',condition:'visible'};
+ assert.deepEqual(validateBehavior(b),b);
+ assert.throws(()=>validateBehavior({...b,condition:'unknown'}),/执行条件/);
+ assert.throws(()=>validateBehavior({...b,target:' '}),/交互目标/);
+});
+
+test('the shared state renderer transitions only changed visual properties and respects reduced motion',()=>{
+ const css=stateCSS('card',{hover:{opacity:'.7','background-color':'red',display:'none'},transitionMs:160});
+ assert.match(css,/@media \(prefers-reduced-motion: no-preference\)/);
+ assert.match(css,/transition-property:background-color,opacity;transition-duration:160ms/);
+ assert.doesNotMatch(css,/transition-property:[^;]*display/);
+ assert.doesNotMatch(stateCSS('card',{transitionMs:160}),/transition-duration/);
+ assert.throws(()=>validateVisualStates({transitionMs:1600}),/0–1500/);
+});

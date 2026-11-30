@@ -25,7 +25,7 @@ try{
  await frame().locator('#strip').waitFor({state:'visible'});
  // Padding area is part of the container, not one of its children.
  await frame().locator('#strip').click({position:{x:8,y:8}});
- await page.locator('.inspector-category-tabs [data-category="layout"]').click();
+ await page.locator('.source-inspector [data-category="layout"]').click();
  const children=page.locator('.layout-diagram [data-layout-child]');
  assert.equal(await children.count(),3);
  assert.equal(await children.first().getAttribute('draggable'),'true');
@@ -37,7 +37,7 @@ try{
  await page.locator('#source-undo').click();
  await page.waitForFunction(()=>getComputedStyle(document.querySelector('#source-frame').contentDocument.querySelector('#a')).order==='0');
  assert.deepEqual(await children.allTextContents(),['a','b','c']);
- assert.equal(await page.locator('.inspector-category-tabs [data-category="effects"]').count(),0);
+ assert.equal(await page.locator('.source-inspector [data-category="effects"]').count(),0);
  await page.screenshot({path:resolve(dir,'professional-workbench-038.png'),fullPage:true});
  assert.deepEqual(errors,[]);
  console.log('PASS: semantic flex order, single undo, focused inspector navigation');

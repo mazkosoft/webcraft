@@ -24,14 +24,14 @@ try{
  await page.locator('#source-file-input').setInputFiles(fixture);
  await frame().locator('#cta').waitFor();
  await frame().locator('#cta').click();
- await page.locator('.inspector-category-tabs [data-category="interaction"]').click();
+ await page.locator('.source-inspector [data-category="interaction"]').click();
  const color=page.locator('[data-state-prop="color"]');
  await color.fill('#ff0000');await color.press('Tab');
  await page.locator('[data-preview-state]').click();
  await page.waitForFunction(()=>document.querySelector('#source-frame')?.contentDocument?.querySelector('#cta')?.getAttribute('data-studio-preview-state')==='hover');
  assert.equal(await frame().locator('#cta').evaluate(el=>getComputedStyle(el).color),'rgb(255, 0, 0)');
  await page.locator('[data-preview-state]').click();
- await page.locator('[data-behavior-target]').fill('#menu');
+ await page.locator('[data-behavior-layer]').selectOption('#menu');
  await page.locator('[data-apply-behavior]').click();
  await page.locator('#source-select-mode').uncheck();
  await frame().locator('#cta').click();

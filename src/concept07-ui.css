@@ -1,0 +1,324 @@
+/*
+ * Webcraft Concept 07 production UI chrome
+ * This stylesheet is loaded LAST and only styles the application's chrome.
+ * It does not alter imported sites inside the preview iframe.
+ * Never hide production tools, menus, inspectors, or export controls here.
+ */
+#source-workbench {
+  --s-line-soft:#3a3a3a;--s-primary:#484848;--s-primary-text:#fff;
+}
+#source-workbench .header-actions #source-save {
+  background:#424242!important;border-color:#646464!important;color:#f0f0f0!important;
+}
+#source-workbench .header-actions #source-save:hover {
+  background:#505050!important;border-color:#888!important;
+}
+#source-workbench :is(.dom-tools button,.dock-tabs button,.inspector-category-tabs button)[aria-pressed=true],
+#source-workbench :is(.dom-tools button,.dock-tabs button,.inspector-category-tabs button)[aria-selected=true],
+#source-workbench .dom-tools button.active {
+  background:#414141!important;color:#f1f1f1!important;border-color:#595959!important;
+}
+#source-workbench .dom-layer.selected,
+#source-workbench .layer-row.selected,
+#source-workbench .context-scope button[aria-pressed=true] {background:#404040!important;color:#f4f4f4!important;}
+#source-workbench .source-inspector .inspector-category-tabs [aria-selected=true] {
+  border-bottom-color:#ccc!important;
+}
+#source-workbench :is(button,input,select,textarea,summary):focus-visible {
+  outline:2px solid #c5c5c5!important;outline-offset:2px;
+}
+#source-workbench .dock-header,
+#source-workbench .dock-tabs-bar {background:#292929;color:#e0e0e0;}
+#source-workbench .source-header,
+#source-workbench>.source-controls.studio-modebar,
+#source-workbench .context-quickbar {
+  background:#292929!important;border-bottom-color:#414141!important;
+}
+#source-workbench .dom-canvas-bar,
+#source-workbench .source-mode-tabs {background:#242424!important;border-color:#3e3e3e;}
+#source-workbench .source-preview {background:#191919;}
+#source-workbench .m6-guide {background:#242424!important;border-color:#5a5a5a!important;}
+#source-workbench .m6-guide-progress:before {background:#c7c7c7!important;}
+#source-workbench .m6-guide header small {color:#bcbcbc!important;}
+#source-workbench .inspector-scope-feedback #inspector-scope-badge {background:#414141;color:#f0f0f0;border-color:#656565;}
+/* The original left tool strip, panels and bottom viewport controls intentionally remain present. */
+
+/* Figma-inspired file browser, built by moving real home elements in place. */
+#studio-home.ux-home {
+  padding:0!important;margin:0;overflow:hidden!important;background:#1b1b1b!important;
+  color:#e8e8e8!important;font-family:var(--ui-font-family);
+}
+#studio-home.ux-home[hidden] {display:none!important;}
+#studio-home.ux-home .ux-shell {
+  width:100%!important;max-width:none!important;margin:0;min-height:100dvh;
+  display:grid;grid-template-columns:212px minmax(0,1fr);
+}
+#studio-home.ux-home button {
+  font-family:inherit;cursor:pointer;
+}
+#studio-home.ux-home .ux-sidebar {
+  display:flex;flex-direction:column;gap:0;min-width:0;height:100dvh;
+  background:#202020;border-right:1px solid #353535;padding:22px 12px 16px;box-sizing:border-box;
+}
+#studio-home.ux-home .home-top {
+  min-height:auto;display:flex;align-items:center;gap:10px;padding:4px 9px 20px;border:0;
+}
+#studio-home.ux-home .home-top .home-logo {
+  width:32px;height:32px;min-width:32px;border:0;border-radius:7px;
+  background:#e2e2e2;color:#191919;font-size:18px;font-weight:800;
+}
+#studio-home.ux-home .home-top strong {
+  color:#f0f0f0;font-size:15px;font-weight:650;
+}
+#studio-home.ux-home .home-top small {display:none;}
+#studio-home.ux-home .ux-sidebar-actions {padding:4px 0 20px;}
+#studio-home.ux-home #home-new {
+  display:block;width:100%;height:40px;min-height:40px;padding:0 13px;
+  border:1px solid #d4d4d4!important;border-radius:6px!important;
+  background:#e7e7e7!important;color:#161616!important;font-size:13px;font-weight:650;
+}
+#studio-home.ux-home #home-new:hover{background:#fff!important;color:#111!important;}
+#studio-home.ux-home .ux-side-caption {
+  margin:13px 10px 8px;color:#8e8e8e;font-size:11px;font-weight:500;
+}
+#studio-home.ux-home .ux-navigation {display:grid;gap:4px;}
+#studio-home.ux-home .ux-navigation button {
+  border:0;background:transparent;color:#b9b9b9;width:100%;text-align:left;
+  height:40px;min-height:40px;border-radius:6px;padding:0 12px;font-size:13px;
+}
+#studio-home.ux-home .ux-navigation button:hover {background:#303030;color:#eee;}
+#studio-home.ux-home .ux-navigation button[aria-current=page] {
+  color:#f5f5f5;background:#353535;font-weight:600;
+}
+#studio-home.ux-home .ux-side-help {
+  display:flex;flex-direction:column;gap:6px;margin-top:auto;padding:17px 10px 3px;
+  border-top:1px solid #343434;font-size:11px;line-height:1.5;
+}
+#studio-home.ux-home .ux-side-help strong {color:#cfcfcf;font-weight:600;}
+#studio-home.ux-home .ux-side-help span {color:#939393;}
+#studio-home.ux-home .ux-content {
+  display:flex;flex-direction:column;min-width:0;height:100dvh;overflow:hidden;background:#1b1b1b;
+}
+#studio-home.ux-home .ux-topbar {
+  flex:0 0 68px;min-height:68px;display:flex;align-items:center;gap:20px;
+  padding:0 44px;border-bottom:1px solid #333;background:#1c1c1c;box-sizing:border-box;
+}
+#studio-home.ux-home .ux-crumb {color:#a8a8a8;font-size:12px;white-space:nowrap;min-width:125px;}
+#studio-home.ux-home .ux-search {
+  display:flex;align-items:center;flex:1;max-width:440px;margin:auto;
+  padding:0 13px;background:#292929;border:1px solid #404040;border-radius:7px;height:37px;
+}
+#studio-home.ux-home .ux-search:focus-within {border-color:#999;}
+#studio-home.ux-home .ux-search input {
+  width:100%;height:35px;min-height:35px;border:0;outline:none;
+  color:#eee;background:transparent;font-size:12px;
+}
+#studio-home.ux-home .ux-search input:focus-visible {outline:none!important;}
+#studio-home.ux-home .ux-search input::placeholder {color:#8e8e8e;}
+#studio-home.ux-home .ux-top-right {font-size:11px;color:#898989;white-space:nowrap;}
+#studio-home.ux-home .ux-main {
+  flex:1;overflow:auto;min-height:0;min-width:0;padding:40px 44px 50px;box-sizing:border-box;
+}
+#studio-home.ux-home .ux-main > * {max-width:1450px;margin-left:auto;margin-right:auto;}
+#studio-home.ux-home .ux-intro {display:block;max-width:1450px;}
+#studio-home.ux-home .ux-intro h1 {
+  font-size:27px;line-height:1.25;margin:0 0 8px;letter-spacing:-.035em;
+  color:#f0f0f0;font-weight:650;
+}
+#studio-home.ux-home .ux-intro p {
+  font-size:12px;line-height:1.65;color:#999;max-width:none;margin:0;
+}
+#studio-home.ux-home .home-primary-actions {display:flex;margin:12px 0 0;gap:8px;}
+#studio-home.ux-home .home-primary-actions button {
+  min-height:30px;height:30px;padding:0 10px;border:1px solid #444;
+  border-radius:5px;background:#303030;color:#ccc;font-size:11px;
+}
+#studio-home.ux-home .home-primary-actions button[hidden] {display:none!important;}
+#studio-home.ux-home .ux-library-section {margin-top:39px;}
+#studio-home.ux-home .ux-section-bar {
+  display:flex;align-items:center;gap:10px;margin-bottom:17px;min-height:34px;
+}
+#studio-home.ux-home .ux-section-bar h2 {font-size:14px;font-weight:600;color:#ddd;margin:0;}
+#studio-home.ux-home .ux-project-count {font-size:11px;color:#8d8d8d;}
+#studio-home.ux-home .ux-viewbar {display:flex;align-items:center;gap:5px;margin-left:auto;}
+#studio-home.ux-home .ux-viewbar button {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:31px;height:30px;padding:0 8px;min-height:30px;
+  color:#b1b1b1;border:1px solid #414141;border-radius:5px;background:#282828;font-size:16px;
+}
+#studio-home.ux-home .ux-viewbar button[aria-pressed=true] {background:#414141;color:#f1f1f1;}
+#studio-home.ux-home .ux-viewbar .ux-all-link {
+  font-size:12px;margin-left:6px;background:transparent;border-color:transparent;
+}
+#studio-home.ux-home .ux-viewbar button[hidden]{display:none!important;}
+#studio-home.ux-home .home-recent {padding:0;margin:0;border:0;max-width:none!important;}
+#studio-home.ux-home .home-recent-heading {display:none;}
+#studio-home.ux-home .home-recent-list {
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(208px,1fr));gap:20px 16px;
+}
+#studio-home.ux-home .home-recent-project {
+  display:flex;flex-direction:column;gap:8px;padding:0!important;margin:0;
+  border:0!important;background:none!important;min-height:0;height:auto;
+  min-width:0;text-align:left;box-shadow:none!important;overflow:visible;
+}
+#studio-home.ux-home .home-recent-project:hover .ux-preview {border-color:#858585;}
+#studio-home.ux-home .home-recent-project:focus-visible .ux-preview {border-color:#d0d0d0;}
+#studio-home.ux-home .home-recent-project[hidden] {display:none!important;}
+#studio-home.ux-home .ux-preview {
+  position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;
+  height:140px;border:1px solid #4b4b4b;border-radius:6px;padding:18px;
+  background:linear-gradient(140deg,#333,#292929);box-sizing:border-box;
+}
+#studio-home.ux-home .ux-file-details {display:flex;flex-direction:column;gap:3px;padding:0 2px;}
+#studio-home.ux-home .ux-file-details strong {
+  color:#e8e8e8;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#studio-home.ux-home .ux-file-details small {font-size:11px;color:#919191;opacity:1;}
+#studio-home.ux-home .home-recent-list>p,
+#studio-home.ux-home .ux-empty {
+  grid-column:1/-1;font-size:12px;color:#999;margin:10px 0;line-height:1.7;
+}
+#studio-home.ux-home .ux-main[data-view=list] .home-recent-list {display:flex;flex-direction:column;gap:0;}
+#studio-home.ux-home .ux-main[data-view=list] .home-recent-project {
+  display:flex;flex-direction:row;align-items:center;gap:16px;
+  min-height:70px;padding:7px 4px!important;border-bottom:1px solid #373737!important;
+}
+#studio-home.ux-home .ux-main[data-view=list] .ux-preview {height:48px;width:74px;min-width:74px;padding:8px;}
+#studio-home.ux-home .ux-import-section {
+  padding-top:33px;margin-top:44px;border-top:1px solid #353535;
+}
+#studio-home.ux-home .ux-import-heading {display:flex;align-items:baseline;gap:12px;margin-bottom:18px;}
+#studio-home.ux-home .ux-import-heading strong {font-size:14px;font-weight:600;}
+#studio-home.ux-home .ux-import-heading small {font-size:11px;color:#999;}
+#studio-home.ux-home .home-import {border:0;box-shadow:none;background:transparent;padding:0;border-radius:0;}
+#studio-home.ux-home .home-import>span,
+#studio-home.ux-home .home-import>h2,
+#studio-home.ux-home .home-import>p {display:none;}
+#studio-home.ux-home .home-import-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+#studio-home.ux-home .home-import-actions button {
+  display:flex;align-items:center;min-height:62px;height:auto;padding:13px;
+  border:1px solid #414141;background:#282828;color:#e0e0e0;
+  font-size:12px;border-radius:7px;text-align:left;
+}
+#studio-home.ux-home .home-import-actions button:hover {border-color:#777;background:#333;}
+#studio-home.ux-home .home-import-advanced {
+  margin-top:14px;border-top:0;padding-top:0;
+}
+#studio-home.ux-home .home-import-advanced>summary {
+  color:#a0a0a0;font-size:12px;min-height:36px;padding:9px 7px;
+}
+#studio-home.ux-home .home-import-advanced>summary:hover {background:#303030;color:#fff;}
+#studio-home.ux-home .home-import-advanced-actions {grid-template-columns:repeat(3,minmax(0,1fr));}
+#studio-home.ux-home .home-import-advanced-actions button {
+  background:#2a2a2a;color:#cfcfcf;border:1px solid #414141;
+}
+#studio-home.ux-home .home-import-advanced-actions button:hover {background:#343434;border-color:#777;}
+#studio-home.ux-home .home-projects {
+  display:inline-flex!important;width:auto!important;margin:10px 0 0!important;
+  padding:7px 5px!important;height:auto!important;min-height:0!important;
+  border:0!important;background:transparent!important;color:#cfcfcf!important;font-size:12px!important;
+}
+#studio-home.ux-home .home-projects:hover{color:white!important;}
+#studio-home.ux-home .ux-guide {margin-top:25px;}
+#studio-home.ux-home .ux-guide button {
+  padding:6px 0;min-height:32px;height:auto;font-size:12px;background:transparent;
+  color:#bcbcbc;border:0;text-align:left;
+}
+#studio-home.ux-home .ux-guide button:hover {color:#fff;}
+#studio-home.ux-home .ux-footer {padding:20px 0;margin-top:35px;border-top:1px solid #333;}
+#studio-home.ux-home .home-footer {
+  border:0;padding:0;color:#888;font-size:11px;
+}
+@media(max-width:1100px){
+  #studio-home.ux-home .ux-shell {grid-template-columns:170px minmax(0,1fr);}
+  #studio-home.ux-home .ux-topbar {padding:0 23px;}
+  #studio-home.ux-home .ux-main {padding:30px 26px;}
+  #studio-home.ux-home .home-recent-list {grid-template-columns:repeat(auto-fill,minmax(170px,1fr));}
+}
+@media(max-width:700px){
+  #studio-home.ux-home{overflow:auto!important;}
+  #studio-home.ux-home .ux-shell {grid-template-columns:minmax(0,1fr);}
+  #studio-home.ux-home .ux-sidebar {height:auto;min-height:0;padding:12px 17px;border-right:0;border-bottom:1px solid #373737;gap:8px;}
+  #studio-home.ux-home .home-top {padding:0;}
+  #studio-home.ux-home .ux-sidebar-actions {padding:0;}
+  #studio-home.ux-home .ux-side-caption,#studio-home.ux-home .ux-side-help {display:none;}
+  #studio-home.ux-home .ux-navigation {display:flex;}
+  #studio-home.ux-home .ux-navigation button {width:auto;height:34px;min-height:34px;padding:0 9px;}
+  #studio-home.ux-home .ux-content {height:auto;min-height:calc(100dvh - 160px);}
+  #studio-home.ux-home .ux-topbar {padding:10px 18px;gap:10px;min-height:62px;height:auto;flex-wrap:wrap;}
+  #studio-home.ux-home .ux-crumb {display:none;}
+  #studio-home.ux-home .ux-top-right {display:none;}
+  #studio-home.ux-home .ux-search {margin:0;max-width:none;flex:1;}
+  #studio-home.ux-home .ux-main {overflow:visible;padding:24px 18px;}
+  #studio-home.ux-home .home-import-actions,
+  #studio-home.ux-home .home-import-advanced-actions {grid-template-columns:1fr;}
+  #studio-home.ux-home .home-recent-list {grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:15px 10px;}
+  #studio-home.ux-home .ux-preview {height:110px;padding:12px;}
+  #studio-home.ux-home .ux-preview-icon {font-size:34px;}
+  #studio-home.ux-home .ux-library-section {margin-top:25px;}
+  #studio-home.ux-home .ux-import-section {margin-top:30px;}
+}
+
+/* The original keyboard path remains New → Guided, even after the home layout changes. */
+#studio-home.ux-home .ux-sidebar-actions #home-guided {
+  display:block;width:100%;min-height:34px;height:34px;margin-top:7px;
+  background:transparent;border:1px solid transparent;border-radius:5px;
+  color:#bcbcbc;padding:0 10px;text-align:center;font-size:12px;
+}
+#studio-home.ux-home .ux-sidebar-actions #home-guided:hover {
+  color:#f2f2f2;background:#303030;border-color:#404040;
+}
+
+/* Concept 07 integration: all newly added small UI icons reuse src/icons.js. */
+#studio-home.ux-home #home-new,
+#studio-home.ux-home .ux-sidebar-actions #home-guided,
+#studio-home.ux-home .ux-navigation button {
+  display:flex;align-items:center;gap:10px;
+}
+#studio-home.ux-home #home-new {justify-content:center;}
+#studio-home.ux-home .ux-sidebar-actions #home-guided {justify-content:center;}
+#studio-home.ux-home :is(.ux-sidebar-actions,.ux-navigation,.ux-viewbar) svg {
+  flex:none;display:block;width:16px;height:16px;stroke-width:1.6;
+}
+#studio-home.ux-home .ux-navigation button {
+  justify-content:flex-start;white-space:nowrap;
+}
+#studio-home.ux-home .ux-viewbar button svg {width:16px;height:16px;}
+/* Concept 07 editing chrome: tighter hierarchy, with the original controls intact. */
+#source-workbench .header-brand>strong {letter-spacing:-.01em;}
+#source-workbench .source-header .header-doc {gap:8px;}
+#source-workbench .studio-modebar {scrollbar-width:thin;}
+#source-workbench .dom-tools .tool-section {gap:3px;}
+#source-workbench .dom-tools button svg {stroke-width:1.6;}
+#source-workbench .dock-header>span {font-weight:550;letter-spacing:-.01em;}
+#source-workbench .source-inspector :is(label,button,small) {line-height:1.4;}
+#source-workbench .source-inspector .inspector-category-tabs button {letter-spacing:0;}
+#source-workbench .source-inspector :is(input,select,textarea) {min-width:0;}
+#source-workbench .context-quickbar {border-bottom-color:#3c3c3c!important;}
+#source-workbench .viewport-controls {gap:6px;}
+#source-workbench .source-inspector :is(button,summary):focus-visible,
+#source-workbench .source-files :is(button,summary):focus-visible {
+  outline:2px solid #c5c5c5;outline-offset:2px;
+}
+@media (max-width:760px) {
+  #studio-home.ux-home .ux-sidebar-actions #home-guided {justify-content:flex-start;}
+  #studio-home.ux-home .ux-navigation button {white-space:nowrap;}
+}
+
+/* The card cover is a real passive iframe. The separate button is the sole
+   interactive element in the card, including for keyboard users. */
+#studio-home.ux-home .home-recent-project{position:relative;cursor:pointer;justify-content:flex-start;align-items:stretch}
+#studio-home.ux-home .home-recent-project:focus-within .ux-preview{border-color:#d0d0d0}
+#studio-home.ux-home .home-project-open{display:flex;flex-direction:column;align-items:flex-start;min-width:0;position:static;padding:0;border:0;background:none;color:inherit;text-align:left}
+#studio-home.ux-home .home-recent-project[data-project-id]{cursor:pointer}
+#studio-home.ux-home .home-project-open:focus-visible{outline:1px solid #c6c6c6;outline-offset:4px}
+#studio-home.ux-home .ux-preview{position:relative;overflow:hidden;display:block;padding:0;background:#252525}
+#studio-home.ux-home .ux-main[data-view=list] .ux-preview{padding:0}
+#studio-home.ux-home .ux-preview::before{display:none}
+#studio-home.ux-home .ux-preview iframe{position:absolute;top:0;left:0;border:0;transform-origin:left top;background:white;pointer-events:none}
+#studio-home.ux-home .ux-preview-placeholder{display:grid;gap:5px;justify-items:center;place-content:center;height:100%;color:#a3a3a3;font-size:10px}
+#studio-home.ux-home .ux-preview:not([data-cover-state=failed]) .ux-preview-placeholder span{display:none}
+#studio-home.ux-home .ux-main[data-view=list] .ux-preview-placeholder span{display:none}
+#studio-home.ux-home .ux-preview[data-cover-state=ready] .ux-preview-placeholder{display:none}
+
+#studio-home.ux-home #home-saved[hidden]{display:none!important}

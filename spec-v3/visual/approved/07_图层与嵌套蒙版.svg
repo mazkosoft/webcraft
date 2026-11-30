@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 348" width="1050" height="1044" font-family="Noto Sans CJK SC, Arial, sans-serif">
+<rect x="4" y="3" width="220" height="340" rx="4" fill="#292929" stroke="#777" stroke-width="1" />
+<rect x="5" y="4" width="218" height="25" rx="0" fill="#414141" />
+<text x="14" y="20" font-size="12" fill="#eee" text-anchor="start" font-weight="normal" font-style="normal">图层</text>
+<text x="68" y="20" font-size="12" fill="#aaa" text-anchor="start" font-weight="normal" font-style="normal">路径</text>
+<text x="213" y="20" font-size="12" fill="#ccc" text-anchor="end" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">≡</tspan></text>
+<rect x="11" y="35" width="206" height="20" rx="2" fill="#383838" />
+<text x="19" y="49" font-size="10" fill="#aaa" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">⌕</tspan> 筛选图层　　全部 <tspan font-family="DejaVu Sans">⌄</tspan></text>
+<rect x="11" y="62" width="109" height="20" rx="2" fill="#444" />
+<text x="20" y="76" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">正常　　<tspan font-family="DejaVu Sans">⌄</tspan></text>
+<text x="130" y="76" font-size="9" fill="#aaa" text-anchor="start" font-weight="normal" font-style="normal">不透明度</text>
+<rect x="178" y="62" width="39" height="20" rx="2" fill="#444" />
+<text x="197" y="76" font-size="10" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal">100%</text>
+<text x="14" y="96" font-size="10" fill="#bbb" text-anchor="start" font-weight="normal" font-style="normal">锁定　♙　<tspan font-family="DejaVu Sans">▣</tspan>　✥　<tspan font-family="DejaVu Sans">│</tspan></text>
+<text x="139" y="96" font-size="9" fill="#bbb" text-anchor="start" font-weight="normal" font-style="normal">填充</text>
+<rect x="178" y="84" width="39" height="18" rx="2" fill="#444" />
+<text x="197" y="96" font-size="10" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal">100%</text>
+<ellipse cx="15" cy="119" rx="5" ry="3.3" fill="none" stroke="#aaa" />
+<circle cx="15" cy="119" r="1.6" fill="#aaa" />
+<text x="27" y="123" font-size="9" fill="#aaa" text-anchor="start" font-weight="normal" font-style="normal"></text>
+<rect x="39" y="111" width="21" height="16" rx="2" fill="#a3baca" stroke="#777" stroke-width="1" />
+<text x="65" y="123" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">公共导航</text>
+<text x="212" y="123" font-size="11" fill="#b8cbd8" text-anchor="end" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">◇</tspan></text>
+<path d="M24 130h197" fill="none" stroke="#383838" stroke-width="0.5" />
+<ellipse cx="15" cy="142" rx="5" ry="3.3" fill="none" stroke="#aaa" />
+<circle cx="15" cy="142" r="1.6" fill="#aaa" />
+<text x="27" y="146" font-size="9" fill="#aaa" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">⌄</tspan></text>
+<rect x="39" y="134" width="21" height="16" rx="2" fill="#999" stroke="#777" stroke-width="1" />
+<text x="65" y="146" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">页面正文</text>
+<text x="212" y="146" font-size="11" fill="#b8cbd8" text-anchor="end" font-weight="normal" font-style="normal"></text>
+<path d="M24 153h197" fill="none" stroke="#383838" stroke-width="0.5" />
+<ellipse cx="15" cy="165" rx="5" ry="3.3" fill="none" stroke="#aaa" />
+<circle cx="15" cy="165" r="1.6" fill="#aaa" />
+<text x="37" y="169" font-size="9" fill="#aaa" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">⌄</tspan></text>
+<rect x="49" y="157" width="21" height="16" rx="2" fill="#91aabd" stroke="#777" stroke-width="1" />
+<text x="75" y="169" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">作品卡片</text>
+<text x="212" y="169" font-size="11" fill="#b8cbd8" text-anchor="end" font-weight="normal" font-style="normal"></text>
+<path d="M24 176h197" fill="none" stroke="#383838" stroke-width="0.5" />
+<ellipse cx="15" cy="188" rx="5" ry="3.3" fill="none" stroke="#aaa" />
+<circle cx="15" cy="188" r="1.6" fill="#aaa" />
+<text x="47" y="192" font-size="9" fill="#aaa" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">⌄</tspan></text>
+<rect x="59" y="180" width="21" height="16" rx="2" fill="#afc5d5" stroke="#777" stroke-width="1" />
+<text x="85" y="192" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">高光组</text>
+<text x="212" y="192" font-size="11" fill="#b8cbd8" text-anchor="end" font-weight="normal" font-style="normal"></text>
+<path d="M24 199h197" fill="none" stroke="#383838" stroke-width="0.5" />
+<rect x="6" y="200" width="216" height="22" rx="0" fill="#545454" />
+<ellipse cx="15" cy="211" rx="5" ry="3.3" fill="none" stroke="#aaa" />
+<circle cx="15" cy="211" r="1.6" fill="#aaa" />
+<text x="57" y="215" font-size="9" fill="#aaa" text-anchor="start" font-weight="normal" font-style="normal"></text>
+<rect x="69" y="203" width="21" height="16" rx="2" fill="#dce6ec" stroke="#777" stroke-width="1" />
+<rect x="93" y="203" width="15" height="16" rx="0" fill="#eee" stroke="#777" stroke-width="1" />
+<ellipse cx="100.5" cy="211" rx="5" ry="6" fill="#222" />
+<text x="113" y="215" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">反光渐变</text>
+<text x="212" y="215" font-size="11" fill="#b8cbd8" text-anchor="end" font-weight="normal" font-style="normal"></text>
+<path d="M24 222h197" fill="none" stroke="#383838" stroke-width="0.5" />
+<ellipse cx="15" cy="234" rx="5" ry="3.3" fill="none" stroke="#aaa" />
+<circle cx="15" cy="234" r="1.6" fill="#aaa" />
+<text x="57" y="238" font-size="9" fill="#aaa" text-anchor="start" font-weight="normal" font-style="normal"></text>
+<rect x="69" y="226" width="21" height="16" rx="2" fill="#8b99a4" stroke="#777" stroke-width="1" />
+<text x="95" y="238" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">纹理</text>
+<text x="212" y="238" font-size="11" fill="#b8cbd8" text-anchor="end" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">ƒ</tspan>x</text>
+<path d="M24 245h197" fill="none" stroke="#383838" stroke-width="0.5" />
+<ellipse cx="15" cy="257" rx="5" ry="3.3" fill="none" stroke="#aaa" />
+<circle cx="15" cy="257" r="1.6" fill="#aaa" />
+<text x="47" y="261" font-size="9" fill="#aaa" text-anchor="start" font-weight="normal" font-style="normal"></text>
+<rect x="59" y="249" width="21" height="16" rx="2" fill="#6e8ca4" stroke="#777" stroke-width="1" />
+<text x="85" y="261" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">作品图片</text>
+<text x="212" y="261" font-size="11" fill="#b8cbd8" text-anchor="end" font-weight="normal" font-style="normal"></text>
+<path d="M24 268h197" fill="none" stroke="#383838" stroke-width="0.5" />
+<ellipse cx="15" cy="280" rx="5" ry="3.3" fill="none" stroke="#aaa" />
+<circle cx="15" cy="280" r="1.6" fill="#aaa" />
+<text x="47" y="284" font-size="9" fill="#aaa" text-anchor="start" font-weight="normal" font-style="normal"></text>
+<rect x="59" y="272" width="21" height="16" rx="2" fill="#ddd" stroke="#777" stroke-width="1" />
+<text x="85" y="284" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">作品标题</text>
+<text x="212" y="284" font-size="11" fill="#b8cbd8" text-anchor="end" font-weight="normal" font-style="normal">T</text>
+<path d="M24 291h197" fill="none" stroke="#383838" stroke-width="0.5" />
+<ellipse cx="15" cy="303" rx="5" ry="3.3" fill="none" stroke="#aaa" />
+<circle cx="15" cy="303" r="1.6" fill="#aaa" />
+<text x="47" y="307" font-size="9" fill="#aaa" text-anchor="start" font-weight="normal" font-style="normal"></text>
+<rect x="59" y="295" width="21" height="16" rx="2" fill="#91aabd" stroke="#777" stroke-width="1" />
+<text x="85" y="307" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">查看按钮</text>
+<text x="212" y="307" font-size="11" fill="#b8cbd8" text-anchor="end" font-weight="normal" font-style="normal">↗</text>
+<path d="M24 314h197" fill="none" stroke="#383838" stroke-width="0.5" />
+<rect x="5" y="319" width="218" height="23" rx="0" fill="#3c3c3c" />
+<text x="114" y="334" font-size="12" fill="#ccc" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">ƒ</tspan>x　<tspan font-family="DejaVu Sans">◩</tspan>　<tspan font-family="DejaVu Sans">◇</tspan>　<tspan font-family="DejaVu Sans">▣</tspan>　<tspan font-family="DejaVu Sans">＋</tspan>　<tspan font-family="DejaVu Sans">⌫</tspan></text>
+<path d="M214 42H238V43H248" fill="none" stroke="#a58b60" stroke-width="1" />
+<circle cx="214" cy="42" r="7.5" fill="#e8bb6a" />
+<text x="214" y="45.5" font-size="10" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">1</text>
+<text x="253" y="46" font-size="10" fill="#333" text-anchor="start" font-weight="normal" font-style="normal">图层筛选</text>
+<path d="M214 70H238V75H248" fill="none" stroke="#a58b60" stroke-width="1" />
+<circle cx="214" cy="70" r="7.5" fill="#e8bb6a" />
+<text x="214" y="73.5" font-size="10" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">2</text>
+<text x="253" y="78" font-size="10" fill="#333" text-anchor="start" font-weight="normal" font-style="normal">混合与透明度</text>
+<path d="M214 119H238V119H248" fill="none" stroke="#a58b60" stroke-width="1" />
+<circle cx="214" cy="119" r="7.5" fill="#e8bb6a" />
+<text x="214" y="122.5" font-size="10" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">3</text>
+<text x="253" y="122" font-size="10" fill="#333" text-anchor="start" font-weight="normal" font-style="normal">智能对象</text>
+<path d="M214 211H238V211H248" fill="none" stroke="#a58b60" stroke-width="1" />
+<circle cx="214" cy="211" r="7.5" fill="#e8bb6a" />
+<text x="214" y="214.5" font-size="10" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">4</text>
+<text x="253" y="214" font-size="10" fill="#333" text-anchor="start" font-weight="normal" font-style="normal">蒙版缩略图</text>
+<path d="M214 303H238V283H248" fill="none" stroke="#a58b60" stroke-width="1" />
+<circle cx="214" cy="303" r="7.5" fill="#e8bb6a" />
+<text x="214" y="306.5" font-size="10" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">5</text>
+<text x="253" y="286" font-size="10" fill="#333" text-anchor="start" font-weight="normal" font-style="normal">样式关联</text>
+<path d="M214 330H238V330H248" fill="none" stroke="#a58b60" stroke-width="1" />
+<circle cx="214" cy="330" r="7.5" fill="#e8bb6a" />
+<text x="214" y="333.5" font-size="10" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">6</text>
+<text x="253" y="333" font-size="10" fill="#333" text-anchor="start" font-weight="normal" font-style="normal">常用操作</text>
+</svg>

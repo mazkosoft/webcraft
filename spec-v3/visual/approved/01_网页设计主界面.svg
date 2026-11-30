@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 435" width="1440" height="870" font-family="Noto Sans CJK SC, Arial, sans-serif">
+<defs><linearGradient id="final08metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f4f9fc"/><stop offset="46%" stop-color="#b1c6d6"/><stop offset="50%" stop-color="#7892a8"/><stop offset="100%" stop-color="#d1dfe9"/></linearGradient></defs>
+<rect x="1" y="1" width="718" height="433" rx="3" fill="#242424" stroke="#777" stroke-width="1"/>
+<rect x="2" y="2" width="716" height="25" rx="0" fill="#333"/>
+<text x="10" y="19" font-size="12" fill="#eee" text-anchor="start" font-weight="bold" font-style="normal">W.</text>
+<text x="34" y="19" font-size="10" fill="#ccc" text-anchor="start" font-weight="normal" font-style="normal">文件　编辑　对象　图层　文字　视图　窗口　帮助</text>
+<rect x="427" y="5" width="137" height="19" rx="2" fill="#202020"/>
+<rect x="495" y="6" width="68" height="17" rx="2" fill="#5a5a5a"/>
+<text x="461" y="18" font-size="10" fill="#aaa" text-anchor="middle" font-weight="normal" font-style="normal">网站样式</text>
+<text x="529" y="18" font-size="10" fill="#fff" text-anchor="middle" font-weight="normal" font-style="normal">网页设计</text>
+<text x="599" y="19" font-size="10" fill="#ccc" text-anchor="middle" font-weight="normal" font-style="normal">工作区<tspan font-family="DejaVu Sans">⌄</tspan></text>
+<text x="652" y="19" font-size="10" fill="#ccc" text-anchor="middle" font-weight="normal" font-style="normal">预览</text>
+<text x="695" y="19" font-size="10" fill="#eee" text-anchor="middle" font-weight="normal" font-style="normal">导出</text>
+<rect x="2" y="28" width="716" height="28" rx="0" fill="#414141"/>
+<text x="10" y="46" font-size="11" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">↖</tspan>　自动选择　│　<tspan font-family="DejaVu Sans">⇤</tspan>　<tspan font-family="DejaVu Sans">⇥</tspan>　<tspan font-family="DejaVu Sans">⊤</tspan>　<tspan font-family="DejaVu Sans">⊥</tspan>　<tspan font-family="DejaVu Sans">≡</tspan>　│　分布　排列　编组　│　变换控件　│　不透明度 100%</text>
+<text x="707" y="46" font-size="10" fill="#bbb" text-anchor="end" font-weight="normal" font-style="normal"><tspan font-family="Noto Sans Symbols">⌕</tspan> 搜索</text>
+<rect x="2" y="57" width="716" height="23" rx="0" fill="#2c2c2c"/>
+<rect x="5" y="59" width="160" height="19" rx="2" fill="#555"/>
+<text x="14" y="72" font-size="10" fill="#eee" text-anchor="start" font-weight="normal" font-style="normal">Art Studio.webcraft　×</text>
+<rect x="168" y="59" width="117" height="19" rx="2" fill="#353535"/>
+<text x="177" y="72" font-size="10" fill="#aaa" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">◇</tspan> 作品卡片母版　×</text>
+<rect x="288" y="59" width="122" height="19" rx="2" fill="#353535"/>
+<text x="297" y="72" font-size="10" fill="#aaa" text-anchor="start" font-weight="normal" font-style="normal">▤ 网站主版式　×</text>
+<rect x="2" y="81" width="30" height="330" rx="0" fill="#353535"/>
+<rect x="5" y="84" width="24" height="24" rx="2" fill="#555"/>
+<text x="17" y="102" font-size="15" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">↖</tspan></text>
+<text x="17" y="127" font-size="15" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">➤</tspan></text>
+<text x="17" y="152" font-size="15" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">▣</tspan></text>
+<text x="17" y="177" font-size="15" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">□</tspan></text>
+<text x="17" y="202" font-size="15" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">○</tspan></text>
+<text x="17" y="227" font-size="15" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">✒</tspan></text>
+<text x="17" y="252" font-size="15" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal">T</text>
+<text x="17" y="277" font-size="15" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">▧</tspan></text>
+<text x="17" y="302" font-size="15" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">◇</tspan></text>
+<text x="17" y="327" font-size="15" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">◉</tspan></text>
+<text x="17" y="352" font-size="15" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="Noto Sans Symbols2">✋</tspan></text>
+<text x="17" y="377" font-size="15" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">⊕</tspan></text>
+<rect x="33" y="81" width="134" height="330" rx="0" fill="#292929"/>
+<rect x="34" y="82" width="132" height="23" rx="0" fill="#414141"/>
+<text x="42" y="97" font-size="10" fill="#eee" text-anchor="start" font-weight="normal" font-style="normal">页面　资源　样式</text>
+<rect x="39" y="111" width="122" height="18" rx="2" fill="#383838"/>
+<text x="45" y="123" font-size="9" fill="#aaa" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="Noto Sans Symbols">⌕</tspan> 搜索画板</text>
+<rect x="37" y="134" width="126" height="17" rx="0" fill="#505050"/>
+<text x="45" y="146" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">▤　首页</text>
+<text x="45" y="164" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">▤　作品列表</text>
+<text x="45" y="182" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">▤　作品详情</text>
+<text x="45" y="200" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">▤　文章页</text>
+<text x="45" y="218" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">▤　关于我</text>
+<text x="45" y="234" font-size="10" fill="#aaa" text-anchor="start" font-weight="normal" font-style="normal">＋ 新建页面</text>
+<rect x="34" y="245" width="132" height="23" rx="0" fill="#414141"/>
+<text x="42" y="260" font-size="10" fill="#eee" text-anchor="start" font-weight="normal" font-style="normal">图层　路径</text>
+<rect x="39" y="273" width="77" height="17" rx="2" fill="#444"/>
+<text x="45" y="285" font-size="9" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">正常　<tspan font-family="DejaVu Sans">⌄</tspan></text>
+<text x="158" y="285" font-size="9" fill="#ddd" text-anchor="end" font-weight="normal" font-style="normal">100%</text>
+<text x="42" y="307" font-size="9" fill="#ccc" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">◉</tspan> 公共导航</text>
+<text x="158" y="307" font-size="10" fill="#9fb5c6" text-anchor="end" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">◇</tspan></text>
+<text x="42" y="326" font-size="9" fill="#ccc" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">◉</tspan> 正文容器</text>
+<rect x="37" y="332" width="126" height="18" rx="0" fill="#555"/>
+<text x="42" y="345" font-size="9" fill="#ccc" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">◉</tspan> 　作品卡片</text>
+<text x="158" y="345" font-size="10" fill="#9fb5c6" text-anchor="end" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">◇</tspan></text>
+<text x="42" y="364" font-size="9" fill="#ccc" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">◉</tspan> 　　封面图片</text>
+<text x="42" y="383" font-size="9" fill="#ccc" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">◉</tspan> 公共页脚</text>
+<text x="44" y="402" font-size="12" fill="#aaa" text-anchor="start" font-weight="normal" font-style="normal">ƒx　<tspan font-family="DejaVu Sans">◩</tspan>　<tspan font-family="DejaVu Sans">◇</tspan>　＋　<tspan font-family="DejaVu Sans">⌫</tspan></text>
+<rect x="168" y="81" width="371" height="330" rx="0" fill="#191919"/>
+<rect x="177" y="89" width="74" height="19" rx="2" fill="#353535"/>
+<text x="214" y="102" font-size="9" fill="#bbb" text-anchor="middle" font-weight="normal" font-style="normal">版式设置<tspan font-family="DejaVu Sans">⌄</tspan></text>
+<rect x="192" y="119" width="324" height="276" rx="0" fill="#dce5ec"/>
+<rect x="204" y="132" width="300" height="38" rx="4" fill="url(#final08metal)" stroke="#93aabd" stroke-width="1"/>
+<text x="215" y="156" font-family="DejaVu Sans" font-size="21" font-weight="bold" font-style="italic" fill="#3c566d">ART STUDIO</text>
+<rect x="204" y="175" width="300" height="16" rx="3" fill="url(#final08metal)"/>
+<text x="354" y="186" font-size="8" fill="#40596c" text-anchor="middle" font-weight="normal" font-style="normal">HOME　　 WORKS　　 ARCHIVE　　 ABOUT</text>
+<rect x="204" y="197" width="207" height="87" rx="4" fill="#7695ad"/>
+<circle cx="380" cy="218" r="13" fill="#dbeaf5"/>
+<path d="M204 284l57-45 30 20 34-41 86 66z" fill="#4c718c"/>
+<ellipse cx="308" cy="241" rx="75" ry="20" fill="none" stroke="#d2e5f3" transform="rotate(-20 308 241)"/>
+<rect x="417" y="197" width="87" height="87" rx="4" fill="#eff4f8" stroke="#94aabd" stroke-width="1"/>
+<rect x="420" y="200" width="81" height="17" rx="3" fill="url(#final08metal)"/>
+<text x="460" y="212" font-size="9" fill="#40596c" text-anchor="middle" font-weight="normal" font-style="normal">PROFILE</text>
+<circle cx="460" cy="235" r="12" fill="#a2b8c9"/>
+<rect x="427" y="255" width="66" height="3" rx="0" fill="#9eb2c1"/>
+<rect x="427" y="262" width="57" height="3" rx="0" fill="#9eb2c1"/>
+<rect x="427" y="269" width="48" height="3" rx="0" fill="#9eb2c1"/>
+<rect x="204" y="291" width="98" height="80" rx="4" fill="#f1f5f8" stroke="#93aabd" stroke-width="1"/>
+<rect x="208" y="295" width="90" height="40" rx="3" fill="#97b1c5"/>
+<rect x="210" y="342" width="60" height="5" rx="0" fill="#9fb3c2"/>
+<rect x="239" y="353" width="56" height="13" rx="3" fill="url(#final08metal)"/>
+<rect x="305" y="291" width="98" height="80" rx="4" fill="#f1f5f8" stroke="#93aabd" stroke-width="1"/>
+<rect x="309" y="295" width="90" height="40" rx="3" fill="#97b1c5"/>
+<rect x="311" y="342" width="60" height="5" rx="0" fill="#9fb3c2"/>
+<rect x="340" y="353" width="56" height="13" rx="3" fill="url(#final08metal)"/>
+<rect x="406" y="291" width="98" height="80" rx="4" fill="#f1f5f8" stroke="#93aabd" stroke-width="1"/>
+<rect x="410" y="295" width="90" height="40" rx="3" fill="#97b1c5"/>
+<rect x="412" y="342" width="60" height="5" rx="0" fill="#9fb3c2"/>
+<rect x="441" y="353" width="56" height="13" rx="3" fill="url(#final08metal)"/>
+<rect x="202" y="289" width="102" height="84" rx="0" fill="none" stroke="#6496ca" stroke-width="1"/>
+<rect x="200" y="287" width="4" height="4" rx="0" fill="#fff" stroke="#6496ca" stroke-width="1"/>
+<rect x="302" y="287" width="4" height="4" rx="0" fill="#fff" stroke="#6496ca" stroke-width="1"/>
+<rect x="200" y="371" width="4" height="4" rx="0" fill="#fff" stroke="#6496ca" stroke-width="1"/>
+<rect x="302" y="371" width="4" height="4" rx="0" fill="#fff" stroke="#6496ca" stroke-width="1"/>
+<rect x="204" y="378" width="300" height="8" rx="2" fill="#91aabd"/>
+<rect x="310" y="296" width="189" height="23" rx="3" fill="#353535" stroke="#777" stroke-width="1"/>
+<text x="318" y="311" font-size="9" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">⠿</tspan>　编辑原版　替换图片　样式　⋯</text>
+<rect x="540" y="81" width="24" height="330" rx="0" fill="#353535"/>
+<text x="552" y="103" font-size="15" fill="#bbb" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">↔</tspan></text>
+<text x="552" y="134" font-size="15" fill="#bbb" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">▦</tspan></text>
+<text x="552" y="165" font-size="15" fill="#bbb" text-anchor="middle" font-weight="normal" font-style="normal">T</text>
+<text x="552" y="196" font-size="15" fill="#bbb" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">¶</tspan></text>
+<text x="552" y="227" font-size="15" fill="#bbb" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">◇</tspan></text>
+<text x="552" y="258" font-size="15" fill="#bbb" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">◉</tspan></text>
+<text x="552" y="289" font-size="15" fill="#bbb" text-anchor="middle" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">◷</tspan></text>
+<rect x="565" y="81" width="153" height="330" rx="0" fill="#292929"/>
+<rect x="566" y="82" width="151" height="23" rx="0" fill="#414141"/>
+<text x="575" y="97" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">属性　 外观　 变换</text>
+<text x="574" y="123" font-size="11" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">⌄</tspan> 变换</text>
+<rect x="574" y="132" width="63" height="18" rx="2" fill="#444"/>
+<text x="581" y="144" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">W  320</text>
+<rect x="641" y="132" width="63" height="18" rx="2" fill="#444"/>
+<text x="648" y="144" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">H  240</text>
+<rect x="574" y="154" width="63" height="18" rx="2" fill="#444"/>
+<text x="581" y="166" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">X  16</text>
+<rect x="641" y="154" width="63" height="18" rx="2" fill="#444"/>
+<text x="648" y="166" font-size="10" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal">Y  16</text>
+<path d="M570 179h141" fill="none" stroke="#555" stroke-width="1"/>
+<text x="574" y="195" font-size="11" fill="#ddd" text-anchor="start" font-weight="normal" font-style="normal"><tspan font-family="DejaVu Sans">⌄</tspan> 外观</text>
+<rect x="577" y="210" width="24" height="24" rx="0" fill="none" stroke="#91aabd" stroke-width="3"/>
+<rect x="587" y="203" width="24" height="24" rx="0" fill="url(#final08metal)" stroke="#ddd" stroke-width="1"/>
+<rect x="620" y="204" width="85" height="17" rx="2" fill="url(#final08metal)"/>
+<text x="621" y="237" font-size="9" fill="#ccc" text-anchor="start" font-weight="normal" font-style="normal">描边　1 px</text>
+<rect x="621" y="251" width="37" height="28" rx="5" fill="none" stroke="#aaa" stroke-width="1"/>
+<rect x="574" y="249" width="34" height="15" rx="2" fill="#444"/>
+<text x="591" y="259" font-size="8" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal">8 px</text>
+<rect x="670" y="249" width="34" height="15" rx="2" fill="#444"/>
+<text x="687" y="259" font-size="8" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal">8 px</text>
+<rect x="574" y="270" width="34" height="15" rx="2" fill="#444"/>
+<text x="591" y="280" font-size="8" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal">8 px</text>
+<rect x="670" y="270" width="34" height="15" rx="2" fill="#444"/>
+<text x="687" y="280" font-size="8" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal">8 px</text>
+<text x="574" y="306" font-size="11" fill="#bbb" text-anchor="start" font-weight="normal" font-style="normal">› 布局</text>
+<text x="574" y="331" font-size="11" fill="#bbb" text-anchor="start" font-weight="normal" font-style="normal">› 字符与段落</text>
+<text x="574" y="356" font-size="11" fill="#bbb" text-anchor="start" font-weight="normal" font-style="normal">› 图层效果</text>
+<text x="574" y="381" font-size="11" fill="#bbb" text-anchor="start" font-weight="normal" font-style="normal">› 交互与动画</text>
+<rect x="2" y="412" width="716" height="21" rx="0" fill="#363636"/>
+<text x="10" y="426" font-size="9" fill="#bbb" text-anchor="start" font-weight="normal" font-style="normal">已保存　│　总览 / 单页　│　设计 / 轮廓</text>
+<rect x="283" y="414" width="26" height="17" rx="2" fill="#555"/>
+<rect x="287" y="418" width="17" height="9" rx="1" fill="none" stroke="#eee" stroke-width="1"/>
+<rect x="318" y="417" width="10" height="11" rx="1" fill="none" stroke="#aaa" stroke-width="1"/>
+<rect x="340" y="416" width="8" height="13" rx="1" fill="none" stroke="#aaa" stroke-width="1"/>
+<rect x="359" y="415" width="60" height="15" rx="2" fill="#292929"/>
+<text x="389" y="426" font-size="9" fill="#ddd" text-anchor="middle" font-weight="normal" font-style="normal">1440 px</text>
+<text x="708" y="426" font-size="9" fill="#bbb" text-anchor="end" font-weight="normal" font-style="normal">资源浏览器　│　参考线　吸附　−　100%　＋</text>
+<circle cx="564" cy="8" r="9" fill="#e8bb6a"/>
+<text x="564" y="11.5" font-size="10" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">1</text>
+<circle cx="414" cy="69" r="9" fill="#e8bb6a"/>
+<text x="414" y="72.5" font-size="10" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">2</text>
+<circle cx="155" cy="94" r="9" fill="#e8bb6a"/>
+<text x="155" y="97.5" font-size="10" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">3</text>
+<circle cx="155" cy="257" r="9" fill="#e8bb6a"/>
+<text x="155" y="260.5" font-size="10" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">4</text>
+<circle cx="502" cy="308" r="9" fill="#e8bb6a"/>
+<text x="502" y="311.5" font-size="10" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">5</text>
+<circle cx="554" cy="193" r="9" fill="#e8bb6a"/>
+<text x="554" y="196.5" font-size="10" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">6</text>
+<circle cx="425" cy="422" r="9" fill="#e8bb6a"/>
+<text x="425" y="425.5" font-size="10" fill="#222" text-anchor="middle" font-weight="bold" font-style="normal">7</text>
+</svg>

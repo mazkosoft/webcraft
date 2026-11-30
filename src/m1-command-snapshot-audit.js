@@ -68,7 +68,7 @@ function currentState(project,change){
   throw new Error('样式命令没有源文件快照');
  return null;
 }
-function styleState(project,value){
+function styleState(project,value,change){
  if(!obj(value)||!Array.isArray(value.files))throw Error('样式命令文件清单格式无效');
  const seen=new Set(),files=[];
  for(const file of value.files){
@@ -79,6 +79,8 @@ function styleState(project,value){
   seen.add(file.path);files.push({path:file.path,data:current.data});
  }
  const snapshot={files};
+ const touched=change.reloadPreview===true?new Set([...change.before.files,...change.after.files].map(file=>file.path)):null;
+ if(touched&&project.files.some(file=>touched.has(file.path)&&!seen.has(file.path)))throw Error('主题历史预期移除的文件仍存在');
  if(own(value,'pagePatches')){
   if(!obj(value.pagePatches))throw Error('样式历史补丁快照无效');
   snapshot.pagePatches={};
@@ -92,6 +94,7 @@ function styleState(project,value){
   // css-source.js records the entire editorBindings dictionary, not
   // just the HTML file changed by a single shared-style operation.
   snapshot.bindings=project.editorBindings||{};
+  if(touched)snapshot.bindings=Object.fromEntries(Object.entries(snapshot.bindings).filter(([path])=>touched.has(path)));
  }
  return snapshot;
 }
@@ -104,7 +107,7 @@ function checkedState(project,change,expected){
   validateSourceRenameChange(change);
   return same(readSourceRenameState(project,change,{forward:expected===change.before}),expected);
  }
- const actual=change.kind==='styles'?styleState(project,expected):currentState(project,change);
+ const actual=change.kind==='styles'?styleState(project,expected,change):currentState(project,change);
  return same(actual,expected);
 }
 function replayOne(project,change,forward){

@@ -1,0 +1,16 @@
+
+> homepage-studio@0.44.0 test:e2e
+> node tests/e2e-suite.mjs
+
+Testing v3-page-navigation
+chrome passed source navigation, undo, redo, reopening and offline export
+msedge passed source navigation, undo, redo, reopening and offline export
+Testing v3-left-dock
+chrome passed independent tab selection, paths, resources and saved divider
+msedge passed independent tab selection, paths, resources and saved divider
+Testing v3-master-document
+chrome created 18 additional pages through the UI in 3131 ms
+chrome master canvas and linked instances passed
+msedge created 18 additional pages through the UI in 3403 ms
+msedge master canvas and linked instances passed
+All requested browser suites passed.

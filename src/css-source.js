@@ -36,17 +36,26 @@ const fileCache=new Map();let cacheBytes=0;
 export function stylePayload(project){const result=[];for(const f of project.files){if(!/\.(css|html?)$/i.test(f.path))continue;const cached=fileCache.get(f.path);if(cached?.data===f.data){result.push(...cached.sheets);continue;}const start=result.length;if(/\.css$/i.test(f.path))result.push({key:f.path,path:f.path,text:decode(f),kind:'external'});else if(/\.html?$/i.test(f.path))result.push(...htmlStyles(decode(f),f.path).map(s=>({...s,kind:'inline'})));const sheets=result.slice(start).map(s=>({...s,rules:parseCSS(s.text,s)}));result.splice(start,result.length-start,...sheets);if(cached){cacheBytes-=cached.data.length;fileCache.delete(f.path);}if(f.data.length<4e6){fileCache.set(f.path,{data:f.data,sheets});cacheBytes+=f.data.length;}while(fileCache.size>256||cacheBytes>16e6){const first=fileCache.keys().next().value;cacheBytes-=fileCache.get(first).data.length;fileCache.delete(first);}}return result;}
 export const styleCatalog=project=>stylePayload(project).flatMap(s=>s.rules);
 /** Static file references, deliberately separate from live object match counts. */
-export function stylePages(project,key){
- const source=stylePayload(project).find(s=>s.key===key);if(!source)return [];if(source.kind==='inline')return [source.path];
+export function stylePageIndex(project,sheets=stylePayload(project)){
  const local=(value,from)=>{try{const url=new URL(value,'https://studio.local/'+from);return url.origin==='https://studio.local'?decodeURIComponent(url.pathname).slice(1):null;}catch{return null;}};
  function imports(text,from){const result=[];let quote='',depth=0;for(let i=0;i<text.length;i++){const c=text[i];if(c==='\\'){i++;continue;}if(quote){if(c===quote)quote='';continue;}if(c==='"'||c==="'"){quote=c;continue;}if(text.startsWith('/*',i)){const n=text.indexOf('*/',i+2);i=n<0?text.length:n+1;continue;}if(c==='{')depth++;if(c==='}')depth--;if(!depth&&/^@import\b/i.test(text.slice(i))){const match=/^@import\s+(?:url\(\s*(?:"([^"]+)"|'([^']+)'|([^\s)]+))\s*\)|"([^"]+)"|'([^']+)')/i.exec(text.slice(i));if(match){const path=local(match.slice(1).find(Boolean),from);if(path)result.push(path);i+=match[0].length-1;}}}return result;}
- const graph=new Map(stylePayload(project).filter(s=>s.kind==='external').map(s=>[s.path,imports(s.text,s.path)]));
- const reverse=new Map();for(const [from,refs]of graph)for(const path of refs)(reverse.get(path)||reverse.set(path,[]).get(path)).push(from);const reachable=new Set([source.path]),queue=[source.path];while(queue.length){const path=queue.pop();for(const from of reverse.get(path)||[])if(!reachable.has(from)){reachable.add(from);queue.push(from);}}const reaches=path=>reachable.has(path);
- const pages=[];for(const f of project.files){if(!/\.html?$/i.test(f.path))continue;const html=decode(f),references=htmlStyles(html,f.path).flatMap(s=>imports(s.text,f.path)),clean=html.replace(/<!--[\s\S]*?-->|<(script|style|textarea|title|xmp|template|iframe)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'');
-  for(const match of clean.matchAll(/<link\b((?:"[^"]*"|'[^']*'|[^'">])*)>/gi)){const attrs=match[1],get=name=>{const m=new RegExp('\\b'+name+'\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s>]+))','i').exec(attrs);return m?.[1]??m?.[2]??m?.[3]??'';};if(get('rel').toLowerCase().split(/\s+/).includes('stylesheet'))references.push(local(get('href'),f.path));}
-  if(references.some(path=>reaches(path)))pages.push(f.path);
- }return pages;
+ const external=sheets.filter(sheet=>sheet.kind==='external');
+ const graph=new Map(external.map(sheet=>[sheet.path,imports(sheet.text,sheet.path)]));
+ const pages=new Map(sheets.map(sheet=>[sheet.key,sheet.kind==='inline'?[sheet.path]:[]]));
+ for(const file of project.files){
+  if(!/\.html?$/i.test(file.path))continue;
+  const html=decode(file),references=htmlStyles(html,file.path).flatMap(s=>imports(s.text,file.path));
+  const clean=html.replace(/<!--[\s\S]*?-->|<(script|style|textarea|title|xmp|template|iframe)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'');
+  for(const match of clean.matchAll(/<link\b((?:"[^"]*"|'[^']*'|[^'">])*)>/gi)){const attrs=match[1],get=name=>{const m=new RegExp('\\b'+name+'\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s>]+))','i').exec(attrs);return m?.[1]??m?.[2]??m?.[3]??'';};if(get('rel').toLowerCase().split(/\s+/).includes('stylesheet'))references.push(local(get('href'),file.path));}
+  const reached=new Set(),queue=[...references];
+  while(queue.length){
+   const path=queue.pop();if(!graph.has(path)||reached.has(path))continue;
+   reached.add(path);pages.get(path).push(file.path);queue.push(...graph.get(path));
+  }
+ }
+ return pages;
 }
+export const stylePages=(project,key)=>stylePageIndex(project).get(key)||[];
 export function editRule(project,id,changes,priorityChanges={}){
  const sheet=stylePayload(project).find(s=>s.rules.some(r=>r.id===id)),rule=sheet?.rules.find(r=>r.id===id);if(!rule)throw Error('原样式规则已改变，请重新选择');if(rule.readOnly)throw Error('此规则在嵌套规则后还有声明，请通过源码编辑以保持顺序');
  const edits=[],append=[];for(const [name,value]of Object.entries(changes)){if(!/^(?:--[^\s:;{}]+|-?[a-z][\w-]*)$/i.test(name))throw Error('CSS属性名无效');for(const d of rule.declarations)if(d.name===name)edits.push({start:d.start,end:d.end,text:''});if(value!==null){const important=priorityChanges[name]??rule.priorities[name]??false;append.push(name+': '+value+(important?' !important':'')+';');}}
