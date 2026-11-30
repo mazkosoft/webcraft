@@ -208,6 +208,20 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  const frame=$('#source-frame'),stage=document.createElement('div');stage.className='dom-stage';frame.before(stage);stage.append(frame);frame.style.transformOrigin='top left';frame.style.height='1200px';
  const bar=document.createElement('div');bar.className='dom-canvas-bar';bar.innerHTML='<details class="dom-quick-add"><summary title="不需要先切换绘制工具">＋ 快速插入</summary><div class="dom-quick-add-panel"><button type="button" data-quick-add="text">文字</button><button type="button" data-quick-add="rect">矩形</button><button type="button" data-quick-add="rounded">圆角矩形</button><button type="button" data-quick-add="ellipse">椭圆</button><button type="button" data-quick-add="image">置入图片</button><button type="button" data-quick-add="section">内容区</button><button type="button" data-quick-add="paragraph">段落</button><button type="button" data-quick-add="button">主按钮</button><button type="button" data-quick-add="secondary">次按钮</button></div></details><span id="dom-selection-info">选择、拖动或绘制</span><button data-dom-action="zoom-out">−</button><button id="dom-zoom" data-dom-action="actual">100%</button><button data-dom-action="zoom-in">+</button><button data-dom-action="fit">适应</button>';$('.source-center').append(bar);
  const quickAdd=bar.querySelector('.dom-quick-add'),quickAddPanel=quickAdd.querySelector('.dom-quick-add-panel');
+ const linkFields=document.createElement('div');linkFields.className='quick-site-link';
+ const linkLabel=document.createElement('label');linkLabel.textContent='链接到页面';
+ const linkTarget=document.createElement('select');linkTarget.dataset.quickLinkTarget='';
+ const insertLink=document.createElement('button');insertLink.type='button';insertLink.textContent='插入站内链接';insertLink.dataset.quickAdd='link';
+ linkLabel.append(linkTarget);linkFields.append(linkLabel,insertLink);quickAddPanel.append(linkFields);
+ function refreshLinkTargets(){
+  const pages=Array.from($('#source-entry')?.options||[]).filter(({value})=>value!==getProject().editorStylePage&&
+   /^(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.html?$/i.test(value));
+  const previous=linkTarget.value;
+  linkTarget.replaceChildren(...pages.map(item=>new Option(item.textContent,item.value)));
+  if(pages.some(item=>item.value===previous))linkTarget.value=previous;
+  linkFields.hidden=!pages.length||root.dataset.siteArtboard==='true';
+ }
+
  const viewControls=document.createElement('div');viewControls.className='v3-canvas-views';viewControls.setAttribute('role','group');viewControls.setAttribute('aria-label','画布显示模式');
  let canvasViewMode='design';
  for(const [mode,label]of [['design','设计'],['outline','轮廓'],['layout','布局']]){const b=document.createElement('button');b.type='button';b.dataset.canvasView=mode;b.textContent=label;b.title=mode==='outline'?'查看真实网页对象边界（不改变网页样式）':mode==='layout'?'显示布局编辑手柄':'正常设计视图';b.onclick=()=>{canvasViewMode=mode;syncCanvasView();};viewControls.append(b);}
@@ -249,6 +263,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  quickAddPanel.popover='auto';
  quickAdd.addEventListener('toggle',()=>{
   if(!quickAdd.open){if(quickAddPanel.matches(':popover-open'))quickAddPanel.hidePopover();return;}
+  refreshLinkTargets();
   const trigger=quickAdd.firstElementChild,rect=trigger.getBoundingClientRect();
   quickAddPanel.style.left=Math.max(8,Math.min(rect.left,innerWidth-180))+'px';
   quickAddPanel.style.bottom=Math.max(8,innerHeight-rect.top+6)+'px';
@@ -261,6 +276,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
   const menu=bar.querySelector('.dom-quick-add');
   menu.open=false;
   if(kind==='image')$('#dom-add-image')?.click();
+  else if(kind==='link'&&linkTarget.value)command('insert-layout',{kind,href:linkTarget.value,label:linkTarget.selectedOptions[0]?.textContent});
   else if(['section','paragraph','button','secondary'].includes(kind))command('insert-layout',{kind});
   else{if(kind==='text')frame.focus({preventScroll:true});command('insert-quick',{kind});}
  });

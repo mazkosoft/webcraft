@@ -803,6 +803,14 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
     if(styleRuleEditing||styleDesignSession||activeAppearance||selected.some(locked))return;
     const parent=selected.length===1?locate(selected[0]):document.body;
     if(!parent||parent.namespaceURI==='http://www.w3.org/2000/svg'||['img','input','video','canvas','iframe'].includes(parent.localName)){send('source-notice',{message:'请选择可容纳内容的HTML容器'});return;}
+    if(data.kind==='link'){
+     if(parent.closest('a,button')){send('source-notice',{message:'请先选中链接或按钮外的内容区，再插入站内链接'});return;}
+     if(typeof data.href!=='string'||!/^(?:[A-Za-z0-9_-][A-Za-z0-9_.-]*\/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.html?$/i.test(data.href))return;
+     const before=copy(patches),label=String(data.label||'站内链接').trim().slice(0,120)||'站内链接';
+     const key=appendFlowBlock({parent:parent===document.body?undefined:selector(parent),tag:'a',name:label,attrs:{href:'/'+data.href},
+      children:[{text:label}],css:{width:'fit-content',display:'inline-block'}});
+     selected=[key];tool='cursor';emit(before,{action:'insert-layout',key,kind:'link'});return;
+    }
     const before=copy(patches),kind=data.kind,grid=['columns','cards'].includes(kind),button=kind==='button'||kind==='secondary',tag=button?'button':kind==='paragraph'?'p':grid?'section':['header','footer','nav','section'].includes(kind)?kind:'section';
     const child=()=>({tag:'section',attrs:{},styles:{'min-width':'0','min-height':'100px',padding:'16px','background-color':'#eeeeee','border-radius':'8px'},children:[{tag:'p',attrs:{},styles:{margin:'0'},children:[{text:'双击编辑内容'}]}]});
     const key=appendFlowBlock({parent:parent===document.body?undefined:selector(parent),tag,name:({columns:'双栏',cards:'卡片网格',header:'页头',footer:'页脚',nav:'导航',section:'内容区',paragraph:'段落',button:'主按钮',secondary:'次按钮'})[kind]||'内容区',attrs:button?{type:'button'}:{},children:button?[{text:kind==='secondary'?'次按钮':'主按钮'}]:kind==='paragraph'?[{text:'双击编辑正文'}]:grid?Array.from({length:kind==='cards'?3:2},child):[],css:button?{width:'fit-content',padding:'8px 14px'}:kind==='paragraph'?{}:{

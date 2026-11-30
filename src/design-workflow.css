@@ -801,6 +801,10 @@
  box-shadow:0 14px 32px #0009;
 }
 #source-workbench .dom-canvas-bar .dom-quick-add-panel:popover-open{display:grid}
+#source-workbench .quick-site-link:not([hidden]){display:grid;gap:4px;padding-top:5px;border-top:1px solid #666}
+#source-workbench .quick-site-link label{display:grid;min-width:0;gap:3px;color:#d2d2d2;font-size:11px}
+#source-workbench .quick-site-link select{width:100%;min-width:0}
+
 #source-workbench .dom-canvas-bar .dom-quick-add-panel button{
  width:100%;text-align:left;min-height:30px;height:auto;
  padding:6px 9px!important;border:1px solid transparent;border-radius:4px;
