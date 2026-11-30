@@ -1,7 +1,56 @@
 export function installChoices(root){
  const document=root.ownerDocument;const labels={none:'无',solid:'纯色',gradient:'渐变',linear:'线性',radial:'径向',fill:'填充',stroke:'描边',butt:'平头',round:'圆角',square:'方头',miter:'尖角',bevel:'斜角',dashed:'虚线',dotted:'点线',custom:'自定',desktop:'桌面',tablet:'平板',mobile:'手机',landscape:'横屏',left:'左对齐',center:'居中',right:'右对齐',normal:'正常',load:'进入',hover:'悬停',click:'点击',scroll:'滚入'};
- let queued=false;function refresh(){queued=false;for(const select of root.querySelectorAll('.source-inspector select,.professional-inspector select,.gradient-container select,#canvas-device')){if(select.options.length>6||!select.options.length||select.id==='source-image')continue;let group=select.nextElementSibling;if(!group?.classList.contains('choice-buttons')){group=document.createElement('div');group.className='choice-buttons';group.setAttribute('role','group');group.setAttribute('aria-label',select.getAttribute('aria-label')||select.closest('label')?.childNodes[0]?.textContent||'选项');select.after(group);select.classList.add('choice-native');select.tabIndex=-1;select.setAttribute('aria-hidden','true');}const signature=[...select.options].map(o=>o.value+':'+o.textContent).join('|');if(group.dataset.signature!==signature){select.closest('label')?.classList.toggle('wide-choices',select.options.length>=4);group.dataset.signature=signature;group.replaceChildren();for(const option of select.options){const b=document.createElement('button');b.type='button';b.dataset.value=option.value;b.textContent=option.value===''?'默认':(option.textContent===option.value||/vector-(fill|stroke)-type/.test(select.id)||select.id==='gradient-target'||select.hasAttribute('data-grad-type'))?(labels[option.value]||option.textContent):option.textContent;b.title=option.textContent;b.onclick=()=>{select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));refresh();};group.append(b);}}for(const button of group.children){button.disabled=select.disabled||[...select.options].find(o=>o.value===button.dataset.value)?.disabled;button.setAttribute('aria-pressed',String(select.value===button.dataset.value));}group.classList.toggle('single-choice',select.options.length===1);}}
- const observer=new MutationObserver(()=>{if(!queued){queued=true;queueMicrotask(refresh);}});observer.observe(root,{subtree:true,childList:true});refresh();return {refresh,destroy:()=>observer.disconnect()};
+ const selector='.source-inspector select,.professional-inspector select,.gradient-container select,#canvas-device';
+ const enhanced=new Map();
+ let queued=false,destroyed=false;
+ function restore(select,state){
+  state.group.remove();select.classList.remove('choice-native');
+  for(const [name,value] of state.original){if(value===null)select.removeAttribute(name);else select.setAttribute(name,value);}
+  select.closest('label')?.classList.remove('wide-choices');enhanced.delete(select);
+ }
+ function refresh(){
+  if(destroyed)return;queued=false;
+  const candidates=new Set(root.querySelectorAll(selector));
+  for(const [select,state] of enhanced){if(!candidates.has(select)||select.options.length>6||!select.options.length||select.id==='source-image')restore(select,state);}
+  for(const select of candidates){
+   if(select.options.length>6||!select.options.length||select.id==='source-image')continue;
+   let state=enhanced.get(select);
+   if(!state){
+    const group=document.createElement('div');group.className='choice-buttons';group.setAttribute('role','group');
+    state={group,original:['tabindex','aria-hidden'].map(name=>[name,select.getAttribute(name)])};enhanced.set(select,state);
+    select.after(group);select.classList.add('choice-native');select.tabIndex=-1;select.setAttribute('aria-hidden','true');
+   }
+   const {group}=state;
+   if(select.nextElementSibling!==group)select.after(group);
+   const label=select.getAttribute('aria-label')||select.closest('label')?.childNodes[0]?.textContent||'选项';
+   if(group.getAttribute('aria-label')!==label)group.setAttribute('aria-label',label);
+   const options=[...select.options],signature=JSON.stringify(options.map(o=>[o.value,o.textContent]));
+   if(group.dataset.signature!==signature){
+    select.closest('label')?.classList.toggle('wide-choices',options.length>=4);group.dataset.signature=signature;group.replaceChildren();
+    for(const option of options){
+     const b=document.createElement('button');b.type='button';b.dataset.value=option.value;
+     b.textContent=option.value===''?'默认':(option.textContent===option.value||/vector-(fill|stroke)-type/.test(select.id)||select.id==='gradient-target'||select.hasAttribute('data-grad-type'))?(labels[option.value]||option.textContent):option.textContent;
+     b.title=option.textContent;
+     b.onclick=()=>{
+      const current=select.options[options.indexOf(option)];
+      if(select.matches(':disabled')||!current||current.value!==b.dataset.value||current.matches(':disabled')){refresh();return;}
+      select.selectedIndex=options.indexOf(option);select.dispatchEvent(new Event('change',{bubbles:true}));refresh();
+     };group.append(b);
+    }
+   }
+   [...group.children].forEach((button,index)=>{
+    const disabled=select.matches(':disabled')||!!options[index]?.matches(':disabled');
+    if(button.disabled!==disabled)button.disabled=disabled;
+    const pressed=String(select.selectedIndex===index);if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
+   });
+   group.classList.toggle('single-choice',options.length===1);
+  }
+ }
+ function schedule(){if(!queued&&!destroyed){queued=true;queueMicrotask(refresh);}}
+ const observer=new MutationObserver(schedule);
+ observer.observe(root,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['disabled','selected','value','label','data-raw-css-value']});
+ root.addEventListener('change',schedule);refresh();
+ return {refresh,destroy(){destroyed=true;observer.disconnect();root.removeEventListener('change',schedule);for(const [select,state] of enhanced)restore(select,state);}};
 }
 export function inspectorModules(root,modules){const document=root.ownerDocument;
  const key='studio-parameter-modules',defaults=modules.map(m=>m.id);let saved={};try{saved=JSON.parse(localStorage.getItem(key)||'{}')||{};}catch{}const elements=new Map();let dragging=null;
