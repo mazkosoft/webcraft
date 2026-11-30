@@ -1,0 +1,46 @@
+name: Webcraft development checks
+on:
+  push:
+    branches: ['dev/chatgpt']
+permissions:
+  contents: read
+concurrency:
+  group: webcraft-dev-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  unit-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run build
+      - run: npm test
+  targeted-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright for QA only
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright --version
+          if ! command -v google-chrome >/dev/null; then npx playwright install --with-deps chrome; fi
+      - name: Current targeted Chrome suites
+        env:
+          STUDIO_SUITES: ux05-docking,v3-left-dock
+          WEBCRAFT_CHANNEL: chrome
+        run: npm run test:e2e
+      - name: Save QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: webcraft-targeted-${{ github.sha }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
