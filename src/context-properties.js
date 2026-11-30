@@ -10,16 +10,17 @@ export function createContextProperties({root,before,getState,command,openLayout
  const compactScope=document.createElement('details');compactScope.className='ws-window-menu quick-compact-scope';compactScope.hidden=true;
  compactScope.innerHTML='<summary>外观范围</summary><div class="ws-window-list"></div>';scopeHost.append(compactScope);
  const narrow=matchMedia('(max-width:650px)');
- const compactForSpace=()=>narrow.matches||element.clientWidth-(element.querySelector('.v3-fixed-options')?.offsetWidth||0)<860;
+ const availableWidth=()=>element.clientWidth-(element.querySelector('.v3-fixed-options')?.offsetWidth||0);
  let scopeControls;
- function placeScope(){
+ function placeScope(width=availableWidth()){
   if(!scopeControls)return;
-  const compact=compactForSpace();
+  const compact=narrow.matches||width<860;
   compactScope.hidden=!compact;
   if(compact){if(scopeControls.parentElement!==compactScope.lastElementChild)compactScope.lastElementChild.append(scopeControls);}
   else{compactScope.open=false;if(scopeControls.parentElement!==scopeHost)scopeHost.prepend(scopeControls);}
  }
- narrow.addEventListener('change',placeScope);
+ const onViewportChange=()=>placeScope();
+ narrow.addEventListener('change',onViewportChange);
  const owner=document.createElement('button');owner.dataset.quickOwner='';owner.textContent='对象整体';owner.title='退出独立外观，选择所属对象整体；不改变网页内容';owner.onclick=()=>{if(getState().shared)root.querySelector('[data-edit-local]')?.click();command('appearance-target',{part:null});};scopeHost.append(owner);
  const usage=document.createElement('button');usage.dataset.quickUsage='';usage.textContent='使用位置';usage.title='查看当前共享样式匹配的对象';usage.onclick=()=>{const details=root.querySelector('.style-usage');root.querySelector('[data-instance-styles]')?.dispatchEvent(new Event('reveal-properties'));if(details){details.open=true;details.scrollIntoView({block:'nearest'});}};scopeHost.append(usage);
  const componentActions=document.createElement('div');componentActions.className='quick-component-actions';
@@ -139,8 +140,7 @@ export function createContextProperties({root,before,getState,command,openLayout
  const overflow=more.lastElementChild,controls=[paint,layout,...[...fields.children].filter(field=>field!==paint&&field!==layout)],labels=new Map();
  for(const label of fields.querySelectorAll('[data-quick-field]'))labels.set(label.dataset.quickField,label);
  element.insertBefore(more,split);
- function pack(state=getState()){
-  const free=element.clientWidth-(element.querySelector('.v3-fixed-options')?.offsetWidth||0);
+ function pack(state=getState(),free=availableWidth()){
   const limit=free<480?0:free<740?1:free<1100?2:3;
   let index=0;
   const preferred=!showTask.hidden?showTask:state.container?look:state.text?textPaint:paint;
@@ -153,7 +153,7 @@ export function createContextProperties({root,before,getState,command,openLayout
   if(more.hidden)more.open=false;
  }
  element.addEventListener('focusout',()=>requestAnimationFrame(()=>pack()));
- const observer=new ResizeObserver(()=>{placeScope();pack();});observer.observe(element);
+ const observer=new ResizeObserver(()=>{const width=availableWidth();placeScope(width);pack(undefined,width);});observer.observe(element);
  before.before(element);
  function proxy(id,state=getState()){if(state.pathMode&&state.anchor&&['x','y'].includes(id))return root.querySelector('[data-anchor-position='+id+']');return root.querySelector(specs.find(s=>s[0]===id)?.[2]||'__none');}
  const change=e=>{const input=e.target.closest('[data-quick]');if(!input)return;if(e.type==='input'&&!root.classList.contains('is-scrubbing'))return;const source=proxy(input.dataset.quick);if(!source||source.disabled)return;source.value=input.value;source.dispatchEvent(new Event('change',{bubbles:true}));};element.addEventListener('change',change);element.addEventListener('input',change);
@@ -272,7 +272,7 @@ componentActions.hidden=!(s.component||s.raster)||s.count!==1||s.shared||!!s.par
   taskPin.hidden=taskHide.hidden=!hasOrdinary;showTask.hidden=!ordinaryHidden||!actions.length||narrow.matches;
   componentActions.hidden=!(special||hasOrdinary);
   taskLook.setAttribute('aria-haspopup',available(s)?'dialog':'false');
-  placeTaskbar(s);placeScope();pack(s);
+  placeTaskbar(s);const width=availableWidth();placeScope(width);pack(s,width);
  }
- return {element,refresh,mountScope(controls){scopeControls=controls;controls.classList.add('context-scope-controls');placeScope();},destroy(){canvas?.removeEventListener('scroll',updateTaskbarPosition);narrow.removeEventListener('change',placeScope);document.removeEventListener('pointerdown',dismissPalette,true);window.removeEventListener('keydown',escapePalette,true);clearTimeout(longPress);observer.disconnect();palette.remove();componentActions.remove();element.remove();}};
+ return {element,refresh,mountScope(controls){scopeControls=controls;controls.classList.add('context-scope-controls');placeScope();},destroy(){canvas?.removeEventListener('scroll',updateTaskbarPosition);narrow.removeEventListener('change',onViewportChange);document.removeEventListener('pointerdown',dismissPalette,true);window.removeEventListener('keydown',escapePalette,true);clearTimeout(longPress);observer.disconnect();palette.remove();componentActions.remove();element.remove();}};
 }
