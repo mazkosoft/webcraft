@@ -14,7 +14,7 @@ const fixture=resolve(out,'imported');await mkdir(fixture,{recursive:true});
 await writeFile(resolve(fixture,'index.html'),'<!doctype html><html lang="zh"><meta charset="utf-8"><link rel="stylesheet" href="site.css"><main id="work"><article id="one" class="card">竹影</article><article id="two" class="card">石纹</article></main><a href="archive.html">归档</a></html>');
 await writeFile(resolve(fixture,'archive.html'),'<!doctype html><html lang="zh"><meta charset="utf-8"><link rel="stylesheet" href="site.css"><article class="card">其他页面的作品</article></html>');
 await writeFile(resolve(fixture,'site.css'),'/* 保留作者文件 */\nbody{margin:0}#work{display:flex;gap:20px;padding:20px}.card{background:#d8e2d2;border-radius:8px;padding:16px;min-width:0} .card::after{content:"";display:block;height:4px;background:#75936a}@media(max-width:480px){#work{flex-direction:column}}');
-const browser=await chromium.launch({channel:'chrome',headless:true});
+const browser=await chromium.launch({channel:process.env.WEBCRAFT_CHANNEL||'chrome',headless:process.env.WEBCRAFT_HEADED!=='1'});
 const results=[];
 
 async function task(name,execute){
@@ -83,6 +83,7 @@ async function task(name,execute){
  try{
   await page.goto(process.env.WEBCRAFT_TEST_URL);
   await execute({page,frame,op,click,field,width,draw,handle,save,zip,measured});
+  assert.deepEqual(errors,[],'Unexpected editor browser errors');
   measured.success=true;
  }catch(error){measured.success=false;measured.blocker=error.message.split('\n')[0];}
  finally{
