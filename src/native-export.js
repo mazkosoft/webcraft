@@ -190,17 +190,19 @@ function safeStaticShape(doc,source){
  if(!tags.get('path')||references.some(id=>!gradients.has(id)))return null;
  return doc.importNode(svg,true);
 }
-function staticSnapshotNode(doc,model){
+function staticSnapshotNode(doc,model,embeddedStates){
  if(Object.hasOwn(model,'text'))return doc.createTextNode(model.text);
  const node=doc.createElement(model.tag);
+ if(model.states)embeddedStates.set(node,model.states);
  if(model.tag==='a'&&model.attrs?.href)node.setAttribute('href',model.attrs.href);
+ if(model.tag==='button')node.setAttribute('type','button');
  if(model.tag==='img'){
   node.setAttribute('src',model.attrs.src);node.setAttribute('alt',model.attrs.alt??'');
  }
  for(const [key,value] of Object.entries(model.styles))
   if(!style(node,key,value,''))return null;
  for(const child of model.children){
-  const built=staticSnapshotNode(doc,child);
+  const built=staticSnapshotNode(doc,child,embeddedStates);
   if(!built)return null;
   node.append(built);
  }
@@ -226,8 +228,8 @@ function addStaticVectorImage(doc,svg,plan){
  defs.after(image);
  return true;
 }
-function staticAddedNode(doc,plan){
- const node=plan.kind==='snapshot'?staticSnapshotNode(doc,plan.snapshot):
+function staticAddedNode(doc,plan,embeddedStates){
+ const node=plan.kind==='snapshot'?staticSnapshotNode(doc,plan.snapshot,embeddedStates):
   doc.createElement(plan.kind==='image'?'img':'div');
  if(!node)return null;
  node.setAttribute('data-studio-added',plan.id);
@@ -311,6 +313,7 @@ export function compileNativePage(html,patches,{runtimeScript=null,strict=false,
  const doc=new DOMParser().parseFromString(html,'text/html');
  for(const old of doc.querySelectorAll('script[data-studio-project-patches],script[data-studio-export-runtime]'))old.remove();
  const residuals={},applied=[],warnings=[],stateRules=[],responsiveRules=[],pendingBehaviors=[],appearanceRules=[],appearanceSequence={value:0};
+ const embeddedStates=new Map();
  const authoredOrderNodes=new Map();
  for(const patch of Object.values(patches))for(const key of patch.domOrder||[])
   if(!authoredOrderNodes.has(key))authoredOrderNodes.set(key,selectorNode(doc,key));
@@ -325,7 +328,7 @@ export function compileNativePage(html,patches,{runtimeScript=null,strict=false,
     const parent=plan.parent?selectorNode(doc,plan.parent):doc.body;
     const validParent=parent&&parent.namespaceURI==='http://www.w3.org/1999/xhtml'&&
      !['img','input','video','canvas','iframe','script','style'].includes(parent.localName);
-    const candidate=validParent?staticAddedNode(doc,plan):null;
+    const candidate=validParent?staticAddedNode(doc,plan,embeddedStates):null;
     if(candidate){
      parent.append(candidate);node=candidate;staticCreated=true;
      applied.push(selector+' · 原生静态新增'+(plan.kind==='text'?'文字':plan.kind==='image'?'图片':plan.kind==='snapshot'?'布局结构':'矢量图形'));
@@ -371,7 +374,7 @@ export function compileNativePage(html,patches,{runtimeScript=null,strict=false,
      const i=notDone.indexOf('domParent');if(i>=0)notDone.splice(i,1);
     }else fallback('domParent','无法安全编译 HTML 父子关系');
    }
-   const stateProperties=new Set(Object.values(native.states||{}).flatMap(css=>Object.keys(css||{})));
+   const stateProperties=new Set(Object.values(native.states||embeddedStates.get(node)||{}).flatMap(css=>Object.keys(css||{})));
    const nativeStyle=(key,value)=>style(node,key,value,stateProperties.has(key)?'':'important');
    if(Object.hasOwn(native,'text')){
     if(node.children.length===0){node.textContent=native.text;applied.push(selector+' · 文字');}
@@ -407,7 +410,7 @@ export function compileNativePage(html,patches,{runtimeScript=null,strict=false,
     }
    }
    if(native.behavior)pendingBehaviors.push({selector,node,behavior:native.behavior,binding:patch.binding});
-   if(native.states){const owner='native-'+stateRules.length;node.setAttribute('data-studio-state-owner',owner);stateRules.push(stateCSS(owner,native.states));applied.push(selector+' · 状态样式');}
+   if(native.states){embeddedStates.delete(node);const owner='native-'+stateRules.length;node.setAttribute('data-studio-state-owner',owner);stateRules.push(stateCSS(owner,native.states));applied.push(selector+' · 状态样式');}
    if(native.design){for(const [name,value] of Object.entries(native.design)){
     if(name==='hidden'||name==='deleted'){
      if(value===true){node.style.setProperty('display','none','important');applied.push(selector+' · 隐藏');}
@@ -473,6 +476,12 @@ export function compileNativePage(html,patches,{runtimeScript=null,strict=false,
   applied.push(key+' · 原生 HTML 子项顺序');
  }
  if(pendingBehaviors.length)appendNativeBehaviors(doc,pendingBehaviors,{path,residuals,applied,warnings});
+ for(const [node,states] of embeddedStates){
+  if(!doc.documentElement.contains(node))continue;
+  const owner='native-'+stateRules.length;
+  node.setAttribute('data-studio-state-owner',owner);
+  stateRules.push(stateCSS(owner,states));
+ }
  if(stateRules.length){const sheet=doc.createElement('style');sheet.setAttribute('data-studio-native-states','');sheet.textContent=stateRules.join('\n');(doc.head||doc.documentElement).append(sheet);}
  if(responsiveRules.length){const sheet=doc.createElement('style');sheet.setAttribute('data-studio-native-responsive','');sheet.textContent=responsiveRules.join('\n');(doc.head||doc.documentElement).append(sheet);}
  if(appearanceRules.length){const sheet=doc.createElement('style');sheet.setAttribute('data-webcraft-native-decorations','');sheet.textContent=appearanceRules.join('\n');(doc.head||doc.documentElement).append(sheet);}

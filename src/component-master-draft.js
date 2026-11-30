@@ -2,6 +2,7 @@ import {instantiateComponent} from './m5-component-model.js';
 import {validateSource,publicLayoutZones} from './source-project.js';
 import {esc} from './render.js';
 import {applyPublicLayout} from './m5-project-ops.js';
+import {portableSnapshotStates} from './native-responsive-layout.js';
 
 const documentHTML='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Component master</title><style>html,body{margin:0;min-height:100%;}*{box-sizing:border-box;}</style></head><body></body></html>';
 
@@ -64,9 +65,14 @@ export function createPublicLayoutDraft(project,layoutId){
 export function readComponentMasterArtwork(draft,locators={}){
  const patches=draft.branch.patches[draft.page]||{};
  const object=patches[draft.key];
+ const applyStates=(node,states)=>{
+  if(node?.tag!=='button'||Object.hasOwn(node,'text')||!portableSnapshotStates(states))
+   throw Error('只有可静态导出的按钮状态能保存到母版');
+  if(Object.keys(states).length)node.states=structuredClone(states);else delete node.states;
+ };
  if(!object?.element||object.design?.deleted||object.design?.hidden)
   throw Error('母版必须保留一个可见的根对象');
- if(Object.keys(object).some(field=>!['element','css','text','src','attributes','binding','design','color','background-color'].includes(field)))
+ if(Object.keys(object).some(field=>!['element','css','text','src','attributes','binding','design','color','background-color','states'].includes(field)))
   throw Error('母版根对象包含当前无法同步的编辑，请撤销该项后再保存');
  const artwork=structuredClone(object);
  if(artwork.element.kind==='text'&&typeof artwork.text==='string')artwork.element.text=artwork.text;
@@ -79,6 +85,7 @@ export function readComponentMasterArtwork(draft,locators={}){
  if(Number.isFinite(object.design?.fontSize))artwork.css['font-size']=object.design.fontSize+'px';
  if(object.design?.background)artwork.css['background-image']=object.design.background;
  const snapshot=artwork.element.snapshot;
+ if(object.states!==undefined)applyStates(snapshot,object.states);
  const removedPaths=new Map();
  if(snapshot&&artwork.attributes)Object.assign(snapshot.attrs,artwork.attributes);
  if(snapshot&&typeof artwork.text==='string'&&snapshot.children.length===1&&Object.hasOwn(snapshot.children[0],'text'))
@@ -90,13 +97,14 @@ export function readComponentMasterArtwork(draft,locators={}){
   if(Array.isArray(path)&&path.length>0)for(const index of path)node=node?.children?.[index];
   else node=null;
   if(node&&patch.design?.deleted&&!patch.element){removedPaths.set(path.join('/'),path);continue;}
-  if(!node||patch.element||Object.keys(patch).some(field=>!['css','text','src','attributes','binding','color','background-color'].includes(field)))
+  if(!node||patch.element||Object.keys(patch).some(field=>!['css','text','src','attributes','binding','color','background-color','states'].includes(field)))
    throw Error('此项子对象编辑无法合并到母版，请撤销该项后再保存');
   if(typeof patch.text==='string'){
    if(Object.hasOwn(node,'text'))node.text=patch.text;
    else if(node.children.length===1&&Object.hasOwn(node.children[0],'text'))node.children[0].text=patch.text;
    else throw Error('请选择单独的文字图层修改母版内容');
   }
+  if(patch.states!==undefined)applyStates(node,patch.states);
   if(!Object.hasOwn(node,'text')){
    if(patch.css)Object.assign(node.styles,patch.css);
    for(const property of ['color','background-color'])if(patch[property])node.styles[property]=patch[property];

@@ -1,5 +1,6 @@
 import {layoutProperties} from './layout-model.js';
 import {mediaFor} from './document-model.js';
+import {validateVisualStates} from './interaction-model.js';
 
 const responsiveCSS=new Set([...layoutProperties,'grid-row','grid-column',
  'background-color','background-image','border-color','border-style','border-width','border-radius',
@@ -49,13 +50,23 @@ export function snapshotImageSources(snapshot){
  visit(snapshot);return result;
 }
 export const siteSnapshotClasses=value=>typeof value==='string'&&value.length<=512&&value.split(' ').every(name=>/^hs-style-[\p{L}\p{N}_-]+$/u.test(name));
+// State metadata on portable snapshots is restricted to the editor's
+// appearance controls. No selector, script, URL or behavior is transferred.
+const portableStateProperties=new Set(['background-color','color','opacity','transform','box-shadow','border-color','border-radius']);
+export function portableSnapshotStates(states){
+ try{validateVisualStates(states);}catch{return false;}
+ return Object.entries(states).every(([name,entries])=>name==='transitionMs'||
+  Object.entries(entries).every(([key,value])=>portableStateProperties.has(key)&&value.length>0&&
+   value.length<=1000&&!/url\s*\(/i.test(value)&&(typeof CSS==='undefined'||typeof CSS.supports!=='function'||CSS.supports(key,value))));
+}
 /** Deliberately narrow: content blocks and explicit non-submitting buttons. */
 export function safeLayoutSnapshot(node,depth=0,count={value:0}){
  if(++count.value>40||depth>6||!node||typeof node!=='object'||Array.isArray(node))return false;
  if(Object.hasOwn(node,'text'))return Object.keys(node).length===1&&typeof node.text==='string'&&node.text.length<=10000;
- if(!snapshotTags.has(node.tag)||Object.keys(node).some(key=>!['tag','attrs','styles','children'].includes(key))||
+ if(!snapshotTags.has(node.tag)||Object.keys(node).some(key=>!['tag','attrs','styles','children','states'].includes(key))||
  !node.attrs||Array.isArray(node.attrs)||Object.keys(node.attrs).some(key=>!(key==='class'&&siteSnapshotClasses(node.attrs.class)||node.tag==='a'&&key==='href'||node.tag==='img'&&['src','alt'].includes(key)||node.tag==='button'&&key==='type'))||
  (node.tag==='button'&&node.attrs.type!=='button')||
+ (node.states!==undefined&&(node.tag!=='button'||!portableSnapshotStates(node.states)))||
  (node.tag==='img'&&(!snapshotRasterPath(typeof node.attrs.src==='string'?node.attrs.src.replace(/^(?:\.\.\/)+/,''):null)||
    node.attrs.alt!==undefined&&(typeof node.attrs.alt!=='string'||node.attrs.alt.length>500)||node.children?.length))||
  (node.tag==='a'&&(!node.attrs.href||!(/^(?:#[A-Za-z0-9_-]{1,80}|\/?(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.html?(?:#[A-Za-z0-9_-]{1,80})?|https:\/\/[a-z0-9.-]+(?:\/[^\s<>\"'\\]*)?)$/i.test(node.attrs.href))))||

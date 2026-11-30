@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {newNavigationMaster,instantiateComponent,validateComponents,updateNavigationMaster,validateComponentRef,validateProjectStyles,setComponentContent,syncComponentMaster,componentContentValues} from '../src/m5-component-model.js';
 import {validateSource,sourceFiles} from '../src/source-project.js';
-import {addInstance,applyInstanceOverride,duplicateHTMLPage,saveComponentSlot,editNestedMaster} from '../src/m5-project-ops.js';
+import {addCapturedComponent,addInstance,applyInstanceOverride,duplicateHTMLPage,saveComponentSlot,editNestedMaster} from '../src/m5-project-ops.js';
 import {packProjectComponents,importComponentPack} from '../src/m5-resource-pack.js';
 import {validateSourcePagePatchEdit} from '../src/source-project.js';
 const id=(n)=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
@@ -122,4 +122,29 @@ test('linked child masters update parent instances and travel with resource pack
  assert.equal(imported[0].nested[0],imported[1].id);
  editNestedMaster(p,parent.id,{removeIndex:0});
  assert.equal(p.patches[p.entry][inserted.key].element.snapshot.children.length,1);
+});
+
+
+test('captured button states stay portable and isolated from the authored tree',()=>{
+ const p=project();
+ const states={hover:{'background-color':'#663355'},focus:{opacity:'0.5'},transitionMs:150};
+ const captured={element:{kind:'snapshot',w:250,h:100,snapshot:{
+  tag:'section',attrs:{},styles:{},children:[{
+   tag:'button',attrs:{type:'button'},styles:{},states,children:[{text:'Preview'}]
+  }]
+ }}};
+ const master=addCapturedComponent(p,captured,{name:'Stateful control'});
+ addInstance(p,'index.html',master.id);
+ assert.deepEqual(master.template.element.snapshot.children[0].states,states);
+ const instance=Object.values(p.patches['index.html']).find(patch=>patch.componentRef?.masterId===master.id);
+ assert.deepEqual(instance.element.snapshot.children[0].states,states);
+ states.hover['background-color']='#ffffff';
+ assert.equal(instance.element.snapshot.children[0].states.hover['background-color'],'#663355');
+ assert.doesNotThrow(()=>validateSource(p));
+ const bad=structuredClone(master);
+ bad.template.element.snapshot.children[0].states.hover['background-image']='url(https://example.invalid/image.png)';
+ assert.throws(()=>validateComponents([bad]),/状态/);
+ delete bad.template.element.snapshot.children[0].states.hover['background-image'];
+ bad.template.element.snapshot.children[0].states.hover['background-color']='red;}';
+ assert.throws(()=>validateComponents([bad]),/状态/);
 });

@@ -3,7 +3,7 @@ import {applyDOMOrder as defaultDOMOrder} from './layout-structure.js';
 // Self-contained: serialized into preview/export. No editor UI is included in exports.
 export function applyDOMEffects(patches,rootRelative=false,gradientPaint,imageFillGeometry,applyDOMOrder=defaultDOMOrder,stateRules=renderVisualStateCSS,visibleActions=runVisibilityActions){
  const states=new Map(),created=new Map(),createdKinds=new Map(),snapshotText=new WeakMap(),motions=new Map(),textStates=new Map(),textTargets=new Map(),originalImportedHomes=new Map(),originalContainerOrder=new Map();let queued=false;
- let stateOverrides=new WeakMap();
+ let stateOverrides=new WeakMap(),visualByNode=new Map(),embeddedVisualByNode=new WeakMap();
  const remember=el=>{if(!states.has(el))states.set(el,{styles:new Map(),attrs:new Map(),text:el.textContent,used:new Set()});return states.get(el);};
  const radiusLonghands=['border-top-left-radius','border-top-right-radius','border-bottom-right-radius','border-bottom-left-radius'];
  const style=(el,key,value)=>{const s=remember(el);
@@ -30,13 +30,11 @@ export function applyDOMEffects(patches,rootRelative=false,gradientPaint,imageFi
  const stateIds=new WeakMap(),stateOwners=new Set(),behaviorBindings=new Map(),behaviorTargetStates=new Map();let stateSheet=null,stateSequence=0;
  function applyInteractiveStates(){
   const active=new Set(),rules=[];
-  for(const [selector,patch] of Object.entries(patches)){
-   const el=locate(selector);if(!el)continue;
-   if(patch.states&&Object.keys(patch.states).length){
-    let id=stateIds.get(el);if(!id){id='v'+(++stateSequence);stateIds.set(el,id);}
-    if(el.getAttribute('data-studio-state-owner')!==id)el.setAttribute('data-studio-state-owner',id);
-    active.add(el);rules.push(stateRules(id,patch.states));
-   }
+  for(const [el,states] of visualByNode){
+   if(!Object.keys(states).length)continue;
+   let id=stateIds.get(el);if(!id){id='v'+(++stateSequence);stateIds.set(el,id);}
+   if(el.getAttribute('data-studio-state-owner')!==id)el.setAttribute('data-studio-state-owner',id);
+   active.add(el);rules.push(stateRules(id,states));
   }
   for(const el of stateOwners)if(!active.has(el)&&el.isConnected)el.removeAttribute('data-studio-state-owner');
   stateOwners.clear();for(const el of active)stateOwners.add(el);
@@ -100,9 +98,6 @@ export function applyDOMEffects(patches,rootRelative=false,gradientPaint,imageFi
  function apply(){
   queued=false;paintTouched.clear();for(const state of textStates.values())state.used=false;for(const s of states.values())s.used.clear();
   stateOverrides=new WeakMap();
-  for(const [selector,patch] of Object.entries(patches))if(patch.states){
-   const el=locate(selector);if(el)stateOverrides.set(el,new Set(Object.values(patch.states).flatMap(css=>Object.keys(css||{}))));
-  }
   for(const [selector,patch]of Object.entries(patches).sort((a,b)=>depth(a[0])-depth(b[0]))){
    const variant=patch.variants?.[innerWidth<=480?'mobile':innerWidth<=991?'tablet':'desktop'],e=variant?.svg?{...patch.element,svg:variant.svg}:patch.element;if(!e||e.kind==='group')continue;
    let el=created.get(selector);if(el&&createdKinds.get(selector)!==e.kind){el.remove();created.delete(selector);el=null;}
@@ -141,6 +136,22 @@ export function applyDOMEffects(patches,rootRelative=false,gradientPaint,imageFi
     .map(([key])=>created.get(key)).filter(node=>node?.parentNode===document.body);
    if(regions.length)applyDOMOrder(document.body,regions,edge);
   }
+  // Resolve embedded state scopes only after editor-owned layers exist.
+  visualByNode=new Map();embeddedVisualByNode=new WeakMap();
+  const snapshotStates=(el,model)=>{
+   if(el?.nodeType!==1||!model?.tag||el.localName!==model.tag)return;
+   if(model.states){visualByNode.set(el,model.states);embeddedVisualByNode.set(el,model.states);}
+   model.children?.forEach((child,index)=>snapshotStates(el.childNodes[index],child));
+  };
+  for(const [key,patch] of Object.entries(patches))if(patch.element?.kind==='snapshot'){
+   const el=created.get(key);
+   if(el)snapshotStates(el.dataset.studioWrapped?el.firstElementChild:el,patch.element.snapshot);
+  }
+  for(const [key,patch] of Object.entries(patches))if(patch.states){
+   const el=locate(key);if(el)visualByNode.set(el,patch.states);
+  }
+  for(const [el,states] of visualByNode)
+   stateOverrides.set(el,new Set(Object.values(states).flatMap(css=>Object.keys(css||{}))));
   // Relocate only stable imported HTML nodes explicitly patched in source.
   // The original parent and sibling are kept inside this preview lifecycle,
   // so Undo or deletion of the patch restores the exact authored DOM order.
@@ -234,5 +245,7 @@ export function applyDOMEffects(patches,rootRelative=false,gradientPaint,imageFi
   for(const [el,m]of motions)if(!el.isConnected||![...Object.entries(patches)].some(([selector,p])=>p.motion&&locate(selector)===el)){m.animation.cancel();m.cleanup();motions.delete(el);}
  }
  apply();addEventListener('resize',apply);new MutationObserver(records=>{if(records.every(r=>r.target.closest?.('[data-studio-ui]')))return;if(!queued){queued=true;queueMicrotask(apply);}}).observe(document.documentElement,{subtree:true,childList:true,characterData:true});
+ apply.getVisualStates=el=>visualByNode.get(el);
+ apply.getEmbeddedVisualStates=el=>embeddedVisualByNode.get(el);
  apply.resetGeometryBase=keys=>{for(const key of keys){const el=locate(key),d=patches[key]?.design||{};if(el&&!['x','y','rotation','scaleX','scaleY'].some(k=>d[k]!==undefined))base.delete(el);}};return apply;
 }

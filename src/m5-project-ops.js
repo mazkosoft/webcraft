@@ -5,7 +5,7 @@ import {newNavigationMaster,instantiateComponent,syncComponentMaster,syncCompone
  updateNavigationMaster,createMasterFromPatch,detachComponent,setComponentOverride,setComponentContent,applyComponentContent,componentContentValues,
  validateComponents,validateProjectStyles,componentSlotCandidates,componentContentFields,setComponentVariant,componentBaseCSS,materializeComponentInstance} from './m5-component-model.js';
 import {remapEditorLocator,remapEditorPatchReferences} from './source-bindings.js';
-import {portableSnapshotStyle} from './native-responsive-layout.js';
+import {portableSnapshotStyle,portableSnapshotStates} from './native-responsive-layout.js';
 import {validatePresetStyle} from './style-presets.js';
 import {managedSiteTheme,planSiteTheme} from './site-design-theme.js';
 import {basicLayouts,buildBasicLayout,nextPageSlug} from './basic-layouts.js';
@@ -206,7 +206,8 @@ export function addCapturedComponent(project,patch,{name,license='原创'}){
   }
   const styles=Object.fromEntries(Object.entries(node.styles||{}).filter(([key,value])=>portableSnapshotStyle(key,value)));
   if(root)for(const key of ['position','left','top','right','bottom','width','height','translate','rotate','scale','transform','transform-origin','margin-top','margin-right','margin-bottom','margin-left'])delete styles[key];
-  return {tag:node.tag,attrs,styles,children:node.children.map(child=>normalize(child))};
+  if(node.states!==undefined&&(node.tag!=='button'||!portableSnapshotStates(node.states)))fail('此按钮状态包含不能随组件导出的样式');
+  return {tag:node.tag,attrs,styles,children:node.children.map(child=>normalize(child)),...(node.states?{states:structuredClone(node.states)}:{})};
  }
  const snapshot=normalize(source.snapshot,true);
  const master=createMasterFromPatch({element:{kind:'snapshot',snapshot,x:0,y:0,w:source.w,h:source.h}},{id:id(),name,category:'复合组件',license});
