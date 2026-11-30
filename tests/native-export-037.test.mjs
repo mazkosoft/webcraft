@@ -120,4 +120,5 @@ test('unsupported and unsafe decoration data never receives partial static CSS',
   assert.equal(planStaticAppearance({before:{css}}),null);
  }
  assert.deepEqual(planStaticAppearance({before:null,after:{name:'Metadata only'}}),[]);
+ assert.deepEqual(planStaticAppearance({before:{gradient:null,css:{'background-color':'#f04466','background-image':'none'}}}),[{part:'before',css:'background-color:#f04466 !important;background-image:none !important;'}]);
 });

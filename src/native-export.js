@@ -104,7 +104,7 @@ export function planStaticAppearance(items,variants={}){
  const result=[];
  for(const [part,item] of Object.entries(items)){
   if(!item)continue;
-  if(item.gradient!==undefined)return null;
+  if(item.gradient!=null)return null;
   const css={...item.css};
   if(item.hidden)css.display='none';
   const declarations=[];

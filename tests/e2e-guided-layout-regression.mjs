@@ -35,9 +35,12 @@ async function drag(locator,dx){
    return {handle:el.dataset.handle,hit:hit.dataset.handle,x:r.x+r.width/2,y:r.y+r.height/2};
   });
   if(inner){
-   const frameBox=await page.locator('#source-frame').boundingBox();
+   const frameBox=await page.locator('#source-frame').evaluate(el=>{
+    const r=el.getBoundingClientRect(),sx=r.width/el.offsetWidth,sy=r.height/el.offsetHeight;
+    return {x:r.x+el.clientLeft*sx,y:r.y+el.clientTop*sy,sx,sy};
+   });
    if(frameBox){
-    const x=frameBox.x+inner.x,y=frameBox.y+inner.y;
+    const x=frameBox.x+inner.x*frameBox.sx,y=frameBox.y+inner.y*frameBox.sy;
     const outer=await page.evaluate(({x,y})=>{const el=document.elementFromPoint(x,y);return {id:el?.id,tag:el?.localName,className:typeof el?.className==='string'?el.className:''};},{x,y});
     if(outer.id==='source-frame'){point={inner,outer,x,y};break;}
    }
@@ -48,7 +51,18 @@ async function drag(locator,dx){
  const {inner,outer,x,y}=point;
  console.log('guided handle hit',JSON.stringify({inner,outer,x,y}));
  assert.equal(inner.hit,inner.handle);assert.equal(outer.id,'source-frame');
+ const frame=page.frames().find(f=>f.parentFrame());
+ await frame.evaluate(()=>{
+  window.__qaGuidePointer=[];
+  for(const type of ['pointerdown','pointerup'])document.addEventListener(type,e=>{
+   const node=e.composedPath()[0];
+   window.__qaGuidePointer.push({type,x:e.clientX,y:e.clientY,handle:node?.dataset?.handle||null});
+  },true);
+ });
  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y,{steps:8});await page.mouse.up();
+ const events=await frame.evaluate(()=>window.__qaGuidePointer);
+ console.log('guided actual pointer events',JSON.stringify(events));
+ assert.equal(events.find(e=>e.type==='pointerdown')?.handle,inner.handle,'physical pointer must reach the intended shadow handle');
 }
 try{
  await page.goto(process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:48236');
