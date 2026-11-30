@@ -28,7 +28,7 @@ jobs:
           node-version: '22'
       - name: Install Playwright for QA only
         run: |
-          npm install --no-save --package-lock=false playwright
+          npm install --no-save --package-lock=false playwright jszip
           npx playwright --version
           if ! command -v google-chrome >/dev/null; then npx playwright install --with-deps chrome; fi
       - name: Current targeted Chrome suites
