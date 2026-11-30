@@ -26,3 +26,10 @@ test('validates indices and single-entry replacement',()=>{
 test('a disabled background layer keeps the remaining layer and slot order',()=>{assert.equal(editCSSList('linear-gradient(red,blue), url("x.png")',0,'none'),'none, url("x.png")');});
 
 test('background shorthand retains image layers when variables prevent CSSOM expansion',()=>{assert.equal(backgroundImageValue({background:'linear-gradient(180deg,var(--top),var(--bottom)) center / cover no-repeat'}),'linear-gradient(180deg,var(--top),var(--bottom))');assert.equal(backgroundImageValue({background:'url("a,b.png") left top, linear-gradient(red,blue) #fff'}),'url("a,b.png"), linear-gradient(red,blue)');assert.equal(backgroundImageValue({background:'var(--paint)'}),'var(--paint)');assert.equal(backgroundImageValue({background:'#fff'}),'none');assert.equal(backgroundImageValue({background:'red','background-image':'none'}),'none');});
+
+import {parsePixelBoxShadow} from '../src/css-paint-model.js';
+test('pixel box shadow controls preserve explicit color and inset and reject nonpixel or unresolved values',()=>{
+ assert.deepEqual(parsePixelBoxShadow('inset rgba(0, 0, 0, .4) 0 2.5px 6px -1px'),{values:[0,2.5,6,-1],color:'rgba(0, 0, 0, .4)',inset:true});
+ assert.deepEqual(parsePixelBoxShadow('1px 2px #fff'),{values:[1,2,0,0],color:'#fff',inset:false});
+ for(const raw of ['1em 2px #fff','1 2px #fff','0 2px var(--shadow)','0 2px','0 2px -1px #fff','none'])assert.equal(parsePixelBoxShadow(raw),null);
+});

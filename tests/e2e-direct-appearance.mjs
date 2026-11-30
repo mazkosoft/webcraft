@@ -76,4 +76,17 @@ await page.locator('[data-dom-tool=gradient]').click();const handle=f().locator(
  await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.appearanceTarget==='after');
  assert.equal(await css('#b','background-image','::after'),otherPaint);
  assert.deepEqual(errors,[]);
- console.log('PASS removing an imported decoration gradient clears only that instance and undo restores the source gradient');}catch(error){await page.screenshot({path:resolve(out,'failure.png')});console.log('ERRORS',errors);throw error;}finally{await browser.close();}
+ console.log('PASS removing an imported decoration gradient clears only that instance and undo restores the source gradient');
+ await page.locator('[data-category=layer-effects]').click();
+ const shadow=page.locator('.local-shadow-stack');
+ await shadow.locator('[data-css-paint-add=box-shadow]').click();
+ await live().waitForFunction(()=>getComputedStyle(document.querySelector('#a'),'::after').boxShadow!=='none');
+ await shadow.locator('[data-shadow-inset]').check();
+ await live().waitForFunction(()=>getComputedStyle(document.querySelector('#a'),'::after').boxShadow.includes('inset'));
+ assert.equal(await css('#b','box-shadow','::after'),'none');
+ assert.equal(await css('#a','box-shadow'),'none');
+ await page.locator('#source-undo').click();
+ await live().waitForFunction(()=>!getComputedStyle(document.querySelector('#a'),'::after').boxShadow.includes('inset'));
+ assert.notEqual(await css('#a','box-shadow','::after'),'none');
+ assert.deepEqual(errors,[]);
+ console.log('PASS native decoration local shadow stack supports inset without changing owner or siblings and undo restores outer shadow');}catch(error){await page.screenshot({path:resolve(out,'failure.png')});console.log('ERRORS',errors);throw error;}finally{await browser.close();}

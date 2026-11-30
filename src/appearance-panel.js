@@ -3,6 +3,7 @@ import {validateStyleValue,validateCSSMap} from './structural-model.js';
 import {parseColor,cssColor} from './color-model.js';
 import {cleanStyle} from './model.js';
 import {parseShadowFilter,editShadowStack} from './shadow-stack.js';
+import {createCSSPaintPanel} from './css-paint-panel.js';
 export const cssGroups=[
  ['外观与文字',[['opacity','透明度','number'],['background-color','背景','text'],['color','文字颜色','text'],['font-family','字体','text'],['font-size','字号','text'],['font-weight','字重','text'],['line-height','行高','text'],['letter-spacing','字距','text'],['text-align','对齐','left|center|right|justify'],['text-decoration','文字装饰','none|underline|line-through']]],
  ['布局与间距',[['display','布局','block|flex|grid|inline-block|inline-flex|none'],['position','定位','static|relative|absolute|fixed|sticky'],['padding','内边距','text'],['margin','外边距','text'],['gap','间距','text'],['flex-direction','排列方向','row|column|row-reverse|column-reverse'],['justify-content','主轴对齐','normal|flex-start|center|flex-end|space-between|space-around|space-evenly'],['align-items','交叉轴对齐','normal|stretch|flex-start|center|flex-end|baseline'],['grid-template-columns','网格列','text'],['overflow','溢出','visible|hidden|auto|scroll'],['width','CSS 宽度','text'],['height','CSS 高度','text'],['min-width','最小宽度','text'],['max-width','最大宽度','text']]],
@@ -11,7 +12,7 @@ export const cssGroups=[
 export const cssProperties=new Set(cssGroups.flatMap(([,fields])=>fields.map(([key])=>key)).concat(['background-image']));
 export function validateCSS(value){return validateCSSMap(value);}
 
-export function createAppearancePanel(root,{get,set,notice,background=()=>{}}){const document=root.ownerDocument;
+export function createAppearancePanel(root,{get,set,notice,background=()=>{},shared=()=>false}){const document=root.ownerDocument;
  let computed={},available=false,vector=false,svgCSS=false,multiple=false,empty=false;
  const groups=[
   {id:'svgpaint',title:'SVG 填充与描边',open:true,fields:[['fill','填充','color'],['stroke','描边','color'],['stroke-width','线宽','number','px']]},
@@ -22,7 +23,7 @@ export function createAppearancePanel(root,{get,set,notice,background=()=>{}}){c
   {id:'sides',title:'四侧间距',open:false,fields:[['padding-top','上留白','number','px'],['padding-right','右留白','number','px'],['padding-bottom','下留白','number','px'],['padding-left','左留白','number','px'],['margin-top','上间距','number','px'],['margin-right','右间距','number','px'],['margin-bottom','下间距','number','px'],['margin-left','左间距','number','px']]},
   {id:'advanced',title:'高级网页布局',open:false,fields:[['display','容器布局','block:常规排版|flex:自动排列|grid:网格排列|none:隐藏'],['position','定位方式','static:跟随排版|relative:相对原位|absolute:脱离排版|fixed:固定屏幕|sticky:吸附滚动'],['left','横向位置','text'],['top','纵向位置','text'],['right','距右侧','text'],['bottom','距底部','text'],['transform','旋转与缩放（CSS）','text'],['grid-template-columns','网格列宽','text'],['overflow','超出边界','visible:显示|hidden:裁切|auto:自动滚动'],['width','网页宽度','text'],['height','网页高度','text'],['min-width','最小宽度','text'],['max-width','最大宽度','text'],['min-height','最小高度','text'],['max-height','最大高度','text'],['aspect-ratio','宽高比例','text'],['filter','自定滤镜','text'],['transform-origin','旋转缩放中心','text']]}
  ];
- const modules=[];let shadowRoot=null,paintControls=null,cornerControls=null,fillAlpha=null;root.className='appearance-pane';const status=document.createElement('p');status.className='appearance-status';root.append(status);
+ const modules=[];let shadowRoot=null,localShadowRoot=null,localShadowPanel=null,paintControls=null,cornerControls=null,fillAlpha=null;root.className='appearance-pane';const status=document.createElement('p');status.className='appearance-status';root.append(status);
  function change(e){const key=e.target.dataset.css;if(!key||!available||e.target.disabled)return;let value=e.exactCSS??e.target.value.trim(),next={...get()};const spec=groups.flatMap(g=>g.fields).find(f=>f[0]===key);try{if(e.target.type==='color')value=cssColor(value,Number(e.target.dataset.alpha??1));else if(e.exactCSS===undefined&&e.target.type==='number'&&value)value=numericCSSValue(key,value,next[key]??computed[key],spec[3]);if(value){if(!CSS.supports(key,value))throw new Error('此数值不适用于“'+spec[1]+'”');if(vector&&key==='box-shadow'){next.filter=value==='none'?'none':'drop-shadow('+value+')';delete next['box-shadow'];}else if(key==='border-radius')next=uniformRadiusEdit(next,value);else next[key]=value;}else delete next[key];validateCSS(next);set(next);e.target.removeAttribute('aria-invalid');return true;}catch(error){e.target.setAttribute('aria-invalid','true');notice(error.message);return false;}}
  for(const group of groups){const section=document.createElement('section');section.className='appearance-fields-section';section.innerHTML='<div class="appearance-fields">'+group.fields.map(([key,label,type,unit])=>'<label>'+label+(type.includes('|')?'<select data-css="'+key+'"><option value="">保持原样</option>'+type.split('|').map(v=>{const i=v.indexOf(':');return '<option value="'+v.slice(0,i)+'">'+v.slice(i+1)+'</option>';}).join('')+'</select>':'<input data-css="'+key+'" type="'+type+'" '+(type==='number'?'step="'+(key==='letter-spacing'?'.1':'1')+'" '+(key==='opacity'?'min="0" max="100"':''):'')+'>'+ (unit?'<small class="field-unit">'+unit+'</small>':''))+'</label>').join('')+'</div><button class="appearance-reset">恢复此分类默认值</button>';section.addEventListener('change',change);section.addEventListener('input',e=>{if(section.closest('.is-scrubbing'))change(e);});section.querySelector('button').onclick=()=>{const next={...get()};for(const [key]of group.fields)delete next[key];if(group.id==='effects')delete next['background-image'];if(group.id==='layer-effects'&&vector)delete next.filter;set(next);render();};if(group.id==='effects'){const modes=document.createElement('div');modes.className='background-modes';modes.innerHTML='<span>背景填充</span><div class="choice-buttons"><button data-background-mode="none">无</button><button data-background-mode="solid">纯色</button><button data-background-mode="gradient">渐变</button></div>';modes.onclick=e=>{const button=e.target.closest('[data-background-mode]');if(button)background(button.dataset.backgroundMode);};section.prepend(modes); // Keep the actual fields inside the original delegated change listener.
  const fields=section.querySelector('.appearance-fields');
@@ -52,6 +53,12 @@ export function createAppearancePanel(root,{get,set,notice,background=()=>{}}){c
  const sample=document.createElement('div');sample.className='ux-corner-sample';sample.setAttribute('aria-hidden','true');diagram.append(sample);
  cornerControls.append(uniform,diagram);fields.append(cornerControls);
  }if(group.id==='layer-effects'){shadowRoot=document.createElement('div');shadowRoot.className='shadow-stack-editor';shadowRoot.innerHTML='<div class="shadow-stack-head"><strong>多重投影 · 从上到下叠加</strong><button type="button" data-shadow-action="add">+ 添加投影</button></div><div class="shadow-stack-list"></div><small class="shadow-stack-note" role="status"></small>';section.append(shadowRoot);
+ localShadowRoot=document.createElement('div');localShadowRoot.className='css-paint-stack local-shadow-stack';localShadowRoot.hidden=true;
+ section.append(localShadowRoot);
+ localShadowPanel=createCSSPaintPanel(localShadowRoot,{properties:['box-shadow'],get,getComputed:()=>computed,set:next=>{
+  if(!available||multiple||vector||svgCSS||shared())return;
+  try{if(!CSS.supports('box-shadow',next['box-shadow']))throw Error('不支持的阴影');validateCSS(next);set(next);}catch(error){notice(error.message);}
+ }});
 }root.append(section);modules.push({...group,element:section,reset:section.querySelector('button.appearance-reset'),inputs:[...section.querySelectorAll('[data-css]')]});}
  // Each numeric control keeps its fast scrub/input path, with an explicit inline
  // CSS-value editor for exact units, shorthand values, calc() and variables.
@@ -72,6 +79,7 @@ export function createAppearancePanel(root,{get,set,notice,background=()=>{}}){c
  }
 
  function renderShadows(){
+  if(localShadowRoot){localShadowRoot.hidden=!available||multiple||vector||svgCSS||shared();if(!localShadowRoot.hidden)localShadowPanel.render();}
   if(!shadowRoot)return;
   shadowRoot.hidden=!vector||!available||multiple;
   if(shadowRoot.hidden)return;

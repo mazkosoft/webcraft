@@ -50,3 +50,16 @@ export function backgroundImageValue(css={}){
   return 'none';
  }).join(', ')||'none';
 }
+
+/** Only expose numeric controls for explicitly colored, pixel-based shadows. */
+export function parsePixelBoxShadow(entry){
+ if(typeof entry!=='string')return null;
+ const color=entry.match(/rgba?\([^)]*\)|#[a-f0-9]{3,8}\b|\b(?:black|white|transparent)\b/i)?.[0];
+ if(!color)return null;
+ const rest=entry.replace(color,'').trim(),inset=/\binset\b/i.test(rest);
+ const tokens=rest.replace(/\binset\b/i,'').trim().split(/\s+/);
+ if(tokens.length<2||tokens.length>4||tokens.some(t=>!/^[-+]?(?:\d*\.)?\d+px$/i.test(t)&&!/^[-+]?0(?:\.0+)?$/.test(t)))return null;
+ const values=tokens.map(parseFloat);while(values.length<4)values.push(0);
+ if(values.some(v=>!Number.isFinite(v))||values[2]<0)return null;
+ return {values,color,inset};
+}
