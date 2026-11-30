@@ -47,6 +47,31 @@ try{
  await live().waitForFunction(()=>Math.abs(document.querySelector('#card').getBoundingClientRect().width-258)<1);
  assert.equal(await fixed.getAttribute('aria-pressed'),'false');
  await page.screenshot({path:resolve(out,'responsive-size-reset.png')});
+ // Real editable constraint fields retain the authored value, not a measured
+ // placeholder, and never leak an unsaved draft into another target.
+ await openDetails('.layout-advanced:has(.layout-size-group)');
+ await openDetails('.layout-dimension-limits');
+ const property=page.locator('[data-size-constraint]'),value=page.locator('[data-size-constraint-value]');
+ await property.selectOption('max-width');
+ assert.equal(await value.inputValue(),'');
+ await value.fill('180px');await value.press('Enter');
+ await live().waitForFunction(()=>document.querySelector('#card').style.maxWidth==='180px');
+ await live().waitForFunction(()=>Math.abs(document.querySelector('#card').getBoundingClientRect().width-180)<1);
+ await page.waitForFunction(()=>document.querySelector('[data-size-constraint-value]')?.value==='180px');
+ await value.fill('999px');
+ await page.locator('[data-dom-select="#shell"]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-size-constraint-value]')?.value!=='999px');
+ await page.locator('[data-dom-select="#card"]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-size-constraint-value]')?.value==='180px');
+ await value.fill('240px');await value.press('Escape');assert.equal(await value.inputValue(),'180px');
+ await resize(1200);
+ await live().waitForFunction(()=>Math.abs(document.querySelector('#card').getBoundingClientRect().width-360)<1);
+ assert.equal((await read()).max,'');
+ await resize(430);
+ await live().waitForFunction(()=>document.querySelector('#card').style.maxWidth==='180px');
+ await value.fill('none');await value.press('Enter');
+ await live().waitForFunction(()=>document.querySelector('#card').style.maxWidth==='none'&&Math.abs(document.querySelector('#card').getBoundingClientRect().width-258)<1);
+ console.log('PASS explicit maximum width, keyboard apply/cancel, unsaved draft isolation and responsive constraint restoration');
  assert.deepEqual(errors,[]);
  console.log('PASS real imported percentage width: mobile fixed override, desktop inheritance, reset and responsive resize');
 }finally{await page.screenshot({path:resolve(out,'last-state.png')}).catch(()=>{});await browser.close();}

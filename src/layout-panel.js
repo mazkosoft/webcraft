@@ -116,6 +116,21 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
  if(size){const more=document.createElement('details');more.className='layout-advanced';more.innerHTML='<summary>尺寸适应与高级转换</summary>';size.before(more);more.append(size);}
  let state=null,signature='',trackSignature='',trackAxis='column',linked=true,lastTarget=null,draggingChild=null,pendingFocusKey=null,pendingTrackFocus=null,trackDrag=null;
  const valid=()=>{const s=getState();return s.enabled?s:null;};
+ const sizeProperty=element.querySelector('[data-size-constraint]'),sizeValue=element.querySelector('[data-size-constraint-value]'),sizeApply=element.querySelector('[data-apply-size-constraint]');
+ let constraintContext=null,constraintDirty=false;
+ function syncConstraint(s){
+  const property=sizeProperty.value;
+  const key=JSON.stringify([s.targetKey,!!s.shared,!!s.local,s.local?breakpointFor(s.width||1440):null,property]);
+  if(key!==constraintContext){constraintContext=key;constraintDirty=false;}
+  const own=s.own?.[property],computed=s.css?.[property];
+  sizeProperty.disabled=sizeValue.disabled=sizeApply.disabled=!s.enabled||!!s.locked;
+  if(!constraintDirty)sizeValue.value=own??'';
+  sizeValue.placeholder=computed!==undefined&&computed!==''?'当前计算值：'+computed:'如 60%、320px、auto、none';
+  sizeValue.title=own!==undefined?'当前编辑范围的 CSS 声明':'未明确设置覆盖；输入新值才会修改 CSS';
+ }
+ sizeValue.addEventListener('input',()=>{constraintDirty=true;});
+ sizeProperty.addEventListener('change',()=>{syncConstraint(getState());});
+ sizeValue.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();constraintDirty=false;syncConstraint(getState());}else if(event.key==='Enter'&&!sizeApply.disabled){event.preventDefault();sizeApply.click();}});
  const layoutReview=createLayoutIntentReview({
   host:element,getState,apply,notice,refresh:()=>refresh()
  });
@@ -123,10 +138,10 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   try{
    const s=valid();if(!s)return;
    const plan=planLayoutIntent(s,action,value);
-   if(plan.noChange)return;
-   if(plan.requiresReview){layoutReview.present(plan);return;}
-   apply({...s.own,...plan.delta});
-  }catch(error){notice(error.message);refresh();}
+   if(plan.noChange)return true;
+   if(plan.requiresReview){layoutReview.present(plan);return true;}
+   apply({...s.own,...plan.delta});return true;
+  }catch(error){notice(error.message);refresh();return false;}
  }
  function setPadding(side,value){
   try{const s=valid();if(!s)return;const sides=linked?['top','right','bottom','left']:[side];const delta={};for(const name of sides){const key='padding-'+name;delta[key]=layoutEdit({},key,value)[key];}
@@ -138,7 +153,11 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   const button=event.target.closest('button');if(!button)return;
   if(button.dataset.layoutFold){folds=setLayoutSection(folds,button.dataset.layoutFold,!folds[button.dataset.layoutFold]);syncFolds();storeFolds();return;}
   if(button.hasAttribute('data-layout-fill-space')){applyAction('fill-space',true);return;}
-  if(button.hasAttribute('data-apply-size-constraint')){applyAction('size-constraint',{property:element.querySelector('[data-size-constraint]').value,value:element.querySelector('[data-size-constraint-value]').value});return;}
+  if(button.hasAttribute('data-apply-size-constraint')){
+   const value=sizeValue.value,property=sizeProperty.value;
+   if(applyAction('size-constraint',{property,value})){constraintDirty=false;syncConstraint(getState());}
+   return;
+  }
   if(button.dataset.layoutEdit)applyAction(button.dataset.layoutEdit,button.dataset.value);
   else if(button.hasAttribute('data-layout-align')){
    const n=Number(button.dataset.layoutAlign);applyAction('alignment',{horizontal:positionValues[n%3],vertical:positionValues[Math.floor(n/3)]});
@@ -291,6 +310,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
  // Keep native focused numbers stable while canvas selection/paint refreshes.
  function refresh(){
   state=getState();const s=state,css={...s.css,...s.own},d=layoutDescription(css);
+  syncConstraint(s);
   const paddingContext=JSON.stringify([s.targetKey,!!s.shared,!!s.local,s.local?breakpointFor(s.width||1440):null]);
   if(paddingContext!==lastTarget){lastTarget=paddingContext;linked=paddingLinkDefault(css);const link=element.querySelector('[data-layout-padding-link]');link.setAttribute('aria-pressed',String(linked));link.textContent=linked?'四边联动':'分别编辑';}
   element.querySelector('.layout-impact').textContent=s.shared?'共享样式 · 多对象生效':s.local?'当前对象 · 仅此宽度档':'当前对象 · 所有宽度';
