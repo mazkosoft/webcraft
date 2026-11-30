@@ -41,6 +41,22 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
   await drag(tab('resources'),{x:preview.x+preview.width*.72,y:preview.y+preview.height*.65});assert.equal(await side('resources'),'float');assert.equal(await groupOf('resources'),null);
   await drag(panel('resources').locator('.dock-header>span'),tab('pages'));assert.equal(await side('resources'),'float');assert.equal(await groupOf('resources'),floatingGroup);await screenshot('09-float-merge');
   await drag(groupMove(floatingGroup),tab('properties'));assert.equal(await side('pages'),'right');assert.equal(await groupOf('pages'),await groupOf('properties'));assert.equal(await groupOf('resources'),await groupOf('properties'));assert.equal(await groupOf('styles'),await groupOf('properties'));await screenshot('10-whole-dock');
-  assert.deepEqual(errors,[]);console.log(channel+' UX05/06 dock identity, drag, split, whole-group float/merge/dock, cancellation, persistence and reset PASS');
+  // UX07: the layout professional panel owns the original controls, not a clone.
+  await page.evaluate(()=>window.__originalLayoutModule=document.querySelector('[data-module=layout]'));
+  await page.locator('[data-category=layout]').click();
+  const professional=panel('professional-layout');
+  await professional.waitFor();
+  assert.equal(await professional.locator('[data-module=layout]').count(),1);
+  assert(await page.evaluate(()=>window.__originalLayoutModule===document.querySelector('[data-module=layout]')));
+  assert.equal(await page.locator('.source-inspector [data-module=layout]').count(),0);
+  assert.equal(await page.locator('[data-module=layout]').count(),1);
+  const professionalGroup=await groupOf('professional-layout');
+  assert.equal(professionalGroup,'right-professional');
+  await drag(tab('professional-layout'),{x:preview.x+preview.width*.58,y:preview.y+preview.height*.5});
+  assert.equal(await side('professional-layout'),'float');await screenshot('11-professional-layout');
+  await professional.locator('.dock-hide').click();
+  assert.equal(await page.locator('.source-inspector [data-module=layout]').count(),1);
+  assert(await page.evaluate(()=>window.__originalLayoutModule===document.querySelector('[data-module=layout]')));
+  assert.deepEqual(errors,[]);console.log(channel+' UX05/06/07 dock identity, drag, split, whole-group float/merge/dock, cancellation, persistence and reset PASS');
  }catch(error){await page?.screenshot({path:resolve(output,channel+'-failure.png')}).catch(()=>{});throw error;}finally{await browser.close();}
 }

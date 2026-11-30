@@ -131,13 +131,13 @@
 #source-workbench .source-inspector .inspector-target-kind{font-size:10px;color:#999;margin:1px 0 3px;}
 #source-workbench .source-inspector .selection-path{margin:0;padding:2px 0 4px;min-height:0;gap:3px;font-size:10px}
 #source-workbench .source-inspector .selection-path button{min-height:19px;height:19px;padding:0 3px;border:0;background:transparent;color:#aaa;white-space:nowrap;font-size:10px}
-#source-workbench .source-inspector .parameter-module{margin:0;padding:0 3px;border-bottom:1px solid #414141;border-radius:0;background:transparent}
-#source-workbench .source-inspector .parameter-module>summary{min-height:33px;height:33px;line-height:1.25;padding:3px 0;gap:5px;color:#dedede;font-size:13px;font-weight:400;border:0;background:transparent}
-#source-workbench .source-inspector .parameter-module>summary>span:nth-of-type(2){font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#source-workbench .source-inspector .parameter-module>summary>button{opacity:0;height:19px;min-height:19px;min-width:15px;padding:0 3px;flex:none;}
-#source-workbench .source-inspector .parameter-module>summary:is(:hover,:focus-within)>button{opacity:1}
-#source-workbench .source-inspector .parameter-module>summary>.module-grip{opacity:.3}
-#source-workbench .source-inspector .parameter-module-content{padding:3px 2px 9px;min-width:0}
+#source-workbench :is(.source-inspector,.professional-inspector) .parameter-module{margin:0;padding:0 3px;border-bottom:1px solid #414141;border-radius:0;background:transparent}
+#source-workbench :is(.source-inspector,.professional-inspector) .parameter-module>summary{min-height:33px;height:33px;line-height:1.25;padding:3px 0;gap:5px;color:#dedede;font-size:13px;font-weight:400;border:0;background:transparent}
+#source-workbench :is(.source-inspector,.professional-inspector) .parameter-module>summary>span:nth-of-type(2){font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#source-workbench :is(.source-inspector,.professional-inspector) .parameter-module>summary>button{opacity:0;height:19px;min-height:19px;min-width:15px;padding:0 3px;flex:none;}
+#source-workbench :is(.source-inspector,.professional-inspector) .parameter-module>summary:is(:hover,:focus-within)>button{opacity:1}
+#source-workbench :is(.source-inspector,.professional-inspector) .parameter-module>summary>.module-grip{opacity:.3}
+#source-workbench :is(.source-inspector,.professional-inspector) .parameter-module-content{padding:3px 2px 9px;min-width:0}
 #source-workbench .source-inspector .transform-parameters>.dom-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 6px;margin:0 0 5px}
 #source-workbench .source-inspector .transform-parameters>.dom-fields>label:has(input[type=number]){display:grid;grid-template-columns:minmax(0,1fr);gap:0;position:relative;background:#404040;border-radius:3px;min-height:29px;height:29px;overflow:hidden}
 #source-workbench .source-inspector .transform-parameters>.dom-fields>label:has(input[type=number])>.numeric-caption{position:absolute;left:7px;top:0;height:29px;line-height:29px;z-index:1;padding:0 2px 0 0;color:#c1c1c1;font-size:12px;white-space:nowrap}
@@ -148,20 +148,20 @@
 #source-workbench .source-inspector .transform-parameters>.dom-fields .field-unit{right:5px;font-size:10px;width:15px;color:#a6a6a6}
 #source-workbench .source-inspector .transform-parameters .common-opacity{border:0;margin:3px 0;padding:0;max-width:none}
 #source-workbench .source-inspector .transform-parameters .common-opacity>label{width:100%;min-height:24px;margin:0}
-#source-workbench .source-inspector .ux-transform-more{margin:2px 0}
-#source-workbench .source-inspector .ux-transform-more>summary{min-height:23px;font-size:11px;padding:2px 0;color:#aaa}
+#source-workbench :is(.source-inspector,.professional-inspector) .ux-transform-more{margin:2px 0}
+#source-workbench :is(.source-inspector,.professional-inspector) .ux-transform-more>summary{min-height:23px;font-size:11px;padding:2px 0;color:#aaa}
 #source-workbench .source-inspector .object-layout-modes{padding:3px 0 0;margin:2px 0;gap:3px;border:0}
 #source-workbench .source-inspector .object-layout-modes>button{min-height:23px;font-size:10px;flex:1}
-#source-workbench .source-inspector [data-module=effects] .ux-paint-controls:not([hidden]){grid-template-columns:64px minmax(0,1fr);gap:8px}
-#source-workbench .source-inspector [data-module=effects] .ux-paint-swatches{min-height:72px}
-#source-workbench .source-inspector [data-module=effects] .ux-paint-swatches .ux-fill-field{left:23px;top:1px}
-#source-workbench .source-inspector [data-module=effects] .ux-paint-swatches .ux-stroke-field{left:1px;top:19px}
-#source-workbench .source-inspector [data-module=effects] .ux-fill-preview{height:27px;min-height:27px;border-radius:3px;border:1px solid #777}
-#source-workbench .source-inspector [data-module=effects] .ux-paint-settings .choice-buttons button{min-height:23px;height:23px;padding:0 3px;font-size:10px;border:0;background:#3b3b3b}
-#source-workbench .source-inspector [data-module=effects] .ux-paint-settings .choice-buttons button[aria-pressed=true]{background:#575757;color:#fff}
-#source-workbench .source-inspector [data-module=effects] .ux-corner-diagram{grid-template-columns:minmax(0,1fr) minmax(30px,47px) minmax(0,1fr);grid-template-rows:28px 28px;gap:5px 7px}
-#source-workbench .source-inspector [data-module=effects] .ux-corner-diagram>label input[type=number]{background:#404040;border:1px solid #494949;border-radius:3px;font-size:12px;height:26px;min-height:26px;padding:0 17px 0 2px!important}
-#source-workbench .source-inspector .ux-corner-sample{height:43px;border:1.5px solid #a4a4a4;background:transparent}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-controls:not([hidden]){grid-template-columns:64px minmax(0,1fr);gap:8px}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-swatches{min-height:72px}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-swatches .ux-fill-field{left:23px;top:1px}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-swatches .ux-stroke-field{left:1px;top:19px}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-fill-preview{height:27px;min-height:27px;border-radius:3px;border:1px solid #777}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-settings .choice-buttons button{min-height:23px;height:23px;padding:0 3px;font-size:10px;border:0;background:#3b3b3b}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-settings .choice-buttons button[aria-pressed=true]{background:#575757;color:#fff}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-corner-diagram{grid-template-columns:minmax(0,1fr) minmax(30px,47px) minmax(0,1fr);grid-template-rows:28px 28px;gap:5px 7px}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-corner-diagram>label input[type=number]{background:#404040;border:1px solid #494949;border-radius:3px;font-size:12px;height:26px;min-height:26px;padding:0 17px 0 2px!important}
+#source-workbench :is(.source-inspector,.professional-inspector) .ux-corner-sample{height:43px;border:1.5px solid #a4a4a4;background:transparent}
 #source-workbench .source-inspector .inspector-scope-feedback{border:0;border-bottom:1px solid #444;background:transparent;padding:4px 1px;margin:3px 0;gap:4px}
 #source-workbench .source-inspector .inspector-scope-feedback #inspector-scope-badge{background:#3d3d3d;border:0;border-radius:2px;min-width:0;padding:2px 4px;font-size:10px}
 #source-workbench .source-inspector .inspector-scope-feedback small{font-size:10px;color:#aaa}
@@ -209,7 +209,7 @@
  #source-workbench .dock-tabs-bar.v3-dock-compact{height:26px;min-height:26px;flex-basis:26px}
  #source-workbench .dom-canvas-bar .canvas-settings #canvas-width{width:52px}
  #source-workbench [data-panel=layers] .dom-layer{height:34px;min-height:34px}
- #source-workbench .source-inspector .parameter-module>summary>button{opacity:.65}
+ #source-workbench :is(.source-inspector,.professional-inspector) .parameter-module>summary>button{opacity:.65}
 }
 /* The existing resource panel is moved, not cloned: library state stays shared. */
 #source-workbench>.v3-resource-browser:not([hidden]){flex:0 0 auto;height:clamp(150px,24vh,260px);min-height:130px;max-height:45vh;display:flex;flex-direction:column;resize:vertical;overflow:hidden;background:#272727;border-top:1px solid #555}
@@ -220,7 +220,7 @@
 #source-workbench .v3-resource-browser .left-resources ul.resource-list-view{display:block}
 #source-workbench .v3-resource-browser .resource-browse-controls{display:flex;max-width:460px}
 #source-workbench .v3-workspace-preset{min-width:76px;max-width:105px;height:27px;min-height:27px;border:1px solid #444;border-radius:2px;background:#303030;color:#ddd;padding:0 5px;font-size:12px}
-#source-workbench .source-inspector [data-module=layer-effects] .appearance-fields{grid-template-columns:1fr;gap:5px}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=layer-effects] .appearance-fields{grid-template-columns:1fr;gap:5px}
 @media(max-width:1100px){#source-workbench .v3-workspace-preset{display:none}}
 /* UX03: stable desktop view controls and independently editable solid fill. */
 #source-workbench .v3-canvas-views{display:flex;align-items:center;gap:1px;flex:none;border-left:1px solid #565656;padding-left:4px}
@@ -235,7 +235,7 @@
 #source-workbench .resource-group-controls{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 #source-workbench .resource-group-controls select{flex:1 1 100px;min-width:0}
 #source-workbench .resource-group-controls button{font-size:11px;padding:2px 4px;min-height:25px}
-#source-workbench[data-canvas-loading=true] .source-inspector .parameter-module-content{pointer-events:none;opacity:.48}
+#source-workbench[data-canvas-loading=true] :is(.source-inspector,.professional-inspector) .parameter-module-content{pointer-events:none;opacity:.48}
 #source-workbench[data-canvas-loading=true] .canvas-taskbar{visibility:hidden}
 /* At compact widths use the real available row width, not an absolutely
  positioned device selector that can cover the other controls. */
@@ -317,3 +317,10 @@
 .workspace-layout .ws-float>.dock-group:focus-within{z-index:3}
 .workspace-layout .ws-float>.dock-group[data-collapsed=true]{min-height:29px;resize:none}
 .workspace-layout .ws-float>.dock-panel[data-dock-drop=tab]{outline:2px solid #bbb;outline-offset:-2px}
+
+/* Dedicated professional panels reuse the same live parameter controls. */
+#source-workbench .professional-inspector{box-sizing:border-box;min-width:0;min-height:0;padding:6px 9px;background:var(--work-dock);color:#ddd;font-size:12px}
+#source-workbench .professional-inspector .module-grip,#source-workbench .professional-inspector [data-module-up],#source-workbench .professional-inspector [data-module-down]{display:none!important}
+#source-workbench .professional-inspector[data-has-selection=false] .parameter-module-content{opacity:.45;pointer-events:none}
+#source-workbench .inspector-professional-rail button[aria-expanded=true],#source-workbench .inspector-category-tabs button[aria-expanded=true]{background:#505050;color:#fff}
+#source-workbench .professional-inspector .parameter-module.category-excluded{display:block}

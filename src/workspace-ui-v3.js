@@ -90,7 +90,7 @@ export function mountLayerTools(root,{showPanel,layerAction,layerState,layerComm
  const foot=document.createElement('div');foot.className='v3-layer-footer';foot.setAttribute('role','group');foot.setAttribute('aria-label','图层常用命令');list.after(foot);
  const buttons={};const make=(key,label,glyph,action)=>{const b=document.createElement('button');b.type='button';b.dataset.v3LayerAction=key;b.title=label;b.setAttribute('aria-label',label);b.innerHTML=glyph==='fx'?'<span class="v3-fx">fx</span>':icon(glyph,17);b.onclick=()=>{if(!b.disabled)action();};foot.append(b);buttons[key]=b;};
  const current=()=>designSession.get();const state=()=>{const key=current().activeKey;return key&&root.querySelector('#source-frame')?.dataset.previewReady==='true'?layerState(key):null;};
- make('effects','图层外观与效果','fx',()=>{showPanel('properties');inspector.querySelector('[data-category=layer-effects]')?.click();const module=inspector.querySelector('[data-module=layer-effects]')||inspector.querySelector('[data-module=effects]');if(module){module.open=true;module.scrollIntoView({block:'nearest'});}});
+ make('effects','图层外观与效果','fx',()=>{showPanel('properties');inspector.querySelector('[data-category=layer-effects]')?.click();const module=root.querySelector('[data-module=layer-effects]')||root.querySelector('[data-module=effects]');if(module){module.open=true;module.scrollIntoView({block:'nearest'});}});
  make('mask','创建或编辑蒙版','image',()=>openMask(current().activeKey));
  make('smart','封装 / 解除智能对象','smart',()=>layerCommand('smart',{value:!state()?.node?.smart}));
  make('group','编组 / 取消编组','folder',()=>layerAction(state()?.node?.tag==='group'&&current().keys.length===1?'ungroup':'group'));
