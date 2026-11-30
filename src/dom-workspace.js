@@ -76,7 +76,7 @@ export function bindDOMWorkspace({root,send,getProject,commit,commitFiles=()=>{}
  if(scopeGroup){scopeGroup.hidden=feedback.mode==='empty';scopeGroup.dataset.scope=feedback.mode;scopeGroup.dataset.blocked=String(!feedback.editable);}
  if(scopeBadge&&scopeBadge.textContent!==feedback.scopeLabel)scopeBadge.textContent=feedback.scopeLabel;
  if(scopeImpact){const view=viewportControl?.size();const message=feedback.reason||(view?.local&&!sharedStyles?.active?layoutImpactLabel(view):feedback.impactLabel);if(scopeImpact.textContent!==message)scopeImpact.textContent=message;scopeImpact.title=message;}
-if(summary){if(summary.textContent!==context.label)summary.textContent=context.label;summary.dataset.targetKey=selected.length===1?selected[0]:'';summary.title=context.reason||(context.part?'正在编辑独立外观；点对象整体恢复整体移动':'移动工具：拖动已选对象内部可移动整体；单击选子层后直接拖动，无需组合键');}for(const button of root.querySelectorAll('[data-dom-tool]')){button.disabled=!context.tools[button.dataset.domTool];button.dataset.baseTitle??=button.title;button.title=button.dataset.baseTitle+(button.disabled?' · '+(context.reason||'当前范围不适用此工具，请选择对象整体或返回当前对象'):'');}if(sharedStyles?.active){for(const input of root.querySelectorAll('[data-dom-prop]')){input.disabled=!context.geometry;input.title=context.reason;}}for(const id of ['dom-svg','dom-svg-paths','dom-add-image']){const button=root.querySelector('#'+id);if(button)button.disabled=!!sharedStyles?.active||!!context.part;}for(const input of root.querySelectorAll('[data-css]')){const key=input.dataset.css,label=input.closest('label');if(!label)continue;let hint=label.querySelector('[data-local-property]');const local=sharedStyles?.active&&sharedStyles.report?.localProperties?.includes(key);if(local&&!hint){hint=document.createElement('button');hint.type='button';hint.className='property-source-hint';hint.dataset.localProperty=key;hint.textContent='!';hint.title='此参数另有局部或行内声明，可能覆盖共享样式。点击切换到当前对象检查；其他实例保留。';hint.setAttribute('aria-label','检查'+key+'的局部声明');hint.onclick=e=>{e.preventDefault();root.querySelector('[data-edit-local]').click();setCategory('all');const field=root.querySelector('[data-css="'+key+'"]');const module=field?.closest('[data-module]');if(module)module.open=true;field?.focus({preventScroll:false});};label.append(hint);}if(hint)hint.hidden=!local;}root.dataset.editTarget=context.part||'object';const provenanceEntry=root.querySelector('[data-show-style-provenance]');if(provenanceEntry)provenanceEntry.hidden=selected.length!==1||lastSelectionInfo?.nodeType===3;layoutPanel?.refresh();if(siteDesign&&(siteDesign.element.getClientRects().length||siteDesign.library.getClientRects().length))siteDesign.refresh();imageFillPanel?.refresh();pathPanel?.refresh({enabled:!sharedStyles?.active&&!context.part&&selected.length===1&&(!!activePatch().element?.vector&&!activePatch().element?.shape||lastSelectionInfo?.namespace==='http://www.w3.org/2000/svg'&&['path','polygon','polyline','line'].includes(lastSelectionInfo?.tag)),anchor:lastPathAnchor?.key===selected[0]?lastPathAnchor:null});contextProperties?.refresh();syncReferenceTools();}
+if(summary){if(summary.textContent!==context.label)summary.textContent=context.label;summary.dataset.targetKey=selected.length===1?selected[0]:'';summary.title=context.reason||(context.part?'正在编辑独立外观；点对象整体恢复整体移动':'移动工具：拖动已选对象内部可移动整体；单击选子层后直接拖动，无需组合键');}for(const button of root.querySelectorAll('[data-dom-tool]')){button.disabled=!context.tools[button.dataset.domTool];button.dataset.baseTitle??=button.title;button.title=button.dataset.baseTitle+(button.disabled?' · '+(context.reason||'当前范围不适用此工具，请选择对象整体或返回当前对象'):'');}if(sharedStyles?.active){for(const input of root.querySelectorAll('[data-dom-prop]')){input.disabled=!context.geometry;input.title=context.reason;}}for(const id of ['dom-svg','dom-svg-paths','dom-add-image']){const button=root.querySelector('#'+id);if(button)button.disabled=!!sharedStyles?.active||!!context.part;}for(const input of root.querySelectorAll('[data-css]')){const key=input.dataset.css,label=input.closest('label');if(!label)continue;let hint=label.querySelector('[data-local-property]');const local=sharedStyles?.active&&sharedStyles.report?.localProperties?.includes(key);if(local&&!hint){hint=document.createElement('button');hint.type='button';hint.className='property-source-hint';hint.dataset.localProperty=key;hint.textContent='!';hint.title='此参数另有局部或行内声明，可能覆盖共享样式。点击切换到当前对象检查；其他实例保留。';hint.setAttribute('aria-label','检查'+key+'的局部声明');hint.onclick=e=>{e.preventDefault();root.querySelector('[data-edit-local]').click();revealLocalCSSField(key);};label.append(hint);}if(hint)hint.hidden=!local;}root.dataset.editTarget=context.part||'object';const provenanceEntry=root.querySelector('[data-show-style-provenance]');if(provenanceEntry)provenanceEntry.hidden=selected.length!==1||lastSelectionInfo?.nodeType===3;layoutPanel?.refresh();if(siteDesign&&(siteDesign.element.getClientRects().length||siteDesign.library.getClientRects().length))siteDesign.refresh();imageFillPanel?.refresh();pathPanel?.refresh({enabled:!sharedStyles?.active&&!context.part&&selected.length===1&&(!!activePatch().element?.vector&&!activePatch().element?.shape||lastSelectionInfo?.namespace==='http://www.w3.org/2000/svg'&&['path','polygon','polyline','line'].includes(lastSelectionInfo?.tag)),anchor:lastPathAnchor?.key===selected[0]?lastPathAnchor:null});contextProperties?.refresh();syncReferenceTools();}
  const tools=[['cursor','移动','V','cursor'],['hand','抓手','H','hand'],['zoom','缩放','Z','search'],['text','文字','T','text'],['rect','矩形','U','box'],['rounded','圆角矩形','Shift U','rounded'],['ellipse','椭圆','Shift U','circle'],['line','直线','Shift U','minus'],['polygon','多边形','Shift U','polygon'],['pen','钢笔','P','edit'],['path','路径选择','A','direct'],['gradient','渐变','G','gradient']];
  const command=(action,data={})=>{
  if(action==='tool'&&data.tool==='gradient'&&localPaintEdit){toast('当前正在编辑独立背景层，请使用渐变面板；返回普通渐变工具前先退出该层编辑。');return;}
@@ -1144,7 +1144,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  // opens automatically; advanced modules keep their user-controlled disclosure.
  const primaryModule={transform:'transform',layout:'layout',appearance:'effects',text:'type','layer-effects':'layer-effects',interaction:'states'};
  const inlineCategories=new Set(['appearance','transform','layout','text','layer-effects']);
- const setCategory=id=>{if(professionalWorkspaceReady&&id!=='common')returnToInline=null;if(professionalWorkspaceReady&&professionalWindows?.isDetached(id)){layout.show('professional-'+id);if(id==='layout')command('layout-overlay',{active:true});if(id==='interaction')interactionStatePanel.render();return;}if(id!=='interaction'&&!professionalWindows?.isDetached('interaction'))interactionStatePanel.stopPreview();const ids=id==='common'&&!sharedStyles?.active?commonModules[inspectorKind]:categories.find(c=>c[0]===id)?.[2];for(const m of inspector.querySelectorAll('[data-module]')){m.classList.toggle('category-excluded',m.dataset.module==='interaction'?id!=='interaction'&&id!=='advanced':!!ids&&!ids.includes(m.dataset.module));if(primaryModule[id]===m.dataset.module||id==='appearance'&&m.dataset.module==='paint'||id==='text'&&m.dataset.module==='type')m.open=true;}for(const b of categoryButtons){const active=b.dataset.category===id;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;}inspector.dataset.category=id;if(id==='interaction')interactionStatePanel.render();inspectorTarget.hidden=id!=='common'||inspectorKind==='none'||!!sharedStyles?.active;if(ready){command('layout-overlay',{active:id==='layout'?true:id==='common'&&inspectorKind==='container'&&!sharedStyles?.active?'compact':false});}};
+ const setCategory=id=>{if(professionalWorkspaceReady&&id!=='common')returnToInline=null;if(professionalWorkspaceReady&&professionalWindows?.isDetached(id)){layout.show('professional-'+id);if(id==='layout')command('layout-overlay',{active:true});if(id==='interaction')interactionStatePanel.render();return;}if(id!=='interaction'&&!professionalWindows?.isDetached('interaction'))interactionStatePanel.stopPreview();const ids=id==='common'&&!sharedStyles?.active?commonModules[inspectorKind]:categories.find(c=>c[0]===id)?.[2];for(const m of inspector.querySelectorAll('[data-module]')){m.classList.toggle('category-excluded',m.dataset.module==='interaction'?id!=='interaction'&&id!=='advanced':!!ids&&!ids.includes(m.dataset.module));if(primaryModule[id]===m.dataset.module||id==='appearance'&&m.dataset.module==='paint'||id==='text'&&m.dataset.module==='type')m.open=true;}for(const b of categoryButtons){const active=b.dataset.category===id;b.setAttribute('aria-selected',String(active));}inspector.dataset.category=id;syncCategoryTabStops();if(id==='interaction')interactionStatePanel.render();inspectorTarget.hidden=id!=='common'||inspectorKind==='none'||!!sharedStyles?.active;if(ready){command('layout-overlay',{active:id==='layout'?true:id==='common'&&inspectorKind==='container'&&!sharedStyles?.active?'compact':false});}};
  for(const [id,title] of categories){const b=document.createElement('button');b.type='button';b.textContent=title;b.dataset.category=id;b.setAttribute('role','tab');b.onclick=()=>{if(id==='common')returnToInline=null;if(professionalWindows?.isDetached(id)||['interaction','advanced'].includes(id))openProfessional(id);else {if(inlineCategories.has(id))layout.show('properties');setCategory(id);}};if(inlineCategories.has(id)){b.title=title+' · 右键打开独立窗口';b.addEventListener('contextmenu',event=>{event.preventDefault();openProfessional(id);});b.addEventListener('keydown',event=>{if(event.key==='ContextMenu'||event.key==='F10'&&event.shiftKey){event.preventDefault();openProfessional(id);}});}categoryTabs.append(b);}
  const professionalRail=document.createElement('nav');
  professionalRail.className='inspector-professional-rail';
@@ -1167,16 +1167,46 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  }
  inspector.prepend(professionalRail);
  const professionalViewport=matchMedia('(min-width:1100px)');
- const placeProfessionalTabs=()=>(professionalViewport.matches?professionalRail:categoryTabs).append(...professionalTabs);
+ // Each visible navigation group needs its own keyboard entry, even when the
+ // active inline task belongs to the other group.
+ function syncCategoryTabStops(){
+  for(const nav of [categoryTabs,professionalRail]){
+   const buttons=[...nav.children].filter(b=>b.matches('button[data-category]'));
+   const enabled=buttons.filter(b=>!b.disabled);
+   const entry=enabled.find(b=>b.getAttribute('aria-selected')==='true')||enabled[0];
+   for(const b of buttons)b.tabIndex=b===entry?0:-1;
+  }
+ }
+ const placeProfessionalTabs=()=>{(professionalViewport.matches?professionalRail:categoryTabs).append(...professionalTabs);syncCategoryTabStops();};
  professionalViewport.addEventListener('change',placeProfessionalTabs);
  placeProfessionalTabs();
- professionalRail.onkeydown=e=>{
-  const index=professionalTabs.indexOf(e.target);
-  if(index<0||!['ArrowUp','ArrowDown'].includes(e.key))return;
-  const target=professionalTabs[(index+(e.key==='ArrowUp'?-1:1)+professionalTabs.length)%professionalTabs.length];
-  e.preventDefault();target.click();target.focus();
- };
- categoryTabs.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const buttons=[...categoryTabs.children],current=buttons.indexOf(document.activeElement),i=e.key==='Home'?0:e.key==='End'?buttons.length-1:(current+(e.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;buttons[i].click();buttons[i].focus();};
+ function navigateCategory(e,nav,backward,forward){
+  if(![backward,forward,'Home','End'].includes(e.key))return;
+  const buttons=[...nav.children].filter(b=>b.matches('button[data-category]:enabled'));
+  const current=buttons.indexOf(e.target);if(current<0||!buttons.length)return;
+  e.preventDefault();
+  const index=e.key==='Home'?0:e.key==='End'?buttons.length-1:(current+(e.key===forward?1:-1)+buttons.length)%buttons.length;
+  const target=buttons[index];target.click();
+  // A detached window can be opened without changing the common tab selection.
+  // Retain the actual navigation focus and its roving stop in that group.
+  for(const b of buttons)b.tabIndex=b===target?0:-1;
+  target.focus();
+ }
+ professionalRail.onkeydown=e=>navigateCategory(e,professionalRail,'ArrowUp','ArrowDown');
+ categoryTabs.onkeydown=e=>navigateCategory(e,categoryTabs,'ArrowLeft','ArrowRight');
+ function revealLocalCSSField(key){
+  const field=root.querySelector('[data-css="'+key+'"]'),module=field?.closest('[data-module]');
+  if(!module)return;
+  const category=module.dataset.module==='layer-effects'?'layer-effects':categories.find(([id,,modules])=>id!=='common'&&modules?.includes(module.dataset.module))?.[0]||'common';
+  if(category==='advanced'||category==='interaction'||professionalWindows.isDetached(category))openProfessional(category);
+  else{layout.show('properties');setCategory(category);}
+  module.open=true;
+  requestAnimationFrame(()=>{
+   if(!field.isConnected||module.hidden)return;
+   const target=field.classList.contains('choice-native')?field.nextElementSibling?.querySelector('button[aria-pressed=true]:enabled,button:enabled'):field.type==='color'?field.parentElement?.querySelector('.color-chip:not(:disabled)')||field:field;
+   target?.focus({preventScroll:false});
+  });
+ }
  // Tabs sit at the top, not below transient object details.
  inspector.insertBefore(categoryTabs,inspector.firstChild===professionalRail?professionalRail.nextSibling:inspector.firstChild);
  function setInspectorSelectionAvailable(available){
@@ -1193,6 +1223,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
    tab.disabled=professionalTabs.includes(tab)?false:!available;
    tab.title=inlineCategories.has(tab.dataset.category)?(tab.getAttribute('aria-label')||tab.textContent)+' · 单击在属性中编辑；右键或 Shift+F10 打开独立窗口':professionalTabs.includes(tab)?'打开独立'+tab.getAttribute('aria-label')+'窗口':available?tab.getAttribute('aria-label')||'':'在画布上选择对象后可编辑';
   }
+  syncCategoryTabStops();
  }
  setInspectorSelectionAvailable(false);
  function useInspectorKind(kind){

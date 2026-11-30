@@ -32,6 +32,19 @@ try{
  await page.locator('#source-folder').setInputFiles(fixture);
  await page.locator('#source-frame[data-preview-ready=true]').waitFor();await frame.locator('#card').waitFor();
  await clickCanvas('#card');
+ // UX61: wide-screen professional rail is keyboard reachable even when the
+ // common inspector is selected; arrow keys activate real task buttons.
+ await page.locator('button[data-category=common]').click();
+ const rail=page.locator('.inspector-professional-rail');
+ const railLayout=rail.locator('button[data-category=layout]');
+ const railText=rail.locator('button[data-category=text]');
+ await page.waitForFunction(()=>document.querySelector('.inspector-professional-rail button[data-category=layout]')?.tabIndex===0);
+ await railLayout.focus();await railLayout.press('ArrowDown');
+ await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='text');
+ assert.equal(await railText.evaluate(el=>el===document.activeElement&&el.tabIndex===0),true);
+ await railText.press('Home');
+ await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='layout');
+ assert.equal(await railLayout.evaluate(el=>el===document.activeElement&&el.tabIndex===0),true);
  await page.locator('[data-category=appearance]:enabled').click();
  assert.equal(await page.locator('.source-inspector [data-module=type]').isVisible(),false,'appearance must not duplicate typography');
  // UX60: the button representation must track the original CSS selector across
