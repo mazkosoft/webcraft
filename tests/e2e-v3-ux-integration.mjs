@@ -39,12 +39,14 @@ try{
  const railLayout=rail.locator('button[data-category=layout]');
  const railText=rail.locator('button[data-category=text]');
  await page.waitForFunction(()=>document.querySelector('.inspector-professional-rail button[data-category=layout]')?.tabIndex===0);
+ const originalRect=await frame.locator('#card').evaluate(el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height];});
  await railLayout.focus();await railLayout.press('ArrowDown');
  await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='text');
  assert.equal(await railText.evaluate(el=>el===document.activeElement&&el.tabIndex===0),true);
  await railText.press('Home');
  await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='layout');
  assert.equal(await railLayout.evaluate(el=>el===document.activeElement&&el.tabIndex===0),true);
+ assert.deepEqual(await frame.locator('#card').evaluate(el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height];}),originalRect,'Property navigation must not nudge the selected canvas object');
  await page.locator('[data-category=appearance]:enabled').click();
  assert.equal(await page.locator('.source-inspector [data-module=type]').isVisible(),false,'appearance must not duplicate typography');
  // UX60: the button representation must track the original CSS selector across
