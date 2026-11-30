@@ -88,5 +88,12 @@ await page.locator('[data-dom-tool=gradient]').click();const handle=f().locator(
  await page.locator('#source-undo').click();
  await live().waitForFunction(()=>!getComputedStyle(document.querySelector('#a'),'::after').boxShadow.includes('inset'));
  assert.notEqual(await css('#a','box-shadow','::after'),'none');
+ await shadow.locator('[data-shadow-inset]').waitFor({state:'visible'});
+ await page.waitForFunction(()=>document.querySelector('.local-shadow-stack [data-shadow-inset]')?.checked===false);
+ await shadow.locator('[data-shadow-number="0"]').focus();
+ await clickObject('#b');
+ await page.locator('[data-appearance-layer=after]').click();
+ await page.waitForFunction(()=>!document.querySelector('.local-shadow-stack [data-shadow-inset]'));
+ assert.equal(await css('#b','box-shadow','::after'),'none');
  assert.deepEqual(errors,[]);
- console.log('PASS native decoration local shadow stack supports inset without changing owner or siblings and undo restores outer shadow');}catch(error){await page.screenshot({path:resolve(out,'failure.png')});console.log('ERRORS',errors);throw error;}finally{await browser.close();}
+ console.log('PASS native decoration local shadow stack supports inset, undo and fresh controls after changing target');}catch(error){await page.screenshot({path:resolve(out,'failure.png')});console.log('ERRORS',errors);throw error;}finally{await browser.close();}

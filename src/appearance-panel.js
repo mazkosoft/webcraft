@@ -12,7 +12,7 @@ export const cssGroups=[
 export const cssProperties=new Set(cssGroups.flatMap(([,fields])=>fields.map(([key])=>key)).concat(['background-image']));
 export function validateCSS(value){return validateCSSMap(value);}
 
-export function createAppearancePanel(root,{get,set,notice,background=()=>{},shared=()=>false}){const document=root.ownerDocument;
+export function createAppearancePanel(root,{get,set,notice,background=()=>{},shared=()=>false,paintIdentity=()=>''}){const document=root.ownerDocument;
  let computed={},available=false,vector=false,svgCSS=false,multiple=false,empty=false;
  const groups=[
   {id:'svgpaint',title:'SVG 填充与描边',open:true,fields:[['fill','填充','color'],['stroke','描边','color'],['stroke-width','线宽','number','px']]},
@@ -55,7 +55,7 @@ export function createAppearancePanel(root,{get,set,notice,background=()=>{},sha
  }if(group.id==='layer-effects'){shadowRoot=document.createElement('div');shadowRoot.className='shadow-stack-editor';shadowRoot.innerHTML='<div class="shadow-stack-head"><strong>多重投影 · 从上到下叠加</strong><button type="button" data-shadow-action="add">+ 添加投影</button></div><div class="shadow-stack-list"></div><small class="shadow-stack-note" role="status"></small>';section.append(shadowRoot);
  localShadowRoot=document.createElement('div');localShadowRoot.className='css-paint-stack local-shadow-stack';localShadowRoot.hidden=true;
  section.append(localShadowRoot);
- localShadowPanel=createCSSPaintPanel(localShadowRoot,{properties:['box-shadow'],get,getComputed:()=>computed,set:next=>{
+ localShadowPanel=createCSSPaintPanel(localShadowRoot,{properties:['box-shadow'],get,getComputed:()=>computed,getIdentity:paintIdentity,onError:notice,set:next=>{
   if(!available||multiple||vector||svgCSS||shared())return;
   try{if(!CSS.supports('box-shadow',next['box-shadow']))throw Error('不支持的阴影');validateCSS(next);set(next);}catch(error){notice(error.message);}
  }});

@@ -3,10 +3,12 @@ import {splitCSSList, editCSSList, parsePixelBoxShadow} from './css-paint-model.
 
 const PARALLEL_BACKGROUND = ['background-size','background-position','background-repeat','background-origin','background-clip','background-attachment'];
 
-export function createCSSPaintPanel(root, {get, set, getComputed = () => ({}), onGradient = () => {}, onSelect = () => {}, properties = ['background-image','box-shadow']}) {
+export function createCSSPaintPanel(root, {get, set, getComputed = () => ({}), onGradient = () => {}, onSelect = () => {}, properties = ['background-image','box-shadow'], getIdentity = () => '', onError = () => {}}) {
   if (!root || typeof get !== 'function' || typeof set !== 'function') throw new TypeError('root, get and set are required');
   const doc = root.ownerDocument || document;
-  let destroyed = false,lastSignature=null;
+  let destroyed = false,lastSignature=null,lastIdentity=null;
+  const onBlur=()=>queueMicrotask(()=>render());
+  root.addEventListener('focusout',onBlur);
 
   function read(property) {
     const value = get()?.[property];
@@ -31,6 +33,10 @@ export function createCSSPaintPanel(root, {get, set, getComputed = () => ({}), o
     set(next);
   }
   function mutate(property, index, replacement, mode) {
+    try{mutateLayer(property,index,replacement,mode);}
+    catch(error){onError(error.message);lastSignature=null;render();}
+  }
+  function mutateLayer(property, index, replacement, mode) {
     const source = read(property), list = splitCSSList(source);
     let value;
     if (mode === 'move') {
@@ -53,15 +59,21 @@ export function createCSSPaintPanel(root, {get, set, getComputed = () => ({}), o
   }
   function render() {
     if (destroyed) return;
-    const signature=JSON.stringify([read('background-image'),read('box-shadow'),...(PARALLEL_BACKGROUND.map(key=>get()?.[key])),root.dataset.selectedPaint]);if(signature===lastSignature||root.querySelector('input:focus'))return;lastSignature=signature;root.replaceChildren();
+    const identity=getIdentity(),changed=identity!==lastIdentity;
+    const signature=JSON.stringify([identity,...properties.map(read),...(properties.includes('background-image')?PARALLEL_BACKGROUND.map(key=>get()?.[key]):[]),root.dataset.selectedPaint]);
+    if(signature===lastSignature||(!changed&&root.querySelector('input:focus')))return;
+    const disclosures=new Map([...root.querySelectorAll('[data-css-paint-group]')].map(el=>[el.dataset.cssPaintGroup,el.open]));
+    lastIdentity=identity;lastSignature=signature;root.replaceChildren();
     for (const [property, label, addition] of [
       ['background-image', '背景图层', 'linear-gradient(90deg,#336699,#99bbdd)'],
       ['box-shadow', '阴影图层', '0px 4px 12px rgba(0,0,0,.25)']
     ]) {
       if(!properties.includes(property))continue;
-      const group = doc.createElement('details'); group.open = true; group.dataset.cssPaintGroup = property;
+      const group = doc.createElement('details'); group.open = disclosures.get(property)??true; group.dataset.cssPaintGroup = property;
       const summary = doc.createElement('summary'); summary.textContent = label; group.append(summary);
-      let entries; try { entries = splitCSSList(read(property)); } catch { entries = []; }
+      let entries; try { entries = splitCSSList(read(property)); } catch {
+        const note=doc.createElement('small');note.textContent='原始 CSS 无法安全拆分，已保留。';group.append(note);root.append(group);continue;
+      }
       entries.forEach((entry, index) => {
         const row = doc.createElement('div'); row.dataset.cssPaintRow = String(index); row.className = 'css-paint-row';
         const select = doc.createElement('button'); select.type = 'button'; const kind=property==='box-shadow'?(entry.includes('inset')?'内阴影':'阴影'):/linear-gradient\(/.test(entry)?'线性渐变':/radial-gradient\(/.test(entry)?'径向渐变':/conic-gradient\(/.test(entry)?'锥形渐变':/var\(/.test(entry)?'关联变量':/url\(/.test(entry)?'图像填充':entry==='none'?'无填充':'自定填充';select.textContent=kind+' '+(index+1);if(property==='background-image'&&/gradient\(/.test(entry)){const chip=doc.createElement('i');chip.className='css-paint-chip';chip.style.backgroundImage=entry;select.prepend(chip);}select.title = entry; select.dataset.cssPaintSelect = String(index);
@@ -88,6 +100,8 @@ export function createCSSPaintPanel(root, {get, set, getComputed = () => ({}), o
             const alphaLabel=doc.createElement('label');alphaLabel.textContent='透明度 %';const alpha=doc.createElement('input');alpha.type='number';alpha.min=0;alpha.max=100;alpha.value=Math.round(color.a*100);alpha.dataset.shadowAlpha='';alphaLabel.append(alpha);fields.append(alphaLabel);
             const insetLabel=doc.createElement('label');insetLabel.textContent='内阴影';const inset=doc.createElement('input');inset.type='checkbox';inset.dataset.shadowInset='';inset.checked=parsed.inset;insetLabel.append(inset);fields.append(insetLabel);
             fields.onchange=update;fields.oninput=()=>{if(root.closest('.is-scrubbing'))update();};row.append(fields);
+          }else{
+            const note=doc.createElement('small');note.className='css-shadow-note';note.textContent='保留原始表达式 · 可排序或删除';note.title=entry;row.append(note);
           }
         }
         group.append(row);
@@ -97,5 +111,5 @@ export function createCSSPaintPanel(root, {get, set, getComputed = () => ({}), o
       root.append(group);
     }
   }
-  return {render, destroy() { destroyed = true; root.replaceChildren(); }};
+  return {render, destroy() { destroyed = true; root.removeEventListener('focusout',onBlur);root.replaceChildren(); }};
 }
