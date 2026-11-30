@@ -5,7 +5,15 @@ export function applyDOMEffects(patches,rootRelative=false,gradientPaint,imageFi
  const states=new Map(),created=new Map(),createdKinds=new Map(),snapshotText=new WeakMap(),motions=new Map(),textStates=new Map(),textTargets=new Map(),originalImportedHomes=new Map(),originalContainerOrder=new Map();let queued=false;
  let stateOverrides=new WeakMap();
  const remember=el=>{if(!states.has(el))states.set(el,{styles:new Map(),attrs:new Map(),text:el.textContent,used:new Set()});return states.get(el);};
- const style=(el,key,value)=>{const s=remember(el);if(!s.styles.has(key))s.styles.set(key,[el.style.getPropertyValue(key),el.style.getPropertyPriority(key)]);s.used.add(key);
+ const radiusLonghands=['border-top-left-radius','border-top-right-radius','border-bottom-right-radius','border-bottom-left-radius'];
+ const style=(el,key,value)=>{const s=remember(el);
+  // A shorthand changes its longhands in the live CSSOM. Snapshot all four
+  // originals before any radius write, so later per-corner edits never
+  // record the shorthand's already-edited value as the original.
+  for(const property of key==='border-radius'?radiusLonghands:[key]){
+   if(!s.styles.has(property))s.styles.set(property,[el.style.getPropertyValue(property),el.style.getPropertyPriority(property)]);
+   s.used.add(property);
+  }
   // Inline !important beats even a strong :hover/:active stylesheet rule.
   // Keep ordinary edited values inline, but allow chosen visual states to override.
   const priority=stateOverrides.get(el)?.has(key)?'':'important';

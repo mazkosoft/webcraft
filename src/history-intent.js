@@ -32,3 +32,26 @@ export function coalesceAdjustment(previous,next,{at=Date.now(),maxGap=650,redoC
  if(JSON.stringify(previous.after)!==JSON.stringify(next.before))return null;
  return {...previous,after:next.after,at,label:next.label||previous.label};
 }
+
+const livePaintCSS=new Set([
+ 'color','background-color','opacity','border-radius','border-top-left-radius',
+ 'border-top-right-radius','border-bottom-left-radius','border-bottom-right-radius'
+]);
+
+/** Only a single in-document paint target can be restored without loading
+ * source again. Layout, assets, variants, structural and mixed edits retain
+ * the full source refresh. A first edit may add the normal binding record. */
+export function canReplayPaintHistory(change){
+ if(change?.kind!=='patch'||!change.before||!change.after)return false;
+ const before=change.before,after=change.after;
+ const same=(left,right)=>JSON.stringify(left)===JSON.stringify(right);
+ const targets=[...new Set([...Object.keys(before),...Object.keys(after)])].filter(key=>!same(before[key],after[key]));
+ if(targets.length!==1||targets[0].startsWith('@'))return false;
+ const {...old}=before[targets[0]]||{}, {...next}=after[targets[0]]||{};
+ const oldCSS=old.css||{},nextCSS=next.css||{};
+ if(old.binding&&next.binding&&!same(old.binding,next.binding))return false;
+ delete old.binding;delete next.binding;delete old.css;delete next.css;
+ if(!same(old,next))return false;
+ const changed=[...new Set([...Object.keys(oldCSS),...Object.keys(nextCSS)])].filter(name=>oldCSS[name]!==nextCSS[name]);
+ return changed.length>0&&changed.every(name=>livePaintCSS.has(name));
+}

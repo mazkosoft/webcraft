@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const {chromium}=createRequire(import.meta.url)(process.env.STUDIO_PLAYWRIGHT||'playwright');
+const browser=await chromium.launch({headless:true,channel:process.env.WEBCRAFT_CHANNEL||'chrome'});
+const page=await browser.newPage({viewport:{width:1600,height:980}});
+page.setDefaultTimeout(8500);
+const p=selector=>page.locator(selector);
+const preview=p('#source-frame');
+const f=page.frameLocator('#source-frame');
+const initial=['2px','5px','8px','11px'];
+const radii=['border-top-left-radius','border-top-right-radius','border-bottom-right-radius','border-bottom-left-radius'];
+const errors=[];page.on('pageerror',error=>errors.push(error.message));
+const wait=values=>page.frames().find(frame=>frame.parentFrame()).waitForFunction(({radii,values})=>{
+ const element=document.querySelector('#card');
+ return element&&radii.every((key,i)=>getComputedStyle(element).getPropertyValue(key)===values[i]);
+},{radii,values});
+try{
+ await page.goto(process.env.STUDIO_URL);
+ await p('#home-open-paste').click();
+ await p('#source-paste-text').fill('<!doctype html><section id="card" style="border-radius:2px 5px 8px 11px!important;min-height:100px">Paint history</section><section id="unrelated" style="border-radius:31px">Unrelated</section>');
+ await p('#source-paste-import').click();
+ await p('#source-frame[data-preview-ready=true]').waitFor();
+ await f.locator('#card').waitFor();
+ await p('[data-dom-select="#card"]').click();
+ await p('[data-category=appearance]').click();
+ const radius=p('.source-inspector [data-module=effects] [data-css=border-radius]');
+ if(!await radius.isVisible())await p('.source-inspector [data-module=effects] > summary').click();
+ const url=await preview.getAttribute('src');
+ await wait(initial);
+ await radius.fill('22');
+ await radius.press('Tab');
+ await wait(['22px','22px','22px','22px']);
+ await p('#source-undo').click();
+ await wait(initial);
+ assert.equal(await preview.getAttribute('src'),url);
+ const inline=await f.locator('#card').evaluate((element,keys)=>keys.map(key=>[element.style.getPropertyValue(key),element.style.getPropertyPriority(key)]),radii);
+ assert.deepEqual(inline,initial.map(value=>[value,'important']));
+ assert.equal(await f.locator('#unrelated').evaluate(element=>getComputedStyle(element).borderRadius),'31px');
+ await p('#source-redo').click();
+ await wait(['22px','22px','22px','22px']);
+ assert.equal(await preview.getAttribute('src'),url);
+ assert.deepEqual(errors,[]);
+ console.log('PASS ready preview undoes compound paint back to original corners and priorities and redoes without a navigation');
+}finally{await browser.close();}

@@ -1243,6 +1243,7 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
    if(previousLocal===localLayout&&canonical(d.patches)===canonical(patches))return;
    gesture=null;drawLayoutDrop(null);send('source-notice',{message:'页面结构或编辑范围已更新，请重新拖动'});
   }if(gesture&&!['guide','pan','marquee'].includes(gesture.kind)){const identity=p=>JSON.stringify([p?.element?.vector,p?.element?.shape,p?.element?.imageFill,p?.design?.width,p?.design?.height,p?.design?.gradient]);let updated=false;for(const [key,next]of Object.entries(d.patches||{})){const current=patches[key];if(current?.element?.kind==='vector'&&next.element?.svg&&identity(current)===identity(next)){current.element.svg=next.element.svg;updated=true;}}if(updated){apply();draw();}return;}restore(d.patches);if(editing&&!manualPlayback)freezeAnimations(true);
+   if(editing&&typeof d.historyReplay==='string')send('source-paint-replayed',{request:d.historyReplay});
    // Applying a committed patch redraws all canvas controls; retain the
    // focused layout grip across that asynchronous parent/iframe round-trip.
    if(layoutKeyboardFocus){const wanted=layoutKeyboardFocus;layoutKeyboardFocus=null;if(performance.now()<wanted.until){draw();const next=[...frames.querySelectorAll('button[data-handle]')].find(b=>b.dataset.handle===wanted.kind&&b.dataset.layoutProperty===wanted.property&&b.dataset.layoutIndex===wanted.index);next?.focus({preventScroll:true});}}

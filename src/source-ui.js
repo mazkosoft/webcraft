@@ -27,7 +27,7 @@ import {stageLegacyBackupRestore} from './source-backup-restore.js';
 import {buildPortableCheckpointBackup,portableCheckpointFilename} from './source-checkpoint-backup.js';
 import {describeDocumentStatus} from './designer-context.js';
 import {designSession} from './design-session.js';
-import {coalesceAdjustment} from './history-intent.js';
+import {coalesceAdjustment,canReplayPaintHistory} from './history-intent.js';
 import {applySourceHistoryChange} from './source-history-operations.js';
 import {scanProjectAssets,scanPublishedSiteAssets} from './project-preflight.js';
 import {listProjects} from './storage.js';
@@ -598,6 +598,17 @@ export function bindSourceEditor({saveCanvas,toast}){
    if(['img','image'].includes(selected.tag)&&$('#source-image').value)patch.src=$('#source-image').value;
    if($('#source-class').value!==$('#source-class').dataset.original)(patch.attributes??={}).class=$('#source-class').value.trim();delete $('#source-text').dataset.dirty;workspace.editPatch(selected.selector,patch);
   };
+  async function replayPaintInCurrentPreview(path){
+   const owner=project,at=revision,preview=session,request=crypto.randomUUID();
+   const handled=await new Promise(resolve=>{
+    const finish=success=>{clearTimeout(timer);paintReplayRequests.delete(request);resolve(success);};
+    const timer=setTimeout(()=>finish(false),4000);
+    paintReplayRequests.set(request,finish);
+    send({type:'source-patches',patches:project.patches[path]||{},historyReplay:request});
+   });
+   if(handled||project!==owner||project.entry!==path||revision!==at||session!==preview)return;
+   await refresh();
+  }
   const undo=async forward=>{
    if(!safeFlushCodeEditor().ok)return;
    const from=forward?redo:history,to=forward?history:redo,change=from.at(-1);if(!change)return;
@@ -616,6 +627,10 @@ export function bindSourceEditor({saveCanvas,toast}){
     if(effect.refreshPrecision){workspace.refreshPrecision();return;}
     if(effect.refresh){await refresh();return;}
     if(effect.refreshPatches){
+     if(canReplayPaintHistory(change)&&workspace.currentPage()===change.path&&change.path===project.entry&&
+        session&&$('#source-select-mode').checked&&$('#source-frame').dataset.previewReady==='true'&&!workspace.pending()){
+      await replayPaintInCurrentPreview(change.path);return;
+     }
      if(workspace.currentPage()!==change.path){project.entry=change.path;$('#source-entry').value=change.path;}
      // Rebuild from the authoritative patched source. A frame-only message can
      // race the preview reload and leave undo visually stale even when the
@@ -2228,6 +2243,7 @@ export function bindSourceEditor({saveCanvas,toast}){
   window.addEventListener('keydown',paletteKeyHandler);
   fileEditor(project.entry);refresh();
  }
+ const paintReplayRequests=new Map();
  function send(data){if(switching&&data.type==='canvas-command'&&!['flush','save'].includes(data.action))return;if(data.type==='source-patches'&&!data.compiled)data={...data,patches:compilePatches(data.patches,project?.files,workspace?.viewportWidth()||1440)};if(session)$('#source-frame').contentWindow.postMessage(data,session.url);}
  const hex=value=>{const rgb=value.match(/^rgba?\((\d+), (\d+), (\d+)/);return rgb?'#'+rgb.slice(1).map(v=>Number(v).toString(16).padStart(2,'0')).join(''):'#000000';};
  window.addEventListener('message',e=>{
@@ -2238,6 +2254,7 @@ export function bindSourceEditor({saveCanvas,toast}){
   if(project?.runScripts===true&&$('#source-select-mode')?.checked===false)return;
   const d=e.data;
   if(!d||typeof d!=='object'||typeof d.type!=='string'||d.page!==project.entry)return;
+  if(d.type==='source-paint-replayed'){paintReplayRequests.get(d.request)?.(true);return;}
   if(d.type==='source-command'&&d.action==='command-palette'){commandPalette?.open();return;}
   try{workspace?.receive(d);}catch(error){onError(error);return;}
   if(d.type==='source-creation-engaged'){guidedCreation?.stopDemo();return;}
