@@ -567,22 +567,24 @@ try{
   return await frameEval("({elements:document.querySelectorAll('[data-studio-added]').length,html:document.body.children.length})");
  });
  await run('blank canvas draws a rectangle with visible toolbar',async()=>{
-  const before=await evaluate("({tools:[...document.querySelectorAll('[data-dom-tool]')].map(x=>({tool:x.dataset.domTool,disabled:x.disabled,title:x.title})),page:document.querySelector('#source-entry')?.value,frame:(()=>{let r=document.querySelector('#source-frame').getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height}})()})");
+  const before=await frameEval("document.querySelectorAll('[data-studio-added]').length");
   await screenshot('blank-before');
   await click('[data-dom-tool="rect"]');
-  const button=await evaluate("({active:document.querySelector('[data-dom-tool=rect]')?.className,disabled:document.querySelector('[data-dom-tool=rect]')?.disabled})");
-  const a=before.frame;
-  const x=a.x+Math.min(130,a.w/3),y=a.y+Math.min(140,a.h/3);
+  // A starter insertion may still be acknowledging selection and redrawing
+  // the host; wait for the real tool state before sampling current coordinates.
+  await until("document.querySelector('#source-workbench')?.dataset.activeTool==='rect'||document.querySelector('[data-dom-tool=rect]')?.classList.contains('active')",8000);
+  const points=await evaluate("(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const f=document.querySelector('#source-frame'),r=f.getBoundingClientRect(),p=document.querySelector('.source-preview').getBoundingClientRect(),left=Math.max(r.left,p.left,0),right=Math.min(r.right,p.right,innerWidth),top=Math.max(r.top,p.top,0),bottom=Math.min(r.bottom,p.bottom,innerHeight);for(const [u,v] of [[.25,.25],[.5,.25],[.25,.5],[.5,.5]]){const x=left+(right-left)*u,y=top+(bottom-top)*v,ex=x+Math.min(165,(right-x)*.8),ey=y+Math.min(105,(bottom-y)*.8);if(ex-x>=50&&ey-y>=30&&document.elementFromPoint(x,y)===f&&document.elementFromPoint(ex,ey)===f)return {x,y,ex,ey};}return null;})()");
+  if(!points)throw Error('No visible canvas drag path after starter insertion');
+  const {x,y,ex,ey}=points;
   await send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});
   await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});
-  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:x+165,y:y+105,button:'left',buttons:1});
-  await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:x+165,y:y+105,button:'left',clickCount:1});
-  await sleep(1900);
-  const after=await evaluate("({status:document.querySelector('#source-status')?.textContent,selection:document.querySelector('#source-selection')?.textContent,layers:document.querySelectorAll('#dom-layers [data-dom-select]').length})");
-  const frame=await frameEval("({added:document.querySelectorAll('[data-studio-added]').length,bodyChildren:document.body.children.length,bodyHeight:document.body.getBoundingClientRect().height})");
+  for(let i=1;i<=10;i++)await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:x+(ex-x)*i/10,y:y+(ey-y)*i/10,button:'left',buttons:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:ex,y:ey,button:'left',clickCount:1});
+  try{await untilFrame("document.querySelectorAll('[data-studio-added]').length>"+before,9000);}
+  catch(error){await screenshot('blank-after-rect');const state=await evaluate("({tool:document.querySelector('#source-workbench')?.dataset.activeTool,selection:document.querySelector('#source-selection')?.textContent,toast:document.querySelector('#toast')?.textContent})");throw Error('Drawing tool did not create a shape after starter section '+JSON.stringify({points,state,before}),{cause:error});}
+  const after=await frameEval("document.querySelectorAll('[data-studio-added]').length");
   await screenshot('blank-after-rect');
-  if(frame.added<2)throw Error('Drawing tool did not create a shape after starter section');
-  return {before,button,after,frame};
+  return {before,after,points};
  });
  await run('single click with ellipse tool inserts a default shape',async()=>{
   const before=await frameEval("document.querySelectorAll('[data-studio-added]').length");
@@ -616,12 +618,14 @@ try{
   return {before:count,after:await frameEval("document.querySelectorAll('[data-studio-added]').length")};
  });
  await run('blank shapes survive save and reopen',async()=>{
+  const original=await frameEval("[...document.querySelectorAll('[data-studio-added]')].map(e=>e.dataset.studioAdded).sort()");
+  if(original.length<4)throw Error('Drawing prerequisites incomplete: expected at least four objects before save, found '+original.length);
   await click('#source-save');
   await until("document.querySelector('#source-save-state')?.dataset?.state==='saved'",10000);
   await click('#source-close');
   await until("!document.querySelector('#studio-home').hidden",10000);
   await click('#home-resume');
-  await untilFrame("document.querySelectorAll('[data-studio-added]').length>=4",13000);
+  await untilFrame("JSON.stringify([...document.querySelectorAll('[data-studio-added]')].map(e=>e.dataset.studioAdded).sort())==="+JSON.stringify(JSON.stringify(original)),13000);
   const state=await evaluate("({noDuplicateGuide:!document.querySelector('.blank-canvas-guide,.inspector-starters'),layers:document.querySelectorAll('#dom-layers [data-dom-select]').length})");
   await screenshot('blank-reopened');
   if(!state.noDuplicateGuide)throw Error('Blank guidance unexpectedly reappeared');

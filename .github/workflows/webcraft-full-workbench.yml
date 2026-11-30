@@ -5,6 +5,7 @@ on:
     branches: ['dev/chatgpt']
     paths:
       - '.github/workflows/webcraft-full-workbench.yml'
+      - 'tests/blank-canvas-ui.mjs'
 permissions:
   contents: read
 jobs:
