@@ -12,6 +12,15 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
   const tab=id=>page.locator(`[data-panel-tab="${id}"]`),panel=id=>page.locator(`[data-panel="${id}"]`);
   const group=id=>page.locator(`[data-dock-group="${id}"]`),side=id=>panel(id).evaluate(el=>el.closest('[data-dock]').dataset.dock);
   const groupOf=id=>panel(id).evaluate(el=>el.closest('[data-dock-group]')?.dataset.dockGroup||null);
+  async function closeVisiblePanel(id){
+   const direct=panel(id).locator('.dock-hide');
+   if(await direct.isVisible()){await direct.click();return;}
+   const gid=await groupOf(id);assert.ok(gid,'Expected visible panel or dock group for '+id);
+   if(await tab(id).isVisible()&&await tab(id).getAttribute('aria-selected')!=='true')await tab(id).click();
+   assert.equal(await tab(id).getAttribute('aria-selected'),'true','Group close must target the active panel');
+   await group(gid).locator('.dock-group-hide').click();
+   await panel(id).waitFor({state:'hidden'});
+  }
   async function point(locator){const b=await locator.boundingBox();assert(b,'No visible rectangle: '+locator);return{x:b.x+b.width/2,y:b.y+b.height/2};}
   async function drag(from,to,cancel=false){const a=await point(from),b=typeof to.boundingBox==='function'?await point(to):to;await page.mouse.move(a.x,a.y);await page.mouse.down();await page.mouse.move(b.x,b.y,{steps:12});if(cancel)await page.keyboard.press('Escape');await page.mouse.up();}
   const screenshot=name=>page.screenshot({path:resolve(output,channel+'-'+name+'.png')});
@@ -82,7 +91,7 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
    await detached.waitFor();
    assert.equal(await detached.locator('[data-module="'+moduleId+'"]').count(),1);
    assert.equal(await module.count(),1);
-   await detached.locator('.dock-hide').click();
+   await closeVisiblePanel('professional-'+category);
    await page.waitForFunction(id=>document.querySelector('.source-inspector')?.dataset.category===id,category);
    assert(await page.evaluate(id=>window.__inlineModule===document.querySelector('[data-module="'+id+'"]'),moduleId));
   }
@@ -94,12 +103,12 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
   await textButton.click();
   await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='text');
   await tab('professional-layout').click();
-  await panel('professional-layout').locator('.dock-hide').click();
+  await closeVisiblePanel('professional-layout');
   await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='text');
   await tab('properties').click();
-  await textButton.click({button:'right'});
+  await textButton.press('Shift+F10');
   await panel('professional-text').waitFor();
-  await panel('professional-text').locator('.dock-hide').click();
+  await closeVisiblePanel('professional-text');
   await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='text');
   assert.deepEqual(errors,[]);console.log(channel+' UX05/06/07 dock identity, drag, split, whole-group float/merge/dock, cancellation, persistence and reset PASS');
  }catch(error){await page?.screenshot({path:resolve(output,channel+'-failure.png')}).catch(()=>{});throw error;}finally{await browser.close();}
