@@ -1633,17 +1633,19 @@ export function bindSourceEditor({saveCanvas,toast}){
    const assetPath=event.target.closest('[data-asset-drag]')?.dataset.assetDrag;
    if(assetPath){if(activeMaster||project.entry===project.editorStylePage||$('.source-center').classList.contains('is-artboard-overview'))return;draggedResource={id:assetPath,path:project.entry,owner:project,kind:'asset'};event.dataTransfer.setData(resourceMime,assetPath);event.dataTransfer.effectAllowed='copy';layoutDropZone.dataset.resourceKind='asset';layoutDropZone.textContent='放置图片素材';layoutDropZone.hidden=false;return;}
    const layoutId=event.target.closest('[data-public-layout-drag]')?.dataset.publicLayoutDrag;
-   const componentId=event.target.closest('[data-component-drag]')?.dataset.componentDrag;
+   const componentCard=event.target.closest('[data-component-drag]');
+   const componentId=componentCard?.dataset.componentDrag;
    const layout=project.publicLayouts?.find(item=>item.id===layoutId);
    const component=project.components?.find(item=>item.id===componentId);
    if((!layout&&!component)||activeMaster||project.entry===project.editorStylePage||
       $('.source-center').classList.contains('is-artboard-overview'))return;
    const resource=layout||component;
-   draggedResource={id:resource.id,path:project.entry,owner:project,kind:layout?'layout':'component',geometry:component?.template.element};
+   const independent=componentCard?.dataset.componentPlacement==='copy'&&component?.template.element.kind==='snapshot';
+   draggedResource={id:resource.id,path:project.entry,owner:project,kind:layout?'layout':'component',geometry:component?.template.element,independent};
    event.dataTransfer.setData(resourceMime,resource.id);
    event.dataTransfer.effectAllowed='copy';
    layoutDropZone.dataset.resourceKind=draggedResource.kind;
-   layoutDropZone.textContent=layout?'应用「'+layout.name+'」到当前页面 · 保留正文':'放置共享组件「'+component.name+'」';
+   layoutDropZone.textContent=layout?'应用「'+layout.name+'」到当前页面 · 保留正文':(independent?'放置独立结构副本「':'放置共享组件「')+component.name+'」';
    layoutDropZone.hidden=false;
   });
   const startStyleDrag=event=>{
@@ -1678,7 +1680,7 @@ export function bindSourceEditor({saveCanvas,toast}){
   layoutDropZone.ondrop=async event=>{
    if(!draggedResource)return;
    event.preventDefault();
-   const {id,path,owner,kind}=draggedResource;
+   const {id,path,owner,kind,independent}=draggedResource;
    finishResourceDrag();
    if(project!==owner||path!==project.entry||event.dataTransfer.getData(resourceMime)!==id)return;
    if(kind==='layout'){previewPublicLayout(path,id);return;}
@@ -1687,7 +1689,7 @@ export function bindSourceEditor({saveCanvas,toast}){
    if(kind==='style'){workspace.dropStyle(id,event.clientX,event.clientY);return;}
    if(kind==='asset'){await workspace.insertAsset(id,point);return;}
    try{
-    const {key}=await commitM5Change('放置共享组件',p=>addInstance(p,path,id,point));
+    const {key}=await commitM5Change(independent?'放置独立结构副本':'放置共享组件',p=>addInstance(p,path,id,{...point,linked:!independent}));
     if(project===owner&&project.entry===path){
      if($('#source-frame').dataset.previewReady)workspace?.selectLayer(key);
      else pendingSelection={key};

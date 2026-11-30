@@ -95,6 +95,36 @@ try{
   await copies.nth(i).getByText('原创作品卡：设计草稿',{exact:true}).waitFor();
   assert.equal(await copies.nth(i).locator('img').evaluate(el=>el.naturalWidth),84);
  }
+ await p('#left-tab-resources').click();
+ await page.getByRole('button',{name:'结构模板',exact:true}).click();
+ const draggable=p('[data-component-placement="copy"]').filter({hasText:name});
+ await draggable.scrollIntoViewIfNeeded();
+ const zone=p('.public-layout-drop-zone');
+ const startDrag=async()=>{
+  const box=await draggable.boundingBox();
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+  await page.mouse.down();
+  await page.mouse.move(box.x+box.width/2+10,box.y+box.height/2,{steps:4});
+  await zone.waitFor();
+  assert.match(await zone.textContent(),/放置独立结构副本/);
+  const stage=await p('#source-frame').boundingBox();
+  await page.mouse.move(stage.x+stage.width*.46,stage.y+stage.height*.30,{steps:10});
+  await p('.public-layout-drop-zone[data-valid-drop]').waitFor();
+  assert.equal(await copies.count(),2,'previews must not insert a copy');
+ };
+ await startDrag();
+ await page.keyboard.press('Escape');
+ await page.mouse.up();
+ await zone.waitFor({state:'hidden'});
+ assert.equal(await copies.count(),2);
+ await startDrag();
+ await page.mouse.up();
+ await zone.waitFor({state:'hidden'});
+ await copies.nth(2).waitFor();
+ const draggedKey=await copies.nth(2).getAttribute('data-studio-added');
+ assert.ok(!independentKeys.includes(draggedKey));
+ independentKeys.push(draggedKey);
+ console.log('PASS real structure drag previews, cancels without mutation and inserts a new independent copy');
  const insertPage=async (title,slug)=>{
   await p('#left-tab-pages').click();
   await p('#m5-new-page').click();
@@ -161,7 +191,7 @@ try{
  await f.getByText('这一页专用文案',{exact:true}).waitFor();
  await switchPage('index.html');
  await f.locator(original).getByText('原创作品卡：设计草稿',{exact:true}).waitFor();
- for(let i=0;i<2;i++){
+ for(let i=0;i<independentKeys.length;i++){
   await copies.nth(i).getByText('原创作品卡：设计草稿',{exact:true}).waitFor();
   assert.equal(await copies.nth(i).getByRole('link').getAttribute('href'),'index.html');
  }

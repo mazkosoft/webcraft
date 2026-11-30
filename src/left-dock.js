@@ -77,7 +77,7 @@ export function mountLeftDock({files,layers,styles,onShowStyles,onLeaveStyles,ge
  deleteGroup.onclick=()=>{const name=groupSelect.value;if(!name||!confirm('移除分组“'+name+'”？资源本身不会删除。'))return;groups=groups.filter(g=>g.name!==name);renderGroups();persistGroups();};
  renderGroups();groupControls.append(groupSelect,newGroup,renameGroup,deleteGroup);
  let type='all';
- for(const [key,label] of [['all','全部'],['style','外观'],['component','智能对象'],['layout','公共版式'],['asset','图片素材']]){
+ for(const [key,label] of [['all','全部'],['style','外观'],['component','智能对象'],['structure','结构模板'],['layout','公共版式'],['asset','图片素材']]){
   const button=document.createElement('button');
   button.type='button';button.textContent=label;
   button.setAttribute('aria-pressed',String(type===key));
@@ -173,15 +173,16 @@ export function mountLeftDock({files,layers,styles,onShowStyles,onLeaveStyles,ge
    }));
    return;
   }
-  const entries=['all','component'].includes(type)?(project.components||[]).filter(matches):[];
+  const independent=type==='structure';
+ const entries=['all','component','structure'].includes(type)?(project.components||[]).filter(item=>matches(item)&&(!independent||item.template.element.kind==='snapshot')):[];
   const layouts=['all','layout'].includes(type)?(project.publicLayouts||[]).filter(matches):[];
   const looks=['all','style'].includes(type)?styleCatalog(project).filter(rule=>namedSiteStyle(rule)&&!rule.conditions.length).map(rule=>({id:rule.id,name:namedSiteStyle(rule),rule})).filter(matches):[];
   const assets=['all','asset'].includes(type)?project.files.filter(file=>/\.(?:png|jpe?g|gif|webp|avif)$/i.test(file.path)).map(asset=>({id:'asset:'+asset.path,name:asset.path,asset})).filter(matches):[];
   // Avoid serializing complete base64 project payloads on each selection update.
-  const signature=JSON.stringify([entries,layouts,looks,assets].map(items=>items.map(resourceContentSignature)))+JSON.stringify(layouts.flatMap(layout=>layout.regionIds.map(id=>project.components?.find(c=>c.id===id))).filter(Boolean).map(resourceContentSignature));
+  const signature=type+':'+JSON.stringify([entries,layouts,looks,assets].map(items=>items.map(resourceContentSignature)))+JSON.stringify(layouts.flatMap(layout=>layout.regionIds.map(id=>project.components?.find(c=>c.id===id))).filter(Boolean).map(resourceContentSignature));
   if(signature===resourceSignature)return;
   resourceSignature=signature;
-  resourceSummary.textContent=entries.length||layouts.length||looks.length||assets.length?[looks.length+' 个外观',entries.length+' 个组件',layouts.length+' 个版式',assets.length+' 张图片'].join(' · '):query?'没有匹配的资源':'项目中还没有已保存的资源';
+  resourceSummary.textContent=independent?(entries.length?entries.length+' 个结构模板 · 拖入生成独立副本':'暂无结构模板。可从容器捕获可复用结构。'):entries.length||layouts.length||looks.length||assets.length?[looks.length+' 个外观',entries.length+' 个组件',layouts.length+' 个版式',assets.length+' 张图片'].join(' · '):query?'没有匹配的资源':'项目中还没有已保存的资源';
   components.replaceChildren(...assets.map(item=>{const row=document.createElement('li'),button=document.createElement('button');button.type='button';button.title='图片素材 · 单击置入或拖入画布';button.draggable=true;button.dataset.assetDrag=item.asset.path;button.onclick=()=>insertAsset?.(item.asset.path);card(row,button,item);return row;}),...looks.map(item=>{const row=document.createElement('li'),button=document.createElement('button');button.type='button';button.title='外观 · 单击应用到选择对象，拖入画布选择目标';button.draggable=!item.rule.selector.includes('::');if(button.draggable)button.dataset.styleDrag=item.id;button.onclick=()=>applyNamedStyle?.(item.id);card(row,button,item);return row;}),...layouts.map(layout=>{
    const row=document.createElement('li'),button=document.createElement('button');
    button.type='button';button.textContent=layout.name;button.draggable=true;
@@ -191,7 +192,9 @@ export function mountLeftDock({files,layers,styles,onShowStyles,onLeaveStyles,ge
   }),...entries.map(component=>{
    const row=document.createElement('li'),button=document.createElement('button');
    button.type='button';button.textContent=component.name;button.draggable=true;
-   button.dataset.componentDrag=component.id;button.title='共享组件 · 拖入画布放置实例';
+   button.dataset.componentDrag=component.id;
+   if(independent)button.dataset.componentPlacement='copy';
+   button.title=independent?'结构模板 · 拖入生成独立副本，不会跟随母版':'共享组件 · 拖入画布放置关联实例';
    button.onclick=()=>openResources(component.id);card(row,button,component);return row;
   }));
  }
