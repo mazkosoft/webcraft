@@ -146,6 +146,22 @@ await page.locator('[data-dom-tool=gradient]').click();const handle=f().locator(
  await page.locator('#source-undo').click();
  await waitCSS('#paint-b','background-size',startPaint['background-size'].join(', '));
  console.log('PASS one background layer size changes independently for shared instances and undo');
+ await page.locator('[data-edit-local]').click();
+ await page.locator('button[data-category=appearance]').click();
+ const disclosure=page.locator('.local-background-disclosure');
+ if(!await disclosure.evaluate(el=>el.open))await disclosure.locator(':scope > summary').click();
+ const localStack=disclosure.locator('[data-css-paint-group="background-image"]');
+ await localStack.locator('[data-css-paint-row="2"] [data-css-paint-select]').click();
+ const localSize=localStack.locator('[data-css-paint-row="2"] [data-background-peer="background-size"]');
+ await localSize.fill('65% 35%');await localSize.press('Tab');
+ await waitCSS('#paint-a','background-size',[...expand(startPaint['background-size'],3).slice(0,2),'65% 35%'].join(', '));
+ await waitCSS('#paint-b','background-size',startPaint['background-size'].join(', '));
+ await localStack.locator('[data-css-paint-row="0"] [data-css-paint-move="down"]').click();
+ await waitCSS('#paint-a','background-image',expectedMove['background-image'].join(', '));
+ await waitCSS('#paint-b','background-image',startPaint['background-image'].join(', '));
+ await page.locator('#source-undo').click();await waitCSS('#paint-a','background-image',startPaint['background-image'].join(', '));
+ await page.locator('#source-undo').click();await waitCSS('#paint-a','background-size',startPaint['background-size'].join(', '));
+ console.log('PASS local background stack edits only selected instance and restores source by undo');
  // Exercise the production compiler in a real browser with a newly created
  // HTML content region, not a node that exists in the source document.
  const result=await page.evaluate(async()=>{

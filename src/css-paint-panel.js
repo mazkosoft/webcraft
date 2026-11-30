@@ -3,7 +3,7 @@ import {splitCSSList, editCSSList, parsePixelBoxShadow,editPixelBoxShadow,backgr
 
 const PARALLEL_BACKGROUND=backgroundPeerProperties;
 
-export function createCSSPaintPanel(root, {get, set, getComputed = () => ({}), onGradient = () => {}, onSelect = () => {}, properties = ['background-image','box-shadow'], getIdentity = () => '', onError = () => {}}) {
+export function createCSSPaintPanel(root, {get, set, getComputed = () => ({}), onGradient = null, onSelect = () => {}, properties = ['background-image','box-shadow'], getIdentity = () => '', onError = () => {}}) {
   if (!root || typeof get !== 'function' || typeof set !== 'function') throw new TypeError('root, get and set are required');
   const doc = root.ownerDocument || document;
   let destroyed = false,lastSignature=null,lastIdentity=null;
@@ -44,6 +44,7 @@ export function createCSSPaintPanel(root, {get, set, getComputed = () => ({}), o
   function render() {
     if (destroyed) return;
     const identity=getIdentity(),changed=identity!==lastIdentity;
+    if(changed&&!String(identity).startsWith('rule|'))delete root.dataset.selectedPaint;
     const signature=JSON.stringify([identity,...properties.map(read),...(properties.includes('background-image')?PARALLEL_BACKGROUND.map(key=>get()?.[key]??getComputed()?.[key]):[]),root.dataset.selectedPaint]);
     if(signature===lastSignature||(!changed&&root.querySelector('input:focus')))return;
     const disclosures=new Map([...root.querySelectorAll('[data-css-paint-group]')].map(el=>[el.dataset.cssPaintGroup,el.open]));
@@ -64,7 +65,7 @@ export function createCSSPaintPanel(root, {get, set, getComputed = () => ({}), o
         select.setAttribute('aria-pressed', String(root.dataset.selectedPaint === `${property}:${index}`));
         select.onclick = () => { root.dataset.selectedPaint = `${property}:${index}`; onSelect(property, index); render(); };
         row.append(select);
-        if (property === 'background-image' && /(?:^|[^\w-])(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(/i.test(entry)) {
+        if (onGradient && property === 'background-image' && /(?:^|[^\w-])(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(/i.test(entry)) {
           const edit = doc.createElement('button'); edit.type = 'button'; edit.textContent = '编辑渐变'; edit.dataset.cssPaintGradient = String(index);
           edit.onclick = () => { root.dataset.selectedPaint=property+':'+index;onSelect(property, index);render();onGradient(index); }; row.append(edit);
         }
