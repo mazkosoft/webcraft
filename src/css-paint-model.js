@@ -95,7 +95,7 @@ export function reorderBackgroundPeers(own={},expanded={},count,index,target=nul
   const raw=own[key]??expanded[key];if(typeof raw!=='string'||!raw.trim())continue;
   if(/^(initial|inherit|unset|revert|revert-layer)$/i.test(raw.trim()))continue;
   const peers=splitCSSList(raw);
-  if(peers.some(value=>/^var\\(/i.test(value.trim())))throw Error('背景参数包含可能展开为多层的变量，请先明确其图层对应关系');
+  if(peers.some(value=>value.trim().toLowerCase().startsWith('var(')))throw Error('背景参数包含可能展开为多层的变量，请先明确其图层对应关系');
   if(peers.length<=1)continue;
   const assigned=Array.from({length:count},(_,i)=>peers[i%peers.length]);
   if(target===null)assigned.splice(index,1);
