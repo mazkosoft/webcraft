@@ -11,8 +11,12 @@ try{
  const page=await browser.newPage({viewport:{width:1280,height:850}});page.setDefaultTimeout(10000);
  await page.goto(process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:48243');
  await page.locator('#source-folder').setInputFiles(fixture);
- await page.frameLocator('#source-frame').locator('#wide').waitFor();
- await page.locator('[data-open-responsive-audit]').click();
+ await page.frameLocator('#source-frame').locator('#wide').waitFor(); const openAudit=async()=>{
+  const action=page.locator('[data-open-responsive-audit]');
+  if(!await action.isVisible())await page.locator('[data-guide-view-menu]').click();
+  await action.click();
+ };
+ await openAudit();
  const audit=page.locator('.responsive-audit');
  await audit.getByRole('status').filter({hasText:'没有横向滚动溢出'}).waitFor();
  await audit.locator('[data-audit-width="375"]').click();
@@ -24,9 +28,11 @@ try{
  const height=page.locator('.property-style-popover:popover-open');
  await height.getByText(/10px.*#caption/).waitFor();
  await height.locator('button').filter({hasText:'关闭'}).click();
+ if(!await audit.isVisible())await openAudit();
  await target.click();await page.waitForFunction(()=>document.querySelector('[data-dom-select="#wide"]')?.closest('.dom-layer')?.classList.contains('selected')||document.querySelector('.context-target strong')?.textContent==='wide');
  assert.ok(await page.locator('#source-undo').isDisabled());
  await page.screenshot({path:resolve(output,'375px.png')});
+ if(!await audit.isVisible())await openAudit();
  await audit.locator('[data-audit-width="768"]').click();
  await audit.getByRole('status').filter({hasText:/768 px.*没有横向滚动溢出/}).waitFor();
  assert.equal(await target.count(),0);
@@ -51,10 +57,11 @@ try{
  await popover.getByText(/610px.*#wide/).waitFor();
  await popover.locator('[data-property-local-value]').fill('100%');
  await popover.locator('[data-property-local-apply]').click();
- await page.locator('[data-open-responsive-audit]').click();
+ await openAudit();
  await audit.getByRole('status').filter({hasText:/375 px.*没有横向滚动溢出/}).waitFor();
  await page.locator('#source-undo').click();
  await page.frameLocator('#source-frame').locator('#wide').waitFor();
+ if(!await audit.isVisible())await openAudit();
  await audit.locator('[data-audit-run]').click();
  await audit.getByRole('status').filter({hasText:/375 px.*多出 235 px/}).waitFor();
  console.log('PASS side-by-side widths use isolated snapshots and return to the chosen width without editing history');
