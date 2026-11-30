@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {mkdir} from 'node:fs/promises';
+import {resolve} from 'node:path';
+const {chromium}=createRequire(import.meta.url)(process.env.STUDIO_PLAYWRIGHT||'playwright');
+const out=resolve('test-results/cross-page-in-place');await mkdir(out,{recursive:true});
+const browser=await chromium.launch({channel:process.env.WEBCRAFT_CHANNEL||'chrome'});
+const page=await browser.newPage({viewport:{width:1600,height:980}});
+page.setDefaultTimeout(8500);
+const p=s=>page.locator(s),f=page.frameLocator('#source-frame');
+const errors=[];page.on('pageerror',e=>errors.push(e.message));
+const el=p=>f.locator(p);
+const id=async target=>target.getAttribute('data-studio-added');
+const key=async target=>'[data-studio-added="'+await id(target)+'"]';
+const select=async target=>p('[data-dom-select='+JSON.stringify(await key(target))+']').click();
+const nav=async path=>{
+ await p('#left-tab-pages').click();
+ await p('[data-page-key='+JSON.stringify(path)+']').click();
+ await p('#source-frame[src*="/'+path+'"][data-preview-ready=true]').waitFor();
+};
+const coords=e=>{const b=e.getBoundingClientRect();return{x:b.x,y:b.y,w:b.width,h:b.height};};
+try{
+ await page.goto(process.env.WEBCRAFT_TEST_URL);
+ await p('#home-new').click();
+ await p('#source-frame[data-preview-ready=true]').waitFor();
+ await p('.dom-quick-add > summary').click();
+ await p('[data-quick-add=rect]').click();
+ const rect=el('body > [data-studio-added]');
+ await rect.waitFor();
+ const original=await id(rect),originalCoords=await rect.evaluate(coords);
+ await select(rect);
+ await page.keyboard.press('Control+c');
+ await p('#m5-new-page').click();
+ await p('#m5-page-name').fill('第二张画板');
+ await p('#m5-page-mode').selectOption('blank');
+ await p('#m5-page-advanced > summary').click();
+ await p('#m5-page-slug').fill('paste-check');
+ await p('#m5-page-create').click();
+ await p('#source-frame[src*="/paste-check.html"][data-preview-ready=true]').waitFor();
+ await rect.waitFor({state:'detached'});
+ await p('[data-edit-menu] > summary').click();
+ await p('[data-edit-menu] [data-dom-action=paste-in-place]').click();
+ await rect.waitFor();
+ const pasted=await id(rect);
+ assert.notEqual(pasted,original);
+ assert.deepEqual(await rect.evaluate(coords),originalCoords);
+ await select(rect);
+ await p('button[data-category=transform]').click();
+ const w=p('[data-dom-prop=w]');
+ await w.fill('400');await w.press('Tab');
+ await el('[data-studio-added="'+pasted+'"]').evaluate(e=>new Promise((done,fail)=>{
+  const end=performance.now()+3500;const check=()=>Math.abs(e.getBoundingClientRect().width-400)<1?done():performance.now()>end?fail(Error('new object width did not change')):requestAnimationFrame(check);check();
+ }));
+ await nav('index.html');
+ await el('[data-studio-added="'+original+'"]').waitFor();
+ assert.deepEqual(await rect.evaluate(coords),originalCoords);
+ await nav('paste-check.html');
+ assert.equal(await id(rect),pasted);
+ assert.equal(Math.round((await rect.evaluate(coords)).w),400);
+ assert.deepEqual(errors,[]);
+ console.log('PASS actual cross-page paste in place creates an independently editable object without moving original');
+}catch(error){await page.screenshot({path:resolve(out,'failure.png')});throw error;}
+finally{await browser.close();}
