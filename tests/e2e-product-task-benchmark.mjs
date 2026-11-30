@@ -263,13 +263,23 @@ try{
  if(comparisonRun)await task('imported-frame-partition',async({page,frame,op,click,save,zip})=>{
   await op('导入带内容的网页',()=>page.locator('#source-folder').setInputFiles(fixture));
   await frame.locator('#one').waitFor();
-  const ids=await frame.locator('#one,#two').evaluateAll(nodes=>nodes.map(el=>[el.id,el.dataset.studioNode]));
+  const boundIds=async selector=>{
+   for(let attempt=0;;attempt++){
+    await page.locator('#source-frame[data-preview-ready=true]').waitFor();
+    try{return await frame.locator('body').evaluate((body,query)=>
+     [...body.querySelectorAll(query)].map(el=>[el.id,el.dataset.studioNode]),selector);}
+    catch(error){
+     if(attempt>=2||!/Execution context was destroyed|Frame was detached/i.test(error.message))throw error;
+    }
+   }
+  };
+  const ids=await boundIds('#one,#two');
   await click('[data-dom-select="#work"]','选择有内容的容器');
   await click('.quick-frame-split>summary','打开分栏');
   await click('[data-quick-split=columns]','把原内容分到左右两栏');
   await frame.locator('#work > section > #one').waitFor();
   assert.equal(await frame.locator('#work > section > #two').count(),1);
-  assert.deepEqual(await frame.locator('#one,#two').evaluateAll(nodes=>nodes.map(el=>[el.id,el.dataset.studioNode])),ids);
+  assert.deepEqual(await boundIds('#one,#two'),ids);
   const splitZip=await zip(),splitHtml=await splitZip.file('index.html').async('string');
   assert.match(splitHtml,/<section[^>]*>[^<]*<article id="one"/);
   assert.doesNotMatch(splitHtml,/data-studio-export-runtime/);
@@ -282,7 +292,7 @@ try{
   await click('#source-redo','重做合并');
   await frame.locator('#work > #one').waitFor();
   await save();
-  assert.deepEqual(await frame.locator('#work > article').evaluateAll(nodes=>nodes.map(el=>[el.id,el.dataset.studioNode])),ids);
+  assert.deepEqual(await boundIds('#work > article'),ids);
  });
  await writeFile(resolve(out,'results.json'),JSON.stringify(results,null,2));
  for(const {name,success,blocker,totalMs,asymmetricColumnsMs,actions,panelChanges,errors} of results)console.log(JSON.stringify({name,success,blocker,totalMs,asymmetricColumnsMs,actions,panelChanges,errors}));

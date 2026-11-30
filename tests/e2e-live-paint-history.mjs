@@ -41,4 +41,26 @@ try{
  assert.equal(await preview.getAttribute('src'),url);
  assert.deepEqual(errors,[]);
  console.log('PASS ready preview undoes compound paint back to original corners and priorities and redoes without a navigation');
+ await p('[data-dom-select="#card"]').click();
+ await p('[data-dom-select="#unrelated"]').click({modifiers:['Shift']});
+ const selected=p('.dom-layer.selected [data-dom-select]');
+ await page.waitForFunction(()=>document.querySelectorAll('.dom-layer.selected [data-dom-select]').length===2);
+ await p('.source-inspector [data-category=common]').click();
+ const opacity=p('.source-inspector .common-opacity [data-css=opacity]');
+ await opacity.fill('52');await opacity.press('Tab');
+ const expectOpacity=expected=>page.frames().find(item=>item.parentFrame()).waitForFunction(v=>
+  ['card','unrelated'].every(id=>getComputedStyle(document.getElementById(id)).opacity===v),expected);
+ await expectOpacity('0.52');
+ await f.locator('html').evaluate(()=>{window.paintReplayMarker='retained';});
+ const batchURL=await preview.getAttribute('src');
+ await p('#source-undo').click();await expectOpacity('1');
+ assert.equal(await preview.getAttribute('src'),batchURL,'pure multi-layer paint undo must not navigate');
+ assert.equal(await f.locator('html').evaluate(()=>window.paintReplayMarker),'retained');
+ assert.equal(await selected.count(),2);
+ await p('#source-redo').click();await expectOpacity('0.52');
+ assert.equal(await preview.getAttribute('src'),batchURL);
+ assert.equal(await f.locator('html').evaluate(()=>window.paintReplayMarker),'retained');
+ assert.equal(await selected.count(),2);
+ console.log('PASS multi-layer paint undo and redo update both exact targets and preserve the current preview and selection');
+
 }finally{await browser.close();}

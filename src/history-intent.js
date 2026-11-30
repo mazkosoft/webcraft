@@ -38,20 +38,23 @@ const livePaintCSS=new Set([
  'border-top-right-radius','border-bottom-left-radius','border-bottom-right-radius'
 ]);
 
-/** Only a single in-document paint target can be restored without loading
- * source again. Layout, assets, variants, structural and mixed edits retain
- * the full source refresh. A first edit may add the normal binding record. */
+/** A bounded batch of CSS-only paint changes can replay in the current
+ * document. Layout, assets, variants, structural and mixed changes still
+ * rebuild from the authoritative source. Normal first-use bindings are OK. */
 export function canReplayPaintHistory(change){
  if(change?.kind!=='patch'||!change.before||!change.after)return false;
  const before=change.before,after=change.after;
  const same=(left,right)=>JSON.stringify(left)===JSON.stringify(right);
  const targets=[...new Set([...Object.keys(before),...Object.keys(after)])].filter(key=>!same(before[key],after[key]));
- if(targets.length!==1||targets[0].startsWith('@'))return false;
- const {...old}=before[targets[0]]||{}, {...next}=after[targets[0]]||{};
- const oldCSS=old.css||{},nextCSS=next.css||{};
- if(old.binding&&next.binding&&!same(old.binding,next.binding))return false;
- delete old.binding;delete next.binding;delete old.css;delete next.css;
- if(!same(old,next))return false;
- const changed=[...new Set([...Object.keys(oldCSS),...Object.keys(nextCSS)])].filter(name=>oldCSS[name]!==nextCSS[name]);
- return changed.length>0&&changed.every(name=>livePaintCSS.has(name));
+ if(!targets.length||targets.length>32)return false;
+ return targets.every(key=>{
+  if(key.startsWith('@'))return false;
+  const {...old}=before[key]||{}, {...next}=after[key]||{};
+  const oldCSS=old.css||{},nextCSS=next.css||{};
+  if(old.binding&&next.binding&&!same(old.binding,next.binding))return false;
+  delete old.binding;delete next.binding;delete old.css;delete next.css;
+  if(!same(old,next))return false;
+  const changed=[...new Set([...Object.keys(oldCSS),...Object.keys(nextCSS)])].filter(name=>oldCSS[name]!==nextCSS[name]);
+  return changed.length>0&&changed.every(name=>livePaintCSS.has(name));
+ });
 }

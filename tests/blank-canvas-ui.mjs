@@ -811,7 +811,13 @@ async function canvasCreate(tool,{drag=false}={}){
   const parentOf=id=>frameEval("(()=>{const node=[...document.querySelectorAll('section[data-studio-added]')].find(el=>el.dataset.studioAdded==="+JSON.stringify(id)+");return node?.parentElement?.dataset.studioAdded||'body'})()");
   const untilParent=(id,parent)=>untilFrame("(()=>{const node=[...document.querySelectorAll('section[data-studio-added]')].find(el=>el.dataset.studioAdded==="+JSON.stringify(id)+");return (node?.parentElement?.dataset.studioAdded||'body')==="+JSON.stringify(parent)+"})()",10000);
   if(await parentOf(ids[1])!==ids[0]||await parentOf(ids[2])!==ids[1])throw Error('Starter nested layout hierarchy differs from the source model');
-  const choose=target=>evaluate("(()=>{const field=document.querySelector('#dom-move-native-target');field.value="+JSON.stringify(target)+";field.dispatchEvent(new Event('change',{bubbles:true}));return {value:field.value,enabled:!document.querySelector('#dom-move-native-apply').disabled}})()");
+  const choose=async (target,sourceId=ids[2])=>{
+   const value=JSON.stringify(target),source=JSON.stringify(key(sourceId));
+   await until("document.querySelector('#source-frame')?.dataset.previewReady==='true' && [...document.querySelectorAll('#dom-layers [data-dom-select][aria-pressed=true]')].some(o=>o.dataset.domSelect==="+source+") && [...document.querySelectorAll('#dom-move-native-target option')].some(o=>!o.disabled&&o.value==="+value+")",12000);
+   const picked=await evaluate("(()=>{const field=document.querySelector('#dom-move-native-target');field.value="+value+";field.dispatchEvent(new Event('change',{bubbles:true}));return {value:field.value,enabled:!document.querySelector('#dom-move-native-apply').disabled}})()");
+   await until("document.querySelector('#dom-move-native-target')?.value==="+value+" && document.querySelector('#dom-move-native-apply')?.disabled===false",9000);
+   return picked;
+  };
   await until("[...document.querySelectorAll('#dom-move-native-target option')].some(o=>o.value==="+JSON.stringify(key(ids[0]))+")",9000);
   const selected=await choose(key(ids[0]));if(!selected.enabled||selected.value!==key(ids[0]))throw Error('Valid HTML target was unavailable '+JSON.stringify(selected));
   // Keyboard Escape cancels an uncommitted destination; it cannot add a history entry.
@@ -865,7 +871,7 @@ async function canvasCreate(tool,{drag=false}={}){
   const pick=await evaluate("(()=>{const key="+JSON.stringify(ids[0])+";const button=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(el=>el.dataset.domSelect==='[data-studio-added=\"'+key+'\"]');if(!button)return false;button.click();return true})()");
   if(!pick)throw Error('Older HTML container no longer selectable');
   await until("[...document.querySelectorAll('#dom-move-native-target option')].some(o=>o.value==="+JSON.stringify(key(ids[2]))+")",9000);
-  await choose(key(ids[2]));await click('#dom-move-native-apply');await untilParent(ids[0],ids[2]);
+  await choose(key(ids[2]),ids[0]);await click('#dom-move-native-apply');await untilParent(ids[0],ids[2]);
   const oldFiles=new Map(await Promise.all((await readdir(out)).filter(n=>n.endsWith('.zip')).map(async n=>[n,(await stat(join(out,n))).mtimeMs])));
   await click('#source-export');await until("document.querySelector('#source-export-dialog')?.open===true",7000);
   await evaluate("(()=>{const el=document.querySelector('#source-export-mode');el.value='static';el.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
@@ -1335,9 +1341,11 @@ async function canvasCreate(tool,{drag=false}={}){
   const id=await frameEval("document.querySelector('.site')?.dataset.studioNode");
   if(!id)throw Error('Imported HTML container has no stable source identity');
   const key='[data-studio-node="'+id+'"]';
-  const picked=await evaluate("(()=>{const key="+JSON.stringify(key)+";const row=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(x=>x.dataset.domSelect===key);if(!row)return false;row.click();return true})()");
+  const encodedKey=JSON.stringify(key);
+  await until("document.querySelector('#source-frame')?.dataset.previewReady==='true' && [...document.querySelectorAll('#dom-layers [data-dom-select]')].some(x=>x.dataset.domSelect==="+encodedKey+")",12000);
+  const picked=await evaluate("(()=>{const key="+encodedKey+";const row=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(x=>x.dataset.domSelect===key);if(!row)return false;row.click();return true})()");
   if(!picked)throw Error('Cannot select imported target container');
-  await until("document.querySelector('[data-sample-layer-color]')?.disabled===false",9000);
+  await until("document.querySelector('[data-sample-layer-color]')?.disabled===false && [...document.querySelectorAll('#dom-layers [data-dom-select][aria-pressed=true]')].some(x=>x.dataset.domSelect==="+encodedKey+")",9000);
   const sourceColor=await frameEval("getComputedStyle(document.querySelector('main.window')).backgroundColor");
   if(sourceColor!=='rgb(248, 250, 252)')throw Error('FIX-B CSS color unexpectedly changed: '+sourceColor);
   const before=await frameEval("document.querySelector('.site').style.backgroundColor");
