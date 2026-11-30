@@ -1,3 +1,59 @@
-import {createRequire} from 'node:module';import {mkdir,writeFile} from 'node:fs/promises';import {resolve} from 'node:path';import assert from 'node:assert/strict';
-const require=createRequire(import.meta.url),{chromium}=require(process.env.STUDIO_PLAYWRIGHT||'playwright'),out=resolve('test-results/scope-feedback'),fixture=resolve(out,'fixture');await mkdir(fixture,{recursive:true});await writeFile(resolve(fixture,'index.html'),'<style>.card{width:220px;height:90px;background-color:#678;margin:30px}</style><div id="a" class="card" style="background-color:#b65">A</div><div id="b" class="card">B</div>');const browser=await chromium.launch({headless:true,channel:'msedge'}),page=await browser.newPage({viewport:{width:1700,height:1100}});page.setDefaultTimeout(10000);const errors=[];page.on('pageerror',e=>errors.push(e.message));const f=()=>page.frameLocator('#source-frame');
-try{await page.goto(process.env.STUDIO_URL);await f().locator('body').waitFor();await page.locator('#source-folder').setInputFiles(fixture);await f().locator('#a').click();await page.locator('[data-instance-styles]').click();await page.locator('[data-direct-rule]').first().click();await page.waitForFunction(()=>document.querySelector('.context-target').textContent.includes('2 处匹配'));await page.locator('.style-usage>summary').click();assert.equal(await page.locator('[data-style-use-key]').count(),2);await page.locator('[data-style-use-key="#b"]').click();await page.waitForFunction(()=>document.querySelector('.edit-target-summary').dataset.targetKey==='#b');assert.equal(await page.locator('[data-edit-local]').getAttribute('aria-pressed'),'false');await page.locator('[data-style-use-key="#a"]').click();await page.waitForFunction(()=>document.querySelector('.edit-target-summary').dataset.targetKey==='#a');await page.locator('button[data-category=effects]').click();await page.locator('[data-local-property="background-color"]').click();assert.equal(await page.locator('[data-edit-local]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('.edit-target-summary').getAttribute('data-target-key'),'#a');assert.equal(await f().locator('#a').getAttribute('style'),'background-color:#b65');assert.deepEqual(errors,[]);await page.screenshot({path:resolve(out,'scope.png')});console.log('PASS persistent scope/count, usage navigation retains shared target, field-level local declaration warning returns to the exact object without changing styles');}catch(error){console.log('ERRORS',errors);await page.screenshot({path:resolve(out,'failure.png')});throw error;}finally{await browser.close();}
+import {createRequire} from 'node:module';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import assert from 'node:assert/strict';
+const require=createRequire(import.meta.url),{chromium}=require(process.env.STUDIO_PLAYWRIGHT||'playwright');
+const out=resolve('test-results/scope-feedback'),fixture=resolve(out,'fixture');
+await mkdir(fixture,{recursive:true});
+await writeFile(resolve(fixture,'index.html'),'<style>.card{width:220px;height:90px;background-color:#678;margin:30px}</style><div id="a" class="card" style="background-color:#b65">A</div><div id="b" class="card">B</div>');
+const browser=await chromium.launch({headless:process.env.WEBCRAFT_HEADED!=='1',channel:process.env.WEBCRAFT_CHANNEL||'chrome'});
+const page=await browser.newPage({viewport:{width:1700,height:1100}});
+page.setDefaultTimeout(12000);
+const errors=[];page.on('pageerror',e=>errors.push(e.message));
+const f=()=>page.frameLocator('#source-frame');
+const live=()=>page.frames().find(frame=>frame.parentFrame());
+const select=key=>page.waitForFunction(key=>document.querySelector('.edit-target-summary')?.dataset.targetKey===key,key);
+const colors=()=>Promise.all(['#a','#b'].map(key=>f().locator(key).evaluate(el=>getComputedStyle(el).backgroundColor)));
+try{
+ await page.goto(process.env.STUDIO_URL||process.env.WEBCRAFT_TEST_URL);
+ await page.locator('#source-folder').setInputFiles(fixture);
+ await page.locator('#source-frame[data-preview-ready=true]').waitFor();
+ await f().locator('#a').waitFor();
+ await page.locator('[data-dom-select="#a"]').click();await select('#a');
+ const original=await colors();assert.deepEqual(original,['rgb(187, 102, 85)','rgb(102, 119, 136)']);
+ await page.locator('[data-instance-styles]').click();
+ await page.locator('[data-direct-rule]').filter({hasText:'.card'}).first().click();
+ await page.locator('#source-workbench[data-editing-scope=rule]').waitFor();
+ await page.waitForFunction(()=>document.querySelector('.style-match-summary')?.textContent.includes('2 个使用对象'));
+ await page.locator('.style-usage>summary').click();
+ assert.equal(await page.locator('[data-style-use-key]').count(),2);
+ await page.locator('[data-style-use-key="#b"]').click();await select('#b');
+ assert.equal(await page.locator('[data-edit-local]').getAttribute('aria-pressed'),'false');
+ await page.locator('[data-style-use-key="#a"]').click();await select('#a');
+ await page.locator('button[data-category=appearance]').click();
+ const warning=page.locator('[data-local-property="background-color"]');
+ await warning.waitFor({state:'visible'});await warning.click();
+ await page.waitForFunction(()=>document.querySelector('#source-workbench')?.dataset.editingScope==='instance'&&document.querySelector('.source-inspector')?.dataset.category==='appearance');
+ await select('#a');
+ const chip=page.locator('[data-css="background-color"] + .color-chip');
+ await chip.waitFor({state:'visible'});
+ await page.waitForFunction(()=>document.activeElement===document.querySelector('[data-css="background-color"] + .color-chip'));
+ assert.deepEqual(await colors(),original,'navigation must not modify either instance');
+ assert.equal(await f().locator('#a').getAttribute('style'),'background-color:#b65');
+ // Continue editing directly from the revealed local property; verify isolation.
+ await chip.click();
+ const picker=page.locator('.studio-color-dialog[open]');
+ await picker.locator('#picker-hex').fill('#224466');
+ await picker.locator('#picker-hex').press('Tab');
+ await picker.locator('[data-picker=apply]').click();
+ await live().waitForFunction(()=>getComputedStyle(document.querySelector('#a')).backgroundColor==='rgb(34, 68, 102)');
+ assert.deepEqual(await colors(),['rgb(34, 68, 102)',original[1]]);
+ await page.locator('#source-undo').click();
+ await live().waitForFunction(()=>getComputedStyle(document.querySelector('#a')).backgroundColor==='rgb(187, 102, 85)');
+ assert.deepEqual(await colors(),original);
+ assert.deepEqual(errors,[]);
+ await page.screenshot({path:resolve(out,'scope.png')});
+ console.log('PASS usage navigation, local declaration warning reveals and focuses the actual field, isolated editing and undo');
+}catch(error){
+ console.log('ERRORS',errors);await page.screenshot({path:resolve(out,'failure.png')}).catch(()=>{});throw error;
+}finally{await browser.close();}
