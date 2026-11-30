@@ -45,6 +45,13 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
   await tab('properties').click();await panel('properties').waitFor();
   await page.evaluate(()=>window.__originalLayoutModule=document.querySelector('[data-module=layout]'));
   await page.locator('[data-category=layout]').click();
+  await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='layout');
+  assert.equal(await page.locator('.source-inspector [data-module=layout]').count(),1);
+  assert(await page.evaluate(()=>window.__originalLayoutModule===document.querySelector('[data-module=layout]')));
+  assert.equal(await panel('professional-layout').isVisible(),false,'normal layout access should not open a second window');
+  await screenshot('10a-inline-layout');
+  // Explicit right-click retains the existing detachable professional workflow.
+  await page.locator('[data-category=layout]').click({button:'right'});
   const professional=panel('professional-layout');
   await professional.waitFor();
   assert.equal(await professional.locator('[data-module=layout]').count(),1);

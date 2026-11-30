@@ -1,5 +1,5 @@
-## 当前开发分支进度（2026-11-30 · UX39）
-开发分支 `dev/chatgpt`，尚非正式发布。UX38 `db75698` 构建、586/586 单测、8/8 Chrome 专项通过（[实际 CI](https://github.com/mazkosoft/webcraft/actions/runs/46452198429)）；UX37 `35345bf` Windows Chrome/Edge 全量各 67/67（[实际 CI](https://github.com/mazkosoft/webcraft/actions/runs/46450379672)）。UX39 打通新建 HTML 内容区的原生装饰静态导出入口，尚待本轮验收。复杂斜向装饰渐变、响应式覆盖、人工设计任务与发布准备仍有限制。详见 [交接与本地验收](qa/NEXT.md)。下文为历史记录。
+## 当前开发分支进度（2026-11-30 · UX42）
+开发分支 `dev/chatgpt`，尚非正式发布。UX41 `f6f09f3` 构建、587/587 单测、9/9 Chrome 专项通过（[实际 CI](https://github.com/mazkosoft/webcraft/actions/runs/46454633522)），已验证空白网页材质创作、保存重开和静态 ZIP 离线渲染。UX37 `35345bf` Windows Chrome/Edge 各 67/67（[实际 CI](https://github.com/mazkosoft/webcraft/actions/runs/46450379672)），不同提交。UX42 默认在属性面板就地编辑布局，保留独立专业面板，待验收。复杂动态装饰、完整人工设计任务与发布准备仍有限制。详见 [交接与本地验收](qa/NEXT.md)。下文为历史记录。
 
 ## 最新开发状态（2026-11-20）
 
