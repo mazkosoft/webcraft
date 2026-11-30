@@ -44,6 +44,66 @@ try{
  await offline.goto(pathToFileURL(resolve(out,'index.html')).href);
  await offline.getByRole('link',{name:'项目详情',exact:true}).press('Enter');
  await offline.getByRole('heading',{name:'项目详情',exact:true}).waitFor();
+ await p('[data-export-cancel]').click();
+ const pageOptions=page.getByText('页面分组与管理',{exact:true});
+ await p('#left-tab-pages').click();
+ if(!await p('#m5-rename-from').isVisible())await pageOptions.click();
+ await p('#m5-rename-from').selectOption('detail.html');
+ await p('#m5-rename-slug').fill('case-study');
+ page.once('dialog',dialog=>dialog.accept());
+ await p('#m5-page-rename').click();
+ await p('#source-entry option[value="case-study.html"]').waitFor({state:'attached'});
+ await p('#source-frame[data-preview-ready=true]').waitFor();
+ await link.waitFor();
+ assert.equal(await link.getAttribute('href'),'case-study.html');
+ console.log('PASS an authored internal link follows a destination rename');
+
+ await p('[data-page-key="case-study.html"]').click();
+ await f.getByRole('heading',{name:'项目详情',exact:true}).waitFor();
+ const setHome=page.getByRole('button',{name:'设为网站首页',exact:true});
+ if(!await setHome.isVisible())await pageOptions.click();
+ page.once('dialog',dialog=>dialog.accept());
+ await setHome.click();
+ await p('#source-frame[src*="/index.html"][data-preview-ready=true]').waitFor();
+ await f.getByRole('heading',{name:'项目详情',exact:true}).waitFor();
+
+ // The old homepage now has the old destination's filename. The link must
+ // follow the page, not remain on that filename and point back at itself.
+ await p('[data-page-key="case-study.html"]').click();
+ await p('#source-frame[src*="/case-study.html"][data-preview-ready=true]').waitFor();
+ await link.waitFor();
+ assert.equal(await link.getAttribute('href'),'index.html');
+ await p('#source-export-top').click();
+ await p('#source-export-mode').selectOption('static');
+ const renamedDownload=page.waitForEvent('download');
+ await p('[data-export-confirm]').click();
+ const swapped=readStoredZip(await readFile(await(await renamedDownload).path()));
+ assert.ok(!swapped.has('detail.html'));
+ assert.ok(![...swapped.keys()].some(file=>file.includes('home-swap')));
+ for(const file of ['index.html','case-study.html'])await writeFile(resolve(out,file),swapped.get(file));
+ await offline.goto(pathToFileURL(resolve(out,'case-study.html')).href);
+ await offline.getByRole('link',{name:'项目详情',exact:true}).press('Enter');
+ await offline.getByRole('heading',{name:'项目详情',exact:true}).waitFor();
+ assert.equal(new URL(offline.url()).pathname.split('/').at(-1),'index.html');
+ await p('[data-export-cancel]').click();
+ console.log('PASS homepage swap preserves the original link destination in an offline strict ZIP');
+
+ await p('#source-undo').click();
+ await p('#source-frame[src*="/case-study.html"][data-preview-ready=true]').waitFor();
+ await f.getByRole('heading',{name:'项目详情',exact:true}).waitFor();
+ await p('#left-tab-pages').click();
+ const remove=page.getByRole('button',{name:'删除当前页面',exact:true});
+ if(!await remove.isVisible())await pageOptions.click();
+ page.once('dialog',dialog=>dialog.accept());
+ await remove.click();
+ const inUse='M5 操作：页面 index.html 的编辑内容仍引用该页面';
+ await page.waitForFunction(message=>document.querySelector('#source-status')?.textContent===message||document.querySelector('#toast')?.textContent===message,inUse);
+ assert.equal(await p('#source-entry option[value="case-study.html"]').count(),1);
+ await p('[data-page-key="index.html"]').click();
+ await p('#source-frame[src*="/index.html"][data-preview-ready=true]').waitFor();
+ await link.waitFor();
+ assert.equal(await link.getAttribute('href'),'case-study.html');
+ console.log('PASS an in-use authored destination cannot be deleted or orphaned');
  assert.deepEqual(errors,[]);
  console.log('PASS choose a real site page, author a semantic link, undo, redo and follow the offline export');
 }catch(error){await page.screenshot({path:resolve(out,'failure.png')});throw error;}
