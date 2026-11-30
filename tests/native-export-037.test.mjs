@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {compileNativePage,nativePatchPlan} from '../src/native-export.js';
+import {compileNativePage,nativePatchPlan,planStaticAppearance} from '../src/native-export.js';
 
 // Minimal DOM contract for unit testing the compiler without assuming Chromium
 // is available in CI. Browser integration is exercised by e2e-export-037.mjs.
@@ -97,4 +97,27 @@ test('compiled fixed size matches runtime constraints, but unsafe z and hidden-f
   assert.match(result.html,/max-height: none !important/);
   assert.match(result.html,/flex-shrink: 0 !important/);
  }finally{if(saved===undefined)delete globalThis.DOMParser;else globalThis.DOMParser=saved;}
+});
+
+test('native decorations compile to scoped CSS without the editor runtime',()=>{
+ const saved=globalThis.DOMParser;globalThis.DOMParser=MockParser;
+ try{
+  const html='<html><body><h1 id="title">Home</h1></body></html>';
+  const result=compileNativePage(html,{'#title':{appearance:{before:{name:'Highlight',css:{content:'""',position:'absolute',width:'100%','background-color':'rgba(255,255,255,.2)'}},after:{css:{opacity:'.5'},hidden:true}}}},{strict:true});
+  assert.equal(result.warnings.length,0);
+  assert.deepEqual(result.residuals,{});
+  assert.match(result.html,/data-webcraft-native-decoration="decoration-1"/);
+  assert.match(result.html,/::before\{content:"" !important;position:absolute !important;width:100% !important;/);
+  assert.match(result.html,/::after\{opacity:\.5 !important;display:none !important;/);
+  assert.doesNotMatch(result.html,/data-studio-export-runtime/);
+  assert.throws(()=>compileNativePage(html,{'#title':{appearance:{before:{css:{opacity:'.3'}}},variants:{mobile:{appearance:{before:null}}}}},{strict:true}),/appearance/);
+ }finally{if(saved===undefined)delete globalThis.DOMParser;else globalThis.DOMParser=saved;}
+});
+test('unsupported and unsafe decoration data never receives partial static CSS',()=>{
+ assert.equal(planStaticAppearance({before:{css:{opacity:'.4'},gradient:{}}}),null);
+ assert.equal(planStaticAppearance({before:{css:{opacity:'.4'}}},{mobile:{appearance:{before:null}}}),null);
+ for(const css of [{behavior:'url(x)'},{content:'"</style>"'},{opacity:'0.3 !important'},{opacity:''},{'background-image':'url(javascript:x)'}]){
+  assert.equal(planStaticAppearance({before:{css}}),null);
+ }
+ assert.deepEqual(planStaticAppearance({before:null,after:{name:'Metadata only'}}),[]);
 });

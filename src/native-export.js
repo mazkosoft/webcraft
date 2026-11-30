@@ -3,6 +3,7 @@ import {stateCSS,validateBehavior,runVisibilityActions} from './interaction-mode
 import {planStaticAddedElement} from './static-added-export.js';
 import {planResponsiveLayout} from './native-responsive-layout.js';
 import {parsePath} from './drawing.js';
+import {validateAppearance} from './appearance-model.js';
 /**
  * Source-faithful export compiler.
  * Visual changes that can be described as persistent HTML attributes or inline CSS
@@ -94,6 +95,42 @@ const stylesheetSafe=(name,value)=>{
  if(!/^(?:--[a-z\d_-]+|-?[a-z][a-z\d-]*)$/i.test(name)||typeof value!=='string'||/[\x00-\x1f{};]/.test(value))return false;
  return true;
 };
+// Only compile dimension-independent declarations. Gradient geometry and
+// breakpoint replacements still require the existing runtime; never bake
+// part of an appearance record when its remaining cascade is unresolved.
+export function planStaticAppearance(items,variants={}){
+ try{validateAppearance(items);}catch{return null;}
+ if(Object.values(variants||{}).some(v=>v&&Object.hasOwn(v,'appearance')))return null;
+ const result=[];
+ for(const [part,item] of Object.entries(items)){
+  if(!item)continue;
+  if(item.gradient!==undefined)return null;
+  const css={...item.css};
+  if(item.hidden)css.display='none';
+  const declarations=[];
+  for(const [key,value] of Object.entries(css)){
+   if(!value.trim()||!stylesheetSafe(key,value)||/[<>\\]/.test(value)||/!\s*important/i.test(value))return null;
+   if(typeof CSS!=='undefined'&&typeof CSS.supports==='function'&&!CSS.supports(key,value))return null;
+   declarations.push(key+':'+value+' !important;');
+  }
+  if(declarations.length)result.push({part,css:declarations.join('')});
+ }
+ return result;
+}
+function bakeStaticAppearance(doc,node,items,variants,sequence){
+ const plan=planStaticAppearance(items,variants);
+ if(!plan||node.namespaceURI!=='http://www.w3.org/1999/xhtml')return null;
+ if(!plan.length)return [];
+ const attr='data-webcraft-native-decoration';
+ if(node.getAttribute(attr)!==null)return null;
+ let id;
+ do{id='decoration-'+(++sequence.value);}while(doc.querySelectorAll('['+attr+'="'+id+'"]').length);
+ node.setAttribute(attr,id);
+ const owner='['+attr+'="'+id+'"]';
+ // Match the canvas override's two-ID specificity without targeting other owners.
+ const scoped=':is(#__studio_appearance_a,'+owner+'):is(#__studio_appearance_b,'+owner+')';
+ return plan.map(({part,css})=>scoped+'::'+part+'{'+css+'}');
+}
 const style=(element,key,value,priority='important')=>{
  if(!stylesheetSafe(key,value))return false;
  element.style.setProperty(key,value,priority);return true;
@@ -264,7 +301,7 @@ export function compileNativePage(html,patches,{runtimeScript=null,strict=false,
  if(typeof DOMParser==='undefined')throw new Error('静态编译需要浏览器 DOMParser；请在编辑器中导出');
  const doc=new DOMParser().parseFromString(html,'text/html');
  for(const old of doc.querySelectorAll('script[data-studio-project-patches],script[data-studio-export-runtime]'))old.remove();
- const residuals={},applied=[],warnings=[],stateRules=[],responsiveRules=[],pendingBehaviors=[];
+ const residuals={},applied=[],warnings=[],stateRules=[],responsiveRules=[],pendingBehaviors=[],appearanceRules=[],appearanceSequence={value:0};
  const authoredOrderNodes=new Map();
  for(const patch of Object.values(patches))for(const key of patch.domOrder||[])
   if(!authoredOrderNodes.has(key))authoredOrderNodes.set(key,selectorNode(doc,key));
@@ -351,6 +388,15 @@ export function compileNativePage(html,patches,{runtimeScript=null,strict=false,
     if(nativeStyle(name,value))applied.push(selector+' · '+name);
     else failed[name]=value;
    }if(Object.keys(failed).length){remaining.css={...remaining.css,...failed};notDone.push('CSS 表达式不能安全写入');}}
+   if(Object.hasOwn(patch,'appearance')){
+    const rules=bakeStaticAppearance(doc,node,patch.appearance,patch.variants,appearanceSequence);
+    if(rules!==null){
+     appearanceRules.push(...rules);
+     delete remaining.appearance;
+     const i=notDone.indexOf('appearance');if(i>=0)notDone.splice(i,1);
+     applied.push(selector+' · 原生 CSS 装饰');
+    }
+   }
    if(native.behavior)pendingBehaviors.push({selector,node,behavior:native.behavior,binding:patch.binding});
    if(native.states){const owner='native-'+stateRules.length;node.setAttribute('data-studio-state-owner',owner);stateRules.push(stateCSS(owner,native.states));applied.push(selector+' · 状态样式');}
    if(native.design){for(const [name,value] of Object.entries(native.design)){
@@ -420,6 +466,7 @@ export function compileNativePage(html,patches,{runtimeScript=null,strict=false,
  if(pendingBehaviors.length)appendNativeBehaviors(doc,pendingBehaviors,{path,residuals,applied,warnings});
  if(stateRules.length){const sheet=doc.createElement('style');sheet.setAttribute('data-studio-native-states','');sheet.textContent=stateRules.join('\n');(doc.head||doc.documentElement).append(sheet);}
  if(responsiveRules.length){const sheet=doc.createElement('style');sheet.setAttribute('data-studio-native-responsive','');sheet.textContent=responsiveRules.join('\n');(doc.head||doc.documentElement).append(sheet);}
+ if(appearanceRules.length){const sheet=doc.createElement('style');sheet.setAttribute('data-webcraft-native-decorations','');sheet.textContent=appearanceRules.join('\n');(doc.head||doc.documentElement).append(sheet);}
  if(strict&&warnings.length)throw new Error('纯静态导出被阻止：'+warnings.slice(0,5).map(w=>w.selector+'（'+w.uncompiled.join('、')+'）').join('；')+(warnings.length>5?'……':''));
  if(Object.keys(residuals).length){
   if(typeof runtimeScript!=='function')throw new Error('高级效果需要运行时编译器');
