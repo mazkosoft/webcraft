@@ -18,6 +18,7 @@ const linkURL=value=>typeof value==='string'&&value.length>0&&value.length<=350&
  !/[\s\x00-\x1f<>"'\\]/.test(value)&&
  (/^(?:#[A-Za-z0-9_-]{1,80}|\/?(?:[A-Za-z0-9_.-]+\/)*[A-Za-z0-9_.-]+\.html?(?:#[A-Za-z0-9_-]{1,80})?)$/.test(value)||
  /^https:\/\/[a-z0-9.-]+(?:\/[^\s<>"'\\]*)?$/i.test(value));
+export const isNavigationLinkURL=linkURL;
 export const defaultNavLinks=()=>[
  {label:'首页',href:'index.html'},{label:'作品',href:'works.html'},{label:'关于',href:'about.html'}
 ];

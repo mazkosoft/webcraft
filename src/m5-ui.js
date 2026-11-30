@@ -1,4 +1,4 @@
-import {componentContentFields,componentSlotCandidates,componentVariantFields} from './m5-component-model.js';
+import {componentContentFields,componentSlotCandidates,componentVariantFields,isNavigationLinkURL} from './m5-component-model.js';
 // M5 cohesive, project-owned component and two-level resource workbench.
 import {esc} from './render.js';
 import {captureLayerStyle,applyLayerStyle} from './style-clipboard.js';
@@ -13,7 +13,7 @@ import {basicLayouts} from './basic-layouts.js';
 const str=value=>String(value??'');
 const fileBytesLimit=8*1024*1024;
 const utf8=bytes=>new TextDecoder('utf-8',{fatal:true}).decode(bytes);
-export function installM5Workbench({root,getProject,getSelection,capture,commit,download,toast,openMaster,previewPublicLayout}){
+export function installM5Workbench({root,getProject,getSelection,capture,commit,download,toast,openMaster,previewPublicLayout,pageLabel=(_project,path)=>path}){
  const body=document.createElement('dialog');
  body.id='m5-dialog';body.className='m5-library-dialog';
  body.innerHTML='<header><div><h2>组件与资源</h2></div><button type="button" id="m5-close">关闭 ×</button></header>'+
@@ -23,7 +23,7 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
  '<details id="m5-slot-editor" hidden><summary>主组件内容插槽</summary><div class="m5-fieldrow"><label>组件内的内容<select id="m5-slot-candidate"></select></label><label>实例中显示的名称<input id="m5-slot-label" maxlength="70"></label></div><label id="m5-slot-text">所有未覆盖实例的默认内容<input id="m5-slot-value"></label><label id="m5-slot-image" hidden>所有未覆盖实例的默认图片<select id="m5-slot-image-value"></select></label><button id="m5-slot-save">保存并同步</button></details>'+
  '<details id="m5-variant-editor" hidden><summary>共享外观变体</summary><div class="m5-fieldrow"><label>变体<select id="m5-variant-definition"></select></label><label>名称<input id="m5-variant-name" maxlength="70"></label></div><div id="m5-variant-fields"></div><button type="button" id="m5-variant-save">保存变体</button></details>'+
  '<details id="m5-nested-editor" hidden><summary>组合子组件</summary><div id="m5-nested-list"></div><div class="m5-fieldrow"><label>插入到当前主件<select id="m5-nested-choice"></select></label><button type="button" id="m5-nested-add">添加关联子组件</button></div></details>'+
- '<details id="m5-nav-editor"><summary>编辑导航主件：颜色、字体和链接</summary><label>选择主件<select id="m5-master-picker"></select></label><div class="m5-fieldrow"><label>背景色 <input type="color" id="m5-nav-bg"></label><label>文字色 <input type="color" id="m5-nav-color"></label><label>字号 px <input type="number" id="m5-nav-font" min="10" max="80"></label><label>字体 <select id="m5-nav-family"><option value="system-ui">系统字体</option><option>Arial</option><option>sans-serif</option><option>serif</option><option>monospace</option></select></label></div><label>导航项（一行「名称|页面文件.html」，最多 20 项）<textarea id="m5-nav-links" rows="5" spellcheck="false"></textarea></label><button id="m5-nav-save">保存主件并同步所有已关联页面</button><small>允许本地 HTML 路径、站内锚点和 HTTPS；不允许 JavaScript、外部脚本及循环组件。</small></details></section>'+
+ '<details id="m5-nav-editor"><summary>编辑导航主件：颜色、字体和链接</summary><label>选择主件<select id="m5-master-picker"></select></label><div class="m5-fieldrow"><label>背景色 <input type="color" id="m5-nav-bg"></label><label>文字色 <input type="color" id="m5-nav-color"></label><label>字号 px <input type="number" id="m5-nav-font" min="10" max="80"></label><label>字体 <select id="m5-nav-family"><option value="system-ui">系统字体</option><option>Arial</option><option>sans-serif</option><option>serif</option><option>monospace</option></select></label></div><button type="button" id="m5-nav-from-pages" title="用项目中的页面替换下方草稿；保存前不会修改网站">从项目页面生成导航</button><label>导航项（一行「名称|页面文件.html」，最多 20 项）<textarea id="m5-nav-links" rows="5" spellcheck="false"></textarea></label><button id="m5-nav-save">保存主件并同步所有已关联页面</button><small>允许本地 HTML 路径、站内锚点和 HTTPS；不允许 JavaScript、外部脚本及循环组件。</small></details></section>'+
  '<section class="m5-section"><h3>实例 · 本页局部覆盖</h3><p id="m5-instance-status"></p><button id="m5-instance-visibility" type="button" hidden></button><div class="m5-fieldrow" id="m5-instance-variant-row" hidden><label>实例外观<select id="m5-instance-variant"></select></label><button type="button" id="m5-variant-apply">应用到此实例</button></div><div id="m5-instance-content"></div><div class="m5-fieldrow"><label>本页高度覆盖 px <input type="number" id="m5-local-height" min="1" max="5000" value="72"></label><button id="m5-height-apply">只覆盖当前实例高度</button><button id="m5-height-reset">重置高度覆盖</button><button id="m5-detach">解除关联（保留当前外观）</button><button id="m5-push-master">将此实例外观更新到主件</button></div></section>'+
  '<details class="m5-creation-disclosure"><summary>新建页面</summary><section class="m5-section m5-page-creation"><label>页面名称<input id="m5-page-name" maxlength="100" placeholder="例如 作品集"></label><label>从哪里开始<select id="m5-page-mode"><option value="blank">空白页</option><option value="layout">基础布局</option><option value="duplicate">复制当前页面</option><option value="shared" hidden>插入关联组件</option><option value="independent" hidden>复制独立组件</option></select></label><label id="m5-page-layout-row" hidden>布局<select id="m5-page-layout"></select></label><label id="m5-page-common-row"><input type="checkbox" id="m5-page-common" checked> 沿用公共导航和页脚</label><label hidden>公共版式<select id="m5-public-layout"></select></label><p id="m5-page-creation-hint"></p><details id="m5-page-advanced"><summary>高级设置</summary><label>页面路径<input id="m5-page-slug" placeholder="自动生成"></label><label id="m5-page-master-row" hidden>选择组件<select id="m5-page-master"></select></label></details><button id="m5-page-create">创建页面</button></section></details>'+
  '<section class="m5-section"><h3>页面管理 · 排序与更名</h3><div id="m5-page-list" class="m5-page-list"></div><div class="m5-fieldrow"><label>更名页面<select id="m5-rename-from"></select></label><label>新路径（不含 .html）<input id="m5-rename-slug" placeholder="portfolio"></label><button id="m5-page-rename">安全更名并修复共享导航链接</button></div><small>排序保留实际 URL；更名会更新共享组件的本地链接。若导入的源码/脚本直接引用旧路径，为防止坏链会阻止操作并说明原因。</small></section>'+
@@ -423,6 +423,22 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
    await wrap('同步主组件内容插槽',p=>saveComponentSlot(p,masterId,{candidate,label,value}));
    return;
   }
+  if(id==='m5-nav-from-pages'){
+   const paths=sourcePages(p);
+   const supported=paths.filter(isNavigationLinkURL);
+   if(!supported.length){failure(Error('没有可添加的页面路径'));return;}
+   const limit=20;
+   const names=supported.slice(0,limit).map(path=>{
+    const clean=value=>String(value).replace(/[|<>\x00-\x1f]+/g,' ').trim().slice(0,70);
+    const label=path==='index.html'?'首页':clean(pageLabel(p,path))||clean(path);
+    return label+'|'+path;
+   });
+   const draft=$('#m5-nav-links');
+   draft.value=names.join('\n');draft.focus();
+   $('#m5-status').textContent='已生成 '+names.length+' 个导航项，确认后保存。'+
+    (paths.length>names.length?' 未加入 '+(paths.length-names.length)+' 个页面（地址不支持或超过 20 项）。':'');
+   return;
+  }
   if(id==='m5-nav-save'){
    const master=(p.components||[]).find(m=>m.id===masterId);
    if(!master?.nav){failure(Error('请先选择一个导航主件'));return;}
@@ -505,7 +521,10 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
    applyStyle=button.dataset.m5ApplyStyle,importMine=button.dataset.m5UseMine,
    exportMine=button.dataset.m5ExportMine,removeMine=button.dataset.m5DeleteMine;
   if(masterInsert){
-   await wrap('插入共享实例',p=>addInstance(p,p.entry,masterInsert,{linked:true,x:35,y:30}));return;
+   await wrap('插入共享实例',p=>{
+    const navigation=p.components?.find(item=>item.id===masterInsert)?.nav;
+    return addInstance(p,p.entry,masterInsert,navigation?{x:0,y:0,flowEdge:'start'}:{x:35,y:30});
+   });return;
   }
   if(masterPick){
    masterId=masterPick;$('#m5-master-picker').value=masterId;fillNavFields();

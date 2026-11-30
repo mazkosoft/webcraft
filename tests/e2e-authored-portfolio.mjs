@@ -72,7 +72,9 @@ async function task(name,execute){
   await op('选择独立静态网页',()=>page.locator('#source-export-mode').selectOption('static'));
   const pending=page.waitForEvent('download');await click('[data-export-confirm]','确认导出');
   const download=await pending;
-  return JSZip.loadAsync(await readFile(await download.path()),{checkCRC32:true});
+  const bytes=await readFile(await download.path());
+  await writeFile(resolve(out,'authored-portfolio.zip'),bytes);
+  return JSZip.loadAsync(bytes,{checkCRC32:true});
  }
  const measured={name,errors,ops};
  try{
@@ -107,7 +109,7 @@ try{
   await op('输入首页标题',()=>page.locator('[data-creation-heading]').fill('石与竹设计'));
   await action('创建标题和说明');await step('complete');await click('[data-creation-free]','开始自由编辑');
   await click('#layout-planning-open','打开版式规划');
-  for(const [tag,layout] of [['nav','flow'],['section','grid'],['footer','flow']]){
+  for(const [tag,layout] of [['section','grid'],['footer','flow']]){
    await action('启用绘制 '+tag);await frame.locator('[data-creation-canvas-hint]').waitFor();await draw();
    await op('设定区域用途 '+tag,()=>page.locator('[data-region-tag]').selectOption(tag));
    if(layout==='grid')await op('设为三栏',()=>page.locator('[data-region-layout]').selectOption(layout));
@@ -118,12 +120,24 @@ try{
   const p=s=>page.locator(s);
   const btn=(scope,name)=>scope.getByRole('button',{name,exact:true});
   const ready=path=>p('#source-frame[src*="/'+path+'"][data-preview-ready=true]').waitFor();
+  const openComponents=async()=>{
+   await click('#left-tab-resources');
+   await page.getByRole('button',{name:'打开组件与资源'}).click();
+  };
+  const navMaster='作品集共享导航';
+  const navRow=()=>p('#m5-master-list .m5-library-row').filter({has:page.getByText(navMaster,{exact:true})});
+  await openComponents();
+  await p('#m5-new-name').fill(navMaster);
+  await click('#m5-create-nav');
+  await btn(navRow(),'插入当前页面').click();
+  await click('#m5-close');
+  await frame.locator('nav[data-studio-added]').waitFor();
   await click('#left-tab-pages');
   await page.getByText('页面分组与管理',{exact:true}).click();
   await click('button:has-text("提取公共版式")');
   const picker=page.getByRole('dialog',{name:'提取公共版式'});
   await picker.getByLabel('版式名称').fill('石与竹公共版式');
-  assert.deepEqual((await picker.locator('[data-layout-shared] label').allTextContents()).map(s=>s.trim()),['导航区','页脚']);
+  assert.deepEqual(new Set((await picker.locator('[data-layout-shared] label').allTextContents()).map(s=>s.trim())),new Set([navMaster,'页脚']));
   await btn(picker,'保存版式').click();
   await picker.waitFor({state:'detached'});
   const layout=page.getByRole('dialog',{name:'应用公共版式'});
@@ -145,7 +159,7 @@ try{
    await layout.waitFor({state:'detached'});
   };
   const created=[];
-  for(const name of ['作品详情','联系信息']){
+  for(const name of ['作品列表','作品详情','创作文章','关于我们']){
    await click('#left-tab-pages');
    await click('#m5-new-page');
    await p('#m5-page-name').fill(name);
@@ -160,6 +174,15 @@ try{
    await frame.getByRole('heading',{name,exact:true}).waitFor();
    await frame.locator('footer[data-studio-added]').waitFor();
   }
+  const destinations=[['index.html','石与竹设计'],...created];
+  await openComponents();
+  await btn(navRow(),'编辑主件').click();
+  await btn(page,'从项目页面生成导航').click();
+  assert.equal((await p('#m5-nav-links').inputValue()).split('\n').length,5);
+  assert.equal(await frame.locator('nav').getByRole('link',{name:'关于我们',exact:true}).count(),0);
+  await btn(page,'保存主件并同步所有已关联页面').click();
+  await click('#m5-close');
+  await frame.locator('nav').getByRole('link',{name:'关于我们',exact:true}).waitFor();
   const footer=frame.locator('footer[data-studio-added]');
   const edits=page.locator('.canvas-layout-settings');
   await click('#left-tab-pages');
@@ -183,24 +206,39 @@ try{
   }
   await save();
   const files=await zip();
-  for(const [path,name] of [['index.html','石与竹设计'],...created]){
-   const entry=files.file(path); assert.ok(entry,path);
-   const offline=await page.context().newPage({});
-   await offline.setViewportSize({width:390,height:844});
-   const host='https://webcraft-portfolio.test/';
-   await offline.route(host+'**',async route=>{
-    const path=new URL(route.request().url()).pathname.slice(1),asset=files.file(path);
-    await route.fulfill({status:asset?200:404,contentType:path.endsWith('.css')?'text/css':'text/html; charset=utf-8',body:asset?await asset.async('nodebuffer'):''});
-   });
-   await offline.goto(host+path);
-   await offline.getByRole('heading',{name,exact:true}).waitFor();
-   await offline.locator('footer').waitFor();
-   if(path!=='index.html')assert.equal(await offline.locator('main').evaluate(e=>getComputedStyle(e).paddingLeft),'32px');
-   assert.ok(await offline.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),path+' overflows mobile');
-   await offline.screenshot({path:resolve(out,path.replace(/\.html$/,'')+'-mobile.png'),fullPage:true});
-   await offline.close();
+  for(const [path] of destinations)assert.ok(files.file(path),path);
+  const offline=await page.context().newPage();
+  const host='https://webcraft-portfolio.test/';
+  await offline.route(host+'**',async route=>{
+   const path=new URL(route.request().url()).pathname.slice(1),asset=files.file(path);
+   await route.fulfill({status:asset?200:404,contentType:path.endsWith('.css')?'text/css':'text/html; charset=utf-8',body:asset?await asset.async('nodebuffer'):''});
+  });
+  for(const view of [1440,768,390]){
+   await offline.setViewportSize({width:view,height:844});
+   await offline.goto(host+'index.html');
+   await offline.getByRole('heading',{name:'石与竹设计',exact:true}).waitFor();
+   for(const [path,name] of [...created,destinations[0]]){
+    const link=offline.locator('nav').getByRole('link',{name:path==='index.html'?'首页':name,exact:true});
+    if(view===390){await link.focus();await link.press('Enter');}else await link.click();
+    await offline.waitForURL(host+path);
+    await offline.getByRole('heading',{name,exact:true}).waitFor();
+    await offline.locator('footer').waitFor();
+    if(path!=='index.html')assert.equal(await offline.locator('main').evaluate(e=>getComputedStyle(e).paddingLeft),'32px');
+    const overflow=await offline.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1?null:
+     [...document.body.querySelectorAll('*')].map(e=>{
+      const r=e.getBoundingClientRect(),style=getComputedStyle(e);
+      return [e.localName,e.getAttribute('class'),Math.round(r.left),Math.round(r.right),style.gridTemplateColumns];
+     }).filter(row=>row[3]>innerWidth+1).slice(0,12));
+    assert.equal(overflow,null,path+' overflows at '+view+': '+JSON.stringify(overflow));
+    const nav=offline.locator('nav');
+    assert.equal(await nav.getByRole('link').count(),5);
+    const navBox=await nav.boundingBox(),headingBox=await offline.getByRole('heading',{name,exact:true}).boundingBox();
+    assert.ok(navBox.y+navBox.height<=headingBox.y+1,path+' navigation covers content at '+view);
+    if(view===390)await offline.screenshot({path:resolve(out,path.replace(/\.html$/,'')+'-mobile.png'),fullPage:true});
+   }
   }
-  console.log('PASS authored portfolio, layout reuse, source edit, save/reopen and mobile static export');
+  await offline.close();
+  console.log('PASS five-page authored portfolio, shared navigation, shared layout, save/reopen and static export at three widths');
  });
  console.log(JSON.stringify(results.map(r=>({name:r.name,success:r.success,blocker:r.blocker,actions:r.actions})),null,2));
  if(results.some(r=>!r.success))process.exitCode=1;

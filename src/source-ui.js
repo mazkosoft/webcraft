@@ -831,7 +831,7 @@ export function bindSourceEditor({saveCanvas,toast}){
    }catch(error){onError(error);}
   }
   m5Workbench=installM5Workbench({root:dialog,getProject:()=>project,
-   getSelection:()=>selected,openMaster:openMasterDocument,previewPublicLayout,capture:key=>workspace?.requestComponentCapture(key),commit:commitM5Change,download,toast});
+   getSelection:()=>selected,openMaster:openMasterDocument,previewPublicLayout,pageLabel,capture:key=>workspace?.requestComponentCapture(key),commit:commitM5Change,download,toast});
   $('#m5-new-page').onclick=()=>m5Workbench.open({focus:'new-page'});
   guidedCreation=mountGuidedCreation({root:dialog,getProject:()=>project,saveProgress:changed,
    dispatch:(action,data)=>workspace?.creationDispatch(action,data),setWorkspace:active=>workspace?.creationMode(active),

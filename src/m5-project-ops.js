@@ -222,7 +222,7 @@ export function promoteSelectedMaster(project,page,key,{name,license='原创',ca
  patch.componentRef={masterId:master.id,overrides:{}};
  return master;
 }
-export function addInstance(project,page,masterId,{x=40,y=35,linked=true}={}){
+export function addInstance(project,page,masterId,{x=40,y=35,linked=true,flowEdge}={}){
  if(!project.files.some(f=>f.path===page&&/\.html?$/i.test(page)))
   fail('目标网页不存在');
  const master=(project.components||[]).find(m=>m.id===masterId);
@@ -230,6 +230,10 @@ export function addInstance(project,page,masterId,{x=40,y=35,linked=true}={}){
  const patch=instantiateComponent(master,{id:id(),x,y});
  materializeComponentInstance(patch.element,master,project.components);
  if(!linked)delete patch.componentRef;
+ if(flowEdge==='start'||flowEdge==='end'){
+  Object.assign(patch.css,{position:'relative',left:'auto',top:'auto',width:'100%',height:'auto'});
+  patch.element.flowEdge=flowEdge;
+ }
  (project.patches[page]??={})[selector(patch.element.id)]=patch;
  return {masterId,key:selector(patch.element.id),page};
 }
@@ -565,11 +569,7 @@ export function capturePublicLayout(project,page,name,selectedIds,{linkSource=fa
  return layout;
 }
 function insertPublicRegion(project,page,master,edge){
- const {key}=addInstance(project,page,master.id,{x:0,y:0});
- const patch=project.patches[page][key];
- Object.assign(patch.css,{position:'relative',left:'auto',top:'auto',width:'100%',height:'auto'});
- patch.element.flowEdge=edge;
- return key;
+ return addInstance(project,page,master.id,{x:0,y:0,flowEdge:edge}).key;
 }
 export function planPublicLayoutApplication(project,page,layoutId){
  if(!sourcePages(project).includes(page))fail('请选择网页');
