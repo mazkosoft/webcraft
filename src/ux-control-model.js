@@ -36,13 +36,21 @@ export function taskbarPosition(area,target,width,height,manual=null,pad=8){
  return best.overlap>0?null:best;
 }
 
+/** A scalar control must never present the first token of a compound CSS value. */
+export function cssNumericPresentation(property,raw,defaultUnit='px'){
+ const text=String(raw??'').trim(),match=/^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)([a-z%]*)$/i.exec(text);
+ const n=match?Number(match[1]):NaN;
+ if(!Number.isFinite(n))return {value:null,unit:'',complex:!!text};
+ if(property==='opacity')return {value:match[2]==='%'?n:n*100,unit:'%',complex:false};
+ return {value:n,unit:match[2]||(property==='line-height'?'':defaultUnit),complex:false};
+}
 /** Retain authored units, including the unitless line-height multiplier. */
 export function numericCSSValue(property,value,authored,defaultUnit=''){
  const n=Number(value);if(!Number.isFinite(n)||String(value).trim()==='')throw Error('请输入有效数值');
  if(property==='opacity')return String(n/100);
  const raw=String(authored??'').trim();
- const scalar=/^[+-]?(?:\d+\.?\d*|\.\d+)([a-z%]+)?$/i.exec(raw);
- const unit=defaultUnit==='px'&&scalar?.[1]?scalar[1]:property==='line-height'&&scalar&&!scalar[1]?'':defaultUnit;
+ const scalar=cssNumericPresentation(property,raw,defaultUnit);
+ const unit=scalar.value===null?defaultUnit:scalar.unit;
  return String(n)+unit;
 }
 

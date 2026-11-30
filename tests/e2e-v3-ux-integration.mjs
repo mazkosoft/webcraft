@@ -8,7 +8,7 @@ import {resolve} from 'node:path';
 const {chromium}=createRequire(import.meta.url)(process.env.STUDIO_PLAYWRIGHT||'playwright');
 const out=resolve('test-results/v3-ux-integration'),fixture=resolve(out,'fixture');
 await mkdir(fixture,{recursive:true});
-await writeFile(resolve(fixture,'index.html'),'<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:20px}#card{width:280px;height:180px;background-color:#2468ac;opacity:.8;border:2px solid #123;color:#fff}#other{width:200px;height:80px;background-color:#fff}</style><div id="card">Card</div><div id="other">Other</div>');
+await writeFile(resolve(fixture,'index.html'),'<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:20px}#card{width:280px;height:180px;background-color:#2468ac;opacity:.8;border:2px solid #123;color:#fff}#other{width:200px;height:80px;background-color:#fff;border-radius:8px 12px}</style><div id="card">Card</div><div id="other">Other</div>');
 await writeFile(resolve(fixture,'pixel.png'),Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRk0AAAAASUVORK5CYII=','base64'));
 const browser=await chromium.launch({channel:process.env.WEBCRAFT_CHANNEL||'chrome',headless:process.env.WEBCRAFT_HEADED!=='1'});
 const page=await browser.newPage({viewport:{width:1440,height:900}});page.setDefaultTimeout(12000);
@@ -73,6 +73,16 @@ try{
  assert.equal(await page.locator('.source-inspector [data-module=transform]').count(),1);
  assert(await page.evaluate(()=>window.__baseAppearance===document.querySelector('[data-module=effects]')&&window.__baseTransform===document.querySelector('[data-module=transform]')));
  await waitStyle('#other','background-color','rgba(255, 255, 255, 0.65)');
+ // UX15: the exact inline CSS editor must preserve a compound radius until an
+ // explicit edit, then support an authored relative unit without changing display.
+ await page.locator('button[data-category=appearance]').click();
+ const radius=page.locator('[data-css=border-radius]');
+ assert.equal(await radius.inputValue(),'');assert.equal(await radius.getAttribute('placeholder'),'复合值');
+ await page.locator('[data-exact-css=border-radius]').click();
+ const exact=page.locator('[data-exact-value=border-radius]');assert.equal(await exact.inputValue(),'8px 12px');
+ await exact.fill('1rem');await exact.press('Enter');
+ await waitStyle('#other','border-top-left-radius','16px');assert.equal(await radius.inputValue(),'1');
+ assert.equal(await frame.locator('#other').evaluate(el=>getComputedStyle(el).display),'block');
  await page.locator('[data-source-mode=resources]').click();
  const asset=page.locator('[data-asset-drag="pixel.png"]');await asset.waitFor({state:'visible'});
  await asset.click();await frame.locator('img[data-studio-added]').waitFor();

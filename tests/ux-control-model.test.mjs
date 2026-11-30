@@ -74,3 +74,6 @@ test('following taskbar reserves clearance for structure and split handles',()=>
  assert(pos);assert.equal(pos.overlap,0);assert(pos.x>=460||pos.x+220<=264||pos.y>=280||pos.y+32<=110);
  assert.equal(taskbarPosition({left:0,top:0,right:300,bottom:200},{left:5,top:5,right:295,bottom:195},200,32),null);
 });
+
+import {cssNumericPresentation} from '../src/ux-control-model.js';
+test('numeric presentation does not truncate composite declarations or keywords',()=>{for(const raw of ['8px 16px','normal','auto','var(--gap)','calc(2rem + 4px)','2px 3px / 4px'])assert.deepEqual(cssNumericPresentation('padding',raw),{value:null,unit:'',complex:true});assert.deepEqual(cssNumericPresentation('font-size','1.25rem'),{value:1.25,unit:'rem',complex:false});assert.deepEqual(cssNumericPresentation('line-height','1.4'),{value:1.4,unit:'',complex:false});assert.deepEqual(cssNumericPresentation('opacity','45%'),{value:45,unit:'%',complex:false});assert.equal(numericCSSValue('font-size','2','1ch','px'),'2ch');});
