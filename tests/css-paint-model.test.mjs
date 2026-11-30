@@ -54,3 +54,15 @@ test('background peers follow moved or removed images according to CSS list repe
  assert.throws(()=>reorderBackgroundPeers({'background-size':'var(--sizes)'},{},3,0,1));
  assert.equal(source['background-size'],'cover, 25%');
 });
+
+import {backgroundPeerValues,editBackgroundPeer} from '../src/css-paint-model.js';
+test('editing one background peer materializes only the effective list and retains other fields',()=>{
+ const source={'background-image':'a, b, c','background-size':'cover, 25%','background-position':'left, right'};
+ assert.deepEqual(backgroundPeerValues(source,{},'background-size',3),['cover','25%','cover']);
+ assert.deepEqual(editBackgroundPeer(source,{},'background-size',3,2,'50%'),{...source,'background-size':'cover, 25%, 50%'});
+ assert.deepEqual(editBackgroundPeer({}, {},'background-blend-mode',2,1,'multiply'),{'background-blend-mode':'normal, multiply'});
+ assert.deepEqual(editBackgroundPeer(source,{},'background-size',3,0,'cover'),source);
+ assert.throws(()=>editBackgroundPeer(source,{},'background-size',3,0,'cover, contain'));
+ assert.throws(()=>editBackgroundPeer({'background-size':'var(--size)'},{},'background-size',3,0,'cover'));
+ assert.throws(()=>editBackgroundPeer({'background-size':'inherit'},{},'background-size',3,0,'cover'));
+});

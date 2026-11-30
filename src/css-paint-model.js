@@ -104,3 +104,23 @@ export function reorderBackgroundPeers(own={},expanded={},count,index,target=nul
  }
  return next;
 }
+
+const backgroundDefaults={'background-size':'auto','background-position':'0% 0%','background-repeat':'repeat','background-origin':'padding-box','background-clip':'border-box','background-attachment':'scroll','background-blend-mode':'normal'};
+export function backgroundPeerValues(own={},expanded={},property,count){
+ if(!backgroundPeerProperties.includes(property)||!Number.isInteger(count)||count<1)throw Error('背景图层参数无效');
+ const raw=String(own[property]??expanded[property]??backgroundDefaults[property]).trim();
+ if(['inherit','unset','revert','revert-layer'].includes(raw.toLowerCase()))throw Error('此参数由 CSS 级联决定，请先明确其图层对应关系');
+ const entries=splitCSSList(raw.toLowerCase()==='initial'?backgroundDefaults[property]:raw);
+ if(!entries.length||entries.some(value=>value.trim().toLowerCase().startsWith('var(')))throw Error('无法安全拆分背景参数');
+ return Array.from({length:count},(_,index)=>entries[index%entries.length]);
+}
+export function editBackgroundPeer(own,expanded,property,count,index,value){
+ if(!Number.isInteger(index)||index<0||index>=count)throw Error('背景图层索引无效');
+ const raw=String(value??'').trim();
+ if(!raw||raw.includes(';')||raw.includes('{')||raw.includes('}')||raw.toLowerCase().startsWith('var(')||splitCSSList(raw).length!==1||['initial','inherit','unset','revert','revert-layer'].includes(raw.toLowerCase()))throw Error('请输入一个有效的单层背景参数');
+ if(typeof CSS!=='undefined'&&typeof CSS.supports==='function'&&!CSS.supports(property,raw))throw Error('浏览器不接受此背景参数');
+ const entries=backgroundPeerValues(own,expanded,property,count);
+ if(entries[index]===raw)return {...own};
+ entries[index]=raw;
+ return {...own,[property]:entries.join(', ')};
+}

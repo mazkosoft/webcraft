@@ -134,6 +134,18 @@ await page.locator('[data-dom-tool=gradient]').click();const handle=f().locator(
  await page.locator('#source-undo').click();
  for(const prop of props)await waitCSS('#paint-b',prop,startPaint[prop].join(', '));
  console.log('PASS shared background reorder, deletion and undo preserve repeated layer assignments');
+ await stack.locator('[data-css-paint-row="2"] [data-css-paint-select]').click();
+ const sizePeer=stack.locator('[data-css-paint-row="2"] [data-background-peer="background-size"]');
+ await sizePeer.waitFor({state:'visible'});
+ assert.equal(await sizePeer.inputValue(),startPaint['background-size'][0]);
+ await sizePeer.fill('45% 60%');await sizePeer.press('Tab');
+ for(const selector of ['#paint-a','#paint-b']){
+  await waitCSS(selector,'background-size',[...expand(startPaint['background-size'],3).slice(0,2),'45% 60%'].join(', '));
+  for(const prop of props.filter(p=>p!=='background-size'))await waitCSS(selector,prop,startPaint[prop].join(', '));
+ }
+ await page.locator('#source-undo').click();
+ await waitCSS('#paint-b','background-size',startPaint['background-size'].join(', '));
+ console.log('PASS one background layer size changes independently for shared instances and undo');
  // Exercise the production compiler in a real browser with a newly created
  // HTML content region, not a node that exists in the source document.
  const result=await page.evaluate(async()=>{

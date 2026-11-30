@@ -1,5 +1,5 @@
 import {parseColor,colorRGB} from './color-model.js';
-import {splitCSSList, editCSSList, parsePixelBoxShadow,editPixelBoxShadow,backgroundPeerProperties,reorderBackgroundPeers} from './css-paint-model.js';
+import {splitCSSList, editCSSList, parsePixelBoxShadow,editPixelBoxShadow,backgroundPeerProperties,reorderBackgroundPeers,backgroundPeerValues,editBackgroundPeer} from './css-paint-model.js';
 
 const PARALLEL_BACKGROUND=backgroundPeerProperties;
 
@@ -44,7 +44,7 @@ export function createCSSPaintPanel(root, {get, set, getComputed = () => ({}), o
   function render() {
     if (destroyed) return;
     const identity=getIdentity(),changed=identity!==lastIdentity;
-    const signature=JSON.stringify([identity,...properties.map(read),...(properties.includes('background-image')?PARALLEL_BACKGROUND.map(key=>get()?.[key]):[]),root.dataset.selectedPaint]);
+    const signature=JSON.stringify([identity,...properties.map(read),...(properties.includes('background-image')?PARALLEL_BACKGROUND.map(key=>get()?.[key]??getComputed()?.[key]):[]),root.dataset.selectedPaint]);
     if(signature===lastSignature||(!changed&&root.querySelector('input:focus')))return;
     const disclosures=new Map([...root.querySelectorAll('[data-css-paint-group]')].map(el=>[el.dataset.cssPaintGroup,el.open]));
     lastIdentity=identity;lastSignature=signature;root.replaceChildren();
@@ -74,6 +74,26 @@ export function createCSSPaintPanel(root, {get, set, getComputed = () => ({}), o
         }
         const remove = doc.createElement('button'); remove.type = 'button'; remove.textContent = '×';remove.title='删除这层外观';remove.setAttribute('aria-label','删除这层外观'); remove.dataset.cssPaintRemove = String(index);
         remove.onclick = () => mutate(property, index, null, 'remove'); row.append(remove);
+        if(property==='background-image'&&root.dataset.selectedPaint===property+':'+index){
+          const fields=doc.createElement('div');fields.className='css-shadow-fields';
+          const own=get()||{},expanded=getComputed()||{};
+          for(const [key,label] of [['background-size','尺寸'],['background-position','位置'],['background-repeat','重复'],['background-blend-mode','混合']]){
+            const wrapper=doc.createElement('label');wrapper.textContent=label;
+            const input=doc.createElement('input');input.type='text';input.dataset.backgroundPeer=key;input.setAttribute('aria-label',label+' · 背景图层 '+(index+1));
+            try{input.value=backgroundPeerValues(own,expanded,key,entries.length)[index];}catch(error){input.disabled=true;input.placeholder='保留原始 CSS';input.title=error.message;}
+            input.onchange=()=>{
+              if(getIdentity()!==identity)return;
+              try{
+                const current=read(property),layers=splitCSSList(current);
+                if(current!==sourceAtRender||layers[index]!==entry)throw Error('图层已变化，请重新选择');
+                set(editBackgroundPeer(get()||{},getComputed()||{},key,layers.length,index,input.value));
+              }catch(error){onError(error.message);try{input.value=backgroundPeerValues(get()||{},getComputed()||{},key,splitCSSList(read(property)).length)[index]??'';}catch{}}
+            };
+            input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();input.blur();}});
+            wrapper.append(input);fields.append(wrapper);
+          }
+          const sourceAtRender=read(property);row.append(fields);
+        }
         if(property==='box-shadow'){
           const shadowColor=value=>parseColor(({black:'#000000',white:'#ffffff'})[value.toLowerCase()]||value);
           const parsed=parsePixelBoxShadow(entry),color=parsed&&shadowColor(parsed.color);
