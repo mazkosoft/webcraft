@@ -6,13 +6,13 @@ import {readStoredZip} from '../src/zip.js';
 const {chromium}=createRequire(import.meta.url)(process.env.STUDIO_PLAYWRIGHT||'playwright');
 const out=resolve('test-results/responsive-states'),input=resolve(out,'fixture');
 await mkdir(input,{recursive:true});
-await writeFile(resolve(input,'index.html'),'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:30px}button{background:#555;color:#fff;padding:10px 20px;min-width:44px}</style><button id="play">播放</button><button id="next">下一项</button>');
+await writeFile(resolve(input,'index.html'),'<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:30px}button{background:#555;color:#fff;padding:10px 20px;min-width:44px}#play{width:116px !important}@media (min-width:900px){#play{width:123px!important}}</style><button id="play">播放</button><button id="next">下一项</button>');
 const browser=await chromium.launch({channel:process.env.WEBCRAFT_CHANNEL||'chrome'});
 const page=await browser.newPage({viewport:{width:1650,height:1080},acceptDownloads:true});
 page.setDefaultTimeout(9000);
 const p=s=>page.locator(s),frame=()=>page.frames().find(f=>f.parentFrame());
 const f=page.frameLocator('#source-frame'),errors=[];page.on('pageerror',e=>errors.push(e.message));
-const base='rgb(85, 85, 85)',hover='rgb(108, 38, 52)',focus='rgb(37, 69, 109)';
+const base='rgb(85, 85, 85)',hover='rgb(108, 38, 52)',focus='rgb(37, 69, 109)',pressed='rgb(30, 103, 75)';
 const field=async (locator,v)=>{await locator.fill(v);await locator.press('Tab');};
 const observe=(ctx,color)=>ctx.waitForFunction(color=>getComputedStyle(document.querySelector('#play')).backgroundColor===color,color);
 try{
@@ -33,6 +33,31 @@ try{
  await picker.selectOption('focus');
  await field(paint,'#25456d');
  await field(inspector.locator('[data-state-transition]'),'150');
+ await picker.selectOption('pressed');
+ await field(paint,'#1e674b');
+ await p('button[data-category=layout]').click();
+ await field(p('#canvas-width'),'390');
+ await frame().waitForFunction(()=>Math.abs(innerWidth-390)<2);
+ const scope=p('.layout-scope-disclosure');
+ if(!await scope.evaluate(el=>el.open))await scope.locator(':scope > summary').click();
+ await p('[data-layout-scope=device]').click();
+ const advanced=p('.layout-advanced:has(.layout-size-group)');
+ if(!await advanced.evaluate(el=>el.open))await advanced.locator(':scope > summary').click();
+ const limits=p('.layout-dimension-limits');
+ if(!await limits.evaluate(el=>el.open))await limits.locator(':scope > summary').click();
+ await p('[data-size-constraint]').selectOption('width');
+ await p('[data-size-constraint-value]').fill('160px');
+ await p('[data-size-constraint-value]').press('Enter');
+ const widthOf=ctx=>ctx.locator('#play').evaluate(el=>el.getBoundingClientRect().width);
+ await frame().waitForFunction(()=>Math.abs(document.querySelector('#play').getBoundingClientRect().width-160)<1);
+ await p('#source-undo').click();
+ await f.locator('#play').waitFor();
+ await p('#source-frame[data-preview-ready=true]').waitFor();
+ assert.equal(Math.round(await widthOf(frame())),116,'undo restores the original stylesheet width');
+ await p('#source-redo').click();
+ await p('#source-frame[data-preview-ready=true]').waitFor();
+ await frame().waitForFunction(()=>Math.abs(document.querySelector('#play').getBoundingClientRect().width-160)<1);
+
  const files=p('.header-brand .ws-window-menu').filter({has:p('#source-save')});
  await files.locator(':scope > summary').click();
  await p('#source-save').click();
@@ -62,6 +87,7 @@ try{
  });
  await offline.goto(host+'index.html');
  await observe(offline,base);
+ assert.equal(Math.round(await widthOf(offline)),160,'only mobile inherits the local width');
  await offline.keyboard.press('Tab');
  await observe(offline,focus);
  assert.equal(await offline.locator('#play').evaluate(e=>getComputedStyle(e).transitionDuration),'0.15s');
@@ -69,11 +95,15 @@ try{
  await observe(offline,base);
  await offline.locator('#play').hover();
  await observe(offline,hover);
+ await offline.mouse.down();
+ await observe(offline,pressed);
+ await offline.mouse.up();
  await offline.setViewportSize({width:1440,height:900});
+ assert.equal(Math.round(await widthOf(offline)),123,'desktop retains the original important media rule');
  await offline.locator('#play').hover();
  await observe(offline,hover);
  assert.equal(await offline.locator('studio-overlay').count(),0);
  assert.deepEqual(errors,[]);
- console.log('PASS authored hover and focus states in design preview and responsive offline export');
+ console.log('PASS authored hover, focus and active states coexist with reversible mobile-only width in offline export');
 }catch(error){await page.screenshot({path:resolve(out,'failure.png')});throw error;}
 finally{await browser.close();}
