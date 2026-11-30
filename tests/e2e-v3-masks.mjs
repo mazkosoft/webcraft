@@ -10,7 +10,7 @@ const {chromium}=createRequire(import.meta.url)(process.env.STUDIO_PLAYWRIGHT||'
 const output=resolve('test-results/spec-v3/masks');
 await mkdir(output,{recursive:true});
 const id=crypto.randomUUID(),key='[data-studio-added="'+id+'"]';
-const html='<!doctype html><html><title>Mask workflow</title><body><main id="outer" style="width:360px;height:320px;background:#792e22;mask-image:linear-gradient(white,white)"><article id="inner" style="width:240px;height:200px;background:#1357aa"><h1>Keep editable content</h1></article></main></body></html>';
+const html='<!doctype html><html><title>Mask workflow</title><style>@media(max-width:500px){#outer{width:280px!important;height:240px!important}#inner{width:180px!important;height:134px!important}}</style><body><main id="outer" style="width:360px;height:320px;background:#792e22;mask-image:linear-gradient(white,white)"><article id="inner" style="width:240px;height:200px;background:#1357aa;mix-blend-mode:multiply"><h1>Keep editable content</h1></article></main></body></html>';
 const project={id:crypto.randomUUID(),name:'Mask workflow',entry:'index.html',runScripts:false,
  files:[{path:'index.html',data:btoa(html)}],patches:{'index.html':{[key]:{
   element:{kind:'vector',id,vector:shapeVector('ellipse'),x:450,y:100,w:160,h:120},design:{name:'Oval source'}}}}};
@@ -144,6 +144,26 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
   await page.locator('#source-undo').click();await waitPosition('7px 0px');
   await page.locator('#source-undo').click();await waitPosition(initial);
   console.log('PASS mask-only move, Escape rollback, history and successive keyboard nudges');
+  const scene=body=>{
+   const describe=id=>{const node=body.querySelector(id),rect=node.getBoundingClientRect(),style=getComputedStyle(node);
+    return {size:[rect.width,rect.height],mask:style.maskImage.startsWith('url('),maskSize:style.maskSize,position:style.maskPosition,composite:style.mixBlendMode};};
+   return {outer:describe('#outer'),inner:describe('#inner')};
+  };
+  const canvasWidth=async width=>{
+   const field=page.locator('#canvas-width');
+   await field.fill(String(width));await field.press('Tab');await ready();
+   await page.frames().find(item=>item.parentFrame()&&item.url().includes('index.html')).waitForFunction(w=>Math.abs(innerWidth-w)<2,width);
+  };
+  const desktop=await canvas.locator('body').evaluate(scene);
+  await canvasWidth(390);
+  const mobile=await canvas.locator('body').evaluate(scene);
+  assert.deepEqual(desktop.outer.size,[360,320]);assert.deepEqual(desktop.inner.size,[240,200]);
+  assert.deepEqual(mobile.outer.size,[280,240]);assert.deepEqual(mobile.inner.size,[180,134]);
+  for(const state of [desktop,mobile]){
+   assert.equal(state.inner.composite,'multiply');
+   for(const node of [state.outer,state.inner]){assert.equal(node.mask,true);assert.equal(node.maskSize,'100% 100%');}
+   assert.equal(state.inner.position,'6px 0px');
+  }
   await page.screenshot({path:resolve(output,channel+'-nested-masks.png')});
   await page.locator('#source-export-top').click();
   await page.locator('#source-export-mode').selectOption('static');
@@ -166,6 +186,11 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
   assert.ok(await offline.locator('#inner').evaluate(node=>getComputedStyle(node).maskImage.includes('data:image/svg+xml')));
   assert.equal(await offline.locator('h1').textContent(),'Keep editable content');
   assert.equal(await offline.locator('#inner').evaluate(node=>getComputedStyle(node).maskPosition),'6px 0px');
+  assert.deepEqual(await offline.locator('body').evaluate(scene),desktop);
+  await offline.setViewportSize({width:390,height:844});
+  await offline.waitForFunction(()=>getComputedStyle(document.querySelector('#inner')).width==='180px');
+  assert.deepEqual(await offline.locator('body').evaluate(scene),mobile);
+  console.log('PASS responsive nested mask geometry, offset and blend mode match offline ZIP at desktop and mobile widths');
   await offline.screenshot({path:resolve(output,channel+'-offline.png')});
   assert.equal(await offline.locator('[data-studio-export-runtime]').count(),0);
   assert.deepEqual(errors,[]);

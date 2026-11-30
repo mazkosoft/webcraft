@@ -306,12 +306,17 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
     const label=document.createElement('label');label.textContent=caption;
     const input=document.createElement(property==='src'?'select':'input');input.dataset.m5ContentValue=field;
     if(property==='src')input.replaceChildren(...images.map(path=>new Option(path,path)));
+    const overridden=Object.hasOwn(content,field);
+    const origin=document.createElement('small');origin.dataset.fieldOrigin=overridden?'override':'master';
+    origin.id='m5-field-origin-'+contentHost.childElementCount;
+    origin.textContent=overridden?'实例覆盖':'继承主件';
+    input.setAttribute('aria-describedby',origin.id);
     input.value=content[field]??value;input.disabled=!!current.locked;label.append(input);row.append(label);
     for(const [action,title]of [['apply','应用到此实例'],['reset','恢复继承']]){
      const button=document.createElement('button');button.type='button';button.dataset.m5ContentAction=action;button.textContent=title;
-     button.disabled=!!current.locked||action==='reset'&&!Object.hasOwn(content,field);row.append(button);
+     button.disabled=!!current.locked||action==='reset'&&!overridden;row.append(button);
     }
-    contentHost.append(row);
+    row.append(origin);contentHost.append(row);
    }
   }
   const ownHeight=current?.patch?.componentRef?.overrides?.css?.height;

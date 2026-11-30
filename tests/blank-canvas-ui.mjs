@@ -7,7 +7,7 @@ import {readStoredZip} from '../src/zip.js';
 const url=process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:43118';
 const exe=process.env.WEBCRAFT_CHROME||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const out=process.env.WEBCRAFT_GUI_OUTPUT?resolve(process.env.WEBCRAFT_GUI_OUTPUT):resolve('test-results/ui-blank-canvas',exe.toLowerCase().includes('msedge')?'edge':'chrome');await mkdir(out,{recursive:true});
-const profile=await mkdtemp(join(tmpdir(),'m0-accept-'));
+const profiles=[];
 let child,ws,id=0;const pending=new Map(),steps=[],logs=[];
 const send=(method,params={})=>new Promise((resolve,reject)=>{const key=++id;pending.set(key,{resolve,reject});ws.send(JSON.stringify({id:key,method,params}));setTimeout(()=>{if(pending.has(key)){pending.delete(key);reject(Error('CDP timeout '+method));}},14000);});
 const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result?.value;};
@@ -93,17 +93,46 @@ async function run(name,task){
   console.error('FAIL '+name+': '+error.message+(recovery.length?' | released '+recovery.join(', '):'')+(process.env.WEBCRAFT_TEST_ONLY?'\n'+(error.stack||''):''));
  }
 }
-try{
- child=spawn(exe,['--headless=new','--no-first-run','--disable-extensions','--disable-background-networking','--remote-debugging-port=0','--user-data-dir='+profile,'--window-size='+(process.env.WEBCRAFT_VIEWPORT||'1440,900'),'about:blank'],{stdio:'ignore',windowsHide:true});
- let port;
- for(let n=0;n<75;n++){try{port=Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split(/\r?\n/)[0]);if(port)break;}catch{}await sleep(180);}
- if(!port)throw Error('CDP port unavailable');
- let list;
- for(let attempt=0;attempt<40;attempt++){
-  try{const response=await fetch('http://127.0.0.1:'+port+'/json/list');if(response.ok){const pages=await response.json();if(pages.some(x=>x.type==='page')){list=pages;break;}}}catch{}
-  await sleep(150);
+// Retry only startup, not any failed product assertion. Chrome and Edge
+// each keep their own executable and fresh profile on both attempts.
+async function launchForDebugging(){
+ const failures=[];
+ for(let attempt=0;attempt<2;attempt++){
+  const profile=await mkdtemp(join(tmpdir(),'m0-accept-'));profiles.push(profile);
+  child=spawn(exe,['--headless=new','--no-first-run','--no-default-browser-check','--disable-extensions',
+   '--disable-background-networking','--disable-gpu','--enable-logging=stderr','--remote-debugging-port=0',
+   '--remote-debugging-address=127.0.0.1','--user-data-dir='+profile,
+   '--window-size='+(process.env.WEBCRAFT_VIEWPORT||'1440,900'),'about:blank'],
+   {stdio:['ignore','ignore','pipe'],windowsHide:true});
+  let launchError='',stderr='';
+  child.on('error',error=>{launchError=String(error.message||error);});
+  child.stderr?.on('data',data=>{stderr=(stderr+String(data)).slice(-4000);});
+  let port=0;
+  for(let n=0;n<140&&!launchError&&child.exitCode===null&&child.signalCode===null;n++){
+   try{port=Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split(/\r?\n/)[0]);if(port)break;}catch{}
+   await sleep(180);
+  }
+  if(port){
+   for(let n=0;n<40;n++){
+    try{
+     const response=await fetch('http://127.0.0.1:'+port+'/json/list',{signal:AbortSignal.timeout(1000)});
+     if(response.ok){const pages=await response.json();if(pages.some(x=>x.type==='page'))return pages;}
+    }catch{}
+    if(launchError||child.exitCode!==null||child.signalCode!==null)break;
+    await sleep(150);
+   }
+  }
+  const detail='attempt '+(attempt+1)+' '+(port?'debugger has no page':'no CDP port')+
+   ', exit '+String(child.exitCode)+(child.signalCode?' / '+child.signalCode:'')+(launchError?' / '+launchError:'')+
+   (stderr?' — '+stderr.trim():'');
+  failures.push(detail);console.warn('Browser startup '+detail);
+  try{child.kill();}catch{}
+  await sleep(900);
  }
- if(!list)throw Error('Browser debugger endpoint unavailable');
+ throw Error('Browser debugger unavailable after two starts: '+failures.join(' | '));
+}
+try{
+ const list=await launchForDebugging();
  ws=new WebSocket(list.find(x=>x.type==='page').webSocketDebuggerUrl);
  await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject;});
  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);}else if(['Log.entryAdded','Runtime.exceptionThrown'].includes(m.method))logs.push(m.params?.entry?.text||m.params?.exceptionDetails?.exception?.description||m.method);};
@@ -2883,4 +2912,4 @@ async function canvasCreate(tool,{drag=false}={}){
   return {missingLocal:true,remoteNotClaimedMissing:true,cancelPreservedOriginal:true,confirmedIndependentCopy:true};
  });
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
-finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{});if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}
+finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await Promise.all(profiles.map(profile=>rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{})));if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}
