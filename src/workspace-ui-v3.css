@@ -341,3 +341,6 @@
 
 #source-workbench .appearance-decoration-actions:not([hidden]){display:flex;gap:4px;margin:4px 0}
 #source-workbench .appearance-decoration-actions>button{flex:1;min-width:0;min-height:24px;font-size:11px;color:#ddd;background:#393939;border:1px solid #505050;border-radius:3px}
+
+/* Module ordering is a workspace preference, not a detached property action. */
+#source-workbench .professional-inspector .parameter-module>summary>.module-grip,#source-workbench .professional-inspector .parameter-module>summary>[data-module-up],#source-workbench .professional-inspector .parameter-module>summary>[data-module-down]{display:none}

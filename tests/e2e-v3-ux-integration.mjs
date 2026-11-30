@@ -33,6 +33,28 @@ try{
  await page.locator('#source-frame[data-preview-ready=true]').waitFor();await frame.locator('#card').waitFor();
  await clickCanvas('#card');
  await page.locator('[data-category=appearance]:enabled').click();
+ assert.equal(await page.locator('.source-inspector [data-module=type]').isVisible(),false,'appearance must not duplicate typography');
+ await page.locator('button[data-category=layout]').click();
+ await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='layout');
+ assert.equal(await page.locator('.source-inspector [data-module=layout]').isVisible(),true);
+ for(const id of ['transform','spacing','sides','type'])assert.equal(await page.locator('.source-inspector [data-module="'+id+'"]').isVisible(),false,'layout must not duplicate '+id);
+ await page.locator('button[data-category=advanced]').click();
+ const advanced=page.locator('[data-panel=professional-advanced]');
+ await advanced.waitFor();
+ assert.equal(await advanced.locator('[data-module=spacing]').count(),1);
+ assert.equal(await advanced.locator('[data-module=sides]').count(),1);
+ const advancedClose=advanced.locator('.dock-hide');
+ if(await advancedClose.isVisible())await advancedClose.click();
+ else{
+  const groupId=await advanced.getAttribute('data-dock-group');
+  const group=page.locator('[data-group="'+groupId+'"]');
+  // Use the existing Window menu to close the independent editor if docked.
+  const windowMenu=page.locator('.ws-window-menu').filter({has:page.locator('[data-workspace-reset]')});
+  await windowMenu.locator('summary').click();
+  await windowMenu.locator('[data-panel-toggle=professional-advanced]').uncheck();
+  await windowMenu.locator('summary').click();
+ }
+ await page.locator('button[data-category=appearance]').click();
  const alpha=page.locator('[data-module=effects] [data-fill-alpha]');await alpha.waitFor({state:'visible'});
  assert.equal(await alpha.inputValue(),'100');
  await alpha.fill('45');await alpha.press('Tab');
