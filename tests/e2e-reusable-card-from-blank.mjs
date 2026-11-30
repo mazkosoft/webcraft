@@ -74,6 +74,27 @@ try{
   await p('#left-tab-resources').click();
   await page.getByRole('button',{name:'打开组件与资源'}).click();
  };
+ const original=await identity(card);
+ const copies=f.locator('body > section[data-studio-added]:not('+original+')');
+ const copyButton=row.getByRole('button',{name:'插入独立结构副本',exact:true});
+ for(let i=0;i<2;i++){
+  await openComponents();
+  await copyButton.click();
+  await p('#m5-close').click();
+  await copies.nth(i).waitFor();
+ }
+ const independentKeys=await copies.evaluateAll(items=>items.map(node=>node.dataset.studioAdded));
+ assert.equal(new Set(independentKeys).size,2);
+ await p('#source-undo').click();
+ await copies.nth(1).waitFor({state:'detached'});
+ assert.equal(await copies.first().getAttribute('data-studio-added'),independentKeys[0]);
+ await p('#source-redo').click();
+ await copies.nth(1).waitFor();
+ assert.deepEqual(await copies.evaluateAll(items=>items.map(node=>node.dataset.studioAdded)),independentKeys);
+ for(let i=0;i<2;i++){
+  await copies.nth(i).getByText('原创作品卡：设计草稿',{exact:true}).waitFor();
+  assert.equal(await copies.nth(i).locator('img').evaluate(el=>el.naturalWidth),84);
+ }
  const insertPage=async (title,slug)=>{
   await p('#left-tab-pages').click();
   await p('#m5-new-page').click();
@@ -139,7 +160,13 @@ try{
  await switchPage(work);
  await f.getByText('这一页专用文案',{exact:true}).waitFor();
  await switchPage('index.html');
- await f.getByText('原创作品卡：设计草稿',{exact:true}).waitFor();
+ await f.locator(original).getByText('原创作品卡：设计草稿',{exact:true}).waitFor();
+ for(let i=0;i<2;i++){
+  await copies.nth(i).getByText('原创作品卡：设计草稿',{exact:true}).waitFor();
+  assert.equal(await copies.nth(i).getByRole('link').getAttribute('href'),'index.html');
+ }
+ assert.deepEqual(await copies.evaluateAll(items=>items.map(node=>node.dataset.studioAdded)),independentKeys);
+ console.log('PASS independent structural copies retain their identities, images and text after master updates');
  await p('#source-export-top').click();
  await p('#source-export-mode').selectOption('static');
  const pending=page.waitForEvent('download');
@@ -152,6 +179,8 @@ try{
   assert.ok(html.includes('href="'+(path===work?about:'index.html')+'"'));
   assert.doesNotMatch(html,/data-studio-export-runtime|data:image\/png/);
  }
+ const home=new TextDecoder().decode(zip.get('index.html'));
+ for(const id of independentKeys)assert.ok(home.includes('data-studio-added="'+id+'"'),'exported detached copy '+id);
  assert.deepEqual(errors,[]);
  console.log('PASS blank-authored card: raster asset, independent text/link overrides, shared update and static ZIP');
 }catch(error){console.log(await p('#m5-status').textContent({timeout:1000}).catch(()=>''),await p('#source-status').textContent({timeout:1000}).catch(()=>''));await page.screenshot({path:resolve(out,'failure.png')});throw error;}

@@ -256,6 +256,7 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
    row.innerHTML='<b>'+esc(item.name)+'</b><small>'+esc(item.category)+' · '+esc(item.license)+
     (used.has(item.id)?' · 已使用':' · 未使用')+'</small><div class="m5-inline-actions">'+
     '<button data-m5-insert="'+item.id+'">插入当前页面</button>'+
+    (item.template.element.kind==='snapshot'?'<button data-m5-insert-copy="'+item.id+'" title="保留当前结构和外观，后续母版修改不会同步到此副本">插入独立结构副本</button>':'')+
     '<button data-m5-pick="'+item.id+'">编辑主件</button>'+
     (openMaster?'<button data-m5-canvas-master="'+item.id+'">在画布编辑母版</button>':'')+
     '<button data-m5-save-mine-component="'+item.id+'">保存到我的资源</button>'+
@@ -516,14 +517,18 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
    catch(error){failure(error);}return;
   }
   if(id==='m5-my-restore'){$('#m5-library-file').click();return;}
-  const masterInsert=button.dataset.m5Insert,masterPick=button.dataset.m5Pick,
+  const masterInsert=button.dataset.m5Insert||button.dataset.m5InsertCopy,masterPick=button.dataset.m5Pick,
    toMine=button.dataset.m5SaveMineComponent,styleSave=button.dataset.m5SaveMineStyle,
    applyStyle=button.dataset.m5ApplyStyle,importMine=button.dataset.m5UseMine,
    exportMine=button.dataset.m5ExportMine,removeMine=button.dataset.m5DeleteMine;
   if(masterInsert){
-   await wrap('插入共享实例',p=>{
-    const navigation=p.components?.find(item=>item.id===masterInsert)?.nav;
-    return addInstance(p,p.entry,masterInsert,navigation?{x:0,y:0,flowEdge:'start'}:{x:35,y:30});
+   const independent=!!button.dataset.m5InsertCopy;
+   await wrap(independent?'插入独立结构副本':'插入共享实例',p=>{
+    const master=p.components?.find(item=>item.id===masterInsert);
+    if(independent&&master?.template.element.kind!=='snapshot')throw Error('请选择可复制的结构资源');
+    const offset=independent?(Object.values(p.patches[p.entry]||{}).filter(item=>item.element&&!item.design?.deleted).length%6)*18:0;
+    const position=master?.nav?{x:0,y:0,flowEdge:'start'}:{x:35+offset,y:30+offset};
+    return addInstance(p,p.entry,masterInsert,{...position,linked:!independent});
    });return;
   }
   if(masterPick){
