@@ -463,7 +463,12 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  try{validateSourcePagePatchEdit(project,page,next);}catch(e){toast(e.message);sendPatches(before);return;}project.patches[page]=next;if(!adjusting&&JSON.stringify(before)!==JSON.stringify(next))commit(page,before,structuredClone(next),editContext?.historyLabel,editContext?.creation);sendPatches(next);return true;}
  const gradientRoot=document.createElement('section');gradientRoot.className='gradient-pane';const gradientTarget=document.createElement('select');gradientTarget.id='gradient-target';gradientTarget.setAttribute('aria-label','渐变目标');gradientTarget.innerHTML='<option value="fill">填充渐变</option><option value="stroke">描边渐变</option>';let paintTarget='fill';
  const oldGradient=geometry.querySelector('.dom-gradient-fields');if(oldGradient){const heading=oldGradient.previousElementSibling;if(heading?.tagName==='H3')heading.remove();oldGradient.remove();}geometry.querySelector('#dom-apply-gradient')?.remove();
- function getGradient(){if(sharedStyles?.active)return readCSSGradient(sharedStyles.paintImage);const p=activePatch();if(appearanceLayers?.target)return gradientPreview||p.appearance?.[appearanceLayers.target]?.gradient||readCSSGradient(lastSelectionInfo?.appearance?.find(item=>item.part===appearanceLayers.target)?.css['background-image']);if(paintTarget==='stroke')return gradientPreview||p.design?.strokeGradient||p.element?.vector?.paths[pathIndex]?.strokeGradient||importedStrokeGradients.get(selected[0])||null;return gradientPreview||(p?.design?.gradient!==undefined?p.design.gradient:p?.element?.vector?.paths[pathIndex]?.gradient||importedGradients.get(selected[0])||null);}
+ function getGradient(){if(sharedStyles?.active)return readCSSGradient(sharedStyles.paintImage);const p=activePatch();if(appearanceLayers?.target){
+ const item=p.appearance?.[appearanceLayers.target];
+ // A committed null explicitly removes the visual gradient. Never re-read
+ // the last selection's stale computed image after that operation.
+ return gradientPreview||(item?.gradient!==undefined?item.gradient:readCSSGradient(item?.css?.['background-image']??lastSelectionInfo?.appearance?.find(part=>part.part===appearanceLayers.target)?.css['background-image']));
+ }if(paintTarget==='stroke')return gradientPreview||p.design?.strokeGradient||p.element?.vector?.paths[pathIndex]?.strokeGradient||importedStrokeGradients.get(selected[0])||null;return gradientPreview||(p?.design?.gradient!==undefined?p.design.gradient:p?.element?.vector?.paths[pathIndex]?.gradient||importedGradients.get(selected[0])||null);}
  function setGradient(g,phase='commit'){if(sharedStyles?.active){if(sharedStyles.report?.namespace==='http://www.w3.org/2000/svg'){toast('SVG渐变定义请在网页标签编辑；没有写入无效的背景填充');return;}if(g&&!getGradient()&&/var\(/.test(sharedStyles.paintImage)){toast('此渐变引用变量，请先在变量入口编辑定义；没有替换原填充');return;}const next=sharedStyles.gradientCSS(g?gradientPaint(g,parseFloat(sharedStyles.report?.computed?.width)||200,parseFloat(sharedStyles.report?.computed?.height)||100):'none');if(phase==='preview')sharedStyles.previewCSS(next);else if(phase==='cancel')sharedStyles.cancelPreview();else sharedStyles.setCSS(next);return;}
   if(!selected.length)return;
   if(selected.length===1&&paintTarget==='fill'&&!appearanceLayers?.target&&activePatch().element?.kind==='snapshot'){
@@ -479,7 +484,17 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
    else{gradientPreview=null;updatePatches(next);}
    return;
   }
-  if(appearanceLayers?.target){const next=structuredClone(getProject().patches[page]||{}),p=next[selected[0]]??={};((p.appearance??={})[appearanceLayers.target]??={}).gradient=g;if(phase==='preview'){gradientPreview=g;sendPatches(next);}else if(phase==='cancel'){gradientPreview=null;sendPatches(getProject().patches[page]||{});}else{gradientPreview=null;updatePatches(next);}return;}const next=structuredClone(getProject().patches[page]||{}),expand=(key,seen=new Set())=>{if(seen.has(key))return [];seen.add(key);return next[key]?.element?.kind==='group'?next[key].element.members.flatMap(k=>expand(k,new Set(seen))):[key];};
+  if(appearanceLayers?.target){
+ const base=getProject().patches[page]||{};
+ if(phase==='cancel'){gradientPreview=null;sendPatches(base);return;}
+ const next=structuredClone(base),p=next[selected[0]]??={},item=(p.appearance??={})[appearanceLayers.target]??={};
+ item.gradient=g;
+ // Suppress the source declaration when explicitly removing a gradient.
+ // The original declaration remains in the imported stylesheet and undo.
+ if(g===null)(item.css??={})['background-image']='none';
+ if(phase==='preview'){gradientPreview=g;sendPatches(next);}else{gradientPreview=null;updatePatches(next);}
+ return;
+ }const next=structuredClone(getProject().patches[page]||{}),expand=(key,seen=new Set())=>{if(seen.has(key))return [];seen.add(key);return next[key]?.element?.kind==='group'?next[key].element.members.flatMap(k=>expand(k,new Set(seen))):[key];};
   for(const key of new Set(selected.flatMap(k=>expand(k)))){if(nodes.find(n=>n.key===key)?.locked)continue;const p=next[key]??={};if(p.element?.vector){if(paintTarget==='stroke')p.element.vector.paths[pathIndex].strokeGradient=g;else{delete p.design?.gradient;p.element.vector.paths[pathIndex].gradient=g;}continue;}(p.design??={})[paintTarget==='stroke'?'strokeGradient':'gradient']=g;delete p.design.background;if(p.element?.vector)p.element.vector.paths.forEach(path=>path.gradient=null);}
   if(phase==='preview'){gradientPreview=g;sendPatches(next);}else if(phase==='cancel'){gradientPreview=null;sendPatches(getProject().patches[page]||{});}else{gradientPreview=null;updatePatches(next);}
  }

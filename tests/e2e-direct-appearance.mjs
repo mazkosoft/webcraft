@@ -62,4 +62,18 @@ await page.locator('[data-dom-tool=gradient]').click();const handle=f().locator(
  const currentAfter=await css('#a','opacity','::after');
  await verifyStaticDecoration('radial',currentAfter);
  assert.deepEqual(errors,[]);
- console.log('PASS radial canvas decoration gradient exports as native offline CSS');}catch(error){await page.screenshot({path:resolve(out,'failure.png')});console.log('ERRORS',errors);throw error;}finally{await browser.close();}
+ console.log('PASS radial canvas decoration gradient exports as native offline CSS');
+ await page.locator('[data-appearance-layer=after]').click();
+ const originalPaint=await css('#a','background-image','::after'),otherPaint=await css('#b','background-image','::after');
+ assert.notEqual(originalPaint,'none');
+ await page.locator('[data-background-mode=gradient]').click();
+ await page.locator('[data-grad-type]:visible').selectOption('none');
+ await waitCSS('#a','background-image','none','::after');
+ assert.equal(await css('#b','background-image','::after'),otherPaint);
+ await page.waitForFunction(()=>[...document.querySelectorAll('[data-grad-type]')].some(el=>el.getClientRects().length&&el.value==='none'));
+ await page.locator('#source-undo').click();
+ await waitCSS('#a','background-image',originalPaint,'::after');
+ await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.appearanceTarget==='after');
+ assert.equal(await css('#b','background-image','::after'),otherPaint);
+ assert.deepEqual(errors,[]);
+ console.log('PASS removing an imported decoration gradient clears only that instance and undo restores the source gradient');}catch(error){await page.screenshot({path:resolve(out,'failure.png')});console.log('ERRORS',errors);throw error;}finally{await browser.close();}
