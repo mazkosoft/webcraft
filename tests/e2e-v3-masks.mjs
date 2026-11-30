@@ -90,6 +90,47 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
   await waitMask('#inner',false);
   await page.locator('#source-undo').click();
   await waitMask('#inner',true);
+  // Move the mask independently of its owner, with actual pointer and keyboard
+  // gestures, verify cancellation and undo/redo, then restore the original offset.
+  await page.locator('[data-visual-mask="#inner"]').click();
+  await page.getByRole('button',{name:'在画布移动蒙版'}).click();
+  const maskHandle=canvas.locator('studio-overlay [data-handle=visual-mask-move]');
+  await maskHandle.waitFor({state:'visible'});
+  const owner=canvas.locator('#inner'),position=()=>owner.evaluate(el=>getComputedStyle(el).maskPosition);
+  const geometry=()=>owner.evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,translate:getComputedStyle(el).translate};});
+  const initial=await position(),initialGeometry=await geometry();
+  assert.equal(initial,'6px 0px');
+  const waitPosition=async value=>realFrame.waitForFunction(value=>getComputedStyle(document.querySelector('#inner')).maskPosition===value,value);
+  const dragMask=async cancel=>{
+   await maskHandle.waitFor({state:'visible'});
+   await page.locator('.source-preview').evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   const box=await maskHandle.boundingBox();assert.ok(box);
+   const point={x:box.x+box.width/2,y:box.y+box.height/2};
+   const hit=await maskHandle.evaluate(el=>{const r=el.getBoundingClientRect();return el.getRootNode().elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.dataset.handle;});
+   assert.equal(hit,'visual-mask-move');
+   assert.equal(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id,point),'source-frame');
+   await page.mouse.move(point.x,point.y);await page.mouse.down();await page.mouse.move(point.x+14,point.y+9,{steps:8});
+   assert.notEqual(await position(),initial);
+   if(cancel)await page.keyboard.press('Escape');
+   await page.mouse.up();
+  };
+  await dragMask(true);await waitPosition(initial);assert.deepEqual(await geometry(),initialGeometry);
+  await dragMask(false);const moved=await position();assert.notEqual(moved,initial);assert.deepEqual(await geometry(),initialGeometry);
+  await page.locator('#source-undo').click();await waitPosition(initial);
+  await page.locator('#source-redo').click();await waitPosition(moved);
+  await page.locator('#source-undo').click();await waitPosition(initial);
+  // Re-enter mask editing explicitly after history changes.
+  await page.locator('[data-visual-mask="#inner"]').click();
+  await page.getByRole('button',{name:'在画布移动蒙版'}).click();
+  await maskHandle.waitFor({state:'visible'});await maskHandle.focus();
+  await page.keyboard.press('ArrowRight');await waitPosition('7px 0px');
+  await realFrame.waitForFunction(()=>document.querySelector('studio-overlay')?.shadowRoot.activeElement?.dataset.handle==='visual-mask-move');
+  await page.keyboard.press('ArrowRight');await waitPosition('8px 0px');
+  assert.deepEqual(await geometry(),initialGeometry);
+  await page.keyboard.press('Escape');
+  await page.locator('#source-undo').click();await waitPosition('7px 0px');
+  await page.locator('#source-undo').click();await waitPosition(initial);
+  console.log('PASS mask-only move, Escape rollback, history and successive keyboard nudges');
   await page.screenshot({path:resolve(output,channel+'-nested-masks.png')});
   await page.locator('#source-export-top').click();
   await page.locator('#source-export-mode').selectOption('static');

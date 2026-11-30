@@ -1034,7 +1034,7 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
   }
   if(handle==='visual-mask-move'){
    const key=maskEditKey,el=key&&locate(key);if(!el||!patches[key]?.visualMask?.enabled||localLayout)return;
-   gesture={kind:'visual-mask-move',before,point,key,position:[...(patches[key].visualMask.position||[0,0])],matrix:elementMatrix(el).inverse()};return;
+   gesture={kind:'visual-mask-move',before,point,key,position:[...(patches[key].visualMask.position||[0,0])],matrix:elementMatrix(el).inverse(),captured:true};document.documentElement.setPointerCapture(e.pointerId);return;
   }
   if(handle==='layout-structure'){const source=structureSource(selected[0]);if(source){gesture={kind:'layout-structure',source,point,before,captured:true};document.documentElement.setPointerCapture(e.pointerId);}else send('source-notice',{message:'对象当前不能安全调整结构，请重新选择'});return;}if(handle==='layout-grid-track'){
    const key=selected[0],el=locate(key),css=el&&getComputedStyle(el);
@@ -1179,7 +1179,7 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
   if(gesture?.kind==='draw'&&gesture.tool==='polygon'&&['ArrowUp','ArrowDown'].includes(e.key)){polygonSides=Math.max(3,Math.min(100,polygonSides+(e.key==='ArrowUp'?1:-1)));e.preventDefault();e.stopImmediatePropagation();send('source-notice',{message:'多边形 '+polygonSides+' 边'});draw(gesture.preview);return;}
   if(maskEditKey&&e.composedPath()[0]?.dataset?.handle==='visual-mask-move'&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
    e.preventDefault();e.stopImmediatePropagation();const old=copy(patches),position=patches[maskEditKey].visualMask.position||[0,0],step=e.shiftKey?10:e.altKey?.1:1;
-   if(setMaskPosition(maskEditKey,[position[0]+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0),position[1]+(e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0)])){emit(old);frames.querySelector('[data-handle="visual-mask-move"]')?.focus({preventScroll:true});}return;
+   if(setMaskPosition(maskEditKey,[position[0]+(e.key==='ArrowLeft'?-step:e.key==='ArrowRight'?step:0),position[1]+(e.key==='ArrowUp'?-step:e.key==='ArrowDown'?step:0)])){layoutKeyboardFocus={kind:'visual-mask-move',property:undefined,index:undefined,until:performance.now()+2000};emit(old);frames.querySelector('[data-handle="visual-mask-move"]')?.focus({preventScroll:true});}return;
   }
   const structureGrip=e.composedPath()[0]?.dataset?.handle==='layout-structure';
   if(structureGrip&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){
