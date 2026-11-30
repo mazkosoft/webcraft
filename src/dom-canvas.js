@@ -470,7 +470,17 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
  function captureNode(node,depth=0,counter={n:0},siteRules=null){
   if(++counter.n>500||depth>30)throw new Error('复制对象过大，请分组复制');if(node.nodeType===3)return {text:node.textContent.slice(0,20000)};
   if(node.nodeType!==1||node.matches('script,style,iframe,object,embed,video,canvas'))return null;
-  const attrs={},css=getComputedStyle(node);if(node.namespaceURI==='http://www.w3.org/2000/svg'&&!node.hasAttribute('href')&&node.hasAttribute('xlink:href'))attrs.href=resourcePath(node.getAttribute('xlink:href'));for(const attribute of node.attributes)if(snapshotAttrs.includes(attribute.name.toLowerCase())){let value=attribute.name==='src'&&node.dataset.studioResource?node.dataset.studioResource:attribute.value;if(['src','href'].includes(attribute.name))value=resourcePath(value);attrs[attribute.name]=value;}
+  const attrs={},css=getComputedStyle(node);
+  // Placed raster preview URLs are ephemeral. Capture the owning project
+  // asset instead so a reusable component keeps its portable image slot.
+  const placed=node.dataset.studioAdded&&patches['[data-studio-added="'+node.dataset.studioAdded+'"]'];
+  const ownedImage=node.localName==='img'&&placed?.element?.kind==='image'?(placed.src||placed.element.src):null;
+  if(node.namespaceURI==='http://www.w3.org/2000/svg'&&!node.hasAttribute('href')&&node.hasAttribute('xlink:href'))attrs.href=resourcePath(node.getAttribute('xlink:href'));
+  for(const attribute of node.attributes)if(snapshotAttrs.includes(attribute.name.toLowerCase())){
+   let value=attribute.name==='src'?ownedImage?'/'+ownedImage.replace(/^\//,''):node.dataset.studioResource||attribute.value:attribute.value;
+   if(['src','href'].includes(attribute.name))value=resourcePath(value);
+   attrs[attribute.name]=value;
+  }
   if(node.localName==='input'){attrs.value=['password','file'].includes(node.type)?'':node.value;if(!node.checked)delete attrs.checked;}
   const result={tag:node.localName,attrs,styles:captureStyles(css),children:[...node.childNodes].map(n=>captureNode(n,depth+1,counter,siteRules)).filter(Boolean)};if(node.namespaceURI==='http://www.w3.org/2000/svg'){result.ns='svg';for(const key of 'fill fill-opacity fill-rule stroke stroke-width stroke-opacity stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin stroke-miterlimit vector-effect paint-order clip-path mask marker-start marker-mid marker-end stop-color stop-opacity'.split(' ')){let value=css.getPropertyValue(key);if(!value||/[<>;{}\\]|expression\s*\(|@import/i.test(value))continue;value=value.replace(/url\(["']?([^"')]+)["']?\)/g,(all,raw)=>{try{const url=new URL(raw,location.href);return url.origin===location.origin&&url.pathname===location.pathname&&url.hash?'url('+url.hash+')':all;}catch{return all;}});result.styles[key]=value;}}
   if(siteRules){

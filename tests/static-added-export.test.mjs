@@ -145,3 +145,14 @@ test('fixed vector image masks use validated geometry and a project-relative ras
  }
  assert.equal(planStaticAddedElement(selector,{...patch,css:{width:'50%'}},opts),null);
 });
+
+test('nested raster images in document flow preserve the parent; active anchors remain explicit',()=>{
+ const parent='[data-studio-added="34567890-1234-4abc-8abc-123456789abc"]';
+ const image={kind:'image',id:uuid,src:'assets/card.png',x:12,y:14,w:84,h:54,
+  naturalWidth:84,naturalHeight:54,parent,anchor:{x:12,y:14}};
+ const opts={assets:new Set([image.src])};
+ const flow={element:image,css:{position:'static'}};
+ assert.equal(planStaticAddedElement(selector,flow,opts)?.parent,parent);
+ assert.equal(planStaticAddedElement(selector,{element:image,css:{position:'absolute'}},opts),null);
+ assert.equal(planStaticAddedElement(selector,{...flow,element:{...image,anchor:{x:Infinity,y:14}}},opts),null);
+});

@@ -41,6 +41,28 @@ try{
  await quick('button');
  await card.getByRole('button').waitFor();
  await select(card);
+ await p('.dom-quick-add > summary').click();
+ await p('[data-quick-link-target]').selectOption('index.html');
+ await p('[data-quick-add=link]').click();
+ await card.getByRole('link').waitFor();
+ const box=await card.boundingBox();
+ await card.dblclick({position:{x:box.width*.7,y:box.height*.75}});
+ const png=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=84;c.height=54;
+  const g=c.getContext('2d');g.fillStyle='#415252';g.fillRect(0,0,84,54);return c.toDataURL().split(',')[1];});
+ await p('#placed-image-file').setInputFiles({name:'sample-card-cover.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+ const image=card.locator('img');
+ await image.waitFor();
+ assert.equal(await image.evaluate(e=>e.naturalWidth),84);
+ await p('button[data-category=transform]').click();
+ await p('button[data-layout-mode=flow]').click();
+ await image.evaluate(e=>new Promise((done,fail)=>{
+  const deadline=performance.now()+4500;
+  const check=()=>{if(getComputedStyle(e).position==='static')done();else if(performance.now()>deadline)fail(Error('image did not enter document flow'));else requestAnimationFrame(check);};
+  check();
+ }));
+ await f.locator('body').press('Escape');
+ await select(card);
+
  await p('#left-tab-resources').click();
  await page.getByRole('button',{name:'打开组件与资源'}).click();
  await p('#m5-new-name').fill(name);
@@ -87,6 +109,11 @@ try{
  await p('#m5-slot-value').fill('原创作品卡：设计草稿');
  await p('#m5-slot-save').click();
  await p('#m5-status').filter({hasText:'同步主组件内容插槽已完成'}).waitFor();
+ const cover=slots.locator('option').filter({hasText:/^图片 · assets\/studio-/});
+ await slots.selectOption(await cover.getAttribute('value'));
+ await p('#m5-slot-label').fill('卡片图像');
+ await p('#m5-slot-save').click();
+ await p('#m5-slot-candidate option').filter({hasText:'卡片图像'}).waitFor({state:'attached'});
  await p('#m5-close').click();
  const article=f.locator('body > section[data-studio-added]');
  await select(article);
@@ -95,6 +122,10 @@ try{
  await implicit.locator('input').fill('这一页专用文案');
  await implicit.locator('[data-m5-content-action=apply]').click();
  await f.getByText('这一页专用文案',{exact:true}).waitFor();
+ const url=p('[data-instance-content="href"]');
+ await url.locator('input').fill(about);
+ await url.locator('[data-m5-content-action=apply]').click();
+ await f.locator('section[data-studio-added] a[href="'+about+'"]').waitFor();
  await p('#m5-close').click();
  await switchPage(about);
  await openComponents();
@@ -115,9 +146,13 @@ try{
  await p('[data-export-confirm]').click();
  const zip=readStoredZip(await readFile(await(await pending).path()));
  for(const [path,expected] of [['index.html','原创作品卡：设计草稿'],[work,'这一页专用文案'],[about,'组件默认文案更新']]){
-  assert.ok(new TextDecoder().decode(zip.get(path)).includes(expected),path+' materializes the correct card content');
+  const html=new TextDecoder().decode(zip.get(path));
+  assert.ok(html.includes(expected),path+' materializes the correct card content');
+  assert.match(html,/src="assets\/studio-[a-z0-9-]+\.png"/i);
+  assert.ok(html.includes('href="'+(path===work?about:'index.html')+'"'));
+  assert.doesNotMatch(html,/data-studio-export-runtime|data:image\/png/);
  }
  assert.deepEqual(errors,[]);
- console.log('PASS authored card capture, independent page overrides, shared update and static ZIP from blank');
-}catch(error){await page.screenshot({path:resolve(out,'failure.png')});throw error;}
+ console.log('PASS blank-authored card: raster asset, independent text/link overrides, shared update and static ZIP');
+}catch(error){console.log(await p('#m5-status').textContent({timeout:1000}).catch(()=>''),await p('#source-status').textContent({timeout:1000}).catch(()=>''));await page.screenshot({path:resolve(out,'failure.png')});throw error;}
 finally{await browser.close();}

@@ -192,7 +192,12 @@ export function applyDOMEffects(patches,rootRelative=false,gradientPaint,imageFi
    if(d.rotation!==undefined){const angle=b.rotate==='none'?'0deg':b.rotate.split(/\s+/).at(-1);style(el,'rotate',`calc(${angle} + ${d.rotation}deg)`);}
    if(d.scaleX!==undefined||d.scaleY!==undefined){const xy=b.scale==='none'?[1,1]:b.scale.split(/\s+/).map(Number);style(el,'scale',`${(xy[0]||1)*(d.scaleX??1)} ${(xy[1]||xy[0]||1)*(d.scaleY??1)}`);}
    if(d.hidden||d.deleted||group.hidden)style(el,'display','none');else if(d.hidden===false){attr(el,'hidden',null);if(getComputedStyle(el).display==='none')style(el,'display','revert');}
-   if(d.z!==undefined){style(el,'z-index',d.z);if(getComputedStyle(el).position==='static')style(el,'position','relative');}
+   if(d.z!==undefined){
+    style(el,'z-index',d.z);
+    // Respect the designer's explicit "follow layout" choice; layer
+    // stacking must not wake dormant offsets from a previous free position.
+    if(cssOverrides.position!=='static'&&getComputedStyle(el).position==='static')style(el,'position','relative');
+   }
    if(d.opacity!==undefined)style(el,'opacity',d.opacity);if(patch.motion?.frames.some(f=>f.opacity!==undefined)&&s.used.has('opacity'))el.style.setProperty('opacity',el.style.opacity,'');
    if(d.fontSize!==undefined)style(el,'font-size',d.fontSize+'px');
    if(d.background)style(el,'background-image',d.background);

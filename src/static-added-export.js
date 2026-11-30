@@ -18,7 +18,7 @@ const allowedDesign=new Set(['name','label','locked','smart','framePartition','z
 const allowedText=new Set(['kind','id','text','x','y','w','h']);
 const allowedVector=new Set(['kind','id','vector','shape','svg','imageFill','x','y','w','h']);
 const maskSizeCSS=/^(?:(?:min-|max-)?(?:width|height|inline-size|block-size)|box-sizing|aspect-ratio|display|padding(?:-|$)|border(?:-|$))/;
-const allowedImage=new Set(['kind','id','src','x','y','w','h','naturalWidth','naturalHeight']);
+const allowedImage=new Set(['kind','id','src','x','y','w','h','naturalWidth','naturalHeight','parent','anchor']);
 const allowedSnapshot=new Set(['kind','id','snapshot','parent','x','y','w','h','flowEdge']);
 const safeImageExtension=/\.(?:png|jpe?g|gif|webp|avif|svg)$/i;
 function portableImageURL(src,page,assets){
@@ -87,6 +87,12 @@ export function planStaticAddedElement(selector,patch,{path='index.html',assets=
   }
  }else if(e.kind==='image'){
   if(Object.keys(e).some(key=>!allowedImage.has(key)))return null;
+  if(e.parent!==undefined&&(typeof e.parent!=='string'||!e.parent||e.parent.length>3000||
+   e.parent===selector||e.parent.startsWith('@text/')))return null;
+  // An active anchor needs layout-aware remapping. In document flow it
+  // is deliberately dormant, and the native parent supplies positioning.
+  if(e.anchor!==undefined&&(!e.parent||patch.css?.position!=='static'||patch.variants||
+   !numeric(e.anchor?.x,-100000,100000)||!numeric(e.anchor?.y,-100000,100000)))return null;
   if(e.naturalWidth!==undefined&&!numeric(e.naturalWidth,1,100000))return null;
   if(e.naturalHeight!==undefined&&!numeric(e.naturalHeight,1,100000))return null;
   if(!portableImageURL(e.src,path,assets))return null;
@@ -121,5 +127,5 @@ export function planStaticAddedElement(selector,patch,{path='index.html',assets=
   translateX:d.x,translateY:d.y,rotation:d.rotation,scaleX:d.scaleX,scaleY:d.scaleY,
   src:e.kind==='image'?portableImageURL(e.src,path,assets):undefined,
   snapshot,...(maskImage?{maskImage}:{}),
-  parent:e.kind==='snapshot'?e.parent:undefined};
+  parent:['snapshot','image'].includes(e.kind)?e.parent:undefined};
 }
