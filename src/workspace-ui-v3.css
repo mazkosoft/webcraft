@@ -347,3 +347,9 @@
 
 /* Module ordering is a workspace preference, not a detached property action. */
 #source-workbench .professional-inspector .parameter-module>summary>.module-grip,#source-workbench .professional-inspector .parameter-module>summary>[data-module-up],#source-workbench .professional-inspector .parameter-module>summary>[data-module-down]{display:none}
+
+/* The fixed-height layer rows keep stable scroll geometry even when their
+   offscreen labels and thumbnails do not need layout or paint. */
+#source-workbench [data-panel=layers] #dom-layers[data-many-layers] .dom-layer{
+ content-visibility:auto;
+}

@@ -643,6 +643,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  let layerRows=new Map(),highlighted=new Set(),layerRender=null;
  function renderLayers(){
   const list=$('#dom-layers');if(!list||draggingLayer||list.querySelector('[data-layer-rename]'))return;
+  list.toggleAttribute('data-many-layers',nodes.length>=300);
   const query=$('#dom-layer-search').value.trim().toLowerCase(),selection=new Set(selected);
   const role=node=>node.nodeType===3||node.textContentLayer?'文字':node.tag==='img'?'图片':node.tag==='svg'?'图形':/^h[1-6]$/.test(node.tag||'')?'标题':node.tag==='p'?'段落':node.tag==='a'?'链接':node.tag==='button'?'按钮':node.tag==='group'?'编组':'容器';
   const searchWords=query.split(/\s+/);
