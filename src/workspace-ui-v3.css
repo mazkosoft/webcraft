@@ -324,3 +324,8 @@
 #source-workbench .professional-inspector[data-has-selection=false] .parameter-module-content{opacity:.45;pointer-events:none}
 #source-workbench .inspector-professional-rail button[aria-expanded=true],#source-workbench .inspector-category-tabs button[aria-expanded=true]{background:#505050;color:#fff}
 #source-workbench .professional-inspector .parameter-module.category-excluded{display:block}
+
+/* Independent base panels reuse the existing geometry and appearance controls. */
+#source-workbench .professional-inspector .transform-parameters>.dom-fields>label:has(input[data-dom-prop=rotation]){grid-column:1/-1}
+#source-workbench .professional-inspector .transform-parameters>.dom-fields>label:has(input[data-dom-prop=rotation])>input{padding-left:48px!important}
+#source-workbench .professional-inspector .object-appearance{margin:0 0 6px}

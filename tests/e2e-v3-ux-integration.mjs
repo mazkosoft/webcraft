@@ -54,6 +54,25 @@ try{
  const afterSelection=await viewState();console.log('view after selection click',JSON.stringify(afterSelection));
  assert(Math.abs(afterMode.frameX-afterSelection.frameX)<=2&&Math.abs(afterMode.frameY-afterSelection.frameY)<=2,'Clicking the visible object moved the design frame');
  await page.waitForFunction(()=>document.querySelector('[data-fill-alpha]')?.value==='100');
+ // UX10: detach the exact existing appearance controls; change a real value and restore.
+ const identity=await page.evaluate(()=>{window.__baseAppearance=document.querySelector('[data-module=effects]');window.__baseTransform=document.querySelector('[data-module=transform]');return !!window.__baseAppearance&&!!window.__baseTransform;});assert(identity);
+ await page.locator('[data-category=appearance]').click({button:'right'});
+ const menu=page.locator('.ws-window-menu').filter({has:page.locator('[data-workspace-reset]')});
+ const appearanceDock=page.locator('[data-panel=professional-appearance]');
+ const transformDock=page.locator('[data-panel=professional-transform]');
+ await appearanceDock.waitFor();assert.equal(await appearanceDock.locator('[data-module=effects]').count(),1);
+ assert(await page.evaluate(()=>window.__baseAppearance===document.querySelector('[data-module=effects]')));
+ const detachedAlpha=appearanceDock.locator('[data-fill-alpha]');await detachedAlpha.fill('65');await detachedAlpha.press('Tab');
+ await waitStyle('#other','background-color','rgba(255, 255, 255, 0.65)');
+ await menu.locator('summary').click();await menu.locator('[data-panel-toggle=professional-transform]').check();
+ await transformDock.waitFor();assert.equal(await transformDock.locator('[data-dom-prop=w]').count(),1);assert(await page.evaluate(()=>window.__baseTransform===document.querySelector('[data-module=transform]')));
+ assert.equal(await transformDock.locator('[data-dom-prop=w]').inputValue(),'200');
+ await menu.locator('[data-panel-toggle=professional-transform]').uncheck();
+ await menu.locator('[data-panel-toggle=professional-appearance]').uncheck();await menu.locator('summary').click();
+ assert.equal(await page.locator('.source-inspector [data-module=effects]').count(),1);
+ assert.equal(await page.locator('.source-inspector [data-module=transform]').count(),1);
+ assert(await page.evaluate(()=>window.__baseAppearance===document.querySelector('[data-module=effects]')&&window.__baseTransform===document.querySelector('[data-module=transform]')));
+ await waitStyle('#other','background-color','rgba(255, 255, 255, 0.65)');
  await page.locator('[data-source-mode=resources]').click();
  const asset=page.locator('[data-asset-drag="pixel.png"]');await asset.waitFor({state:'visible'});
  await asset.click();await frame.locator('img[data-studio-added]').waitFor();
