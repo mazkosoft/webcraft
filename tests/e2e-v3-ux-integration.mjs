@@ -15,6 +15,7 @@ const page=await browser.newPage({viewport:{width:1440,height:900}});page.setDef
 const errors=[];page.on('pageerror',e=>errors.push(e.message));
 const frame=page.frameLocator('#source-frame');
 const live=()=>page.frames().find(f=>f.parentFrame()&&f.url().includes('index.html'))||page.frames().find(f=>f.parentFrame());
+const viewState=()=>page.evaluate(()=>{const v=document.querySelector('.source-preview'),s=document.querySelector('.dom-stage')||document.querySelector('.canvas-surface')?.firstElementChild,f=document.querySelector('#source-frame'),r=f.getBoundingClientRect();return {left:v.scrollLeft,top:v.scrollTop,stageLeft:s?.offsetLeft,stageTop:s?.offsetTop,frameX:r.x,frameY:r.y,width:r.width,height:r.height,viewportWidth:v.clientWidth,viewportHeight:v.clientHeight,selection:document.querySelector('.edit-target-summary')?.dataset.targetKey};});
 const waitStyle=(selector,property,value)=>live().waitForFunction(({selector,property,value})=>getComputedStyle(document.querySelector(selector)).getPropertyValue(property)===value,{selector,property,value});
 try{
  await page.goto(process.env.STUDIO_URL||process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:4287');
@@ -29,13 +30,18 @@ try{
  assert.equal(await frame.locator('#card').evaluate(el=>getComputedStyle(el).opacity),'0.8');
  assert.equal(await frame.locator('#card').evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
  await page.screenshot({path:resolve(out,'solid-fill.png')});
+ const beforeMode=await viewState();
  await page.locator('[data-canvas-view=outline]').click();
  await frame.locator('studio-overlay [data-studio-outline]').waitFor();
  await page.screenshot({path:resolve(out,'outline.png')});
  assert.equal(await frame.locator('#card').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(36, 104, 172, 0.45)');
  await page.locator('[data-canvas-view=design]').click();
  await frame.locator('studio-overlay [data-studio-outline]').waitFor({state:'detached'});
+ const afterMode=await viewState();
+ console.log('view before/after outline',JSON.stringify({beforeMode,afterMode}));
+ assert(Math.abs(beforeMode.frameX-afterMode.frameX)<=2&&Math.abs(beforeMode.frameY-afterMode.frameY)<=2,'Mode switch moved the design frame');
  await frame.locator('#other').click({position:{x:12,y:50}});
+ console.log('view after selection click',JSON.stringify(await viewState()));
  await page.waitForFunction(()=>document.querySelector('[data-fill-alpha]')?.value==='100');
  await page.locator('[data-source-mode=resources]').click();
  const asset=page.locator('[data-asset-drag="pixel.png"]');await asset.waitFor({state:'visible'});
@@ -43,4 +49,4 @@ try{
  assert.equal(await frame.locator('img[data-studio-added]').evaluate(el=>el.naturalWidth),1);
  await page.screenshot({path:resolve(out,'asset.png')});
  assert.deepEqual(errors,[]);console.log('PASS independent fill alpha, outline mode, selection refresh and raster asset insertion');
-}catch(error){console.error('Page errors:',errors);await page.screenshot({path:resolve(out,'failure.png')}).catch(()=>{});throw error;}finally{await browser.close();}
+}catch(error){console.error('Page errors:',errors);console.error('Final view',JSON.stringify(await viewState().catch(()=>null)));await page.screenshot({path:resolve(out,'failure.png')}).catch(()=>{});throw error;}finally{await browser.close();}

@@ -42,6 +42,7 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
   await drag(panel('resources').locator('.dock-header>span'),tab('pages'));assert.equal(await side('resources'),'float');assert.equal(await groupOf('resources'),floatingGroup);await screenshot('09-float-merge');
   await drag(groupMove(floatingGroup),tab('properties'));assert.equal(await side('pages'),'right');assert.equal(await groupOf('pages'),await groupOf('properties'));assert.equal(await groupOf('resources'),await groupOf('properties'));assert.equal(await groupOf('styles'),await groupOf('properties'));await screenshot('10-whole-dock');
   // UX07: the layout professional panel owns the original controls, not a clone.
+  await tab('properties').click();await panel('properties').waitFor();
   await page.evaluate(()=>window.__originalLayoutModule=document.querySelector('[data-module=layout]'));
   await page.locator('[data-category=layout]').click();
   const professional=panel('professional-layout');
@@ -57,6 +58,12 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
   await professional.locator('.dock-hide').click();
   assert.equal(await page.locator('.source-inspector [data-module=layout]').count(),1);
   assert(await page.evaluate(()=>window.__originalLayoutModule===document.querySelector('[data-module=layout]')));
+  // Reopen through Window menu while another dock tab is active.
+  await menu.locator('summary').click();await menu.locator('[data-panel-toggle=professional-layout]').check();await professional.waitFor();assert.equal(await professional.locator('[data-module=layout]').count(),1);await menu.locator('[data-panel-toggle=professional-layout]').uncheck();await menu.locator('summary').click();
   assert.deepEqual(errors,[]);console.log(channel+' UX05/06/07 dock identity, drag, split, whole-group float/merge/dock, cancellation, persistence and reset PASS');
  }catch(error){await page?.screenshot({path:resolve(output,channel+'-failure.png')}).catch(()=>{});throw error;}finally{await browser.close();}
 }
+
+// The docking workflow also validates the previously failing UX04 canvas-selection chain.
+// It uses its own browser and fixture; no shared workspace state or synthetic selection.
+await import('./e2e-v3-ux-integration.mjs');

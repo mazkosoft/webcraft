@@ -1,6 +1,7 @@
 import {describeViewportScope} from './designer-context.js';
 export function createViewport({root,frame,stage,initial,onDevice=()=>{}}){
  const viewport=root.querySelector('.source-preview'),surface=document.createElement('div');surface.className='canvas-surface';stage.before(surface);surface.append(stage);stage.style.margin='0';let width=1440,height=900,zoom=1,fit=true,device='desktop',timer,lastLayout=null;
+ viewport.style.overflowAnchor='none';
  const controls=document.createElement('div');controls.className='viewport-controls';controls.innerHTML='<select id="canvas-device" aria-label="设备"><option value="desktop">桌面</option><option value="tablet">平板</option><option value="mobile">手机</option><option value="landscape">手机横屏</option><option value="custom">自定义</option></select><label>W <input id="canvas-width" type="number" min="240" max="3840" value="1440" aria-label="画布宽度"></label><label>H <input id="canvas-height" type="number" min="240" max="3000" value="900" aria-label="画布高度"></label><button id="canvas-orientation" title="交换宽高">交换</button><label><input id="canvas-breakpoint" type="checkbox" title="仅当前编辑器宽度档（非原站媒体查询）应用改动">仅当前宽度档</label><span id="canvas-scope-status" aria-live="polite" title="这是编辑器定义的宽度档；原网页的媒体查询不会被改写">所有宽度</span>';root.querySelector('.source-controls').prepend(controls);
  const preset={desktop:[1440,900],tablet:[768,1024],mobile:[390,844],landscape:[844,390]};
  const more=document.createElement('details');more.className='viewport-options';
@@ -14,13 +15,16 @@ export function createViewport({root,frame,stage,initial,onDevice=()=>{}}){
  function layout(center=true){
   const compact=viewport.closest('[data-compact-dock=right]')!==null;
   const pinTop=compact||lastLayout?.compact;
+  const vw=viewport.clientWidth,vh=viewport.clientHeight;
+  if(vw<=0||vh<=0)return;
+  if(!center&&lastLayout&&lastLayout.vw===vw&&lastLayout.vh===vh&&lastLayout.width===width&&lastLayout.height===height&&lastLayout.zoom===zoom&&lastLayout.compact===compact&&lastLayout.windowWidth===innerWidth&&lastLayout.windowHeight===innerHeight)return;
   const anchor=lastLayout?{x:(viewport.scrollLeft+lastLayout.vw/2-lastLayout.x)/lastLayout.zoom,y:(viewport.scrollTop+(pinTop?0:lastLayout.vh/2)-lastLayout.y)/lastLayout.zoom}:null;
   if(fit&&(center||!lastLayout||lastLayout.vw!==viewport.clientWidth||lastLayout.vh!==viewport.clientHeight)){
    const heightLimit=compact&&!center&&lastLayout?lastLayout.zoom:(viewport.clientHeight-64)/height;
    zoom=Math.max(.15,Math.min(1,(viewport.clientWidth-64)/width,heightLimit));
   }
   frame.style.width=width+'px';frame.style.height=height+'px';frame.style.transform=`scale(${zoom})`;const w=width*zoom,h=height*zoom,sw=Math.max(viewport.clientWidth,w+innerWidth*2),sh=Math.max(viewport.clientHeight,h+innerHeight*2);surface.style.cssText=`position:relative;width:${sw}px;height:${sh}px;min-width:100%;min-height:100%`;stage.style.cssText=`position:absolute;left:${(sw-w)/2}px;top:${(sh-h)/2}px;width:${w}px;height:${h}px;margin:0`;
-  if(center){viewport.scrollLeft=(sw-viewport.clientWidth)/2;viewport.scrollTop=(sh-viewport.clientHeight)/2;}else if(anchor){viewport.scrollLeft=(sw-w)/2+anchor.x*zoom-viewport.clientWidth/2;viewport.scrollTop=(sh-h)/2+anchor.y*zoom-(pinTop?0:viewport.clientHeight/2);}lastLayout={x:(sw-w)/2,y:(sh-h)/2,vw:viewport.clientWidth,vh:viewport.clientHeight,zoom,compact};const label=root.querySelector('#dom-zoom');if(label)label.textContent=Math.round(zoom*100)+'%';
+  if(center){viewport.scrollLeft=(sw-viewport.clientWidth)/2;viewport.scrollTop=(sh-viewport.clientHeight)/2;}else if(anchor){viewport.scrollLeft=(sw-w)/2+anchor.x*zoom-viewport.clientWidth/2;viewport.scrollTop=(sh-h)/2+anchor.y*zoom-(pinTop?0:viewport.clientHeight/2);}lastLayout={x:(sw-w)/2,y:(sh-h)/2,vw:viewport.clientWidth,vh:viewport.clientHeight,zoom,compact,width,height,windowWidth:innerWidth,windowHeight:innerHeight};const label=root.querySelector('#dom-zoom');if(label)label.textContent=Math.round(zoom*100)+'%';
  }
  function change(w,h,next='custom',{preserveView=false}={}){
   if(document.activeElement?.closest('.dom-geometry,.appearance-pane,.parameter-module,.animation-pane'))document.activeElement.blur();
