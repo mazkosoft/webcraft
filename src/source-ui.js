@@ -1707,7 +1707,6 @@ export function bindSourceEditor({saveCanvas,toast}){
   const masterSave=document.createElement('button');
   masterSave.type='button';masterSave.textContent='保存母版';masterSave.hidden=true;
   masterSave.onclick=()=>void applyMasterDocument();
-  projectTabs.append(masterSave);
   const documentListButton=document.createElement('button');
   documentListButton.type='button';documentListButton.className='project-document-list-button';
   documentListButton.textContent='文档';documentListButton.hidden=true;
@@ -1762,7 +1761,7 @@ export function bindSourceEditor({saveCanvas,toast}){
    if(name?.trim())void applyMasterDocument(name.trim());
   };
   contentControls.lastElementChild.append(saveVariant);
-  masterHeading.append(returnToWebsite,masterImpact,contentControls);
+  masterHeading.append(returnToWebsite,masterSave,masterImpact,contentControls);
   $('.source-header').prepend(masterHeading);
   function renderDocumentMatches(){
    const query=documentSearch.value.trim().toLocaleLowerCase();
@@ -1842,7 +1841,7 @@ export function bindSourceEditor({saveCanvas,toast}){
      if(draft===activeMaster&&!await switchDocument(null))return;
      masterDocuments.delete(id);renderMasterDocuments();
     };
-    row.append(focus,close);projectTabs.insertBefore(row,masterSave);
+    row.append(focus,close);projectTabs.insertBefore(row,documentListButton);
    }
   }
   function activateDocument(draft){
