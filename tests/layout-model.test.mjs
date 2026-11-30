@@ -73,3 +73,16 @@ test('selecting an existing layout mode preserves reverse and inline formatting'
  assert.deepEqual(layoutEdit(grid,'mode','grid'),grid);
  assert.equal(layoutEdit({display:'inline-block'},'mode','row').display,'inline-flex');
 });
+
+test('physical alignment matrix follows reverse flex axes and reports the same visual position',()=>{
+ for(const direction of ['row','row-reverse','column','column-reverse']){
+  for(const wrap of ['nowrap','wrap-reverse']){
+   const next=layoutEdit({display:'flex','flex-direction':direction,'flex-wrap':wrap},'alignment',{horizontal:'flex-start',vertical:'flex-end'});
+   const result=layoutDescription(next);
+   assert.equal(result.horizontal,'flex-start');assert.equal(result.vertical,'flex-end');
+   assert.equal(next['flex-direction'],direction);assert.equal(next['flex-wrap'],wrap);
+   if(direction==='row-reverse')assert.equal(next['justify-content'],'flex-end');
+   if(direction==='column-reverse')assert.equal(next['justify-content'],'flex-start');
+  }
+ }
+});

@@ -104,7 +104,16 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
   const dragMask=async cancel=>{
    await maskHandle.waitFor({state:'visible'});
    await page.locator('.source-preview').evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-   const box=await maskHandle.boundingBox();assert.ok(box);
+   let box=null;
+    for(let attempt=0;attempt<40;attempt++){
+     const candidate=await maskHandle.boundingBox();
+     if(candidate&&candidate.width>0&&candidate.height>0){
+      const x=candidate.x+candidate.width/2,y=candidate.y+candidate.height/2;
+      if(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id==='source-frame',{x,y})){box=candidate;break;}
+     }
+     await page.waitForTimeout(50);
+    }
+    assert.ok(box,'Mask move handle must return after cancellation');
    const point={x:box.x+box.width/2,y:box.y+box.height/2};
    const hit=await maskHandle.evaluate(el=>{const r=el.getBoundingClientRect();return el.getRootNode().elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.dataset.handle;});
    assert.equal(hit,'visual-mask-move');

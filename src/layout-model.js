@@ -70,8 +70,14 @@ export function layoutDescription(css={}){
  const direction=css['flex-direction']||'row',mode=grid?'grid':flex?(direction.startsWith('column')?'column':'row'):'flow';
  const expression=String(css['grid-template-columns']||'');
  const automatic=/^repeat\(\s*auto-(?:fit|fill)\s*,\s*minmax\(\s*min\(\s*100%\s*,\s*(\d+(?:\.\d+)?)px/.exec(expression);
- const horizontal=mode==='column'?css['align-items']:mode==='grid'?css['justify-items']:css['justify-content'];
- const vertical=mode==='column'?css['justify-content']:css['align-items'];
+ const reverse=direction.endsWith('-reverse'),flip=v=>v==='flex-start'?'flex-end':v==='flex-end'?'flex-start':v;
+ let horizontal=mode==='column'?css['align-items']:mode==='grid'?css['justify-items']:css['justify-content'];
+ let vertical=mode==='column'?css['justify-content']:css['align-items'];
+ // Physical positions in standard horizontal LTR writing.
+ if(mode==='row'&&reverse)horizontal=flip(horizontal);
+ if(mode==='column'&&reverse)vertical=flip(vertical);
+ if(mode==='row'&&css['flex-wrap']==='wrap-reverse')vertical=flip(vertical);
+ if(mode==='column'&&css['flex-wrap']==='wrap-reverse')horizontal=flip(horizontal);
  const gapTokens=cssTokens(css.gap||'0px');
  const rowGapRaw=css['row-gap']??gapTokens[0]??'0px';
  const columnGapRaw=css['column-gap']??gapTokens[1]??gapTokens[0]??'0px';
@@ -123,9 +129,11 @@ export function layoutEdit(css={},action,value,context={}){
   const {horizontal,vertical}=value||{};
   if(!positions.includes(horizontal)||!positions.includes(vertical))throw Error('未知对齐位置');
   const d=layoutDescription(css);
-  if(d.mode==='column'){next['align-items']=horizontal;next['justify-content']=vertical;}
+  const flip=v=>v==='flex-start'?'flex-end':v==='flex-end'?'flex-start':v;
+  const crossReverse=css['flex-wrap']==='wrap-reverse';
+  if(d.mode==='column'){next['align-items']=crossReverse?flip(horizontal):horizontal;next['justify-content']=d.reverse?flip(vertical):vertical;}
   else if(d.mode==='grid'){next['justify-items']=horizontal;next['align-items']=vertical;}
-  else if(d.mode==='row'){next['justify-content']=horizontal;next['align-items']=vertical;}
+  else if(d.mode==='row'){next['justify-content']=d.reverse?flip(horizontal):horizontal;next['align-items']=crossReverse?flip(vertical):vertical;}
   else throw Error('常规流不支持此种对齐方式，请先切换为横排、竖排或网格');
  }else if(action==='size-constraint'){
   const property=value?.property,raw=value?.value;
