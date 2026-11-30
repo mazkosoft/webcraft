@@ -26,8 +26,11 @@ try{
  await panel.locator('details>summary').click();
  await panel.locator('[data-behavior-target]').fill('#drawer');
  await panel.locator('[data-apply-behavior]').click();
+ const fileMenu=page.locator('.header-brand .ws-window-menu').filter({has:page.locator('#source-save')});
+ await fileMenu.locator('summary').click();
  await page.locator('#source-save').click();
  await page.waitForFunction(()=>document.querySelector('#source-save-state')?.dataset.state==='saved');
+ if(await fileMenu.evaluate(el=>el.open))await fileMenu.locator('summary').click();
  // Preview mode must be acknowledged by the actual iframe before clicking.
  await page.locator('#source-preview-mode').click();
  await live().waitForFunction(()=>!document.documentElement.hasAttribute('data-studio-editing'));

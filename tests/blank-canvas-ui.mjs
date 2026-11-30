@@ -543,13 +543,21 @@ try{
   await click('.workbench-options-menu>summary');
   return controls;
  });
+// Resolve the currently visible canvas after the real tool acknowledgement.
+async function canvasCreate(tool,{drag=false}={}){
+ await click('[data-dom-tool="'+tool+'"]');
+ await until("document.querySelector('[data-dom-tool="+tool+"]')?.classList.contains('active')",8000);
+ const points=await evaluate("(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const f=document.querySelector('#source-frame'),r=f.getBoundingClientRect(),p=document.querySelector('.source-preview').getBoundingClientRect(),left=Math.max(r.left,p.left,0),right=Math.min(r.right,p.right,innerWidth),top=Math.max(r.top,p.top,0),bottom=Math.min(r.bottom,p.bottom,innerHeight);for(const [u,v] of [[.25,.25],[.5,.25],[.25,.5],[.5,.5],[.65,.65]]){const x=left+(right-left)*u,y=top+(bottom-top)*v,ex=x+Math.min(165,(right-x)*.8),ey=y+Math.min(105,(bottom-y)*.8);if(document.elementFromPoint(x,y)===f&&(!"+JSON.stringify(drag)+"||(ex-x>=50&&ey-y>=30&&Array.from({length:11},(_,i)=>document.elementFromPoint(x+(ex-x)*i/10,y+(ey-y)*i/10)).every(el=>el===f))))return {x,y,ex,ey};}return null;})()");
+ if(!points)throw Error('No visible canvas path for '+tool);
+ const {x,y,ex,ey}=points;
+ await send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});
+ await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});
+ if(drag)for(let i=1;i<=10;i++)await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:x+(ex-x)*i/10,y:y+(ey-y)*i/10,button:'left',buttons:1});
+ await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:drag?ex:x,y:drag?ey:y,button:'left',clickCount:1});
+ return points;
+}
  await run('immediate rectangle drawing on untouched blank canvas',async()=>{
-  await click('[data-dom-tool="rect"]');
-  const r=await evaluate("(()=>{const b=document.querySelector('#source-frame').getBoundingClientRect();return {x:b.x+b.width*.58,y:b.y+b.height*.55}})()");
-  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:r.x,y:r.y});
-  await send('Input.dispatchMouseEvent',{type:'mousePressed',x:r.x,y:r.y,button:'left',clickCount:1});
-  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:r.x+90,y:r.y+65,button:'left',buttons:1});
-  await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:r.x+90,y:r.y+65,button:'left',clickCount:1});
+  await canvasCreate('rect',{drag:true});
   await untilFrame("document.querySelectorAll('[data-studio-added]').length>=1",9000);
   await screenshot('blank-direct-draw');
   return await frameEval("document.querySelectorAll('[data-studio-added]').length");
@@ -569,17 +577,7 @@ try{
  await run('blank canvas draws a rectangle with visible toolbar',async()=>{
   const before=await frameEval("document.querySelectorAll('[data-studio-added]').length");
   await screenshot('blank-before');
-  await click('[data-dom-tool="rect"]');
-  // A starter insertion may still be acknowledging selection and redrawing
-  // the host; wait for the real tool state before sampling current coordinates.
-  await until("document.querySelector('#source-workbench')?.dataset.activeTool==='rect'||document.querySelector('[data-dom-tool=rect]')?.classList.contains('active')",8000);
-  const points=await evaluate("(async()=>{await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const f=document.querySelector('#source-frame'),r=f.getBoundingClientRect(),p=document.querySelector('.source-preview').getBoundingClientRect(),left=Math.max(r.left,p.left,0),right=Math.min(r.right,p.right,innerWidth),top=Math.max(r.top,p.top,0),bottom=Math.min(r.bottom,p.bottom,innerHeight);for(const [u,v] of [[.25,.25],[.5,.25],[.25,.5],[.5,.5]]){const x=left+(right-left)*u,y=top+(bottom-top)*v,ex=x+Math.min(165,(right-x)*.8),ey=y+Math.min(105,(bottom-y)*.8);if(ex-x>=50&&ey-y>=30&&document.elementFromPoint(x,y)===f&&document.elementFromPoint(ex,ey)===f)return {x,y,ex,ey};}return null;})()");
-  if(!points)throw Error('No visible canvas drag path after starter insertion');
-  const {x,y,ex,ey}=points;
-  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});
-  await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});
-  for(let i=1;i<=10;i++)await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:x+(ex-x)*i/10,y:y+(ey-y)*i/10,button:'left',buttons:1});
-  await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:ex,y:ey,button:'left',clickCount:1});
+  const points=await canvasCreate('rect',{drag:true});
   try{await untilFrame("document.querySelectorAll('[data-studio-added]').length>"+before,9000);}
   catch(error){await screenshot('blank-after-rect');const state=await evaluate("({tool:document.querySelector('#source-workbench')?.dataset.activeTool,selection:document.querySelector('#source-selection')?.textContent,toast:document.querySelector('#toast')?.textContent})");throw Error('Drawing tool did not create a shape after starter section '+JSON.stringify({points,state,before}),{cause:error});}
   const after=await frameEval("document.querySelectorAll('[data-studio-added]').length");
@@ -588,13 +586,7 @@ try{
  });
  await run('single click with ellipse tool inserts a default shape',async()=>{
   const before=await frameEval("document.querySelectorAll('[data-studio-added]').length");
-  await click('[data-dom-tool="ellipse"]');
-  const bounds=await evaluate("(()=>{const r=document.querySelector('#source-frame').getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};})()");
-  const x=bounds.x+Math.min(90,bounds.w/5),y=bounds.y+Math.min(205,bounds.h/2);
-  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x,y});
-  await send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});
-  await send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});
-  await sleep(900);
+  await canvasCreate('ellipse');
   await untilFrame("document.querySelectorAll('[data-studio-added]').length>"+before,12000);
   await screenshot('blank-click-ellipse');
   return {before,after:await frameEval("document.querySelectorAll('[data-studio-added]').length")};
@@ -608,11 +600,7 @@ try{
  });
  await run('text tool single click creates an editable text object',async()=>{
   const count=await frameEval("document.querySelectorAll('[data-studio-added]').length");
-  await click('[data-dom-tool="text"]');
-  const r=await evaluate("(()=>{const b=document.querySelector('#source-frame').getBoundingClientRect();return {x:b.x+Math.min(320,b.width*.65),y:b.y+Math.min(260,b.height*.65)};})()");
-  await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:r.x,y:r.y});
-  await send('Input.dispatchMouseEvent',{type:'mousePressed',x:r.x,y:r.y,button:'left',clickCount:1});
-  await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:r.x,y:r.y,button:'left',clickCount:1});
+  await canvasCreate('text');
   await untilFrame("document.querySelectorAll('[data-studio-added]').length>"+count,11000);
   await screenshot('blank-click-text');
   return {before:count,after:await frameEval("document.querySelectorAll('[data-studio-added]').length")};
