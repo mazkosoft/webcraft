@@ -32,6 +32,15 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
   const splitter=group('left-upper').locator('.dock-group-grip');const ratio=Number(await splitter.getAttribute('aria-valuenow'));await splitter.press('ArrowDown');assert(Number(await splitter.getAttribute('aria-valuenow'))>ratio);const savedRatio=await splitter.getAttribute('aria-valuenow');const styleGroup=await groupOf('styles');
   await page.keyboard.press('Control+s');await page.locator('#source-save-state[data-state=saved]').waitFor();await page.reload();await page.locator('#home-resume').click();await page.locator('#source-frame[data-preview-ready=true]').waitFor();assert.equal(await side('resources'),'bottom');assert.equal(await groupOf('styles'),styleGroup);assert.equal(await splitter.getAttribute('aria-valuenow'),savedRatio);await screenshot('06-restored');
   const menu=page.locator('.ws-window-menu').filter({has:page.locator('[data-workspace-reset]')});await menu.locator('summary').click();await menu.locator('[data-workspace-reset]').click();assert.equal(await groupOf('resources'),'left-upper');assert.equal(await groupOf('styles'),'left-upper');assert.equal(await groupOf('paths'),'left-lower');await screenshot('07-reset');
-  assert.deepEqual(errors,[]);console.log(channel+' UX05 dock identity, drag, split, regroup, cancellation, persistence and reset PASS');
+  // UX06: actual whole-group tear-out, float-to-float tab merge and group dock.
+  const groupMove=id=>group(id).locator('.dock-group-move');
+  const preview=await page.locator('.source-preview').boundingBox();assert(preview);
+  await drag(groupMove('left-upper'),{x:preview.x+preview.width*.42,y:preview.y+preview.height*.28});assert.equal(await side('pages'),'float');assert.equal(await groupOf('pages'),await groupOf('resources'));assert.equal(await groupOf('styles'),await groupOf('resources'));await screenshot('08-whole-float');
+  await tab('resources').click();const floatingGroup=await groupOf('resources');
+  const fr=await group(floatingGroup).boundingBox();assert(fr);
+  await drag(tab('resources'),{x:preview.x+preview.width*.72,y:preview.y+preview.height*.65});assert.equal(await side('resources'),'float');assert.equal(await groupOf('resources'),null);
+  await drag(panel('resources').locator('.dock-header>span'),tab('pages'));assert.equal(await side('resources'),'float');assert.equal(await groupOf('resources'),floatingGroup);await screenshot('09-float-merge');
+  await drag(groupMove(floatingGroup),tab('properties'));assert.equal(await side('pages'),'right');assert.equal(await groupOf('pages'),await groupOf('properties'));assert.equal(await groupOf('resources'),await groupOf('properties'));assert.equal(await groupOf('styles'),await groupOf('properties'));await screenshot('10-whole-dock');
+  assert.deepEqual(errors,[]);console.log(channel+' UX05/06 dock identity, drag, split, whole-group float/merge/dock, cancellation, persistence and reset PASS');
  }catch(error){await page?.screenshot({path:resolve(output,channel+'-failure.png')}).catch(()=>{});throw error;}finally{await browser.close();}
 }

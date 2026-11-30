@@ -291,7 +291,7 @@
 #source-workbench .dock-group[data-dock-drop=after]::after{bottom:0}
 #source-workbench .ws-bottom .dock-group[data-dock-drop=before]::after,#source-workbench .ws-bottom .dock-group[data-dock-drop=after]::after{top:0;bottom:0;width:4px;height:auto;right:auto}
 #source-workbench .ws-bottom .dock-group[data-dock-drop=after]::after{left:auto;right:0}
-#source-workbench .ws-dragging .ws-float .dock-panel{pointer-events:none}
+#source-workbench .ws-dragging .ws-float .dock-drag-proxy,#source-workbench .ws-dragging .ws-float .dock-drag-proxy *{pointer-events:none!important}
 #source-workbench .dock-content>#left-panel-resources,#source-workbench .dock-content>#left-panel-pages,#source-workbench .dock-content>#left-panel-paths,#source-workbench .dock-content>#left-panel-styles{box-sizing:border-box;min-height:100%;width:100%;padding:7px;overflow:auto}
 #source-workbench .dock-content>#left-panel-styles{padding:0}
 #source-workbench .dock-content>.source-files{min-height:0;overflow:hidden}
@@ -310,3 +310,10 @@
 #source-workbench :is(.ws-left,.ws-right)[data-mode=icons]>.dock-group>.dock-panel{position:absolute;top:0;bottom:0;z-index:66;box-shadow:0 6px 24px #0008;border:1px solid #555}
 #source-workbench .ws-left[data-mode=icons]>.dock-group>.dock-panel{left:40px;width:var(--flyout-left)}
 #source-workbench .ws-right[data-mode=icons]>.dock-group>.dock-panel{right:40px;width:var(--flyout-right)}
+
+/* Shared window-group title grip and multi-tab floating windows. */
+.dock-group-move{display:flex;align-items:center;justify-content:center;flex:0 0 13px;color:#a0a0a0;cursor:grab;touch-action:none;user-select:none;font-size:13px}
+.workspace-layout .ws-float>.dock-group{position:absolute;pointer-events:auto;min-width:200px;min-height:120px;border:1px solid #555;border-radius:4px;box-shadow:0 12px 35px #0008;resize:both;z-index:1;overflow:hidden}
+.workspace-layout .ws-float>.dock-group:focus-within{z-index:3}
+.workspace-layout .ws-float>.dock-group[data-collapsed=true]{min-height:29px;resize:none}
+.workspace-layout .ws-float>.dock-panel[data-dock-drop=tab]{outline:2px solid #bbb;outline-offset:-2px}
