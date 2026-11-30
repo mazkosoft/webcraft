@@ -130,3 +130,18 @@ test('new HTML content regions with native decorations are admitted only when th
  assert.equal(planStaticAddedElement(selector,{...patch,appearance:{before:{gradient:{}}}}),null);
  assert.equal(planStaticAddedElement(selector,{...patch,variants:{mobile:{appearance:{before:null}}}}),null);
 });
+
+test('fixed vector image masks use validated geometry and a project-relative raster path',()=>{
+ const patch=shapePatch();
+ patch.element.imageFill={src:'assets/plate red.png',fit:'cover',width:800,height:400,x:.5,y:.5,scale:1.3};
+ const opts={path:'pages/detail.html',assets:new Set(['assets/plate red.png','assets/plate.svg'])};
+ const plan=planStaticAddedElement(selector,patch,opts);
+ assert.equal(plan?.maskImage?.src,'../assets/plate%20red.png');
+ assert.ok(plan.maskImage.w>0&&plan.maskImage.h>0);
+ assert.doesNotMatch(plan.svg,/<image/,'untrusted image markup is not admitted into the SVG validator');
+ for(const src of ['https://outside.example/x.png','assets/missing.png','assets/plate.svg','../assets/plate red.png']){
+  const invalid=structuredClone(patch);invalid.element.imageFill.src=src;
+  assert.equal(planStaticAddedElement(selector,invalid,opts),null,src);
+ }
+ assert.equal(planStaticAddedElement(selector,{...patch,css:{width:'50%'}},opts),null);
+});

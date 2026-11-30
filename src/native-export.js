@@ -206,6 +206,26 @@ function staticSnapshotNode(doc,model){
  }
  return node;
 }
+function addStaticVectorImage(doc,svg,plan){
+ const ns='http://www.w3.org/2000/svg',build=tag=>doc.createElementNS(ns,tag);
+ const contours=[...svg.querySelectorAll(':scope > path[data-vector-path]')];
+ if(!contours.length)return false;
+ const clip=build('clipPath'),id='clip-'+plan.id;
+ clip.setAttribute('id',id);clip.setAttribute('clipPathUnits','userSpaceOnUse');
+ for(const contour of contours){
+  const shape=build('path');
+  for(const key of ['d','transform','fill-rule'])if(contour.hasAttribute(key))shape.setAttribute(key,contour.getAttribute(key));
+  shape.setAttribute('clip-rule',contour.getAttribute('fill-rule')||'nonzero');
+  clip.append(shape);
+  contour.setAttribute('fill','none');
+ }
+ let defs=svg.querySelector(':scope > defs');if(!defs){defs=build('defs');svg.prepend(defs);}
+ defs.append(clip);
+ const image=build('image'),{src,x,y,w,h}=plan.maskImage;
+ for(const [key,value]of Object.entries({href:src,x,y,width:w,height:h,preserveAspectRatio:'none','data-vector-image':'true','clip-path':'url(#'+id+')'}))image.setAttribute(key,String(value));
+ defs.after(image);
+ return true;
+}
 function staticAddedNode(doc,plan){
  const node=plan.kind==='snapshot'?staticSnapshotNode(doc,plan.snapshot):
   doc.createElement(plan.kind==='image'?'img':'div');
@@ -233,7 +253,7 @@ function staticAddedNode(doc,plan){
   node.setAttribute('alt','');
  }else {
   const svg=safeStaticShape(doc,plan.svg);
-  if(!svg)return null;
+  if(!svg||plan.maskImage&&!addStaticVectorImage(doc,svg,plan))return null;
   node.append(svg);
  }
  return node;

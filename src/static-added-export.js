@@ -7,14 +7,17 @@
  * without reproducing the entire runtime/layout engine.
  */
 import {planResponsiveLayout,safeLayoutSnapshot,snapshotImageSources} from './native-responsive-layout.js';
-import {validateVector} from './drawing.js';
+import {validateVector,vectorSVG} from './drawing.js';
+import {imageFillGeometry,validateImageFill} from './image-fill.js';
+import {parametricVector} from './parametric.js';
 import {validateVisualStates,validateBehavior} from './interaction-model.js';
 import {planStaticAppearance} from './native-appearance-export.js';
 const addedSelector=/^\[data-studio-added="([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})"\]$/i;
 const allowedPatch=new Set(['element','design','binding','text','css','attributes','color','background-color','variants','states','behavior','domOrder','componentRef','componentStyleSource','appearance']);
 const allowedDesign=new Set(['name','label','locked','smart','framePartition','z','width','height','fontSize','opacity','hidden','deleted','x','y','rotation','scaleX','scaleY']);
 const allowedText=new Set(['kind','id','text','x','y','w','h']);
-const allowedVector=new Set(['kind','id','vector','shape','svg','x','y','w','h']);
+const allowedVector=new Set(['kind','id','vector','shape','svg','imageFill','x','y','w','h']);
+const maskSizeCSS=/^(?:(?:min-|max-)?(?:width|height|inline-size|block-size)|box-sizing|aspect-ratio|display|padding(?:-|$)|border(?:-|$))/;
 const allowedImage=new Set(['kind','id','src','x','y','w','h','naturalWidth','naturalHeight']);
 const allowedSnapshot=new Set(['kind','id','snapshot','parent','x','y','w','h','flowEdge']);
 const safeImageExtension=/\.(?:png|jpe?g|gif|webp|avif|svg)$/i;
@@ -40,7 +43,7 @@ const simpleShapes=new Set(['rect','rounded','ellipse','line','polygon']);
 const numeric=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
 
 export function planStaticAddedElement(selector,patch,{path='index.html',assets=null}={}){
- let snapshot;
+ let snapshot,svg,maskImage;
  const match=addedSelector.exec(selector),e=patch?.element,d=patch?.design||{};
  if(!match||!e||e.id!==match[1]||!patch||typeof patch!=='object')return null;
  if(Object.keys(patch).some(key=>!allowedPatch.has(key)))return null;
@@ -92,14 +95,31 @@ export function planStaticAddedElement(selector,patch,{path='index.html',assets=
     ||e.shape!==undefined&&!simpleShapes.has(e.shape?.kind)
     ||typeof e.svg!=='string'||e.svg.length>500000
     ||!e.vector||!Array.isArray(e.vector.paths))return null;
-  try{validateVector(e.vector);}catch{return null;}
+  try{
+   validateVector(e.vector);
+   svg=e.svg;
+   if(e.imageFill!==undefined){
+    // Fixed art can use native clipping. Responsive mask sizing still needs
+    // the explicit runtime path; do not misrepresent those exports.
+    if(patch.variants||Object.keys(patch.css||{}).some(key=>maskSizeCSS.test(key)))return null;
+    const fill=validateImageFill(e.imageFill);
+    if(!/\.(?:png|jpe?g|gif|webp|avif)$/i.test(fill.src)||fill.src.split('/').includes('..'))return null;
+    const src=portableImageURL('../'.repeat(path.split('/').length-1)+fill.src,path,assets);
+    if(!src)return null;
+    const w=d.width??e.w,h=d.height??e.h,vector=e.shape?parametricVector(e,w,h):e.vector;
+    const geometry=imageFillGeometry(fill,vector.viewBox,[w,h]);
+    if(!Object.values(geometry).every(v=>Number.isFinite(v)&&Math.abs(v)<=1e6)||geometry.w<=0||geometry.h<=0)return null;
+    maskImage={src,...geometry};
+    svg=vectorSVG({id:e.id,vector});
+   }
+  }catch{return null;}
  }else return null;
  // Other patches can still contain unsupported local CSS. They are baked by
  // the existing conservative CSS compiler, or kept as an explicit residual.
  return {id:e.id,kind:e.kind,x:e.x,y:e.y,w:e.w,h:e.h,
-  text:e.kind==='text'?e.text:undefined,svg:e.kind==='vector'?e.svg:undefined,z:d.z,
+  text:e.kind==='text'?e.text:undefined,svg,z:d.z,
   translateX:d.x,translateY:d.y,rotation:d.rotation,scaleX:d.scaleX,scaleY:d.scaleY,
   src:e.kind==='image'?portableImageURL(e.src,path,assets):undefined,
-  snapshot,
+  snapshot,...(maskImage?{maskImage}:{}),
   parent:e.kind==='snapshot'?e.parent:undefined};
 }

@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {parsePath} from '../src/drawing.js';
+import {readStoredZip} from '../src/zip.js';
+
+const {chromium}=createRequire(import.meta.url)(process.env.STUDIO_PLAYWRIGHT||'playwright');
+const out=resolve('test-results/pen-from-blank');await mkdir(out,{recursive:true});
+const browser=await chromium.launch({channel:process.env.WEBCRAFT_CHANNEL||'chrome'});
+const page=await browser.newPage({viewport:{width:1600,height:1000},acceptDownloads:true});
+page.setDefaultTimeout(8000);
+const p=s=>page.locator(s),f=page.frameLocator('#source-frame');
+const errors=[];page.on('pageerror',e=>errors.push(e.message));
+const shape=f.locator('[data-studio-added] path[data-vector-path]');
+try{
+ await page.goto(process.env.WEBCRAFT_TEST_URL);
+ await p('#home-new').click();
+ await p('#source-frame[data-preview-ready=true]').waitFor();
+ await p('[data-tool-family="路径"]').click();
+ const viewport=await p('#source-frame').boundingBox();
+ const x=viewport.x+100,y=viewport.y+100;
+ await page.mouse.click(x,y);
+ await page.mouse.move(x+160,y+25);await page.mouse.down();
+ await page.mouse.move(x+169,y+69,{steps:9});await page.mouse.up();
+ await page.mouse.click(x+125,y+156);
+ await page.mouse.click(x,y);
+ await shape.waitFor();
+ const original=await shape.getAttribute('d');
+ assert.equal(parsePath(original).at(-1).type,'Z');
+ assert.ok(parsePath(original).some(command=>command.type==='C'));
+ const id=await shape.evaluate(el=>el.closest('[data-studio-added]').dataset.studioAdded);
+ await p('[data-tool-family="选择"]').click({button:'right'});
+ await p('#tool-family-选择 [data-dom-tool=path]').click();
+ const point=f.locator('studio-overlay [data-handle=point][data-command="1"][data-pair="4"]');
+ await point.waitFor();
+ const box=await point.boundingBox();
+ await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();
+ await page.mouse.move(box.x+box.width/2+20,box.y+box.height/2+18,{steps:10});await page.mouse.up();
+ await shape.evaluate((el,base)=>new Promise((done,fail)=>{
+  const timer=setTimeout(()=>{observe.disconnect();fail(Error('The pen path did not change'));},4000);
+  const check=()=>{if(el.getAttribute('d')!==base){clearTimeout(timer);observe.disconnect();done();}};
+  const observe=new MutationObserver(check);observe.observe(el,{attributes:true});check();
+ }),original);
+ const edited=await shape.getAttribute('d');
+ await p('#source-export-top').click();
+ await p('#source-export-mode').selectOption('static');
+ const pending=page.waitForEvent('download');await p('[data-export-confirm]').click();
+ const zip=readStoredZip(await readFile(await(await pending).path())),html=zip.get('index.html');
+ assert.ok(html);
+ await writeFile(resolve(out,'index.html'),html);
+ const offline=await browser.newPage();
+ await offline.route(/^https?:/,route=>route.abort());
+ await offline.goto(pathToFileURL(resolve(out,'index.html')).href);
+ assert.equal(await offline.locator('[data-studio-added="'+id+'"] path[data-vector-path]').getAttribute('d'),edited);
+ assert.equal(await offline.locator('studio-overlay,[data-studio-export-runtime]').count(),0);
+ assert.deepEqual(errors,[]);
+ console.log('PASS fresh pen path, Bézier tangent, on-canvas anchor move and native offline SVG');
+}catch(error){await page.screenshot({path:resolve(out,'failure.png')});throw error;}
+finally{await browser.close();}
