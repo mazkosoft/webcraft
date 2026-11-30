@@ -1310,6 +1310,14 @@ geometry.remove();appearanceRoot.remove();const selectionPath=document.createEle
   insertAsset,applyNamedStyle:id=>{try{siteDesign.applyNamedStyle(id);}catch(error){toast(error.message);}},openResources:(masterId,name)=>openComponent(name?{focus:'personal',name}:masterId?{focus:'master',masterId}:undefined),onPathPanel:renderPathList,
  inspectLibraryRule:rule=>{
   layout.show('properties');
+  // A direct pseudo rule is an editable visual layer, not just a paint
+  // declaration. The generic library router runs after renderShared and
+  // must not hide the transform module selected by that entry path.
+  if(sharedStyles?.directActive&&/::(?:before|after)\b/.test(rule?.selector||'')){
+   setCategory('common');
+   for(const id of ['transform','effects']){const module=root.querySelector('[data-module='+id+']');if(module)module.open=true;}
+   return;
+  }
   const keys=Object.keys(rule?.css||{});
   const visual=keys.some(key=>/^(?:background|border|box-shadow|filter|opacity|fill|stroke)/.test(key));
   const typography=keys.some(key=>/^(?:font|text|color|letter-spacing|line-height)/.test(key));

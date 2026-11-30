@@ -1,3 +1,6 @@
+# UX27 共享样式入口路由（2026-11-30）
+UX26 run 46439938950：单元与构建通过，Chrome 6/7；失败诊断明确为 category=appearance、transform open=true 但 category-excluded、scope=rule、part=after。根因是 chooseFromLibrary 在 renderShared 后调用 inspectLibraryRule，按背景声明重新切换到外观分类。UX27 对直接共享伪元素规则保留统一属性分类并展开变换/效果；测试明确选择 .card::after，继续保留共享尺寸、透明度、撤销、返回局部与选择隔离断言。等待 CI。
+
 # UX26 共享装饰属性连续性（2026-11-30）
 UX25 run 46439223821：构建与单元通过，Chrome 6/7；工具组切换已通过，失败推进到共享装饰变换控件不可见。UX26 在进入新的共享伪元素规则时恢复统一属性分类、展开变换模块；返回时保留原分类恢复机制。新增控件可见性诊断及共享 opacity 可达性断言。等待本提交的实际 CI。
 
