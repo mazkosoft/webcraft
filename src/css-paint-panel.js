@@ -1,5 +1,5 @@
-import {parseColor,cssColor} from './color-model.js';
-import {splitCSSList, editCSSList, parsePixelBoxShadow} from './css-paint-model.js';
+import {parseColor,colorRGB} from './color-model.js';
+import {splitCSSList, editCSSList, parsePixelBoxShadow,editPixelBoxShadow} from './css-paint-model.js';
 
 const PARALLEL_BACKGROUND = ['background-size','background-position','background-repeat','background-origin','background-clip','background-attachment'];
 
@@ -91,15 +91,36 @@ export function createCSSPaintPanel(root, {get, set, getComputed = () => ({}), o
         const remove = doc.createElement('button'); remove.type = 'button'; remove.textContent = '×';remove.title='删除这层外观';remove.setAttribute('aria-label','删除这层外观'); remove.dataset.cssPaintRemove = String(index);
         remove.onclick = () => mutate(property, index, null, 'remove'); row.append(remove);
         if(property==='box-shadow'){
-          const parsed=parsePixelBoxShadow(entry),color=parsed&&parseColor(parsed.color);
+          const shadowColor=value=>parseColor(({black:'#000000',white:'#ffffff'})[value.toLowerCase()]||value);
+          const parsed=parsePixelBoxShadow(entry),color=parsed&&shadowColor(parsed.color);
           if(parsed&&color){
             const fields=doc.createElement('div');fields.className='css-shadow-fields';const values=parsed.values;
-            const update=()=>{const controls=[...fields.querySelectorAll('[data-shadow-number]'),fields.querySelector('[data-shadow-alpha]')];if(controls.some(input=>input.value===''||!input.checkValidity()))return;const values=controls.slice(0,4).map(input=>Number(input.value));if(values.some(v=>!Number.isFinite(v)))return;const hex=fields.querySelector('[data-shadow-color]').value,alpha=Number(controls[4].value)/100;mutate(property,index,(fields.querySelector('[data-shadow-inset]').checked?'inset ':'')+values.map(n=>n+'px').join(' ')+' '+cssColor(hex,alpha),'replace');};
+            const update=event=>{
+              const input=event.target;
+              if(getIdentity()!==identity||!input.checkValidity()||input.value==='')return;
+              try{
+                const current=splitCSSList(read(property))[index],old=parsePixelBoxShadow(current);
+                if(!old)throw Error('当前阴影已变化，请重新选择');
+                let field,value;
+                if(input.hasAttribute('data-shadow-number')){field=['x','y','blur','spread'][Number(input.dataset.shadowNumber)];value=Number(input.value);}
+                else if(input.hasAttribute('data-shadow-inset')){field='inset';value=input.checked;}
+                else if(input.hasAttribute('data-shadow-color')||input.hasAttribute('data-shadow-alpha')){
+                  const previous=shadowColor(old.color);
+                  if(!previous)throw Error('原阴影颜色不能安全转换');
+                  const hex=input.hasAttribute('data-shadow-color')?input.value:previous.hex;
+                  const alpha=input.hasAttribute('data-shadow-alpha')?Number(input.value)/100:previous.a;
+                  const {r,g,b}=colorRGB(hex);
+                  field='color';value=alpha===1?hex:'rgba('+r+', '+g+', '+b+', '+alpha+')';
+                }else return;
+                const replacement=editPixelBoxShadow(current,field,value);
+                if(replacement!==current)mutate(property,index,replacement,'replace');
+              }catch(error){onError(error.message);lastSignature=null;render();}
+            };
             for(const [i,name]of ['X','Y','模糊','扩展'].entries()){const label=doc.createElement('label');label.textContent=name;const input=doc.createElement('input');input.type='number';input.step='any';input.value=values[i];input.dataset.shadowNumber=i;if(i===2)input.min=0;label.append(input);fields.append(label);}
             const colorLabel=doc.createElement('label');colorLabel.textContent='颜色';const input=doc.createElement('input');input.type='color';input.dataset.shadowColor='';input.value=color.hex;colorLabel.append(input);fields.append(colorLabel);
-            const alphaLabel=doc.createElement('label');alphaLabel.textContent='透明度 %';const alpha=doc.createElement('input');alpha.type='number';alpha.min=0;alpha.max=100;alpha.value=Math.round(color.a*100);alpha.dataset.shadowAlpha='';alphaLabel.append(alpha);fields.append(alphaLabel);
+            const alphaLabel=doc.createElement('label');alphaLabel.textContent='透明度 %';const alpha=doc.createElement('input');alpha.type='number';alpha.min=0;alpha.max=100;alpha.step='any';alpha.value=String(Number((color.a*100).toFixed(8)));alpha.dataset.shadowAlpha='';alphaLabel.append(alpha);fields.append(alphaLabel);
             const insetLabel=doc.createElement('label');insetLabel.textContent='内阴影';const inset=doc.createElement('input');inset.type='checkbox';inset.dataset.shadowInset='';inset.checked=parsed.inset;insetLabel.append(inset);fields.append(insetLabel);
-            fields.onchange=update;fields.oninput=()=>{if(root.closest('.is-scrubbing'))update();};row.append(fields);
+            fields.onchange=update;fields.oninput=event=>{if(root.closest('.is-scrubbing'))update(event);};row.append(fields);
           }else{
             const note=doc.createElement('small');note.className='css-shadow-note';note.textContent='保留原始表达式 · 可排序或删除';note.title=entry;row.append(note);
           }

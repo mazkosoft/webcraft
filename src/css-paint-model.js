@@ -63,3 +63,21 @@ export function parsePixelBoxShadow(entry){
  if(values.some(v=>!Number.isFinite(v))||values[2]<0)return null;
  return {values,color,inset};
 }
+
+/** Patch one numeric shadow field, preserving all unrelated declarations. */
+export function editPixelBoxShadow(entry,field,value){
+ const shadow=parsePixelBoxShadow(entry);
+ if(!shadow)throw Error('原始阴影不能安全转换为数值');
+ if(field==='inset'){
+  if(typeof value!=='boolean')throw Error('内阴影状态无效');
+  shadow.inset=value;
+ }else if(field==='color'){
+  if(typeof value!=='string'||!parsePixelBoxShadow('0px 0px '+value))throw Error('阴影颜色无效');
+  shadow.color=value;
+ }else{
+  const index=['x','y','blur','spread'].indexOf(field);
+  if(index<0||typeof value!=='number'||!Number.isFinite(value)||index===2&&value<0)throw Error('阴影数值无效');
+  shadow.values[index]=value;
+ }
+ return (shadow.inset?'inset ':'')+shadow.values.map(n=>n+'px').join(' ')+' '+shadow.color;
+}
