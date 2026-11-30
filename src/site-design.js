@@ -4,11 +4,12 @@ import {validateStyleValue} from './structural-model.js';
 import {parseColor,cssColor} from './color-model.js';
 import {transferableStyleKeys} from './style-clipboard.js';
 import {gradientPaint} from './gradient-data.js';
+import {cornerKeys} from './ux-control-model.js';
 import {addStylePreset,deleteStylePreset,mergeStylePresets,normalizeStylePresets,stylePresetKey,validatePresetStyle} from './style-presets.js';
 import {siteStyleRoles,siteStyleDefaultPrefix,siteStyleDefaults,portableSiteFontFamily} from './site-style-defaults.js';
 import {managedSiteTheme,planSiteTheme,siteThemeDefaults as defaults,siteThemeTokens} from './site-design-theme.js';
 
-const appearanceKeys='color background-color background-image background-size background-position background-repeat border-width border-style border-color border-radius box-shadow filter opacity mix-blend-mode font-family font-size font-weight line-height letter-spacing text-align text-decoration fill stroke stroke-width'.split(' ');
+const appearanceKeys=[...'color background-color background-image background-size background-position background-repeat border-width border-style border-color border-radius box-shadow filter opacity mix-blend-mode font-family font-size font-weight line-height letter-spacing text-align text-decoration fill stroke stroke-width'.split(' '),...cornerKeys];
 const themeGroups=[
  ['色彩',['accent','surface','text','border']],
  ['文字',['font','title-size','body-size','leading']],
@@ -123,6 +124,9 @@ export function createSiteDesign({getProject,getState,commitFiles,commitSiteThem
   if(!replace)return;
   const target=part?p.appearance?.[part]:p;if(!target)return;
   for(const key of Object.keys(css)){delete target.css?.[key];if(['color','background-color'].includes(key))delete target[key];}
+  // The uniform radius editor writes both the shorthand and its four longhands.
+  // Adopting a shared shorthand must not leave the inline longhands overriding it.
+  if(css['border-radius']!==undefined)for(const key of cornerKeys)delete target.css?.[key];
   if(css['background-image']!==undefined){delete target.gradient;delete target.design?.gradient;delete target.design?.background;}
   if(css.opacity!==undefined)delete target.design?.opacity;
   if(css['font-size']!==undefined)delete target.design?.fontSize;
