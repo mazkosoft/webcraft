@@ -170,7 +170,13 @@ await page.locator('[data-dom-tool=gradient]').click();const handle=f().locator(
  assert.equal(editedLayers.length,3);assert.deepEqual(editedLayers.slice(0,2),startPaint['background-image'].slice(0,2));
  await waitCSS('#paint-b','background-image',startPaint['background-image'].join(', '));
  await page.locator('#source-undo').click();await waitCSS('#paint-a','background-image',startPaint['background-image'].join(', '));
- console.log('PASS local selected gradient layer changes without replacing other layers or shared instances');
+ await page.locator('[data-gradient-layer-exit]').waitFor({state:'hidden'});
+ await localStack.locator('[data-css-paint-row="0"] [data-css-paint-gradient]').click();
+ await page.locator('[data-gradient-layer-exit]').waitFor({state:'visible'});
+ await page.locator('[data-gradient-layer-exit]').click();
+ await page.locator('[data-gradient-layer-exit]').waitFor({state:'hidden'});
+ await waitCSS('#paint-a','background-image',startPaint['background-image'].join(', '));
+ console.log('PASS local selected gradient layer changes without replacing other layers or shared instances; undo invalidates the old edit target and explicit exit preserves CSS');
  // Exercise the production compiler in a real browser with a newly created
  // HTML content region, not a node that exists in the source document.
  const result=await page.evaluate(async()=>{

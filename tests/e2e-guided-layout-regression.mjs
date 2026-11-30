@@ -76,7 +76,12 @@ try{
  await page.mouse.move(gripX,gripY);await page.mouse.down();await page.mouse.move(gripX-65,gripY,{steps:5});
  await page.waitForFunction(w=>+document.querySelector('#canvas-width').value<+w,startWidth);
  assert.ok(Math.abs((await page.locator('#source-frame').boundingBox()).x-left)<3);
- await page.keyboard.press('Escape');await page.mouse.up();assert.equal(await canvasWidth.inputValue(),startWidth);
+ // Real pointer capture must permit cancellation even if workbench reflow
+ // or another control has stolen keyboard focus.
+ await canvasWidth.focus();
+ await page.keyboard.press('Escape');await page.mouse.up();
+ await page.waitForFunction(w=>document.querySelector('#canvas-width')?.value===w,startWidth);
+ assert.equal(await canvasWidth.inputValue(),startWidth);
  console.log('PASS viewport edge resizes in place; keyboard works and Escape restores original width');
  assert.ok(await page.locator('[data-creation-next]').isDisabled());
  await action('[data-creation-skip]');await waitStep('split');
