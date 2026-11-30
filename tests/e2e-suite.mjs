@@ -6,7 +6,7 @@ const legacySuites=('style-pagination,unified-workflow,path-image,scope-feedback
 // Existing development CI uses ux05-docking as its regression pack. Expand into
 // independent processes and fresh servers so a failing suite never skips another.
 const requested=process.env.STUDIO_SUITES?.split(',');
-const selected=requested&&[...new Set(requested.flatMap(name=>name==='ux05-docking'?['ux05-docking','v3-ux-integration','frame-flow-regression','guided-layout-regression','v3-masks']: [name]))];
+const selected=requested&&[...new Set(requested.flatMap(name=>name==='ux05-docking'?['ux05-docking','v3-ux-integration','frame-flow-regression','guided-layout-regression','v3-masks','direct-appearance']: [name]))];
 const chrome=process.env.WEBCRAFT_CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const edge=process.env.WEBCRAFT_EDGE||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const jobs=selected

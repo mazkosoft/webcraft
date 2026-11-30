@@ -121,3 +121,11 @@ test('pseudo appearance transfer preserves destination geometry, visibility, nam
   assert.throws(()=>applyLayerStyle(b,poisoned));
  }
 });
+
+
+test('style transfer preserves independently authored corners without copying object dimensions',()=>{
+ const source={css:{'border-radius':'1rem','border-top-left-radius':'10%','border-bottom-right-radius':'calc(1rem + 2px)',width:'200px'},appearance:{after:{css:{'border-top-right-radius':'2rem',width:'70%'}}}};
+ const target={css:{width:'80%'},appearance:{after:{css:{width:'35%',left:'2px'}}}};
+ const result=applyLayerStyle(target,captureLayerStyle(source));
+ assert.equal(result.css['border-top-left-radius'],'10%');assert.equal(result.css['border-bottom-right-radius'],'calc(1rem + 2px)');assert.equal(result.css.width,'80%');assert.equal(result.appearance.after.css['border-top-right-radius'],'2rem');assert.equal(result.appearance.after.css.width,'35%');assert.equal(result.appearance.after.css.left,'2px');
+});
