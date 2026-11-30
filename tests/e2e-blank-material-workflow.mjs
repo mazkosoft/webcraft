@@ -24,8 +24,12 @@ try{
  const region=frame().locator('body > section[data-studio-added]').first();
  await region.waitFor();const id=await region.getAttribute('data-studio-added'),key='[data-studio-added="'+id+'"]';
  await page.waitForFunction(key=>document.querySelector('[data-dom-layer].selected')?.dataset.domLayer===key,key);
+ // Enter through another property category to prove the new decoration
+ // exposes its real appearance controls instead of a hidden module.
+ await click('[data-category=transform]');
  await page.locator('[data-create-decoration=before]').click();
  await page.locator('[data-appearance-layer=before][aria-pressed=true]').waitFor();
+ await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='common');
  await page.locator('[data-background-mode=gradient]').click();
  await page.locator('[data-grad-type]:visible').selectOption('radial');
  await live().waitForFunction(key=>getComputedStyle(document.querySelector(key),'::before').backgroundImage.startsWith('radial-gradient('),key);
