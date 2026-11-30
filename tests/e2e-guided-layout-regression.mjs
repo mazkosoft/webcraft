@@ -57,7 +57,7 @@ async function drag(locator,dx){
   for(const type of ['pointerdown','pointerup'])window.addEventListener(type,e=>{
    const node=e.composedPath()[0];
    window.__qaGuidePointer.push({type,x:e.clientX,y:e.clientY,handle:node?.dataset?.handle||null});
-  },true);
+  },{capture:true,once:true});
  });
  await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y,{steps:8});await page.mouse.up();
  const events=await frame.evaluate(()=>window.__qaGuidePointer);

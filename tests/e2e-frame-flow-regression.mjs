@@ -97,18 +97,37 @@ try{
  try{await grip.waitFor({state:'visible',timeout:4000});}catch(error){
   console.log('missing structure grip',JSON.stringify(await free.evaluate(el=>{const css=getComputedStyle(el),host=document.querySelector('studio-overlay');return {position:css.position,transform:css.transform,translate:css.translate,rotate:css.rotate,scale:css.scale,handles:[...host.shadowRoot.querySelectorAll('[data-handle]')].map(h=>h.dataset.handle)};})));throw error;
  }
- await page.locator('.source-preview').evaluate(el=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
- const g=await grip.boundingBox(),parent=await object(sibling).boundingBox();
- assert(g&&parent,'Structure grip and its parent must be visible');
- const startPoint={x:g.x+g.width/2,y:g.y+g.height/2},endPoint={x:parent.x+parent.width*.45,y:parent.y+parent.height*.75};
- const outerHit=await page.evaluate(({x,y})=>{const el=document.elementFromPoint(x,y);return {id:el?.id,tag:el?.localName,className:typeof el?.className==='string'?el.className:'',taskbar:!!el?.closest('.canvas-taskbar')};},startPoint);
- const innerHit=await grip.evaluate(el=>{const r=el.getBoundingClientRect(),hit=el.getRootNode().elementFromPoint(r.x+r.width/2,r.y+r.height/2);return {handle:hit?.dataset.handle,tag:hit?.localName};});
+ // Canvas overlays are recreated by asynchronous patch acknowledgements.
+ // Read live shadow coordinates and map them through the scaled iframe.
+ let points=null,lastHit=null;
+ for(const deadline=Date.now()+8000;Date.now()<deadline;){
+  const inner=await grip.evaluate(el=>{
+   const root=el.getRootNode();
+   if(!el.isConnected||typeof root.elementFromPoint!=='function')return null;
+   const r=el.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,hit=root.elementFromPoint(x,y);
+   return r.width>0&&r.height>0&&hit===el?{x,y,handle:hit.dataset.handle,tag:hit.localName}:null;
+  },undefined,{timeout:1000}).catch(()=>null);
+  const parent=await object(sibling).boundingBox({timeout:1000}).catch(()=>null);
+  if(inner&&parent){
+   const frameBox=await page.locator('#source-frame').evaluate(el=>{const r=el.getBoundingClientRect(),sx=r.width/el.offsetWidth,sy=r.height/el.offsetHeight;return {x:r.x+el.clientLeft*sx,y:r.y+el.clientTop*sy,sx,sy};});
+   const startPoint={x:frameBox.x+inner.x*frameBox.sx,y:frameBox.y+inner.y*frameBox.sy},endPoint={x:parent.x+parent.width*.45,y:parent.y+parent.height*.75};
+   const outerHit=await page.evaluate(({x,y})=>{const el=document.elementFromPoint(x,y);return {id:el?.id,tag:el?.localName,className:typeof el?.className==='string'?el.className:'',taskbar:!!el?.closest('.canvas-taskbar')};},startPoint);
+   lastHit={inner,outerHit,startPoint,endPoint};
+   if(outerHit.id==='source-frame'){points={startPoint,endPoint,outerHit,innerHit:inner};break;}
+  }
+  await page.locator('.source-preview').evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+ }
+ assert.ok(points,'Structure grip and its parent must be visible and hit-testable: '+JSON.stringify(lastHit));
+ const {startPoint,endPoint,outerHit,innerHit}=points;
+ const live=page.frames().find(f=>f.parentFrame());
+ await live.evaluate(()=>{window.__qaFrameGrip=null;window.addEventListener('pointerdown',e=>{const target=e.composedPath()[0];window.__qaFrameGrip=target?.dataset?.handle||null;},{capture:true,once:true});});
  console.log('free-to-flow before',JSON.stringify({startPoint,endPoint,outerHit,innerHit,position:await css(free,'position'),translate:await css(free,'translate'),frame:await page.locator('#source-frame').boundingBox()}));
  assert.equal(outerHit.id,'source-frame','The structure grip is blocked by host UI');
  assert.equal(innerHit.handle,'layout-structure','The structure grip is blocked inside the canvas');
  await page.mouse.move(startPoint.x,startPoint.y);await page.mouse.down();await page.mouse.move(endPoint.x,endPoint.y,{steps:12});
  const drop=overlay.locator('[data-layout-drop-status]');const preview=await drop.evaluate(el=>({status:el.dataset.layoutDropStatus,message:el.textContent}),undefined,{timeout:1500}).catch(()=>null);console.log('free-to-flow preview',JSON.stringify(preview));await shot('free-to-flow');assert.equal(preview?.status,'ready','A valid drop preview must appear before release');
  await page.mouse.up();
+ assert.equal(await live.evaluate(()=>window.__qaFrameGrip),'layout-structure','Real pointer must reach the structure handle');
  await free.evaluate(el=>new Promise((resolve,reject)=>{
   const start=performance.now();const check=()=>getComputedStyle(el).position==='relative'?resolve():performance.now()-start>4000?reject(new Error('Frame did not enter flow')):requestAnimationFrame(check);check();
  }));
