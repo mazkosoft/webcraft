@@ -39,7 +39,7 @@ export function planLayoutDrop({source,sourceParent,target,point,local=false,sou
  if((flex||grid)&&(Number(sourceOrder)!==0||children.some(child=>Number(child.order||0)!==0)))return fail('存在 CSS order，DOM 顺序不能可靠代表视觉顺序');
  if(grid&&target.dense)return fail('密集网格会自动补空位，无法保证插入预览');
  if(grid&&children.some(child=>child.placed))return fail('子项绑定了固定网格线，请先改为自动网格放置');
- if(children.length+(sourceParent===target.key?0:1)>1000)return fail('排列范围超过 1000 个流式子项');
+ if(children.length+(moving?0:1)>1000)return fail('排列范围超过 1000 个流式子项');
  if(children.some(child=>child.locked))return fail('排列范围包含锁定的子项');
  if(children.some(child=>!child.key||!child.rect?.w||!child.rect?.h))return fail('存在无法识别或测量的流式子项');
  if(target.writingMode&&target.writingMode!=='horizontal-tb')return fail('暂不支持竖排文字容器的插入预览');
@@ -58,7 +58,7 @@ export function planLayoutDrop({source,sourceParent,target,point,local=false,sou
  const after=!!rect&&(point[axis]-rect[axis]-rect[size]/2)*sign>=0;
  const index=!reference?0:reference===moving?children.indexOf(moving):remaining.indexOf(reference.key)+(after?1:0);
  const order=remaining.toSpliced(index,0,source);
- const noop=sourceParent===target.key&&order.every((key,i)=>key===children[i]?.key);
+ const noop=!!moving&&sourceParent===target.key&&order.length===children.length&&order.every((key,i)=>key===children[i]?.key);
  const line=rect?{axis,edge:rect[axis]+((after?sign>0:sign<0)?rect[size]:0),start:rect[cross],size:rect[span]}:null;
  return {ok:true,noop,source,sourceParent,target:target.key,key:target.key,rect:target.rect,order,line,
   side:reference?(after?'after':'before'):'inside',reference:reference?.key,referenceName:reference?.name,

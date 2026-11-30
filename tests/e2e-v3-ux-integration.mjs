@@ -56,7 +56,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('[data-fill-alpha]')?.value==='100');
  // UX10: detach the exact existing appearance controls; change a real value and restore.
  const identity=await page.evaluate(()=>{window.__baseAppearance=document.querySelector('[data-module=effects]');window.__baseTransform=document.querySelector('[data-module=transform]');return !!window.__baseAppearance&&!!window.__baseTransform;});assert(identity);
- await page.locator('[data-category=appearance]').click({button:'right'});
+ await page.locator('button[data-category=appearance]').click({button:'right'});
  const menu=page.locator('.ws-window-menu').filter({has:page.locator('[data-workspace-reset]')});
  const appearanceDock=page.locator('[data-panel=professional-appearance]');
  const transformDock=page.locator('[data-panel=professional-transform]');

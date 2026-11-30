@@ -64,6 +64,3 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
  }catch(error){await page?.screenshot({path:resolve(output,channel+'-failure.png')}).catch(()=>{});throw error;}finally{await browser.close();}
 }
 
-// The docking workflow also validates the previously failing UX04 canvas-selection chain.
-// It uses its own browser and fixture; no shared workspace state or synthetic selection.
-await import('./e2e-v3-ux-integration.mjs');

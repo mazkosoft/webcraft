@@ -37,3 +37,10 @@ test('DOM order changes only participating slots and keeps unrelated nodes in pl
  applyDOMOrder(parent,[b,a]);assert.deepEqual(parent.childNodes,[b,script,a]);
  applyDOMOrder(parent,[a,b]);assert.deepEqual(parent.childNodes,[a,script,b]);
 });
+
+test('a free Frame entering its existing parent is an insertion, not a no-op',()=>{
+ const empty=plan(destination([]),{x:10,y:10});assert.equal(empty.ok,true);assert.equal(empty.noop,false);assert.deepEqual(empty.order,['#a']);
+ const withSibling=plan(destination([child('#b',50)]),{x:95,y:15});assert.equal(withSibling.noop,false);assert.deepEqual(withSibling.order,['#b','#a']);
+ const full=Array.from({length:1000},(_,i)=>child('#item'+i,i*50));assert.equal(plan(destination(full),{x:5,y:15}).ok,false);
+ const reorder=plan(destination([child('#a',0),...full.slice(1)]),{x:1,y:15});assert.equal(reorder.ok,true);
+});

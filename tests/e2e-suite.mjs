@@ -3,7 +3,10 @@ import {spawn} from 'node:child_process';
 import {createServer} from 'node:net';
 const waitExit=child=>new Promise((resolve,reject)=>{child.once('error',reject);child.once('exit',code=>code===0?resolve():reject(new Error('Browser test exited '+code)));});
 const legacySuites=('style-pagination,unified-workflow,path-image,scope-feedback,responsive-design,live-shapes,site-design,simplified-workspace,whole-drag,direct-appearance,style-workview,css-document,css-workspace,startup-import,import-entries,css-artboard,css-artboard-tools,css-assets,shared-css,css-resources,direct-editing,source-faithful,scoped-structure,appearance,desktop-workflow,contents,interaction,precision,layout-backup,workspace-ux,designer-ux,html-objects,workflow,import-workflow,designer,compatibility').split(',');
-const selected=process.env.STUDIO_SUITES?.split(',');
+// Existing development CI uses ux05-docking as its regression pack. Expand into
+// independent processes and fresh servers so a failing suite never skips another.
+const requested=process.env.STUDIO_SUITES?.split(',');
+const selected=requested&&[...new Set(requested.flatMap(name=>name==='ux05-docking'?['ux05-docking','v3-ux-integration','frame-flow-regression']: [name]))];
 const chrome=process.env.WEBCRAFT_CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const edge=process.env.WEBCRAFT_EDGE||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const jobs=selected
