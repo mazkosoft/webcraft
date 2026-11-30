@@ -78,6 +78,19 @@ export function layoutDescription(css={}){
  return {mode,originalDisplay:css.display||'block',direction,reverse:direction.endsWith('-reverse'),columns:gridTrackCount(expression),autoColumnWidth:automatic?Number(automatic[1]):null,wrap:['wrap','wrap-reverse'].includes(css['flex-wrap']),columnGap:px(columnGapRaw),rowGap:px(rowGapRaw),columnGapRaw,rowGapRaw,padding:px(css.padding||'0px'),paddingSides:paddingValues(css),paddingRawSides:paddingRawValues(css),horizontal,vertical};
 }
 
+/** A measured pixel width is not proof that the source CSS has a fixed width. */
+export function layoutSizeMode(own={},axis){
+ const value=String(own[axis]??'').trim();
+ if(value==='100%'){
+  if(axis==='width'&&own['max-width']&&own['max-width']!=='none')return 'limit';
+  return 'fill';
+ }
+ if(value==='auto')return 'content';
+ if(axis==='width'&&value==='fit-content')return 'fit';
+ if(px(value)!==null)return 'fixed';
+ return null;
+}
+
 /** `context.computed` and `context.rendered` are optional browser-read values, never guesses. */
 export function layoutEdit(css={},action,value,context={}){
  const next={...css};

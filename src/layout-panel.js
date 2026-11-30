@@ -1,4 +1,4 @@
-import {layoutDescription,layoutEdit,paddingLinkDefault} from './layout-model.js';
+import {layoutDescription,layoutEdit,paddingLinkDefault,layoutSizeMode} from './layout-model.js';
 import {planLayoutIntent,layoutImpactLabel} from './layout-intent.js';
 import {createLayoutIntentReview} from './layout-intent-review.js';
 import {breakpointFor} from './document-model.js';
@@ -316,9 +316,11 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   const fillSpace=element.querySelector('[data-layout-fill-space]');fillSpace.hidden=!s.enabled||!s.flexItemAxis;fillSpace.setAttribute('aria-pressed',String(css['flex-grow']==='1'&&css['flex-basis']==='0px'&&css['min-'+s.flexItemAxis]==='0px'));
   const children=s.children||[];element.querySelector('.layout-target-count').textContent=s.enabled?`${s.childCount??children.length} 个子项`:'未选择容器';
   for(const button of element.querySelectorAll('[data-layout-edit]')){
-   const action=button.dataset.layoutEdit,value=button.dataset.value,property=action.endsWith('-mode')?action.split('-')[0]:null,modeValue=property?css[property]:'';
-   const limited=property==='width'&&modeValue==='100%'&&/^[\d.]+px$/.test(css['max-width']||'');
-   let active=action==='mode'?d.mode===value:property?(value==='limit'?limited:value==='fit'?modeValue==='fit-content':value==='fill'?modeValue==='100%'&&!limited:value==='content'?modeValue==='auto':/^[\d.]+px$/.test(modeValue||'')):css[action]===value;
+   const action=button.dataset.layoutEdit,value=button.dataset.value,property=action.endsWith('-mode')?action.split('-')[0]:null;
+   // Only an explicit editable declaration can identify a size mode.
+   // The browser's resolved pixels are useful for measurement, not authorship.
+   const sizeMode=property?layoutSizeMode(s.own,property):null;
+   let active=action==='mode'?d.mode===value:property?sizeMode===value:css[action]===value;
    button.setAttribute('aria-pressed',String(active));button.disabled=!s.enabled||action==='justify-content'&&d.mode==='flow';
   }
   const horizontal=positionValues.indexOf(d.horizontal),vertical=positionValues.indexOf(d.vertical);

@@ -37,8 +37,13 @@ export function planLayoutIntent(state,action,value){
  const next=layoutEdit(before,action,value,{computed:state.css,rendered:state.rendered,flexItemAxis:state.flexItemAxis});
  const after=layoutDescription(next);
  const keys=touchedKeys(action,value,previous.mode!==after.mode,before,state.flexItemAxis);
- const changes=keys.filter(key=>next[key]!==undefined&&next[key]!==before[key])
-  .map(property=>({property,before:asText(before[property]),after:asText(next[property])}));
+ // Fixed is an explicit authored decision, even when the computed browser
+ // width already equals the requested pixel value. Otherwise an auto/percent
+ // source width is silently left unchanged and responds to later resizing.
+ const fixedProperty=value==='fixed'&&['width-mode','height-mode'].includes(action)?action.split('-')[0]:null;
+ const changes=keys.filter(key=>next[key]!==undefined&&(next[key]!==before[key]||
+  key===fixedProperty&&state.own?.[key]!==next[key]))
+  .map(property=>({property,before:asText(property===fixedProperty?state.own?.[property]:before[property]),after:asText(next[property])}));
  const delta=Object.fromEntries(changes.map(x=>[x.property,x.after]));
  const count=Number(state.childCount)||0;
  const structural=previous.mode!==after.mode&&count>0&&['mode','columns','auto-columns','wrap'].includes(action);
@@ -55,7 +60,7 @@ export function planLayoutIntent(state,action,value){
   key:state.targetKey||'',width:Number(state.width)||1440,local:!!state.local,
   shared:!!state.shared,locked:!!state.locked,
   children:(state.children||[]).map(item=>item.key),
-  childCount:count,css:keys.map(key=>[key,before[key]??null])
+  childCount:count,css:keys.map(key=>[key,before[key]??null,state.own?.[key]??null])
  });
  const label=action==='mode'?'排列方式：'+({flow:'普通文档流',row:'横向自动排列',column:'纵向自动排列',grid:'网格排列'}[value]):
   action==='width-mode'?'宽度：'+({fill:'填满（100%）',fixed:'固定',content:'自动',fit:'随内容收缩',limit:'当前宽度设为上限'}[value]||value):

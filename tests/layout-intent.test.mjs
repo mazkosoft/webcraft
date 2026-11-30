@@ -62,3 +62,14 @@ test('content-fit and responsive maximum width preserve unrelated authored layou
  assert.equal(planLayoutIntent(before,'width-mode','fit').scope,'当前对象 · 所有宽度');
  assert.throws(()=>planLayoutIntent(before,'height-mode','limit'),/尺寸适应/);
 });
+
+test('fixed size writes explicit CSS when the browser merely resolves an inherited or automatic size',()=>{
+ const s=state({css:{display:'grid',width:'640px',height:'320px'},own:{}});
+ const p=planLayoutIntent(s,'width-mode','fixed');
+ assert.deepEqual(p.delta,{width:'640px'});
+ assert.equal(p.noChange,false);
+ assert.deepEqual(planLayoutIntent(s,'height-mode','fixed').delta,{height:'320px'});
+ assert.equal(planLayoutIntent({...s,own:{width:'640px'}},'width-mode','fixed').noChange,true);
+ assert.deepEqual(planLayoutIntent({...s,own:{width:'100%'}},'width-mode','fixed').delta,{width:'640px'});
+ assert.equal(layoutIntentIsCurrent(p,{...s,own:{width:'640px'}}),false);
+});
