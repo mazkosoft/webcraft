@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {compileNativePage,nativePatchPlan,planStaticAppearance} from '../src/native-export.js';
+import {gradientPaint} from '../src/gradient-data.js';
 
 // Minimal DOM contract for unit testing the compiler without assuming Chromium
 // is available in CI. Browser integration is exercised by e2e-export-037.mjs.
@@ -121,4 +122,15 @@ test('unsupported and unsafe decoration data never receives partial static CSS',
  }
  assert.deepEqual(planStaticAppearance({before:null,after:{name:'Metadata only'}}),[]);
  assert.deepEqual(planStaticAppearance({before:{gradient:null,css:{'background-color':'#f04466','background-image':'none'}}}),[{part:'before',css:'background-color:#f04466 !important;background-image:none !important;'}]);
+});
+
+test('size-independent decoration gradients compile to native CSS and diagonal geometry remains residual',()=>{
+ const g={type:'radial',start:{x:.1,y:.2},end:{x:.9,y:.8},cx:.4,cy:.3,radius:.65,stops:[{position:0,color:'#ff0000',opacity:1,midpoint:.3},{position:1,color:'#0000ff',opacity:0}],opacityStops:[{position:0,opacity:.8},{position:1,opacity:.1}]};
+ for(const gradient of [g,{...g,type:'linear',start:{x:.1,y:.5},end:{x:.9,y:.5}},{...g,type:'linear',start:{x:.5,y:.9},end:{x:.5,y:.1}}]){
+  const paint=gradientPaint(gradient,200,100);for(const [w,h] of [[48,900],[1200,40],[300,300]])assert.equal(gradientPaint(gradient,w,h),paint);
+  assert.deepEqual(planStaticAppearance({before:{css:{'background-image':'none'},gradient}}),[{part:'before',css:'background-image:'+paint+' !important;'}]);
+ }
+ assert.equal(planStaticAppearance({after:{gradient:{...g,type:'linear'}}}),null);
+ assert.equal(planStaticAppearance({after:{gradient:{...g,type:'linear',end:g.start}}}),null);
+ assert.equal(planStaticAppearance({before:{css:{content:'"test/*"'}}}),null);
 });
