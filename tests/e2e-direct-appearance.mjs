@@ -115,7 +115,7 @@ await page.locator('[data-dom-tool=gradient]').click();const handle=f().locator(
  await page.waitForFunction(()=>document.querySelector('.edit-target-summary')?.dataset.targetKey==='#paint-a');
  await page.locator('[data-instance-styles]').click();
  await page.locator('[data-direct-rule]').filter({hasText:'.paint-stack'}).click();
- const stack=page.locator('.css-paint-stack [data-css-paint-group="background-image"]');
+ const stack=page.locator('.css-paint-stack:not(.local-background-stack) [data-css-paint-group="background-image"]');
  await stack.locator('[data-css-paint-row="2"]').waitFor({state:'visible'});
  const {splitCSSList}=await import('../src/css-paint-model.js');
  const props=['background-image','background-position','background-size','background-blend-mode'];
@@ -162,6 +162,15 @@ await page.locator('[data-dom-tool=gradient]').click();const handle=f().locator(
  await page.locator('#source-undo').click();await waitCSS('#paint-a','background-image',startPaint['background-image'].join(', '));
  await page.locator('#source-undo').click();await waitCSS('#paint-a','background-size',startPaint['background-size'].join(', '));
  console.log('PASS local background stack edits only selected instance and restores source by undo');
+ await localStack.locator('[data-css-paint-row="2"] [data-css-paint-gradient]').click();
+ await page.locator('[data-grad-type]:visible').waitFor();
+ await page.locator('[data-grad-type]:visible').selectOption('radial');
+ await live().waitForFunction(()=>getComputedStyle(document.querySelector('#paint-a')).backgroundImage.includes('radial-gradient('));
+ const editedLayers=splitCSSList(await css('#paint-a','background-image'));
+ assert.equal(editedLayers.length,3);assert.deepEqual(editedLayers.slice(0,2),startPaint['background-image'].slice(0,2));
+ await waitCSS('#paint-b','background-image',startPaint['background-image'].join(', '));
+ await page.locator('#source-undo').click();await waitCSS('#paint-a','background-image',startPaint['background-image'].join(', '));
+ console.log('PASS local selected gradient layer changes without replacing other layers or shared instances');
  // Exercise the production compiler in a real browser with a newly created
  // HTML content region, not a node that exists in the source document.
  const result=await page.evaluate(async()=>{

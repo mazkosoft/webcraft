@@ -13,7 +13,7 @@ export const cssGroups=[
 export const cssProperties=new Set(cssGroups.flatMap(([,fields])=>fields.map(([key])=>key)).concat(['background-image']));
 export function validateCSS(value){return validateCSSMap(value);}
 
-export function createAppearancePanel(root,{get,set,notice,background=()=>{},shared=()=>false,paintIdentity=()=>''}){const document=root.ownerDocument;
+export function createAppearancePanel(root,{get,set,notice,background=()=>{},shared=()=>false,paintIdentity=()=>'',onBackgroundGradient=null}){const document=root.ownerDocument;
  let computed={},available=false,vector=false,svgCSS=false,multiple=false,empty=false;
  const groups=[
   {id:'svgpaint',title:'SVG 填充与描边',open:true,fields:[['fill','填充','color'],['stroke','描边','color'],['stroke-width','线宽','number','px']]},
@@ -55,7 +55,7 @@ export function createAppearancePanel(root,{get,set,notice,background=()=>{},sha
  cornerControls.append(uniform,diagram);fields.append(cornerControls);
  localBackgroundDetails=document.createElement('details');localBackgroundDetails.className='local-background-disclosure';localBackgroundDetails.innerHTML='<summary>多层背景</summary>';
  localBackgroundRoot=document.createElement('div');localBackgroundRoot.className='css-paint-stack local-background-stack';localBackgroundDetails.append(localBackgroundRoot);section.append(localBackgroundDetails);
- localBackgroundPanel=createCSSPaintPanel(localBackgroundRoot,{properties:['background-image'],get,getComputed:()=>computed,getIdentity:paintIdentity,onError:notice,set:next=>{
+ localBackgroundPanel=createCSSPaintPanel(localBackgroundRoot,{properties:['background-image'],get,getComputed:()=>computed,getIdentity:paintIdentity,onError:notice,onGradient:onBackgroundGradient,set:next=>{
   if(!available||multiple||vector||svgCSS||shared())return;
   try{
    if(!CSS.supports('background-image',next['background-image']??computed['background-image']??'none'))throw Error('浏览器不支持当前背景');

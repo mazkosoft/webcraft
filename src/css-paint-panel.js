@@ -67,7 +67,7 @@ export function createCSSPaintPanel(root, {get, set, getComputed = () => ({}), o
         row.append(select);
         if (onGradient && property === 'background-image' && /(?:^|[^\w-])(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(/i.test(entry)) {
           const edit = doc.createElement('button'); edit.type = 'button'; edit.textContent = '编辑渐变'; edit.dataset.cssPaintGradient = String(index);
-          edit.onclick = () => { root.dataset.selectedPaint=property+':'+index;onSelect(property, index);render();onGradient(index); }; row.append(edit);
+          edit.onclick = () => { root.dataset.selectedPaint=property+':'+index;onSelect(property, index);render();onGradient(index,read(property)); }; row.append(edit);
         }
         for (const [direction, offset, title] of [['up', -1, '上移'], ['down', 1, '下移']]) {
           const button = doc.createElement('button'); button.type = 'button'; button.textContent = direction==='up'?'↑':'↓';button.title=title;button.setAttribute('aria-label',title); button.dataset.cssPaintMove = direction; button.disabled = index + offset < 0 || index + offset >= entries.length;
