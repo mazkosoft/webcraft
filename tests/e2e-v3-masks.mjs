@@ -115,7 +115,7 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
     }
     assert.ok(box,'Mask move handle must return after cancellation');
    const point={x:box.x+box.width/2,y:box.y+box.height/2};
-   const hit=await maskHandle.evaluate(el=>{const r=el.getBoundingClientRect();return el.getRootNode().elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.dataset.handle;});
+   const hit=await realFrame.evaluate(()=>{const root=document.querySelector('studio-overlay')?.shadowRoot,el=root?.querySelector('[data-handle="visual-mask-move"]');if(!el)return null;const r=el.getBoundingClientRect();return root.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.dataset.handle;});
    assert.equal(hit,'visual-mask-move');
    assert.equal(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.id,point),'source-frame');
    await page.mouse.move(point.x,point.y);await page.mouse.down();await page.mouse.move(point.x+14,point.y+9,{steps:8});
@@ -134,6 +134,10 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
   await maskHandle.waitFor({state:'visible'});await maskHandle.focus();
   await page.keyboard.press('ArrowRight');await waitPosition('7px 0px');
   await realFrame.waitForFunction(()=>document.querySelector('studio-overlay')?.shadowRoot.activeElement?.dataset.handle==='visual-mask-move');
+  assert.equal(await realFrame.evaluate(()=>{
+   window.dispatchEvent(new Event('resize'));
+   return document.querySelector('studio-overlay')?.shadowRoot.activeElement?.dataset.handle;
+  }),'visual-mask-move','The rebuilt grip must keep keyboard focus synchronously');
   await page.keyboard.press('ArrowRight');await waitPosition('8px 0px');
   assert.deepEqual(await geometry(),initialGeometry);
   await page.keyboard.press('Escape');

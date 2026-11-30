@@ -290,6 +290,8 @@
 #source-workbench .canvas-layout-settings p{margin:4px 0}
 #source-workbench .canvas-layout-settings ul{list-style:none;margin:0;padding:0}
 #source-workbench .canvas-layout-settings li button{display:block;width:100%;text-align:left}
+/* Page-level layout is not editable inside an isolated object. */
+#source-workbench:has(.object-doc-tabs .scope-back) .canvas-layout-settings,
 #source-workbench[data-master-document=true] .canvas-layout-settings,
 #source-workbench[data-site-artboard=true] .canvas-layout-settings,
 #source-workbench .is-artboard-overview .canvas-layout-settings{display:none}
