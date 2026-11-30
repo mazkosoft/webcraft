@@ -42,12 +42,14 @@ export function planLayoutIntent(state,action,value){
  // source width is silently left unchanged and responds to later resizing.
  const explicitProperty=action==='size-constraint'?value.property:
   value==='fixed'&&['width-mode','height-mode'].includes(action)?action.split('-')[0]:null;
- const changes=keys.filter(key=>next[key]!==undefined&&(next[key]!==before[key]||
-  key===explicitProperty&&state.own?.[key]!==next[key]))
-  .map(property=>({property,before:asText(property===explicitProperty?state.own?.[property]:before[property]),after:asText(next[property])}));
+ // A shared rule's reference can have its own override or inheritance.
+ // Compare against the selected rule, not just one matching object's result.
+ const prior=key=>state.shared||key===explicitProperty?state.own?.[key]:before[key];
+ const changes=keys.filter(key=>next[key]!==undefined&&next[key]!==prior(key))
+  .map(property=>({property,before:asText(prior(property)),after:asText(next[property])}));
  const delta=Object.fromEntries(changes.map(x=>[x.property,x.after]));
  const count=Number(state.childCount)||0;
- const structural=previous.mode!==after.mode&&count>0&&['mode','columns','auto-columns','wrap'].includes(action);
+ const structural=(previous.mode!==after.mode||state.shared&&changes.length>0)&&count>0&&['mode','columns','auto-columns','wrap'].includes(action);
  const requiresReview=structural&&(['row','column','grid'].includes(previous.mode)||count>1);
  const scope=layoutImpactLabel(state);
  const warnings=[];

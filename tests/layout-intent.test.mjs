@@ -82,3 +82,12 @@ test('explicit size constraints persist even when matching a computed dimension'
  const reverse=state({css:{display:'inline-flex','flex-direction':'row-reverse'}});
  assert.equal(planLayoutIntent(reverse,'mode','row').noChange,true);
 });
+
+test('a shared rule is editable even if the reference already has the requested local layout',()=>{
+ const shared=state({shared:true,local:true,width:390,conditions:['@media (max-width:480px)'],
+  targetKey:'.row',css:{display:'flex','flex-direction':'column'},own:{}});
+ const change=planLayoutIntent(shared,'mode','column');
+ assert.deepEqual(change.delta,{display:'flex','flex-direction':'column'});
+ assert.equal(change.requiresReview,true);
+ assert.equal(planLayoutIntent({...shared,own:change.delta},'mode','column').noChange,true);
+});
