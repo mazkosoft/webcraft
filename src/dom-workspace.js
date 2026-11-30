@@ -105,6 +105,8 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
   const options=[initial,...alternatives],panel=document.createElement('div');
   panel.id='tool-family-'+name;panel.className='tool-family-popup';panel.popover='auto';panel.setAttribute('aria-label',name+'工具');
   primary.setAttribute('aria-controls',panel.id);
+  primary.popoverTargetElement=panel;
+  primary.popoverTargetAction='show';
   for(const option of options){
    const tool=tools.find(([id])=>id===option.dataset.domTool);
    if(tool){const caption=document.createElement('span');caption.textContent=tool[1];option.append(caption);}
@@ -139,7 +141,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
    panel.style.left=box.right+6+'px';panel.style.top=Math.max(6,Math.min(box.top,innerHeight-panel.offsetHeight-6))+'px';
   };
   const open=(keyboard=false)=>{
-   if(!panel.matches(':popover-open'))panel.showPopover();
+   if(!panel.matches(':popover-open'))panel.showPopover({source:primary});
    place();
    if(keyboard)(chosen.disabled?options.find(option=>!option.disabled):chosen)?.focus({preventScroll:true});
   };
@@ -169,6 +171,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
   };
   primary.onpointercancel=()=>{clearTimeout(timer);pointer=null;held=false;close();};
   primary.onclick=event=>{
+   event.preventDefault();
    if(held&&event.detail){held=false;return;}
    if(chosen.disabled)open(event.detail===0);
    else chosen.click();
