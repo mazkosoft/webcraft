@@ -77,7 +77,7 @@ await page.locator('[data-dom-tool=gradient]').click();const handle=f().locator(
  assert.equal(await css('#b','background-image','::after'),otherPaint);
  assert.deepEqual(errors,[]);
  console.log('PASS removing an imported decoration gradient clears only that instance and undo restores the source gradient');
- await page.locator('[data-category=layer-effects]').click();
+ await page.locator('button[data-category=layer-effects]').click();
  const shadow=page.locator('.local-shadow-stack');
  await shadow.locator('[data-css-paint-add=box-shadow]').click();
  await live().waitForFunction(()=>getComputedStyle(document.querySelector('#a'),'::after').boxShadow!=='none');

@@ -68,6 +68,24 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
   assert(await page.evaluate(()=>window.__originalLayoutModule===document.querySelector('[data-module=layout]')));
   // Reopen through Window menu while another dock tab is active.
   await menu.locator('summary').click();await menu.locator('[data-panel-toggle=professional-layout]').check();await professional.waitFor();assert.equal(await professional.locator('[data-module=layout]').count(),1);await menu.locator('[data-panel-toggle=professional-layout]').uncheck();await menu.locator('summary').click();
+  // Text and effects follow exactly the same in-place/detached contract.
+  await tab('properties').click();
+  for(const [category,moduleId] of [['text','type'],['layer-effects','layer-effects']]){
+   const button=page.locator('button[data-category="'+category+'"]');
+   const module=page.locator('[data-module="'+moduleId+'"]');
+   await page.evaluate(id=>window.__inlineModule=document.querySelector('[data-module="'+id+'"]'),moduleId);
+   await button.click();
+   await page.waitForFunction(id=>document.querySelector('.source-inspector')?.dataset.category===id,category);
+   assert.equal(await page.locator('.source-inspector [data-module="'+moduleId+'"]').count(),1);
+   assert.equal(await panel('professional-'+category).isVisible(),false);
+   await button.click({button:'right'});const detached=panel('professional-'+category);
+   await detached.waitFor();
+   assert.equal(await detached.locator('[data-module="'+moduleId+'"]').count(),1);
+   assert.equal(await module.count(),1);
+   await detached.locator('.dock-hide').click();
+   await page.waitForFunction(id=>document.querySelector('.source-inspector')?.dataset.category===id,category);
+   assert(await page.evaluate(id=>window.__inlineModule===document.querySelector('[data-module="'+id+'"]'),moduleId));
+  }
   assert.deepEqual(errors,[]);console.log(channel+' UX05/06/07 dock identity, drag, split, whole-group float/merge/dock, cancellation, persistence and reset PASS');
  }catch(error){await page?.screenshot({path:resolve(output,channel+'-failure.png')}).catch(()=>{});throw error;}finally{await browser.close();}
 }

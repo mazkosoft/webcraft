@@ -33,7 +33,9 @@ try{
  await page.locator('[data-background-mode=gradient]').click();
  await page.locator('[data-grad-type]:visible').selectOption('radial');
  await live().waitForFunction(key=>getComputedStyle(document.querySelector(key),'::before').backgroundImage.startsWith('radial-gradient('),key);
- await click('[data-category=layer-effects]');
+ await click('button[data-category=layer-effects]');
+ await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='layer-effects');
+ assert.equal(await page.locator('.source-inspector .local-shadow-stack').count(),1);
  const shadow=page.locator('.local-shadow-stack');
  await shadow.locator('[data-css-paint-add=box-shadow]').click();
  await shadow.locator('[data-shadow-inset]').check();

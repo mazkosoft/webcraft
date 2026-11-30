@@ -1108,16 +1108,20 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  // Selecting a task never expands every CSS module. Only the primary task editor
  // opens automatically; advanced modules keep their user-controlled disclosure.
  const primaryModule={transform:'transform',layout:'layout',appearance:'effects',text:'type','layer-effects':'layer-effects',interaction:'states'};
+ const inlineCategories=new Set(['appearance','transform','layout','text','layer-effects']);
  const setCategory=id=>{if(professionalWorkspaceReady&&professionalWindows?.isDetached(id)){layout.show('professional-'+id);if(id==='layout')command('layout-overlay',{active:true});if(id==='interaction')interactionStatePanel.render();return;}if(id!=='interaction'&&!professionalWindows?.isDetached('interaction'))interactionStatePanel.stopPreview();const ids=id==='common'&&!sharedStyles?.active?commonModules[inspectorKind]:categories.find(c=>c[0]===id)?.[2];for(const m of inspector.querySelectorAll('[data-module]')){m.classList.toggle('category-excluded',m.dataset.module==='interaction'?id!=='interaction'&&id!=='advanced':!!ids&&!ids.includes(m.dataset.module));if(primaryModule[id]===m.dataset.module||id==='appearance'&&['type','paint'].includes(m.dataset.module)||id==='text'&&m.dataset.module==='type')m.open=true;}for(const b of categoryButtons){const active=b.dataset.category===id;b.setAttribute('aria-selected',String(active));b.tabIndex=active?0:-1;}inspector.dataset.category=id;if(id==='interaction')interactionStatePanel.render();inspectorTarget.hidden=id!=='common'||inspectorKind==='none'||!!sharedStyles?.active;if(ready){command('layout-overlay',{active:id==='layout'?true:id==='common'&&inspectorKind==='container'&&!sharedStyles?.active?'compact':false});}};
- for(const [id,title] of categories){const b=document.createElement('button');b.type='button';b.textContent=title;b.dataset.category=id;b.setAttribute('role','tab');b.onclick=()=>{if(professionalWindows?.isDetached(id)||['text','layer-effects','interaction','advanced'].includes(id))openProfessional(id);else {if(id==='layout')layout.show('properties');setCategory(id);}};if(id==='appearance'||id==='transform'||id==='layout'){b.title=title+' · 右键打开独立窗口';b.addEventListener('contextmenu',event=>{event.preventDefault();openProfessional(id);});}categoryTabs.append(b);}
+ for(const [id,title] of categories){const b=document.createElement('button');b.type='button';b.textContent=title;b.dataset.category=id;b.setAttribute('role','tab');b.onclick=()=>{if(professionalWindows?.isDetached(id)||['interaction','advanced'].includes(id))openProfessional(id);else {if(inlineCategories.has(id))layout.show('properties');setCategory(id);}};if(inlineCategories.has(id)){b.title=title+' · 右键打开独立窗口';b.addEventListener('contextmenu',event=>{event.preventDefault();openProfessional(id);});}categoryTabs.append(b);}
  const professionalRail=document.createElement('nav');
  professionalRail.className='inspector-professional-rail';
  professionalRail.setAttribute('aria-label','专业属性');
  professionalRail.setAttribute('role','tablist');
  const professionalIcons={layout:'grid',text:'type','layer-effects':'fx',interaction:'clock',advanced:'settings'};
- let professionalWindows=null,professionalWorkspaceReady=false,returnToInlineLayout=false;
+ let professionalWindows=null,professionalWorkspaceReady=false;
+ const returnToInline=new Set();
  function openProfessional(id){
-  if(id==='layout'&&!professionalWindows?.isDetached(id))returnToInlineLayout=inspector.dataset.category==='layout';
+  if(inlineCategories.has(id)&&!professionalWindows?.isDetached(id)){
+   if(inspector.dataset.category===id)returnToInline.add(id);else returnToInline.delete(id);
+  }
   setCategory('common');layout.show('professional-'+id);
   if(id==='layout')command('layout-overlay',{active:true});if(id==='interaction')interactionStatePanel.render();
  }
@@ -1152,7 +1156,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
   if(!available)for(const field of root.querySelectorAll('[data-dom-prop]')){field.disabled=true;field.value='';}
   for(const tab of categoryButtons){
    tab.disabled=professionalTabs.includes(tab)?false:!available;
-   tab.title=tab.dataset.category==='layout'?'布局 · 单击在属性中编辑；右键打开独立窗口':professionalTabs.includes(tab)?'打开独立'+tab.getAttribute('aria-label')+'窗口':['appearance','transform'].includes(tab.dataset.category)?tab.textContent+' · 右键打开独立窗口':available?tab.getAttribute('aria-label')||'':'在画布上选择对象后可编辑';
+   tab.title=inlineCategories.has(tab.dataset.category)?(tab.getAttribute('aria-label')||tab.textContent)+' · 单击在属性中编辑；右键打开独立窗口':professionalTabs.includes(tab)?'打开独立'+tab.getAttribute('aria-label')+'窗口':available?tab.getAttribute('aria-label')||'':'在画布上选择对象后可编辑';
   }
  }
  setInspectorSelectionAvailable(false);
@@ -1188,9 +1192,9 @@ geometry.remove();appearanceRoot.remove();const selectionPath=document.createEle
  const auditButton=document.createElement('button');auditButton.type='button';auditButton.textContent='响应式检查';auditButton.dataset.openResponsiveAudit='';auditButton.onclick=openResponsiveAudit;siteButton.after(auditButton);
  professionalWindows=createProfessionalWindows(inspector,[['appearance','外观',['effects','paint','shape','svgpaint','image-fill']],['transform','变换',['transform']],['layout','布局',['layout','spacing','sides']],['text','字符与段落',['type','content']],['layer-effects','图层效果',['layer-effects']],['interaction','交互',['states','interaction']],['advanced','高级编辑',['anchors','advanced','object-actions']]]);
  inspector.addEventListener('professional-placement',event=>{const {category,open}=event.detail;const button=categoryButtons.find(b=>b.dataset.category===category);if(button)button.setAttribute('aria-expanded',String(open));if(!open){
-  const restore=category==='layout'&&returnToInlineLayout&&inspector.dataset.category==='common';
-  if(category==='layout')returnToInlineLayout=false;
-  setCategory(restore?'layout':inspector.dataset.category||'common');
+  const restore=returnToInline.has(category)&&inspector.dataset.category==='common';
+  returnToInline.delete(category);
+  setCategory(restore?category:inspector.dataset.category||'common');
   if(restore)layout.show('properties');
  }});
  const layout=createWorkspace({root:$('.source-layout'),center:$('.source-center'),tools:rail,menuHost:$('.source-header'),compactOptionsHost:bar,key:'imported-036',panels:[{id:'responsive',title:'响应式检查',element:responsiveAudit.element,side:'right',hidden:true},{id:'site',title:'网站设计',element:siteDesign.element,side:'right',hidden:true,w:360,h:620,x:Math.max(20,root.clientWidth-730),y:40},{id:'precision',title:'网格与参考线',element:precisionUI.element,side:'float',hidden:true,w:330,h:540,x:120,y:30},{id:'layers',title:'图层',element:files,side:'left',group:'left-lower',legacyTab:true},{id:'properties',title:'属性',element:$('.source-inspector'),side:'right'},{id:'source',title:'源代码',element:code,side:'bottom',hidden:true},{id:'gradient',title:'渐变',element:gradientDock,side:'float',hidden:true,w:420,h:610,x:Math.max(20,root.clientWidth-740),y:40},{id:'animation',title:'交互与时间轴',element:animationRoot,side:'bottom',hidden:true},...professionalWindows.panels],onLayout:()=>viewportControl?.reflow()});professionalWorkspaceReady=true;
