@@ -1115,8 +1115,12 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  professionalRail.setAttribute('aria-label','专业属性');
  professionalRail.setAttribute('role','tablist');
  const professionalIcons={layout:'grid',text:'type','layer-effects':'fx',interaction:'clock',advanced:'settings'};
- let professionalWindows=null,professionalWorkspaceReady=false;
- function openProfessional(id){setCategory('common');layout.show('professional-'+id);if(id==='layout')command('layout-overlay',{active:true});if(id==='interaction')interactionStatePanel.render();}
+ let professionalWindows=null,professionalWorkspaceReady=false,returnToInlineLayout=false;
+ function openProfessional(id){
+  if(id==='layout'&&!professionalWindows?.isDetached(id))returnToInlineLayout=inspector.dataset.category==='layout';
+  setCategory('common');layout.show('professional-'+id);
+  if(id==='layout')command('layout-overlay',{active:true});if(id==='interaction')interactionStatePanel.render();
+ }
  const categoryButtons=[...categoryTabs.children],professionalTabs=categoryButtons.slice(3);
  for(const button of professionalTabs){
   button.setAttribute('aria-label',button.textContent);
@@ -1183,7 +1187,12 @@ geometry.remove();appearanceRoot.remove();const selectionPath=document.createEle
  const openResponsiveAudit=()=>{layout.show('responsive');responsiveAudit.run();};
  const auditButton=document.createElement('button');auditButton.type='button';auditButton.textContent='响应式检查';auditButton.dataset.openResponsiveAudit='';auditButton.onclick=openResponsiveAudit;siteButton.after(auditButton);
  professionalWindows=createProfessionalWindows(inspector,[['appearance','外观',['effects','paint','shape','svgpaint','image-fill']],['transform','变换',['transform']],['layout','布局',['layout','spacing','sides']],['text','字符与段落',['type','content']],['layer-effects','图层效果',['layer-effects']],['interaction','交互',['states','interaction']],['advanced','高级编辑',['anchors','advanced','object-actions']]]);
- inspector.addEventListener('professional-placement',event=>{const {category,open}=event.detail;const button=categoryButtons.find(b=>b.dataset.category===category);if(button)button.setAttribute('aria-expanded',String(open));if(!open){setCategory(inspector.dataset.category||'common');}});
+ inspector.addEventListener('professional-placement',event=>{const {category,open}=event.detail;const button=categoryButtons.find(b=>b.dataset.category===category);if(button)button.setAttribute('aria-expanded',String(open));if(!open){
+  const restore=category==='layout'&&returnToInlineLayout&&inspector.dataset.category==='common';
+  if(category==='layout')returnToInlineLayout=false;
+  setCategory(restore?'layout':inspector.dataset.category||'common');
+  if(restore)layout.show('properties');
+ }});
  const layout=createWorkspace({root:$('.source-layout'),center:$('.source-center'),tools:rail,menuHost:$('.source-header'),compactOptionsHost:bar,key:'imported-036',panels:[{id:'responsive',title:'响应式检查',element:responsiveAudit.element,side:'right',hidden:true},{id:'site',title:'网站设计',element:siteDesign.element,side:'right',hidden:true,w:360,h:620,x:Math.max(20,root.clientWidth-730),y:40},{id:'precision',title:'网格与参考线',element:precisionUI.element,side:'float',hidden:true,w:330,h:540,x:120,y:30},{id:'layers',title:'图层',element:files,side:'left',group:'left-lower',legacyTab:true},{id:'properties',title:'属性',element:$('.source-inspector'),side:'right'},{id:'source',title:'源代码',element:code,side:'bottom',hidden:true},{id:'gradient',title:'渐变',element:gradientDock,side:'float',hidden:true,w:420,h:610,x:Math.max(20,root.clientWidth-740),y:40},{id:'animation',title:'交互与时间轴',element:animationRoot,side:'bottom',hidden:true},...professionalWindows.panels],onLayout:()=>viewportControl?.reflow()});professionalWorkspaceReady=true;
  precisionUI.button.onclick=()=>layout.show('precision');
  viewportControl=createViewport({root,frame,stage,initial:getProject().editorView,onDevice:v=>{responsiveAudit.clear();getProject().editorView=v;if(ready){sendPatches(getProject().patches[page]||{});if(shouldMeasureViewport())responsiveAudit.run();}renderEditFeedback();publishCurrentTarget();}});

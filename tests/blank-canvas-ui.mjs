@@ -626,7 +626,7 @@ async function canvasCreate(tool,{drag=false}={}){
   await untilFrame("!!document.body",13000);
   await click('[data-quick-add="section"]');
   await untilFrame("!!document.querySelector('[data-studio-added]')",9000);
-  await click('[data-category="layout"]');
+  await click('button[data-category="layout"]');
   await evaluate("document.querySelector('.layout-insert').open=true;true");
   await click('[data-layout-insert="columns"]');
   await untilFrame("document.querySelector('[data-studio-added] > section')!==null",9000);
@@ -1013,9 +1013,9 @@ async function canvasCreate(tool,{drag=false}={}){
   const selected=await evaluate("(()=>{const id="+JSON.stringify(key)+";const row=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(n=>n.dataset.domSelect===id);if(!row)return false;row.click();return true})()");
   if(!selected)throw Error('Imported Grid cannot be selected');
   await sleep(280);
-  const category=await evaluate("(()=>{const e=document.querySelector('[data-category=layout]'),r=e?.getBoundingClientRect();return {rect:r&&{w:r.width,h:r.height},parent:e?.parentElement?.outerHTML?.slice(0,500),inspector:document.querySelector('#source-properties')?.hidden,workbench:document.querySelector('#source-workbench')?.open,selected:document.querySelector('#source-selection')?.textContent}})()");
+  const category=await evaluate("(()=>{const e=document.querySelector('button[data-category=layout]'),r=e?.getBoundingClientRect();return {rect:r&&{w:r.width,h:r.height},parent:e?.parentElement?.outerHTML?.slice(0,500),inspector:document.querySelector('#source-properties')?.hidden,workbench:document.querySelector('#source-workbench')?.open,selected:document.querySelector('#source-selection')?.textContent}})()");
   if(!category.rect?.w)throw Error('Imported Grid category inaccessible '+JSON.stringify(category));
-  await click('[data-category="layout"]');
+  await click('button[data-category="layout"]');
   await until("document.querySelector('[data-grid-expression=columns]')?.disabled===false",9000);
   const change=async value=>evaluate("(()=>{const field=document.querySelector('[data-grid-expression=columns]');if(!field||field.disabled)return false;field.value="+JSON.stringify(value)+";field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
   const layout=()=>frameEval("(()=>{const e=document.querySelector('.layout'),c=getComputedStyle(e);return {inline:e.style.gridTemplateColumns,computed:c.gridTemplateColumns,position:c.position,overflowX:c.overflowX,scroll:document.documentElement.scrollWidth,viewport:innerWidth}})()");
@@ -1089,8 +1089,8 @@ async function canvasCreate(tool,{drag=false}={}){
   await untilFrame("document.querySelectorAll('.card').length===45",16000);
   const selected=await evaluate("(()=>{const button=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(el=>el.dataset.domSelect==='#responsive-shell');if(!button)return false;button.click();return true})()");
   if(!selected)throw Error('Long-content imported Grid is not selectable');
-  await until("document.querySelector('[data-category=layout]')?.getBoundingClientRect().width>0",9000);
-  await click('[data-category="layout"]');
+  await until("document.querySelector('button[data-category=layout]')?.getBoundingClientRect().width>0",9000);
+  await click('button[data-category="layout"]');
   await until("document.querySelector('[data-grid-expression=columns]')?.disabled===false",8500);
   const desktop='minmax(1px, 60%) minmax(12rem, 1fr)',mobile='minmax(0, 1fr)';
   const change=async value=>evaluate("(()=>{const field=document.querySelector('[data-grid-expression=columns]');if(!field||field.disabled)return false;field.value="+JSON.stringify(value)+";field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
@@ -1223,8 +1223,8 @@ async function canvasCreate(tool,{drag=false}={}){
   const key='[data-studio-node="'+id+'"]';
   const chosen=await evaluate("(()=>{const key="+JSON.stringify(key)+";const el=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(x=>x.dataset.domSelect===key);if(!el)return false;el.click();return true})()");
   if(!chosen)throw Error('Imported layout cannot be selected');
-  await until("document.querySelector('[data-category=layout]')?.getBoundingClientRect().width>0",9000);
-  await click('[data-category=layout]');
+  await until("document.querySelector('button[data-category=layout]')?.getBoundingClientRect().width>0",9000);
+  await click('button[data-category=layout]');
   await until("document.querySelector('[data-layout-overflow-both=auto]')?.disabled===false",9000);
   await click('.layout-overflow-controls > summary');
   await until("document.querySelector('.layout-overflow-controls')?.open===true",5000);
