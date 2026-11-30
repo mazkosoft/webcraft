@@ -54,7 +54,7 @@ async function drag(locator,dx){
  const frame=page.frames().find(f=>f.parentFrame());
  await frame.evaluate(()=>{
   window.__qaGuidePointer=[];
-  for(const type of ['pointerdown','pointerup'])document.addEventListener(type,e=>{
+  for(const type of ['pointerdown','pointerup'])window.addEventListener(type,e=>{
    const node=e.composedPath()[0];
    window.__qaGuidePointer.push({type,x:e.clientX,y:e.clientY,handle:node?.dataset?.handle||null});
   },true);
