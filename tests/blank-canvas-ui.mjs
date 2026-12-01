@@ -3030,6 +3030,22 @@ async function canvasCreate(tool,{drag=false}={}){
   await click('#source-close');await until("!document.querySelector('#studio-home').hidden");
   await click('#home-resume');await until("document.querySelector('#source-frame')?.dataset.previewReady==='true'");
   await untilFrame("document.querySelector('#qa-original')?.textContent==='Unchanged original'");
+  // Verify the E1 geometry uses separate label/value/unit tracks on a cold
+  // 1280px start. Trigger the real Layers selection and inspect the hitbox.
+  await until("!!document.querySelector('#dom-layers [data-dom-select=\"#qa-original\"]')");
+  await click('#dom-layers [data-dom-select="#qa-original"]');
+  await until("document.querySelector('.edit-target-summary')?.dataset.targetKey==='#qa-original'");
+  const geometry=await evaluate(`(()=>{
+   const input=document.querySelector('.source-inspector .transform-parameters [data-dom-prop=w]');
+   const label=input?.closest('label'),caption=label?.querySelector('.numeric-caption'),unit=label?.querySelector('.field-unit');
+   if(!caption||!input||!unit)return {caption:!!caption,input:!!input,unit:!!unit};
+   const a=caption.getBoundingClientRect(),b=input.getBoundingClientRect(),c=unit.getBoundingClientRect();
+   return {unit:unit.textContent,height:b.height,tracks:a.right<=b.left&&b.right<=c.left,
+    baseline:Math.abs(a.bottom-c.bottom)<=1,grid:getComputedStyle(label).display};
+  })()`);
+  if(geometry.unit!=='px'||geometry.height!==28||!geometry.tracks||!geometry.baseline||geometry.grid!=='grid')
+   throw Error('1280px geometry fields do not expose a separate aligned unit: '+JSON.stringify(geometry));
+  await screenshot('v3-e1-compact-geometry');
   await send('Emulation.clearDeviceMetricsOverride');
   await screenshot('v3-style-switch-return');
   return {stylesLibraryVisible:true,blankStyleBoard:true,originalPageIntact:true,documentCount:tabs};

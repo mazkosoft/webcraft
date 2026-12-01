@@ -1,0 +1,1147 @@
+{
+ "chromium": "151.0.7922.34",
+ "frames": {
+  "1280-docked": {
+   "viewport": [
+    1280,
+    720
+   ],
+   "dpr": 1,
+   "visualScale": 1,
+   "left": {
+    "x": 44,
+    "y": 110,
+    "w": 260,
+    "h": 576,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(39, 39, 39)",
+    "display": "flex",
+    "t": "⠿\n页面\n资源\n样式\nART STUDIO\nABOUT\nWORKS\nART STUDIO\nABOUT\nWORKS\n＋ 新建页面\n同步页面视图\n页面分组与管理\n⠿"
+   },
+   "right": {
+    "x": 945,
+    "y": 143,
+    "w": 335,
+    "h": 542,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(39, 39, 39)",
+    "display": "block",
+    "t": "布局\n字符与段落\n图层效果\n交互与动画\n高级\n属性\n外观\n变换\ncard\n样式详情\nmain\n.cards\ncard\n\n容器\n\n变换\n?\nW\nH\nX\nY\n不透明"
+   },
+   "frame": {
+    "x": 336,
+    "y": 218,
+    "w": 576,
+    "h": 360,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(255, 255, 255)",
+    "display": "block",
+    "t": ""
+   },
+   "device": {
+    "x": 635.6,
+    "y": 689.5,
+    "w": 64,
+    "h": 28,
+    "font": "13px",
+    "line": "18px",
+    "family": "\"Segoe UI Variable\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Segoe UI\", sans-serif",
+    "bg": "rgb(36, 36, 36)",
+    "display": "block",
+    "t": ""
+   },
+   "footer": {
+    "x": 0,
+    "y": 686,
+    "w": 1280,
+    "h": 34,
+    "font": "10px",
+    "line": "14.5px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(36, 36, 36)",
+    "display": "flex",
+    "t": "总览\n辅助设置\n已保存\n桌面\n平板\n手机\n手机横屏\n自定义\nW\n视口选项\n设计\n轮廓\n布局\n资源浏览器\n＋ 快速插入\n−\n40%\n+\n适应"
+   },
+   "geometry": {
+    "x": 999,
+    "y": 309.8,
+    "w": 267,
+    "h": 121,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "grid",
+    "t": "W\nH\nX\nY\n不透明度\n%\n来源\n高级变换与定位"
+   },
+   "field": {
+    "x": 1018.2,
+    "y": 309.8,
+    "w": 70.3,
+    "h": 28,
+    "font": "13px",
+    "line": "18px",
+    "family": "\"Segoe UI Variable\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Segoe UI\", sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "t": ""
+   },
+   "caption": {
+    "x": 1004,
+    "y": 314.8,
+    "w": 11.2,
+    "h": 18,
+    "font": "12px",
+    "line": "18px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "t": "W"
+   },
+   "unit": null,
+   "anchor": {
+    "x": 1208,
+    "y": 309.8,
+    "w": 58,
+    "h": 58,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "grid",
+    "t": ""
+   },
+   "appearance": {
+    "x": 994,
+    "y": 748.2,
+    "w": 277,
+    "h": 125.4,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "t": "外观\n对象整体\n底色渐变\n描边"
+   },
+   "corners": {
+    "x": 999,
+    "y": 650.8,
+    "w": 66,
+    "h": 28,
+    "font": "12px",
+    "line": "15.6px",
+    "family": "\"Segoe UI Variable\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Segoe UI\", sans-serif",
+    "bg": "rgb(32, 32, 32)",
+    "display": "block",
+    "t": ""
+   },
+   "card": {
+    "x": 420,
+    "y": 432.40625,
+    "width": 131.734375,
+    "height": 95.5
+   },
+   "doc": {
+    "x": 0,
+    "y": 76,
+    "w": 1280,
+    "h": 34,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(43, 43, 43)",
+    "display": "flex",
+    "t": "art-studio-assets-test\n×"
+   },
+   "canvasZoom": [
+    "40%"
+   ]
+  },
+  "1280-narrow-docked": {
+   "viewport": [
+    1280,
+    720
+   ],
+   "dpr": 1,
+   "visualScale": 1,
+   "left": {
+    "x": 44,
+    "y": 110,
+    "w": 260,
+    "h": 576,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(39, 39, 39)",
+    "display": "flex",
+    "t": "⠿\n页面\n资源\n样式\nART STUDIO\nABOUT\nWORKS\nART STUDIO\nABOUT\nWORKS\n＋ 新建页面\n同步页面视图\n页面分组与管理\n⠿"
+   },
+   "right": {
+    "x": 1031,
+    "y": 143,
+    "w": 249,
+    "h": 542,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(39, 39, 39)",
+    "display": "block",
+    "t": "布局\n字符与段落\n图层效果\n交互与动画\n高级\n属性\n外观\n变换\ncard\n样式详情\nmain\n.cards\ncard\n\n容器\n\n变换\n?\nW\nH\nX\nY\n不透明"
+   },
+   "frame": {
+    "x": 336,
+    "y": 194,
+    "w": 662,
+    "h": 413.8,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(255, 255, 255)",
+    "display": "block",
+    "t": ""
+   },
+   "device": {
+    "x": 635.6,
+    "y": 689.5,
+    "w": 64,
+    "h": 28,
+    "font": "13px",
+    "line": "18px",
+    "family": "\"Segoe UI Variable\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Segoe UI\", sans-serif",
+    "bg": "rgb(36, 36, 36)",
+    "display": "block",
+    "t": ""
+   },
+   "footer": {
+    "x": 0,
+    "y": 686,
+    "w": 1280,
+    "h": 34,
+    "font": "10px",
+    "line": "14.5px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(36, 36, 36)",
+    "display": "flex",
+    "t": "总览\n辅助设置\n已保存\n桌面\n平板\n手机\n手机横屏\n自定义\nW\n视口选项\n设计\n轮廓\n布局\n资源浏览器\n＋ 快速插入\n−\n46%\n+\n适应"
+   },
+   "geometry": {
+    "x": 1085,
+    "y": 309.8,
+    "w": 181,
+    "h": 179,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "grid",
+    "t": "W\nH\nX\nY\n不透明度\n%\n来源\n高级变换与定位"
+   },
+   "field": {
+    "x": 1104.2,
+    "y": 309.8,
+    "w": 60.3,
+    "h": 28,
+    "font": "13px",
+    "line": "18px",
+    "family": "\"Segoe UI Variable\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Segoe UI\", sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "t": ""
+   },
+   "caption": {
+    "x": 1090,
+    "y": 314.8,
+    "w": 11.2,
+    "h": 18,
+    "font": "12px",
+    "line": "18px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "t": "W"
+   },
+   "unit": null,
+   "anchor": {
+    "x": 1085,
+    "y": 369.8,
+    "w": 58,
+    "h": 58,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "grid",
+    "t": ""
+   },
+   "appearance": {
+    "x": 1080,
+    "y": 806.2,
+    "w": 191,
+    "h": 125.4,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "t": "外观\n对象整体\n底色渐变\n描边"
+   },
+   "corners": {
+    "x": 1085,
+    "y": 708.8,
+    "w": 66,
+    "h": 28,
+    "font": "12px",
+    "line": "15.6px",
+    "family": "\"Segoe UI Variable\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Segoe UI\", sans-serif",
+    "bg": "rgb(32, 32, 32)",
+    "display": "block",
+    "t": ""
+   },
+   "card": {
+    "x": 432.546875,
+    "y": 440.40625,
+    "width": 151.390625,
+    "height": 109.765625
+   },
+   "doc": {
+    "x": 0,
+    "y": 76,
+    "w": 1280,
+    "h": 34,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(43, 43, 43)",
+    "display": "flex",
+    "t": "art-studio-assets-test\n×"
+   },
+   "canvasZoom": [
+    "46%"
+   ]
+  },
+  "1280-independent": {
+   "viewport": [
+    1280,
+    720
+   ],
+   "dpr": 1,
+   "visualScale": 1,
+   "left": {
+    "x": 44,
+    "y": 110,
+    "w": 260,
+    "h": 576,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(39, 39, 39)",
+    "display": "flex",
+    "t": "⠿\n页面\n资源\n样式\nART STUDIO\nABOUT\nWORKS\nART STUDIO\nABOUT\nWORKS\n＋ 新建页面\n同步页面视图\n页面分组与管理\n⠿"
+   },
+   "right": {
+    "x": 945,
+    "y": 143,
+    "w": 335,
+    "h": 249,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(39, 39, 39)",
+    "display": "block",
+    "t": "布局\n字符与段落\n图层效果\n交互与动画\n高级\n属性\n外观\n变换\ncard\n样式详情\nmain\n.cards\ncard\n\n容器\n\n外观\n重置\n?\n边框颜色\n背景颜"
+   },
+   "frame": {
+    "x": 336,
+    "y": 218,
+    "w": 576,
+    "h": 360,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(255, 255, 255)",
+    "display": "block",
+    "t": ""
+   },
+   "device": {
+    "x": 635.6,
+    "y": 689.5,
+    "w": 64,
+    "h": 28,
+    "font": "13px",
+    "line": "18px",
+    "family": "\"Segoe UI Variable\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Segoe UI\", sans-serif",
+    "bg": "rgb(36, 36, 36)",
+    "display": "block",
+    "t": ""
+   },
+   "footer": {
+    "x": 0,
+    "y": 686,
+    "w": 1280,
+    "h": 34,
+    "font": "10px",
+    "line": "14.5px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(36, 36, 36)",
+    "display": "flex",
+    "t": "总览\n辅助设置\n已保存\n桌面\n平板\n手机\n手机横屏\n自定义\nW\n视口选项\n设计\n轮廓\n布局\n资源浏览器\n＋ 快速插入\n−\n40%\n+\n适应"
+   },
+   "geometry": {
+    "x": 959,
+    "y": 472,
+    "w": 307,
+    "h": 135,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "grid",
+    "t": "W\nH\nX\nY\n不透明度\n%\n来源\n高级变换与定位"
+   },
+   "field": {
+    "x": 978.2,
+    "y": 472,
+    "w": 90.3,
+    "h": 28,
+    "font": "13px",
+    "line": "18px",
+    "family": "\"Segoe UI Variable\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Segoe UI\", sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "t": ""
+   },
+   "caption": {
+    "x": 964,
+    "y": 477,
+    "w": 11.2,
+    "h": 18,
+    "font": "12px",
+    "line": "18px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "t": "W"
+   },
+   "unit": null,
+   "anchor": {
+    "x": 1208,
+    "y": 472,
+    "w": 58,
+    "h": 58,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "grid",
+    "t": ""
+   },
+   "appearance": {
+    "x": 994,
+    "y": 582.2,
+    "w": 277,
+    "h": 125.4,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "t": "外观\n对象整体\n底色渐变\n描边"
+   },
+   "corners": {
+    "x": 999,
+    "y": 484.8,
+    "w": 66,
+    "h": 28,
+    "font": "12px",
+    "line": "15.6px",
+    "family": "\"Segoe UI Variable\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Segoe UI\", sans-serif",
+    "bg": "rgb(32, 32, 32)",
+    "display": "block",
+    "t": ""
+   },
+   "card": {
+    "x": 420,
+    "y": 432.40625,
+    "width": 131.734375,
+    "height": 95.5
+   },
+   "doc": {
+    "x": 0,
+    "y": 76,
+    "w": 1280,
+    "h": 34,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(43, 43, 43)",
+    "display": "flex",
+    "t": "art-studio-assets-test\n×"
+   },
+   "canvasZoom": [
+    "40%"
+   ]
+  },
+  "1280-floating": {
+   "viewport": [
+    1280,
+    720
+   ],
+   "dpr": 1,
+   "visualScale": 1,
+   "left": {
+    "x": 44,
+    "y": 110,
+    "w": 260,
+    "h": 576,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(39, 39, 39)",
+    "display": "flex",
+    "t": "⠿\n页面\n资源\n样式\nART STUDIO\nABOUT\nWORKS\nART STUDIO\nABOUT\nWORKS\n＋ 新建页面\n同步页面视图\n页面分组与管理\n⠿"
+   },
+   "right": {
+    "x": 945,
+    "y": 143,
+    "w": 335,
+    "h": 542,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(39, 39, 39)",
+    "display": "block",
+    "t": "布局\n字符与段落\n图层效果\n交互与动画\n高级\n属性\n外观\n变换\ncard\n样式详情\nmain\n.cards\ncard\n\n容器\n\n外观\n重置\n?\n边框颜色\n背景颜"
+   },
+   "frame": {
+    "x": 336,
+    "y": 218,
+    "w": 576,
+    "h": 360,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(255, 255, 255)",
+    "display": "block",
+    "t": ""
+   },
+   "device": {
+    "x": 635.6,
+    "y": 689.5,
+    "w": 64,
+    "h": 28,
+    "font": "13px",
+    "line": "18px",
+    "family": "\"Segoe UI Variable\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Segoe UI\", sans-serif",
+    "bg": "rgb(36, 36, 36)",
+    "display": "block",
+    "t": ""
+   },
+   "footer": {
+    "x": 0,
+    "y": 686,
+    "w": 1280,
+    "h": 34,
+    "font": "10px",
+    "line": "14.5px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(36, 36, 36)",
+    "display": "flex",
+    "t": "总览\n辅助设置\n已保存\n桌面\n平板\n手机\n手机横屏\n自定义\nW\n视口选项\n设计\n轮廓\n布局\n资源浏览器\n＋ 快速插入\n−\n40%\n+\n适应"
+   },
+   "geometry": {
+    "x": 95,
+    "y": 242,
+    "w": 290,
+    "h": 135,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "grid",
+    "t": "W\nH\nX\nY\n不透明度\n%\n来源\n高级变换与定位"
+   },
+   "field": {
+    "x": 114.2,
+    "y": 242,
+    "w": 81.8,
+    "h": 28,
+    "font": "13px",
+    "line": "18px",
+    "family": "\"Segoe UI Variable\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Segoe UI\", sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "t": ""
+   },
+   "caption": {
+    "x": 100,
+    "y": 247,
+    "w": 11.2,
+    "h": 18,
+    "font": "12px",
+    "line": "18px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "t": "W"
+   },
+   "unit": null,
+   "anchor": {
+    "x": 327,
+    "y": 242,
+    "w": 58,
+    "h": 58,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "grid",
+    "t": ""
+   },
+   "appearance": {
+    "x": 994,
+    "y": 582.2,
+    "w": 277,
+    "h": 125.4,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "t": "外观\n对象整体\n底色渐变\n描边"
+   },
+   "corners": {
+    "x": 999,
+    "y": 484.8,
+    "w": 66,
+    "h": 28,
+    "font": "12px",
+    "line": "15.6px",
+    "family": "\"Segoe UI Variable\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Segoe UI\", sans-serif",
+    "bg": "rgb(32, 32, 32)",
+    "display": "block",
+    "t": ""
+   },
+   "card": {
+    "x": 420,
+    "y": 432.40625,
+    "width": 131.734375,
+    "height": 95.5
+   },
+   "doc": {
+    "x": 0,
+    "y": 76,
+    "w": 1280,
+    "h": 34,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(43, 43, 43)",
+    "display": "flex",
+    "t": "art-studio-assets-test\n×"
+   },
+   "canvasZoom": [
+    "40%"
+   ]
+  },
+  "1280-narrow-float": {
+   "viewport": [
+    1280,
+    720
+   ],
+   "dpr": 1,
+   "visualScale": 1,
+   "left": {
+    "x": 44,
+    "y": 110,
+    "w": 260,
+    "h": 576,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(39, 39, 39)",
+    "display": "flex",
+    "t": "⠿\n页面\n资源\n样式\nART STUDIO\nABOUT\nWORKS\nART STUDIO\nABOUT\nWORKS\n＋ 新建页面\n同步页面视图\n页面分组与管理\n⠿"
+   },
+   "right": {
+    "x": 945,
+    "y": 143,
+    "w": 335,
+    "h": 542,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(39, 39, 39)",
+    "display": "block",
+    "t": "布局\n字符与段落\n图层效果\n交互与动画\n高级\n属性\n外观\n变换\ncard\n样式详情\nmain\n.cards\ncard\n\n容器\n\n外观\n重置\n?\n边框颜色\n背景颜"
+   },
+   "frame": {
+    "x": 336,
+    "y": 218,
+    "w": 576,
+    "h": 360,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(255, 255, 255)",
+    "display": "block",
+    "t": ""
+   },
+   "device": {
+    "x": 635.6,
+    "y": 689.5,
+    "w": 64,
+    "h": 28,
+    "font": "13px",
+    "line": "18px",
+    "family": "\"Segoe UI Variable\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Segoe UI\", sans-serif",
+    "bg": "rgb(36, 36, 36)",
+    "display": "block",
+    "t": ""
+   },
+   "footer": {
+    "x": 0,
+    "y": 686,
+    "w": 1280,
+    "h": 34,
+    "font": "10px",
+    "line": "14.5px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(36, 36, 36)",
+    "display": "flex",
+    "t": "总览\n辅助设置\n已保存\n桌面\n平板\n手机\n手机横屏\n自定义\nW\n视口选项\n设计\n轮廓\n布局\n资源浏览器\n＋ 快速插入\n−\n40%\n+\n适应"
+   },
+   "geometry": {
+    "x": 95,
+    "y": 242,
+    "w": 250,
+    "h": 135,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "grid",
+    "t": "W\nH\nX\nY\n不透明度\n%\n来源\n高级变换与定位"
+   },
+   "field": {
+    "x": 114.2,
+    "y": 242,
+    "w": 61.8,
+    "h": 28,
+    "font": "13px",
+    "line": "18px",
+    "family": "\"Segoe UI Variable\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Segoe UI\", sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "t": ""
+   },
+   "caption": {
+    "x": 100,
+    "y": 247,
+    "w": 11.2,
+    "h": 18,
+    "font": "12px",
+    "line": "18px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "t": "W"
+   },
+   "unit": null,
+   "anchor": {
+    "x": 287,
+    "y": 242,
+    "w": 58,
+    "h": 58,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "grid",
+    "t": ""
+   },
+   "appearance": {
+    "x": 994,
+    "y": 582.2,
+    "w": 277,
+    "h": 125.4,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "t": "外观\n对象整体\n底色渐变\n描边"
+   },
+   "corners": {
+    "x": 999,
+    "y": 484.8,
+    "w": 66,
+    "h": 28,
+    "font": "12px",
+    "line": "15.6px",
+    "family": "\"Segoe UI Variable\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Segoe UI\", sans-serif",
+    "bg": "rgb(32, 32, 32)",
+    "display": "block",
+    "t": ""
+   },
+   "card": {
+    "x": 420,
+    "y": 432.40625,
+    "width": 131.734375,
+    "height": 95.5
+   },
+   "doc": {
+    "x": 0,
+    "y": 76,
+    "w": 1280,
+    "h": 34,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(43, 43, 43)",
+    "display": "flex",
+    "t": "art-studio-assets-test\n×"
+   },
+   "canvasZoom": [
+    "40%"
+   ]
+  },
+  "1440-docked": {
+   "viewport": [
+    1440,
+    900
+   ],
+   "dpr": 1,
+   "visualScale": 1,
+   "left": {
+    "x": 44,
+    "y": 110,
+    "w": 260,
+    "h": 756,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(39, 39, 39)",
+    "display": "flex",
+    "t": "⠿\n页面\n资源\n样式\nART STUDIO\nABOUT\nWORKS\nART STUDIO\nABOUT\nWORKS\n＋ 新建页面\n同步页面视图\n页面分组与管理\n⠿"
+   },
+   "right": {
+    "x": 1105,
+    "y": 143,
+    "w": 335,
+    "h": 722,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(39, 39, 39)",
+    "display": "block",
+    "t": "布局\n字符与段落\n图层效果\n交互与动画\n高级\n属性\n外观\n变换\ncard\n样式详情\nmain\n.cards\ncard\n\n容器\n\n变换\n?\nW\nH\nX\nY\n角度\n"
+   },
+   "frame": {
+    "x": 336,
+    "y": 258,
+    "w": 736,
+    "h": 460,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(255, 255, 255)",
+    "display": "block",
+    "t": ""
+   },
+   "device": {
+    "x": 715.6,
+    "y": 869.5,
+    "w": 64,
+    "h": 28,
+    "font": "13px",
+    "line": "18px",
+    "family": "\"Segoe UI Variable\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Segoe UI\", sans-serif",
+    "bg": "rgb(36, 36, 36)",
+    "display": "block",
+    "t": ""
+   },
+   "footer": {
+    "x": 0,
+    "y": 866,
+    "w": 1440,
+    "h": 34,
+    "font": "10px",
+    "line": "14.5px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(36, 36, 36)",
+    "display": "flex",
+    "t": "总览\n已保存\n桌面\n平板\n手机\n手机横屏\n自定义\nW\n视口选项\n辅助设置\n设计\n轮廓\n布局\n资源浏览器\n＋ 快速插入\n−\n51%\n+\n适应"
+   },
+   "geometry": {
+    "x": 1159,
+    "y": 309.8,
+    "w": 267,
+    "h": 226,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "grid",
+    "t": "W\nH\nX\nY\n角度\n等比\n↔\n↕\n对象排版\n跟随排版\n自由摆放\n不透明度\n%\n来源\n高级变换与定位"
+   },
+   "field": {
+    "x": 1178.2,
+    "y": 309.8,
+    "w": 70.3,
+    "h": 28,
+    "font": "13px",
+    "line": "18px",
+    "family": "\"Segoe UI Variable\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Segoe UI\", sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "t": ""
+   },
+   "caption": {
+    "x": 1164,
+    "y": 314.8,
+    "w": 11.2,
+    "h": 18,
+    "font": "12px",
+    "line": "18px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "t": "W"
+   },
+   "unit": null,
+   "anchor": {
+    "x": 1368,
+    "y": 309.8,
+    "w": 58,
+    "h": 58,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "grid",
+    "t": ""
+   },
+   "appearance": {
+    "x": 1154,
+    "y": 887.2,
+    "w": 277,
+    "h": 125.4,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "t": "外观\n对象整体\n底色渐变\n描边"
+   },
+   "corners": {
+    "x": 1230,
+    "y": 722.8,
+    "w": 155,
+    "h": 28,
+    "font": "12px",
+    "line": "15.6px",
+    "family": "\"Segoe UI Variable\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Segoe UI\", sans-serif",
+    "bg": "rgb(32, 32, 32)",
+    "display": "block",
+    "t": ""
+   },
+   "card": {
+    "x": 443.328125,
+    "y": 531.953125,
+    "width": 168.328125,
+    "height": 122.03125
+   },
+   "doc": {
+    "x": 0,
+    "y": 76,
+    "w": 1440,
+    "h": 34,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(43, 43, 43)",
+    "display": "flex",
+    "t": "art-studio-assets-test\n×"
+   },
+   "canvasZoom": [
+    "51%"
+   ]
+  },
+  "1920-docked": {
+   "viewport": [
+    1920,
+    1080
+   ],
+   "dpr": 1,
+   "visualScale": 1,
+   "left": {
+    "x": 44,
+    "y": 110,
+    "w": 260,
+    "h": 936,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(39, 39, 39)",
+    "display": "flex",
+    "t": "⠿\n页面\n资源\n样式\nART STUDIO\nABOUT\nWORKS\nART STUDIO\nABOUT\nWORKS\n＋ 新建页面\n同步页面视图\n页面分组与管理\n⠿"
+   },
+   "right": {
+    "x": 1585,
+    "y": 143,
+    "w": 335,
+    "h": 902,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(39, 39, 39)",
+    "display": "block",
+    "t": "布局\n字符与段落\n图层效果\n交互与动画\n高级\n属性\n外观\n变换\ncard\n样式详情\nmain\n.cards\ncard\n\n容器\n\n变换\n?\nW\nH\nX\nY\n角度\n"
+   },
+   "frame": {
+    "x": 336,
+    "y": 198,
+    "w": 1216,
+    "h": 760,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(255, 255, 255)",
+    "display": "block",
+    "t": ""
+   },
+   "device": {
+    "x": 955.6,
+    "y": 1049.5,
+    "w": 64,
+    "h": 28,
+    "font": "13px",
+    "line": "18px",
+    "family": "\"Segoe UI Variable\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Segoe UI\", sans-serif",
+    "bg": "rgb(36, 36, 36)",
+    "display": "block",
+    "t": ""
+   },
+   "footer": {
+    "x": 0,
+    "y": 1046,
+    "w": 1920,
+    "h": 34,
+    "font": "10px",
+    "line": "14.5px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(36, 36, 36)",
+    "display": "flex",
+    "t": "总览\n已保存\n桌面\n平板\n手机\n手机横屏\n自定义\nW\n视口选项\n辅助设置\n设计\n轮廓\n布局\n资源浏览器\n＋ 快速插入\n已选择 1 个图层\n−\n84%\n+\n适应"
+   },
+   "geometry": {
+    "x": 1639,
+    "y": 309.8,
+    "w": 267,
+    "h": 226,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "grid",
+    "t": "W\nH\nX\nY\n角度\n等比\n↔\n↕\n对象排版\n跟随排版\n自由摆放\n不透明度\n%\n来源\n高级变换与定位"
+   },
+   "field": {
+    "x": 1658.2,
+    "y": 309.8,
+    "w": 70.3,
+    "h": 28,
+    "font": "13px",
+    "line": "18px",
+    "family": "\"Segoe UI Variable\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Segoe UI\", sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "t": ""
+   },
+   "caption": {
+    "x": 1644,
+    "y": 314.8,
+    "w": 11.2,
+    "h": 18,
+    "font": "12px",
+    "line": "18px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "t": "W"
+   },
+   "unit": null,
+   "anchor": {
+    "x": 1848,
+    "y": 309.8,
+    "w": 58,
+    "h": 58,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "grid",
+    "t": ""
+   },
+   "appearance": {
+    "x": 1634,
+    "y": 887.2,
+    "w": 277,
+    "h": 125.4,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgba(0, 0, 0, 0)",
+    "display": "block",
+    "t": "外观\n对象整体\n底色渐变\n描边"
+   },
+   "corners": {
+    "x": 1710,
+    "y": 722.8,
+    "w": 155,
+    "h": 28,
+    "font": "12px",
+    "line": "15.6px",
+    "family": "\"Segoe UI Variable\", \"Microsoft YaHei UI\", \"PingFang SC\", \"Noto Sans CJK SC\", \"Segoe UI\", sans-serif",
+    "bg": "rgb(32, 32, 32)",
+    "display": "block",
+    "t": ""
+   },
+   "card": {
+    "x": 513.328125,
+    "y": 650.625,
+    "width": 278.109375,
+    "height": 201.609375
+   },
+   "doc": {
+    "x": 0,
+    "y": 76,
+    "w": 1920,
+    "h": 34,
+    "font": "12px",
+    "line": "17.4px",
+    "family": "\"Segoe UI\", \"Microsoft YaHei UI\", system-ui, sans-serif",
+    "bg": "rgb(43, 43, 43)",
+    "display": "flex",
+    "t": "art-studio-assets-test\n×"
+   },
+   "canvasZoom": [
+    "84%"
+   ]
+  }
+ },
+ "fonts": [
+  {
+   "familyName": "Noto Sans CJK SC",
+   "postScriptName": "NotoSansCJKsc-Regular",
+   "isCustomFont": false,
+   "glyphCount": 2
+  }
+ ]
+}
