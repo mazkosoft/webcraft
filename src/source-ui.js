@@ -867,6 +867,9 @@ export function bindSourceEditor({saveCanvas,toast}){
      workspace?.showPanel('properties');$('.inspector-category-tabs [data-category='+action+']')?.click();
     }
     if(action==='responsive')workspace?.openResponsiveAudit();
+    if(action==='mobile-preview'){
+     const field=$('#canvas-device');if(field){field.value='mobile';field.dispatchEvent(new Event('change',{bubbles:true}));}
+    }
     if(action==='delivery')m6Publish?.open();
     if(action==='backup')$('#source-backup')?.click();
     if(action==='export')$('#source-export')?.click();

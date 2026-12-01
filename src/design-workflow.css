@@ -1405,7 +1405,7 @@
  #source-workbench .context-quickbar>.quick-component-actions{display:none}
 }
 
-#source-workbench .creation-editor-demo{position:absolute;inset:0;pointer-events:none;z-index:1180;overflow:hidden}
+#source-workbench .creation-editor-demo{position:absolute;inset:0;pointer-events:none;z-index:109;overflow:hidden}
 #source-workbench .creation-editor-demo[hidden]{display:none}
 #source-workbench .creation-editor-demo>span{position:absolute;box-sizing:border-box;border:2px solid #e8e8e8;border-radius:4px;box-shadow:0 0 0 2px #282828,0 0 15px #18181890}
 #source-workbench .creation-editor-demo>i{position:absolute;display:grid;place-items:center;width:26px;height:26px;color:#fff;background:#282828;border:1px solid #e8e8e8;border-radius:50%;box-shadow:0 3px 10px #000}
@@ -1486,7 +1486,11 @@
 #source-workbench .guided-creation h2{font-size:14px;font-weight:600;line-height:1.5;margin:0;color:#f1f1f1}
 #source-workbench .guided-creation p{font-size:12px;line-height:1.6;margin:0;color:#bcbcbc}
 #source-workbench .guided-creation p:empty{display:none}
-#source-workbench .guided-creation [data-creation-progress]{display:none}
+#source-workbench .guided-creation [data-creation-progress]:not(:empty){color:#bcbcbc;font-size:11px;font-variant-numeric:tabular-nums}
+#source-workbench .guided-creation [data-creation-feedback]:not(:empty){color:#e0e0e0;border-inline-start:2px solid #818181;padding-inline-start:7px}
+#source-workbench .guided-creation .creation-actions>:is([data-coach-demo],[data-coach-phone]){justify-self:start;min-height:28px;padding:0 6px;background:transparent;color:#d1d1d1;font-size:12px}
+#source-workbench .source-center>.coach-resume{position:absolute;z-index:26;right:12px;top:10px;padding:0 9px;min-height:28px;border:1px solid #555;background:#343434;color:#e1e1e1;text-align:center}
+#source-workbench .source-center>.coach-resume[hidden]{display:none}
 #source-workbench .guided-creation [data-coach-content]{display:grid;gap:8px}
 #source-workbench .creation-actions{display:grid;gap:6px}
 #source-workbench .creation-actions>[data-creation-action]{min-height:32px;background:#454545;border-color:#686868;color:#fff;width:100%}

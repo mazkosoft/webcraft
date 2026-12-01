@@ -87,9 +87,12 @@ try{
  await action('[data-creation-skip]');await waitStep('split');
  assert.equal(await stage().count(),0);assert.ok((await guide.textContent()).includes('0 / 5 项完成'));
  await action('[data-creation-back]');await waitStep('region');await overlay.locator('[data-creation-canvas-hint]').waitFor();
+ assert.match(await guide.locator('[data-creation-progress]').innerText(),/第 1 步.*共 5 步/);
+ await guide.locator('[data-coach-demo]').click();await page.locator('.creation-editor-demo').waitFor();
  await draw(false);await page.waitForFunction(()=>document.querySelector('[data-creation-feedback]')?.textContent.includes('单击不会'));
  assert.equal(await stage().count(),0);assert.ok(await page.locator('#source-undo').isDisabled());
  await draw(true);await waitStep('split');await stage().waitFor();
+ assert.match(await guide.locator('[data-creation-feedback]').innerText(),/已创建页面区域/);
  assert.equal(await page.locator('.creation-region-review[open]').count(),0,'A valid draw should commit without a confirmation modal');
  assert.deepEqual(await stage().evaluate(el=>({tag:el.localName,position:getComputedStyle(el).position,width:el.style.width})),{tag:'section',position:'relative',width:'100%'});
  console.log('PASS a valid draw commits directly and a click without dimensions leaves history unchanged');
@@ -107,12 +110,18 @@ try{
  console.log('PASS split creates two real sections; direct divider and gap gestures advance only after applied edits');
 
  await action('[data-creation-pause]');await guide.waitFor({state:'hidden'});assert.ok(await page.locator('[data-tool-family]').last().isVisible());
- await action('#guided-creation-open','帮助');await waitStep('content');
+ const resume=page.getByRole('button',{name:'继续建站指引'});
+ await resume.waitFor();await page.locator('#source-save-state[data-state=saved]').waitFor();
+ await page.reload();await page.locator('#home-resume').click();
+ await resume.waitFor();await resume.press('Enter');await waitStep('content');
+ assert.equal(await resume.isVisible(),false);
  await page.locator('[data-creation-heading]').fill('我的作品与想法');await page.locator('[data-creation-action]').click();await waitStep('complete');
  assert.equal(await columns.first().locator('h2').textContent(),'我的作品与想法');
  await page.locator('#source-undo').click();await waitStep('content');await columns.first().locator('h2').waitFor({state:'detached'});
  await page.locator('#source-redo').click();await waitStep('complete');await columns.first().locator('h2').waitFor();
- await page.locator('#canvas-width').fill('390');await page.locator('#canvas-width').press('Tab');
+ await guide.getByRole('button',{name:'先看手机预览'}).click();
+ await page.waitForFunction(()=>document.querySelector('#canvas-width').value==='390');
+ assert.match(await guide.locator('[data-creation-feedback]').innerText(),/已切到手机宽度/);
  await stage().evaluate(el=>new Promise((resolve,reject)=>{const end=Date.now()+3000;const check=()=>getComputedStyle(el).gridTemplateColumns.trim().split(' ').length===1?resolve():Date.now()>end?reject(Error('mobile did not stack')):setTimeout(check,30);check();}));
  await action('#source-save','文件');await page.waitForFunction(()=>document.querySelector('#source-save-state')?.dataset.state==='saved');
  await action('#source-close');await page.locator('#home-resume').click();await waitStep('complete');await columns.first().locator('h2').waitFor();

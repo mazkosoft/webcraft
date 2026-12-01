@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import {mkdtemp,writeFile} from 'node:fs/promises';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
 import {createRequire} from 'node:module';
 const {chromium}=createRequire(import.meta.url)(process.env.STUDIO_PLAYWRIGHT||'playwright');
 const browser=await chromium.launch({channel:process.env.WEBCRAFT_CHANNEL||'chrome',headless:true});
@@ -33,4 +36,27 @@ try{
  await page.waitForFunction(()=>document.querySelector('#source-style-board')?.getAttribute('aria-pressed')==='true');
  assert.equal(await upper.getAttribute('data-collapsed'),'true','switching workspace does not reopen a collapsed dock');
  console.log('PASS style switch uses the existing library and restores the website tab only when untouched');
+ const groupUpper='.ws-left > [data-dock-group=left-upper]',groupLower='.ws-left > [data-dock-group=left-lower]';
+ await upper.getByRole('button',{name:'折叠窗口组'}).click();await l('#source-web-design').click();await pages.click();
+ const measure=()=>page.evaluate(({groupUpper,groupLower})=>{
+  const a=document.querySelector(groupUpper),b=document.querySelector(groupLower),list=a.querySelector('.v3-page-list'),controls=a.querySelector('.page-group-editor');
+  return {upper:a.offsetHeight,lower:b.offsetHeight,list:list.clientHeight,full:list.scrollHeight,
+   gap:a.getBoundingClientRect().bottom-controls.getBoundingClientRect().bottom};
+ },{groupUpper,groupLower});
+ const small=await measure();
+ assert.ok(small.gap>=0&&small.gap<24&&small.lower>small.upper,'a one-page project gives the unused height to Layers '+JSON.stringify(small));
+ const fixture=await mkdtemp(join(tmpdir(),'webcraft-pages-'));
+ await Promise.all([...Array(18)].map((_,i)=>writeFile(join(fixture,i?'page-'+i+'.html':'index.html'),'<!doctype html><title>页面 '+i+'</title><main id="many">第 '+i+' 页</main>')));
+ await l('#source-close').click();await l('#source-folder').setInputFiles(fixture);await artboard.locator('#many').waitFor();await pages.click();
+ await page.setViewportSize({width:1280,height:720});
+ const many=await measure();
+ assert.ok(many.full>many.list+150&&many.upper<many.lower&&many.gap>=0,'many pages scroll independently and reserve room for Layers '+JSON.stringify(many));
+ const search=page.getByRole('searchbox',{name:'搜索页面'});await search.fill('page-17.html');
+ await page.getByRole('option',{name:'页面 17',exact:true}).click();await artboard.locator('#many').filter({hasText:'17'}).waitFor();await search.fill('');
+ const bar=l(groupUpper+' > .dock-group-grip');await bar.press('End');
+ const manuallySized=await measure();assert.ok(manuallySized.upper>manuallySized.lower+60,'keyboard resizing overrides content fit');
+ await search.press('Control+s');await l('#source-save-state[data-state=saved]').waitFor();
+ await page.reload();await l('#home-resume').click();await artboard.locator('#many').waitFor();await pages.click();
+ assert.ok(Math.abs((await measure()).upper-manuallySized.upper)<=3,'manual split is preserved across reopen');
+ console.log('PASS one-page fit, scroll and search in 18-page site, and persistent manual split');
 }finally{await browser.close();}

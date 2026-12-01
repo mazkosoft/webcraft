@@ -3012,6 +3012,11 @@ async function canvasCreate(tool,{drag=false}={}){
     bar.scrollWidth<=bar.clientWidth+1;
   })()`,5000);
   await screenshot('v3-style-switch-compact-footer');
+  // The 1280-wide window must also work when the editor first mounts,
+  // not just when an already-open desktop workbench is resized.
+  await click('#source-close');await until("!document.querySelector('#studio-home').hidden");
+  await click('#home-resume');await until("document.querySelector('#source-frame')?.dataset.previewReady==='true'");
+  await untilFrame("document.querySelector('#qa-original')?.textContent==='Unchanged original'");
   await send('Emulation.clearDeviceMetricsOverride');
   await screenshot('v3-style-switch-return');
   return {stylesLibraryVisible:true,blankStyleBoard:true,originalPageIntact:true,documentCount:tabs};

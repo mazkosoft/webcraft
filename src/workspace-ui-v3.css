@@ -569,3 +569,24 @@
   grid-area:2/2;min-height:var(--work-control);
  }
 }
+
+/* Default desktop dock: pages size to their content, then only the list
+   scrolls. Don't apply this to detached, collapsed or manually sized groups. */
+@media(min-width:851px){
+ #source-workbench .ws-left > .dock-group[data-fit-pages]{
+  flex:0 1 auto!important;min-height:125px;max-height:48%;
+ }
+ #source-workbench .ws-left > .dock-group[data-fit-pages] + .dock-group{flex:1 1 0%!important}
+ #source-workbench .dock-group[data-fit-pages] > [data-panel=pages]{
+  flex:1 1 auto!important;
+ }
+ #source-workbench .dock-group[data-fit-pages] #left-panel-pages{
+  height:auto!important;min-height:0;
+ }
+ #source-workbench .dock-group[data-fit-pages] [data-panel=pages] .dock-content:has(.page-group-editor:not([open])),
+ #source-workbench .dock-group[data-fit-pages] #left-panel-pages:has(.page-group-editor:not([open])){
+  display:flex;flex-direction:column;overflow:hidden;
+ }
+ #source-workbench .dock-group[data-fit-pages] .artboard-page-panel:has(.page-group-editor:not([open])){flex:1 1 auto;min-height:0}
+ #source-workbench .dock-group[data-fit-pages] .artboard-page-panel > :not(.v3-page-list){flex-shrink:0}
+}
