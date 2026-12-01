@@ -241,8 +241,6 @@ try{
   await click('[data-creation-free]','退出绘制');
   await select(section);
   await click('[data-category=layout]','检查画框的尺寸条件');
-  await click('.layout-advanced > summary:text-is("尺寸适应与高级转换")','打开尺寸适应');
-  await click('.layout-dimension-limits > summary','打开比例和尺寸范围');
   await op('设为相对宽度 80%',async()=>{
    await page.locator('[data-size-constraint]').selectOption('width');
    await page.locator('[data-size-constraint-value]').fill('80%');

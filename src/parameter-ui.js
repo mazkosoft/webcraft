@@ -10,7 +10,7 @@ export function installChoices(root){
  }
  function refresh(){
   if(destroyed)return;queued=false;
-  const candidates=new Set([...root.querySelectorAll(selector)].filter(select=>!select.hasAttribute('data-size-constraint')));
+  const candidates=new Set([...root.querySelectorAll(selector)].filter(select=>!select.matches('[data-size-constraint], [data-css=border-style]')));
   for(const [select,state] of enhanced){if(!candidates.has(select)||select.options.length>6||!select.options.length||select.id==='source-image')restore(select,state);}
   for(const select of candidates){
    if(select.options.length>6||!select.options.length||select.id==='source-image')continue;

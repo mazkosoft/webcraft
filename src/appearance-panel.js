@@ -37,11 +37,14 @@ export function createAppearancePanel(root,{get,set,notice,background=()=>{},sha
  paintControls=document.createElement('div');paintControls.className='ux-paint-controls';
  const swatches=document.createElement('div');swatches.className='ux-paint-swatches';swatches.append(stroke,fill);
  const settings=document.createElement('div');settings.className='ux-paint-settings';
- const paintPreview=document.createElement('button');paintPreview.type='button';paintPreview.className='ux-fill-preview';paintPreview.title='编辑渐变；图片和复合背景需明确替换';paintPreview.addEventListener('click',()=>{if(paintPreview.dataset.gradient==='true')modes.querySelector('[data-background-mode=gradient]').click();else fill.querySelector('.color-chip')?.click();});
+ const paintPreview=document.createElement('button');paintPreview.type='button';paintPreview.setAttribute('aria-label','编辑底色或渐变');paintPreview.className='ux-fill-preview';paintPreview.title='编辑渐变；图片和复合背景需明确替换';paintPreview.addEventListener('click',()=>{if(paintPreview.dataset.gradient==='true')modes.querySelector('[data-background-mode=gradient]').click();else fill.querySelector('.color-chip')?.click();});
  const alphaLabel=document.createElement('label');alphaLabel.className='ux-fill-alpha';alphaLabel.textContent='填充不透明度';
  fillAlpha=document.createElement('input');fillAlpha.type='number';fillAlpha.min='0';fillAlpha.max='100';fillAlpha.step='1';fillAlpha.placeholder='—';fillAlpha.dataset.fillAlpha='';fillAlpha.setAttribute('aria-label','底色填充不透明度');fillAlpha.title='只修改纯色背景透明度，不修改文字、描边或整个对象；复合背景请使用详细外观';
  const applyAlpha=()=>{if(fillAlpha.disabled||!available||fillAlpha.value===''||!fillAlpha.checkValidity())return;const next=editSolidFillAlpha(get(),computed,Number(fillAlpha.value));if(!next)return;try{validateCSS(next);set(next);}catch(error){notice(error.message);render();}};fillAlpha.addEventListener('change',applyAlpha);fillAlpha.addEventListener('input',()=>{if(section.closest('.is-scrubbing'))applyAlpha();});
- alphaLabel.append(fillAlpha,'%');settings.append(paintPreview,modes,alphaLabel,field('border-width'),field('border-style'));
+ alphaLabel.append(fillAlpha,'%');
+ const measures=document.createElement('div');measures.className='ux-paint-measures';
+ measures.append(alphaLabel,field('border-width'));
+ settings.append(paintPreview,modes,measures,field('border-style'));
  paintControls.append(swatches,settings);fields.prepend(paintControls);
  cornerControls=document.createElement('div');cornerControls.className='ux-corner-controls';
  const uniform=field('border-radius');uniform.classList.add('ux-radius-uniform');
