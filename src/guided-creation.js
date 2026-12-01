@@ -69,6 +69,13 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
  phonePreview.type='button';phonePreview.dataset.coachPhone='';phonePreview.hidden=true;
  phonePreview.textContent='先看手机预览';
  panel.querySelector('[data-creation-action]').after(demoButton,phonePreview);
+ const skip=panel.querySelector('[data-creation-skip]');
+ const skipHome=document.createComment('skip position');skip.before(skipHome);
+ const primary=panel.querySelector('[data-creation-action]');
+ function placeSkip(inStyleIntro){
+  if(inStyleIntro&&skip.parentElement!==primary.parentElement)primary.after(skip);
+  else if(!inStyleIntro&&skip.parentElement!==skipHome.parentElement)skipHome.after(skip);
+ }
  secondaryBody.append(panel.querySelector('.creation-actions nav'),extra);
  panel.append(secondary);
  const highlight=document.createElement('div');highlight.className='coach-target-highlight';highlight.hidden=true;highlight.setAttribute('aria-hidden','true');root.append(highlight);
@@ -284,6 +291,7 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
   $('[data-creation-description]').textContent=copy;
   $('[data-creation-action]').textContent=go;$('[data-creation-action]').hidden=false;
   $('[data-creation-content]').hidden=true;$('[data-creation-back]').hidden=true;$('[data-creation-next]').hidden=true;
+  $('[data-creation-skip]').hidden=step==='style-use';
   $('[data-creation-skip]').textContent='先搭版式';
  }
  function finishStyleIntro(){
@@ -339,7 +347,7 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
  function render({activate=false}={}){
   const s=state(),active=s?.mode==='active'&&(s.page===project()?.entry||siteActive()||styleActive()),step=creationSteps[s?.index];
   const standalone=planning();
-  panel.hidden=!active&&!standalone;highlight.hidden=panel.hidden;if(!panel.hidden)schedulePlace();
+  panel.hidden=!active&&!standalone;placeSkip(active&&styleActive()&&!standalone);highlight.hidden=panel.hidden;if(!panel.hidden)schedulePlace();
   resumeButton.hidden=!panel.hidden||s?.mode!=='paused';
   resumeButton.title=siteActive()?'回到网站创作':styleActive()?'回到网站样式':'回到版式规划';
   instruction.textContent='';

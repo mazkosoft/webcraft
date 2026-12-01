@@ -66,7 +66,7 @@ async function drag(locator,dx){
 }
 try{
  await page.goto(process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:48236');
- await page.locator('#home-guided').click();await waitStep('style-start');await page.locator('.coach-options > summary').click();await page.locator('[data-creation-skip]').click();await waitStep('region');await overlay.locator('[data-creation-canvas-hint]').waitFor();
+ await page.locator('#home-guided').click();await waitStep('style-start');await guide.getByRole('button',{name:'先搭版式',exact:true}).click({timeout:3500});await waitStep('region');await overlay.locator('[data-creation-canvas-hint]').waitFor();
  const viewportEdge=page.locator('.viewport-edge'),canvasWidth=page.locator('#canvas-width');
  const startWidth=await canvasWidth.inputValue();
  await viewportEdge.focus();await viewportEdge.press('Shift+ArrowRight');assert.equal(+await canvasWidth.inputValue(),+startWidth+10);

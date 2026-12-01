@@ -2588,6 +2588,7 @@ async function canvasCreate(tool,{drag=false}={}){
    throw Error(phase+': '+error.message+' '+JSON.stringify(state));
   });
   await guideStep('style-start','initial guide');
+  if(!await evaluate("document.querySelector('.creation-actions > [data-creation-skip]')?.getClientRects().length>0"))throw Error('The layout-first path is hidden on first use');
   await click('[data-creation-skip]');
   await guideStep('region','choose layout-first route');
   await click('[data-coach-demo]');
