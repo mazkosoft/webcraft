@@ -634,6 +634,10 @@ async function canvasCreate(tool,{drag=false}={}){
   await click('button[data-category=text]');
   const textLayout=await evaluate("(()=>{const box=document.querySelector('.source-inspector'),type=box.querySelector('[data-module=type]'),content=box.querySelector('[data-module=content]'),font=type.querySelector('[data-css=font-family]'),source=type.querySelector('[data-parameter-source=font-family]'),a=font.getBoundingClientRect(),b=source.getBoundingClientRect();return {typeFirst:type.getBoundingClientRect().top<content.getBoundingClientRect().top,fontSourceTracks:a.width>0&&b.width>0&&Math.abs(a.y-b.y)<.5&&a.right<=b.left+.5,icon:!!type.querySelector('[data-paragraph-icon] svg')};})()");
   if(!textLayout.typeFirst||!textLayout.fontSourceTracks||!textLayout.icon)throw Error('Character/paragraph and source should be grouped beside each other: '+JSON.stringify(textLayout));
+  // Exercise the exact line-height trigger with a wider system font. The
+  // unit track must fit its actual glyphs, not just keep its click target.
+  const unitLayout=await evaluate("(()=>{const button=document.querySelector('[data-module=type] button[data-exact-css=line-height]'),previous=button.style.cssText;try{button.style.setProperty('font','12px monospace','important');const s=getComputedStyle(button),r=button.getBoundingClientRect(),ctx=document.createElement('canvas').getContext('2d');ctx.font=s.font;return {height:r.height,ink:ctx.measureText(button.textContent.trim()).width,available:r.width-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight)-parseFloat(s.borderLeftWidth)-parseFloat(s.borderRightWidth)};}finally{button.style.cssText=previous;}})()");
+  if(unitLayout.height<26||!unitLayout.ink||unitLayout.available<unitLayout.ink)throw Error('Exact line-height unit text must fit with fallback metrics: '+JSON.stringify(unitLayout));
   await screenshot('blank-click-text');
   await click('button[data-category=common]');
   return {before:count,after:await frameEval("document.querySelectorAll('[data-studio-added]').length")};

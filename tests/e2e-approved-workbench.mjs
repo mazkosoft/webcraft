@@ -42,6 +42,14 @@ const tests=[
     assert.ok(metrics.every((i,k)=>i.h>=26&&i.hit&&i.width>=i.ink&&(!k||metrics[k-1].right<=i.x+.5)),name+': '+JSON.stringify(metrics));
    };
    for(const name of ['font-size','line-height','letter-spacing'])await checkTracks(name);
+   // A wider system glyph does not change the exact-value control's meaning.
+   const textMetrics=await page.addStyleTag({content:'#source-workbench [data-module=type] button[data-exact-css=line-height]{font:12px monospace!important}'});
+   try{
+    const out=resolve('test-results/e4');await mkdir(out,{recursive:true});
+    await raw('line-height').locator('xpath=..').screenshot({path:resolve(out,'unit-font-metrics.png')});
+    await checkTracks('line-height');
+   }finally{await textMetrics.evaluate(el=>el.remove());}
+
    const decoration=type.locator('label:has([data-css=text-decoration]) .choice-buttons');
    await decoration.scrollIntoViewIfNeeded();
    assert.ok(await decoration.evaluate(el=>[...el.children].every(btn=>{
@@ -64,7 +72,7 @@ const tests=[
    await p('.ws-float [data-panel=professional-text] [data-module=type]').waitFor();
    assert.equal(await p('[data-css=font-size]').count(),1);
    assert.equal(await raw('font-size').getAttribute('data-raw-css-value'),'2rem');
-   await checkTracks('font-size');
+   for(const name of ['font-size','line-height','letter-spacing'])await checkTracks(name);
    await familySource.click();await popup.waitFor();
    assert.equal(await popup.locator('[data-provenance-property]').inputValue(),'font-family');
    await popup.locator('[data-property-close]').click();
