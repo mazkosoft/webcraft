@@ -441,7 +441,7 @@
 }
 #source-workbench .layer-mask-preview img {display:block;width:100%;height:100%;object-fit:fill}
 
-#source-workbench .public-layout-drop-zone:is([data-resource-kind="component"],[data-resource-kind="style"]):not([hidden]) {
+#source-workbench .public-layout-drop-zone:is([data-resource-kind="component"],[data-resource-kind="component-flow"],[data-resource-kind="style"]):not([hidden]) {
  display:flex;justify-content:center;align-items:flex-start;overflow:hidden;background:#19191924;
 }
 #source-workbench .public-layout-drop-zone[data-resource-kind="component"][data-valid-drop]::after {

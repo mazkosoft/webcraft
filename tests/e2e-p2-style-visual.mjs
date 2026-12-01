@@ -30,5 +30,16 @@ try{
  await l('.local-shadow-stack [data-css-paint-add="box-shadow"]:visible').click();
  const shadow=await button.evaluate(n=>getComputedStyle(n).boxShadow);assert.notEqual(shadow,'none');
  await p.screenshot({path:out+'/02-button-live-effects.png'});
+ await l('[data-save-look]').click();await l('[data-site-style-name]').fill('暮色按钮');
+ await l('[data-site-style-save]').click();
+ const card=l('.visual-style-card').filter({has:p.getByRole('button',{name:/应用「暮色按钮」/})});
+ await card.waitFor();await card.getByLabel('暮色按钮的默认用途').selectOption('button');
+ assert.match(await button.evaluate(n=>getComputedStyle(n).backgroundImage),/214, 190, 145/,'linked sample must keep the saved paint');
+ await l('#source-web-design').click();await l('#source-frame[data-preview-ready=true]').waitFor();
+ await l('.dom-quick-add > summary').click();await l('[data-quick-add=button]').click();
+ const other=f.getByRole('button',{name:'主按钮'});await other.waitFor();
+ assert.match(await other.evaluate(n=>getComputedStyle(n).backgroundImage),/214, 190, 145/,'new default button must inherit the saved paint');
+ await p.screenshot({path:out+'/03-new-button-inherits-saved-paint.png'});
+
  console.log('PASS style-board button through visible object shortcuts, three real gradient colors and a visible layer shadow');
 }finally{await b.close();}

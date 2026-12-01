@@ -1733,7 +1733,7 @@ export function bindSourceEditor({saveCanvas,toast}){
   };
   stylePanel.addEventListener('dragstart',startStyleDrag);
   resourcePanel.addEventListener('dragstart',startStyleDrag);
-  const finishResourceDrag=()=>{if(draggedResource?.kind==='style')workspace?.clearResourceDrop();draggedResource=null;layoutDropZone.hidden=true;layoutDropZone.removeAttribute('data-valid-drop');};
+  const finishResourceDrag=()=>{if(draggedResource&&(draggedResource.kind==='style'||draggedResource.kind==='component'))workspace?.clearResourceDrop();draggedResource=null;layoutDropZone.hidden=true;layoutDropZone.removeAttribute('data-valid-drop');};
   resourcePanel.addEventListener('dragend',finishResourceDrag);
   stylePanel.addEventListener('dragend',finishResourceDrag);
   layoutDropZone.ondragover=event=>{
@@ -1744,6 +1744,11 @@ export function bindSourceEditor({saveCanvas,toast}){
    layoutDropZone.toggleAttribute('data-valid-drop',!!point);
    if(draggedResource.kind==='style'&&point)workspace?.previewStyleDrop(event.clientX,event.clientY,event.shiftKey);
    if(draggedResource.kind==='component'&&point){
+    if(event.shiftKey&&draggedResource.geometry?.kind==='snapshot'){
+     layoutDropZone.dataset.resourceKind='component-flow';workspace?.previewStyleDrop(event.clientX,event.clientY,true);return;
+    }
+    if(layoutDropZone.dataset.resourceKind==='component-flow')workspace?.clearResourceDrop();
+    layoutDropZone.dataset.resourceKind='component';
     const canvas=$('#source-frame'),scale=canvas.getBoundingClientRect().width/canvas.offsetWidth;
     const box=layoutDropZone.getBoundingClientRect();
     const {w,h}=draggedResource.geometry;
@@ -1763,7 +1768,21 @@ export function bindSourceEditor({saveCanvas,toast}){
    if(kind==='style'){workspace.dropStyle(id,event.clientX,event.clientY,event.shiftKey);return;}
    if(kind==='asset'){await workspace.insertAsset(id,point);return;}
    try{
-    const {key}=await commitM5Change(independent?'放置独立结构副本':'放置共享组件',p=>addInstance(p,path,id,{...point,linked:!independent}));
+    const flowRequested=event.shiftKey&&project.components.find(component=>component.id===id)?.template.element.kind==='snapshot';
+    const flow=flowRequested?await workspace.resolveResourceFlowDrop(event.clientX,event.clientY):null;
+    if(project!==owner||project.entry!==path)return;
+    if(flowRequested&&!flow){onError(Error('此处没有可安全保存的流式落点，未插入组件。'));return;}
+    const {key}=await commitM5Change(independent?'放置独立结构副本':'放置共享组件',p=>{
+     const result=addInstance(p,path,id,{...point,linked:!independent});
+     if(flow){
+      const patches=p.patches[path],patch=patches[result.key];
+      if(flow.target!=='body')patch.element.parent=flow.target;
+      patch.element.x=0;patch.element.y=0;
+      patch.css={...patch.css,position:'relative',left:'auto',top:'auto','max-width':'100%'};
+      if(flow.order.length>1)(patches[flow.target]??={}).domOrder=flow.order.map(key=>key==='@resource-new'?result.key:key);
+     }
+     return result;
+    });
     if(project===owner&&project.entry===path){
      if($('#source-frame').dataset.previewReady)workspace?.selectLayer(key);
      else pendingSelection={key};
@@ -2795,8 +2814,13 @@ export function bindSourceEditor({saveCanvas,toast}){
  <p id="sample-type-note" style="font-size:13px;color:#505b51;margin:0">注释说明细节，不抢主要内容。</p>
 </section>
 </main>`:'';
-  const markup=content.replace(/(<[a-z]+(?: data-style-swatch)? id="([a-z-]+)") style="([^"]+)"/g,'$1');
-  const rules=[...content.matchAll(/id="([a-z-]+)" style="([^"]+)"/g)].map(([,id,css])=>`:where(#${id}){${css}}`).join('');
+  // Only generated examples are normalized. Their paint must be a low-
+  // specificity default so a saved reusable style can replace it, even on a
+  // semantic button where type="button" follows its id.
+  const exampleRules=[];
+  const markup=content.replace(/(<[a-z]+(?: data-style-swatch)? id="([a-z-]+)"(?: type="button")?) style="([^"]+)"/g,
+   (_html,start,id,css)=>{exampleRules.push(`:where(#${id}){${css}}`);return start;});
+  const rules=exampleRules.join('');
   return encode(new TextEncoder().encode('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>网站样式画板</title>'+(rules?'<style>'+rules+'</style>':'')+'</head><body>'+markup+'</body></html>'));
  }
  async function refreshM6Recent(){

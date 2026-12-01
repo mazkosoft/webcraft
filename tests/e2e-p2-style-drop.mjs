@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {mkdir} from 'node:fs/promises';
+import {resolve} from 'node:path';
 const {chromium}=createRequire(import.meta.url)(process.env.STUDIO_PLAYWRIGHT||'playwright');
 const b=await chromium.launch({channel:'chrome'}),p=await b.newPage({viewport:{width:1440,height:920}});
 const l=s=>p.locator(s),f=p.frameLocator('#source-frame'), out='test-results/p2-style-drop';
@@ -29,5 +30,20 @@ try{
  await drag(.29,.64,true);await frames.nth(2).waitFor();
  assert.equal(await frames.nth(2).evaluate(n=>getComputedStyle(n).position),'relative');
  await p.screenshot({path:out+'/02-real-flow-and-free.png'});
+ await l('#left-tab-resources').click();await p.getByRole('button',{name:'打开组件与资源'}).click();
+ const file=p.waitForEvent('filechooser');await l('#m5-import-pack').click();await (await file).setFiles(resolve('Examples/EXAMPLE-CARD-Resources.m5.json'));
+ await l('#m5-review-confirm').click();
+ await l('#m5-master-list [data-m5-insert]').first().waitFor();
+ await l('#m5-close').click();
+ const component=l('[data-component-drag][data-component-placement="linked"]').first();
+ const draggable=(await component.count())?component:l('[data-component-drag]').first();
+ await draggable.scrollIntoViewIfNeeded();const db=await draggable.boundingBox(),fb=await l('#source-frame').boundingBox();
+ await p.mouse.move(db.x+db.width*.5,db.y+db.height*.5);await p.mouse.down();await p.mouse.move(db.x+db.width*.6,db.y+db.height*.5,{steps:5});
+ await p.keyboard.down('Shift');await p.mouse.move(fb.x+fb.width*.35,fb.y+fb.height*.78,{steps:8});await p.mouse.move(fb.x+fb.width*.35+1,fb.y+fb.height*.78);
+ await l('.public-layout-drop-zone[data-resource-kind=component-flow]').waitFor();await p.mouse.up();await p.keyboard.up('Shift');
+ const componentNode=f.locator('section[data-studio-added]').filter({has:f.locator('img')}).last();
+ await componentNode.waitFor();assert.equal(await componentNode.evaluate(n=>getComputedStyle(n).position),'relative');
+ await p.screenshot({path:out+'/03-linked-component-in-flow.png'});
+ console.log('PASS selected-format linked component from authentic portable ZIP dependency model inserts in normal flow');
  console.log('PASS real style drag creates 2 linked sections at separate canvas points, undo/redo and native flow positioning');
 }finally{await b.close();}

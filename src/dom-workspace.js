@@ -1630,10 +1630,20 @@ geometry.remove();appearanceRoot.remove();const selectionPath=document.createEle
   command(action,data);
  }
  let pendingStyleDrop=null;
+ const flowResourceDrops=new Map();
  return {creationMode,creationDispatch,openResponsiveAudit,openGuideCategory(category){
   if(category==='interaction')openProfessional('interaction');
   else if(category==='appearance'){layout.show('properties');setCategory('appearance');}
- },clearResourceDrop(){command('resource-drop-clear');},previewStyleDrop(x,y,flow=false){
+ },clearResourceDrop(){command('resource-drop-clear');},resolveResourceFlowDrop(x,y){
+  const rect=frame.getBoundingClientRect(),scale=rect.width/frame.offsetWidth;
+  if(!ready||!scale||sharedStyles.active||viewportControl.size().local)return Promise.resolve(null);
+  const request=crypto.randomUUID(),projectId=getProject().id;
+  return new Promise(resolve=>{
+   const timer=setTimeout(()=>{flowResourceDrops.delete(request);resolve(null);},1200);
+   flowResourceDrops.set(request,d=>{clearTimeout(timer);resolve(page===d.page&&getProject().id===projectId?d.placement?.flow||null:null);});
+   command('style-drop-target',{request,flow:true,x:(x-rect.left)/scale,y:(y-rect.top)/scale});
+  });
+ },previewStyleDrop(x,y,flow=false){
   const rect=frame.getBoundingClientRect(),scale=rect.width/frame.offsetWidth;
   if(!ready||!scale||sharedStyles.active||viewportControl.size().local)return;
   command('style-drop-target',{preview:true,flow,x:(x-rect.left)/scale,y:(y-rect.top)/scale});
@@ -1663,6 +1673,7 @@ geometry.remove();appearanceRoot.remove();const selectionPath=document.createEle
  return {x:Math.round((x-rect.left)/scale+scroll.x),y:Math.round((y-rect.top)/scale+scroll.y)};
  },pending:()=>transforming||!!adjusting||sharedStyles.pending,flush(){sharedStyles.flush();if(!ready)return Promise.resolve();return new Promise(resolve=>{const id=crypto.randomUUID(),timer=setTimeout(()=>{flushes.delete(id);resolve();},2000);flushes.set(id,()=>{clearTimeout(timer);resolve();});command('flush',{request:id});});},destroy(){window.removeEventListener('keydown',escapeStyleGradient,true);viewObserver.disconnect();delete root.dataset.canvasLoading;professionalViewport.removeEventListener('change',placeProfessionalTabs);professionalWindows.destroy();compactFooter.removeEventListener('change',packFooter);balancedFooter.removeEventListener('change',packFooter);shortDesktop.removeEventListener('change',syncInspectorPriority);responsiveAudit.clear();root.classList.remove('is-comparing');designSession.clear('html');feedbackDestroyed=true;for(const family of familyButtons)family.destroy();cancelAnimationFrame(feedbackFrame);root.removeEventListener('click',sharedReset,true);cancelColorSample();document.removeEventListener('keydown',sampleEscape,true);designerHelp.destroy();imageAssets.clear();contextProperties.destroy();sharedStyles.destroy();structureInspector.destroy();appearanceLayers.destroy();workflow.destroy();root.removeEventListener('change',commitFocus);root.removeEventListener('focusin',focusInput);root.removeEventListener('change',protectChange,true);precisionUI.destroy();finishCopy(false);gradientEditor.destroy();colorInputs.destroy();colorPicker.destroy();choices.destroy();stopMenus();appearanceDetailObserver.disconnect();parameterModules.destroy();stopScrub();layout.destroy();viewportControl.destroy();root.removeEventListener('change',geometryChange);root.removeEventListener('click',click);document.removeEventListener('keydown',escapeLayerDrag,true);document.removeEventListener('keydown',keydown,true);document.removeEventListener('keyup',keyup,true);for(const done of flushes.values())done();flushes.clear();for(const pending of captureRequests.values()){clearTimeout(pending.timeout);pending.reject(Error('画布已关闭'));}captureRequests.clear();},receive(d){
  if(d.type==='source-style-drop-target'){
+  const resolveFlow=flowResourceDrops.get(d.request);if(resolveFlow){flowResourceDrops.delete(d.request);resolveFlow(d);return;}
   if(pendingStyleDrop?.request!==d.request)return;
   const target=pendingStyleDrop;pendingStyleDrop=null;
   if(target.page!==page)return;
