@@ -117,7 +117,8 @@ export function mountLeftDock({files,layers,styles,onShowStyles,onLeaveStyles,ge
  }
  function card(row,button,item){
   const caption=document.createElement('span');
-  caption.textContent=item.name;
+  caption.className='resource-name';caption.textContent=item.name;caption.title=item.name;
+  button.title=[item.name,button.title].filter(Boolean).join(' · ');
   button.className='resource-card';
   const personal=item.pack,master=item.template?item:personal?.components?.[0];
   button.replaceChildren(thumbnail(master,item.rule||personal?.styles?.[0],item.asset,personal?.files||getProject().files,item.regionIds?item:null),caption);

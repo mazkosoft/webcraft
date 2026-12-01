@@ -333,8 +333,7 @@
 #source-workbench :is(.left-paths,.left-resources){padding:8px}
 #source-workbench :is(.left-paths,.left-resources) p{margin:4px 0 8px}
 #source-workbench .left-resources ul{list-style:none;padding:0;margin:0}
-#source-workbench :is(.left-paths,.left-resources li)>button{display:block;width:100%;text-align:left}
-#source-workbench .left-paths button[aria-pressed=true]{background:var(--work-hover)}
+#source-workbench :is(.left-paths,.left-resources li)>button{width:100%;text-align:left}
 #source-workbench .visual-style-card>button:first-child:disabled{opacity:1;cursor:default}
 #source-workbench .visual-style-card>button:first-child:disabled>span:last-child{color:var(--work-secondary)}
 #dom-frame-preset{display:block;max-width:210px;width:100%;margin:4px 0 0}
@@ -472,17 +471,22 @@
 #source-workbench .left-resources .resource-thumbnail {min-height:var(--thumbnail-size,44px)}
 #source-workbench .left-resources .resource-thumbnail img {height:var(--thumbnail-size,44px)}
 #source-workbench .left-resources ul.resource-list-view {grid-template-columns:minmax(0,1fr)}
-#source-workbench .left-resources .resource-list-view .resource-card {grid-template-columns:36px minmax(0,1fr);align-items:center;text-align:left}
-#source-workbench .left-resources .resource-list-view .resource-thumbnail {min-height:28px}
-#source-workbench .left-resources .resource-list-view img {height:28px}
-
 #source-workbench .left-resources li {position:relative;min-width:0}
 #source-workbench .left-resources li > .resource-favorite {
- position:absolute;top:4px;right:4px;width:24px;min-height:24px;padding:0;display:grid;place-items:center;
- background:var(--work-header);border-radius:4px
+ position:absolute;inset-block-start:4px;inset-inline-end:4px;width:24px;min-height:24px;padding:0;
+ display:grid;place-items:center;background:var(--work-header);border-radius:3px
 }
 #source-workbench .left-resources .resource-favorite[aria-pressed=true] svg {fill:currentColor}
-#source-workbench .left-resources .resource-list-view .resource-card {padding-right:32px}
+#source-workbench .left-resources .resource-list-view li {
+ display:grid;grid-template-columns:minmax(0,1fr) 28px;align-items:center;gap:4px;
+ border-bottom:1px solid var(--work-line)
+}
+#source-workbench .left-resources .resource-list-view .resource-card {
+ grid-template-columns:34px minmax(0,1fr);align-items:center;gap:7px;text-align:left;background:transparent
+}
+#source-workbench .left-resources .resource-list-view .resource-thumbnail {min-height:24px}
+#source-workbench .left-resources .resource-list-view img {height:24px}
+#source-workbench .left-resources .resource-list-view .resource-favorite{position:static;width:28px;min-height:26px;background:transparent}
 
 /* WEBCRAFT_UX_SEED_01 — first-pass compact desktop presentation. */
 #source-workbench .ux-task-shortcuts:not([hidden]){display:flex;align-items:center;gap:3px;min-width:0}

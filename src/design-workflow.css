@@ -159,17 +159,17 @@
 #source-workbench .layout-grid-options label {display:grid;grid-template-columns:1fr;gap:5px;position:relative}
 #source-workbench .layout-grid-options label small {position:absolute;right:6px;bottom:4px;pointer-events:none}
 #source-workbench .layout-grid-options [data-layout-auto] {grid-column:1/-1;min-height:29px}
-#source-workbench .layout-align-workspace {display:grid;grid-template-columns:112px minmax(0,1fr);gap:7px;align-items:start}
-#source-workbench .layout-align-matrix {display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:3px;width:112px;height:112px;box-sizing:border-box;border-radius:4px;padding:6px;background:#1c1c1c;border:1px solid #4a4a4a}
+#source-workbench .layout-align-workspace {display:flex;flex-wrap:wrap;gap:7px 10px;align-items:flex-start}
+#source-workbench .layout-align-matrix {display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:3px;width:112px;height:112px;flex:0 0 112px;box-sizing:border-box;border-radius:4px;padding:6px;background:#1c1c1c;border:1px solid #4a4a4a}
 #source-workbench .layout-align-matrix button {display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;height:auto;padding:0;background:var(--ui-toolbar);border:1px solid #3d3d3d}
 #source-workbench .layout-align-matrix button span {width:8px;height:8px;border-radius:1px;background:#999}
 #source-workbench .layout-align-matrix button[aria-pressed=true] {background:var(--ui-selected);border-color:#7e7e7e}
 #source-workbench .layout-align-matrix button[aria-pressed=true] span {background:#d4d4d4}
-#source-workbench .layout-align-help {min-width:0}
-#source-workbench #source-workbench .layout-axis {display:block;margin:0}
-#source-workbench .layout-axis>span {display:block;color:#ababab;font-size:10px;margin:0 0 5px}
+#source-workbench .layout-align-help {flex:1 1 120px;min-width:0}
+#source-workbench .layout-axis {display:block;margin:0}
+#source-workbench .layout-axis>span {display:block;color:var(--work-secondary,#ababab);font-size:var(--chrome-meta,11px);margin:0 0 5px}
 #source-workbench .layout-axis>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
-#source-workbench .layout-axis button {height:27px;min-height:27px;padding:0 3px;font-size:10px}
+#source-workbench .layout-axis button {min-height:28px;padding:0 4px;font-size:var(--chrome-meta,11px);white-space:nowrap}
 #source-workbench .layout-wrap {padding:10px 0 0}
 #source-workbench .layout-wrap label {font-size:11px}
 #source-workbench .layout-gap-presets {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-bottom:9px}
@@ -1420,11 +1420,11 @@
 #source-workbench .visual-style-create[open] button{margin-top:6px}
 #source-workbench .visual-style-library .site-style-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:7px}
 #source-workbench .visual-style-library .site-style-list>p{grid-column:1/-1;color:var(--ui-muted);margin:6px 0}
-#source-workbench .visual-style-card{border:1px solid var(--ui-separator);border-radius:4px;min-width:0}
-#source-workbench .visual-style-card>button:first-child{display:grid;width:100%;gap:4px;min-width:0;text-align:left;border:0;padding:5px}
+#source-workbench .visual-style-card{border:0;border-bottom:1px solid var(--ui-separator);border-radius:2px;min-width:0}
+#source-workbench .visual-style-card>button:first-child{display:grid;width:100%;gap:4px;min-width:0;text-align:left;border:0;padding:5px;background:transparent}
 #source-workbench .visual-style-card>button:first-child>span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#source-workbench .visual-style-card .site-style-preview{height:44px;width:auto;display:grid;place-content:center;color:var(--ui-text);background-color:var(--ui-input);font-size:22px}
-#source-workbench .visual-style-card .visual-style-detail{display:block;width:100%;border:0;border-top:1px solid var(--ui-separator);min-height:24px;color:var(--ui-muted)}
+#source-workbench .visual-style-card .site-style-preview{height:44px;width:auto;display:grid;place-content:center;color:var(--ui-text);background-color:var(--ui-input);font-size:22px;border:1px solid var(--ui-separator);border-radius:2px}
+#source-workbench .visual-style-card .visual-style-detail{display:block;width:100%;border:0;min-height:24px;color:var(--ui-muted);background:transparent}
 #source-workbench .site-style-status:empty{display:none}
 
 .guided-template-picker nav{display:flex;gap:6px;padding:0 18px 10px}

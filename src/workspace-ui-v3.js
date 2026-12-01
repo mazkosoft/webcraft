@@ -27,10 +27,10 @@ export function mountPageNavigator(select){
   const active=document.activeElement?.dataset?.pageKey;
   const fragment=document.createDocumentFragment();let group;
   for(const row of rows){
-   if(row.group&&group!==row.group){const title=document.createElement('div');title.className='v3-page-group';title.textContent=row.group;title.setAttribute('role','presentation');fragment.append(title);}
+   if(row.group&&group!==row.group){const title=document.createElement('div');title.className='v3-page-group';title.textContent=row.group;title.title=row.group;title.setAttribute('role','presentation');fragment.append(title);}
    group=row.group;
-   const button=document.createElement('button');button.type='button';button.dataset.pageKey=row.key;button.setAttribute('role','option');button.setAttribute('aria-selected',String(row.key===select.value));button.disabled=select.disabled||row.disabled;button.tabIndex=row.key===select.value?0:-1;button.title=row.key;
-   button.innerHTML=icon('file',16);const label=document.createElement('span');label.textContent=row.label;button.append(label);
+   const button=document.createElement('button');button.type='button';button.dataset.pageKey=row.key;button.setAttribute('role','option');button.setAttribute('aria-selected',String(row.key===select.value));button.disabled=select.disabled||row.disabled;button.tabIndex=row.key===select.value?0:-1;button.title=row.label===row.key?row.label:row.label+' · '+row.key;
+   button.innerHTML=icon('artboard',16);const label=document.createElement('span');label.textContent=row.label;button.append(label);
    button.onclick=()=>{if(select.disabled||row.disabled)return;if(select.value!==row.key){select.value=row.key;select.dispatchEvent(new Event('change',{bubbles:true}));}refresh();};fragment.append(button);
   }
   list.replaceChildren(fragment);list.hidden=select.hidden||!rows.length;

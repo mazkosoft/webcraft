@@ -9,6 +9,50 @@ const url=process.env.STUDIO_URL||process.env.WEBCRAFT_TEST_URL;
 const open=async()=>{const page=await browser.newPage({viewport:{width:1500,height:940}});page.setDefaultTimeout(8000);await page.goto(url);return page};
 const make=page=>{const p=s=>page.locator(s),f=()=>page.frameLocator('#source-frame'),ready=()=>p('#source-frame[data-preview-ready=true]').waitFor();return {p,f,ready}};
 const tests=[
+ ['E5–E6: compact catalog rows, path focus and narrow distribution work in the actual editor',async()=>{
+  const page=await open(),{p,ready,f}=make(page);
+  try{
+   await page.setViewportSize({width:1440,height:900});
+   await p('#source-folder').setInputFiles(resolve('qa/evidence/e0-e1/art-studio'));await ready();
+   const hero=p('[data-dom-select="#hero"]');await hero.click();await p('.edit-target-summary[data-target-key="#hero"]').waitFor();
+   const rows=p('.v3-page-list>button:not(:disabled)');
+   assert.ok(await rows.count()>1);
+   const pageName=await rows.first().locator('span').textContent();
+   assert.ok((await rows.first().getAttribute('title')).includes(pageName));
+   await rows.first().focus();await rows.first().press('End');assert.equal(await rows.last().evaluate(e=>e===document.activeElement),true);
+   const locked=p('[data-dom-lock="#hero"]');
+   await locked.click();await page.waitForFunction(()=>document.querySelector('[data-dom-lock="#hero"]')?.getAttribute('aria-pressed')==='true');
+   await locked.click();await page.waitForFunction(()=>document.querySelector('[data-dom-lock="#hero"]')?.getAttribute('aria-pressed')==='false');
+   const hidden=p('[data-dom-hidden="#hero"]'),eye=await hidden.locator('path').getAttribute('d');
+   await hidden.click();await page.waitForFunction(()=>document.querySelector('[data-dom-hidden="#hero"]')?.getAttribute('aria-pressed')==='true');
+   assert.notEqual(await hidden.locator('path').getAttribute('d'),eye);
+   await hidden.click();await page.waitForFunction(()=>document.querySelector('[data-dom-hidden="#hero"]')?.getAttribute('aria-pressed')==='false');
+   await p('#left-tab-resources').click();
+   await p('#left-panel-resources button[aria-label="列表视图"]').click();
+   const tile=p('#left-panel-resources .resource-list-view li').first();await tile.waitFor();await tile.scrollIntoViewIfNeeded();
+   const r=await tile.evaluate(el=>{const [action,star]=el.children,a=action.getBoundingClientRect(),b=star.getBoundingClientRect();return {title:action.title,name:action.querySelector('.resource-name')?.textContent,a:a.right,b:b.left,hit:star.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))};});
+   assert.ok(r.name&&r.title.includes(r.name)&&r.a<=r.b&&r.hit,JSON.stringify(r));
+   await tile.locator('.resource-favorite').click();assert.equal(await tile.locator('.resource-favorite').getAttribute('aria-pressed'),'true');
+   await p('#left-tab-pages').click();await hero.click();
+   await p('button[data-category=layout]').click();
+   const sp=await p('.splitter-right').boundingBox();await page.mouse.move(sp.x+sp.width/2,sp.y+62);await page.mouse.down();await page.mouse.move(sp.x+sp.width/2+140,sp.y+62,{steps:8});await page.mouse.up();
+   const panel=p('.visual-layout-panel');const axis=panel.locator('.layout-axis');await axis.scrollIntoViewIfNeeded();
+   const layout=await axis.evaluate(el=>{const m=el.closest('.layout-align-workspace').querySelector('.layout-align-matrix'),a=m.getBoundingClientRect(),b=el.getBoundingClientRect();
+    const c=document.createElement('canvas').getContext('2d'),buttons=[...el.querySelectorAll('button')].map(n=>{const s=getComputedStyle(n),box=n.getBoundingClientRect();c.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;return {font:parseFloat(s.fontSize),space:box.width-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight)-parseFloat(s.borderLeftWidth)-parseFloat(s.borderRightWidth)-c.measureText(n.textContent).width,height:box.height};});return {below:b.top>=a.bottom,display:getComputedStyle(el).display,group:getComputedStyle(el.querySelector('div')).display,buttons};});
+   assert.ok(layout.below&&layout.display==='block'&&layout.group==='grid'&&layout.buttons.every(i=>i.space>=0&&i.height>=27&&i.font>=11),JSON.stringify(layout));
+   const group=p('.dom-canvas-bar .canvas-settings'), m=await group.boundingBox(), bar=await p('.dom-canvas-bar').boundingBox();assert.ok(Math.abs(m.x+m.width/2-(bar.x+bar.width/2))<=2);
+   const out=resolve('test-results/e5-e6');await mkdir(out,{recursive:true});await page.screenshot({path:resolve(out,'narrow-spacing-and-status.png')});
+   await p('#source-close').click();await p('#home-open-paste').click();
+   const fullName='Extremely long imported Bézier path for verifying the visible and keyboard-operable narrow paths list';
+   await p('#source-paste-text').fill('<svg width="180" height="140"><path id="ink" aria-label="'+fullName+'" d="M 8 12 L 90 90" stroke="black"/></svg>');await p('#source-paste-import').click();await ready();
+   await p('#left-tab-paths').click();
+   const path=p('[data-path-layer="#ink"]');await path.waitFor();assert.ok(await path.locator('.path-name').count());
+   assert.ok((await path.getAttribute('title')).includes(await path.locator('.path-name').textContent()));
+   await path.focus();await path.press('Enter');await page.waitForFunction(()=>document.querySelector('[data-path-layer="#ink"]')?.getAttribute('aria-pressed')==='true');
+   await f().locator('studio-overlay [data-handle=native-point]').first().waitFor();
+  }finally{await page.close()}
+ }],
+
  ['E4: text and paragraph controls read in the same order and retain real editing across the professional window',async()=>{
   const page=await open(),{p,f,ready}=make(page);
   try{
@@ -359,6 +403,6 @@ const tests=[
  }]
 ];
 let failed=0;
-try{for(const [name,run] of tests)try{await run();console.log('PASS',name)}catch(e){failed++;console.error('FAIL',name,e.message)}}
+try{for(const [name,run] of tests)try{await run();console.log('PASS',name)}catch(e){failed++;console.error('FAIL',name,e.stack)}}
 finally{await browser.close()}
 if(failed)process.exitCode=1;
