@@ -788,11 +788,12 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  nativeMove.innerHTML='<label for="dom-move-native-target">移入页面区域</label><select id="dom-move-native-target" aria-label="选择页面区域" disabled><option value="">先选择新增的布局容器</option></select><button type="button" id="dom-move-native-apply" disabled>移动</button><p>所有宽度都会按目标区域重新排列。</p>';
  groupMove.after(nativeMove);
  const nativeSelect=nativeMove.querySelector('select'),nativeApply=nativeMove.querySelector('button');
+ let nativeMoveTicket=0,nativeMoveReady=false;
  moveDisclosure.addEventListener('toggle',()=>{if(moveDisclosure.open)refreshContainerMove();});
  refreshContainerMove=()=>{
   const choices=nativeDOMDestinations(nodes,getProject().patches?.[page]||{},selected),was=nativeSelect.value;
   nativeMove.hidden=!choices.length;
-  if(!moveDisclosure.open&&nodes.length>150){
+  if(!nativeMoveReady||!moveDisclosure.open&&nodes.length>150){
    nativeSelect.disabled=nativeApply.disabled=true;
    return;
   }
@@ -831,7 +832,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  });
  nativeApply.onclick=()=>{
   const key=selected[0],target=nativeSelect.value;
-  if(!key||!target)return;
+  if(!nativeMoveReady||!key||!target)return;
   moveNative(key,target);
  };
  refreshContainerMove();
@@ -1521,6 +1522,7 @@ geometry.remove();appearanceRoot.remove();const selectionPath=document.createEle
    capturePageView();
    if(ready&&synchronizedPageView&&lastReadyPage!==getProject().editorStylePage)synchronizedPageView=currentObservation();
   }
+  nativeMoveTicket++;nativeMoveReady=false;nativeSelect.value='';refreshContainerMove();
   pendingWidthSource=null;responsiveAudit.clear();comparing=false;root.classList.remove('is-comparing');ready=false;lastSelectionInfo=null;bounds=null;setInspectorSelectionAvailable(false);syncReferenceTools();root.dataset.canvasLoading='true';syncCanvasView();},verifyBindings:async()=>{if(!ready)throw Error('画布尚未加载完成');await new Promise(resolve=>{const id=crypto.randomUUID();const timer=setTimeout(resolve,3000);flushes.set(id,()=>{clearTimeout(timer);resolve();});command('flush',{request:id});});if(structureInspector.issues.length)throw Error('有 '+structureInspector.issues.length+' 处失效修改，请先在结构诊断中处理');},refreshPrecision:()=>precisionUI.replace(getProject().editorPrecision),currentPage:()=>page,appearanceSelection:key=>!sharedStyles?.active&&selected.length===1&&selected[0]===key?appearanceLayers?.target||null:null,insertAsset,insertQuick:kind=>command('insert-quick',{kind}),showPanel:(id)=>layout.show(id),editPatch(key,patch){const next=structuredClone(getProject().patches[page]||{});next[key]=patch;updatePatches(next);},viewportWidth:()=>viewportControl.size().width,selectLayer:key=>command('select',{key,reveal:true}),canvasDropPoint(x,y){
  const rect=frame.getBoundingClientRect(),scale=rect.width/frame.offsetWidth;
  if(!ready||!scale||x<rect.left||x>rect.right||y<rect.top||y>rect.bottom)return null;
@@ -1559,7 +1561,13 @@ geometry.remove();appearanceRoot.remove();const selectionPath=document.createEle
    if(pageChanged&&synchronizedPageView&&page!==getProject().editorStylePage)command('restore-scroll',synchronizedPageView.documentScroll);
    reselect.forEach((key,i)=>command('select',{key,add:i>0}));
   }
+  // Wait for the new iframe's rebuilt tree and restored selection before
+  // exposing a destination from the previous preview.
+  command('native-move-tree',{ticket:nativeMoveTicket});
  }
+  if(d.type==='source-structure-ready'&&d.ticket===nativeMoveTicket){
+   nativeMoveReady=true;refreshContainerMove();return;
+  }
   if(d.type==='source-responsive-audit'){responsiveAudit.receive(d);return;}
   if(d.type==='source-view'){scroll=d.scroll||scroll;precisionUI.receiveScroll(scroll);}if(d.type==='source-guide')precisionUI.guide(d,!!d.preview);
   if(d.type==='source-flushed'){flushes.get(d.request)?.();flushes.delete(d.request);}

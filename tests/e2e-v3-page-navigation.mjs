@@ -28,6 +28,11 @@ for (const channel of (process.env.WEBCRAFT_CHANNEL || 'chrome,msedge').split(',
   const ready = () => page.locator('#source-frame[data-preview-ready=true]').waitFor();
   const file = page.locator('#source-file');
   const artboard = page.locator('#source-entry');
+  const viewPage = async path => {
+   const tab=page.locator('#left-tab-pages');
+   if(await tab.getAttribute('aria-selected')!=='true')await tab.click();
+   await page.locator('.v3-page-list [data-page-key='+JSON.stringify(path)+']').click();
+  };
   const title = async name => {
    await page.frameLocator('#source-frame').getByRole('heading', { name, exact: true }).waitFor();
    await ready();
@@ -129,7 +134,7 @@ for (const channel of (process.env.WEBCRAFT_CHANNEL || 'chrome,msedge').split(',
   await page.locator('#dom-zoom').click();
   const workObservation=await observe({x:92,y:155});
   await scrollIn('work.html',140);
-  await artboard.selectOption('index.html');
+  await viewPage('index.html');
   await title('Home');
   assert.equal(await width.inputValue(),'1024');
   await page.waitForFunction(()=>document.querySelector('#source-active-target')?.textContent.includes('Home'));
@@ -138,7 +143,7 @@ for (const channel of (process.env.WEBCRAFT_CHANNEL || 'chrome,msedge').split(',
   const homeObservation=await observe({x:375,y:285});
   await scrollIn('index.html',260);
   await syncViews.check();
-  await artboard.selectOption('work.html');
+  await viewPage('work.html');
   await title('Work');
   assert.equal(await width.inputValue(),'1024');
   await expectScroll('work.html',260);
@@ -147,20 +152,20 @@ for (const channel of (process.env.WEBCRAFT_CHANNEL || 'chrome,msedge').split(',
   assert.equal(await width.inputValue(),'768');
   await expectScroll('work.html',140);
   assert.deepEqual(await observe(),workObservation);
-  await artboard.selectOption('index.html');
+  await viewPage('index.html');
   await title('Home');
   assert.equal(await width.inputValue(),'1024');
   await expectScroll('index.html',260);
   assert.deepEqual(await observe(),homeObservation);
   await page.getByText('项目文件与源码', { exact: true }).click();
   await file.selectOption('site.css');
-  await artboard.selectOption('work.html');
+  await viewPage('work.html');
   await title('Work');
   assert.equal(await file.inputValue(), 'site.css');
   await file.selectOption('index.html');
   await title('Home');
   assert.equal(await artboard.inputValue(), 'index.html');
-  await artboard.selectOption('work.html');
+  await viewPage('work.html');
   await title('Work');
   assert.equal(await file.inputValue(), 'work.html');
   const code = page.locator('#source-code');
@@ -200,10 +205,10 @@ for (const channel of (process.env.WEBCRAFT_CHANNEL || 'chrome,msedge').split(',
   }
   await page.locator('[data-dom-select="#inside"]').click();
   await page.locator('[data-dom-layer="#inside"][aria-selected=true]').waitFor();
-  await artboard.selectOption('index.html');
+  await viewPage('index.html');
   await title('Home');
   await activeScope.filter({hasText:'网页'}).waitFor({state:'attached'});
-  await artboard.selectOption('work.html');
+  await viewPage('work.html');
   await title('Selected work');
   await activeScope.filter({hasText:'inner'}).waitFor();
   await page.locator('[data-dom-layer="#inside"][aria-selected=true]').waitFor();
@@ -233,14 +238,14 @@ for (const channel of (process.env.WEBCRAFT_CHANNEL || 'chrome,msedge').split(',
   await page.locator('#source-web-design').click();
   await title('Selected work');
   assert.equal(await artboard.inputValue(), 'work.html');
-  await artboard.selectOption('index.html');
+  await viewPage('index.html');
   await title('Home');
   const original=page.frameLocator('#source-frame').getByRole('heading',{name:'Home',exact:true});
   await original.click();
   const pagePoint=node=>{const rect=node.getBoundingClientRect();return {x:rect.left+scrollX,y:rect.top+scrollY};};
   const origin=await original.evaluate(pagePoint);
   await page.keyboard.press('Control+c');
-  await artboard.selectOption('work.html');
+  await viewPage('work.html');
   await title('Selected work');
   await page.keyboard.press('Control+Shift+v');
   const pasted=page.frameLocator('#source-frame').getByRole('heading',{name:'Home',exact:true});
@@ -307,7 +312,7 @@ for (const channel of (process.env.WEBCRAFT_CHANNEL || 'chrome,msedge').split(',
   assert.equal(await tile.evaluate(node=>node.style.top),savedTop);
   await page.locator('[data-artboard-overview]').click();
   await page.locator('#left-tab-pages').click();
-  await artboard.selectOption('unused.html');
+  await viewPage('unused.html');
   await title('Unused');
   page.once('dialog',dialog=>dialog.accept());
   await page.getByRole('button',{name:'删除当前页面'}).click();
@@ -316,7 +321,7 @@ for (const channel of (process.env.WEBCRAFT_CHANNEL || 'chrome,msedge').split(',
   await page.locator('#source-undo').click();
   await title('Unused');
   await artboard.locator('option[value="unused.html"]').waitFor({state:'attached'});
-  await artboard.selectOption('work.html');
+  await viewPage('work.html');
   await title('Selected work');
   page.once('dialog',dialog=>dialog.accept());
   await page.getByRole('button',{name:'设为网站首页'}).click();
@@ -334,7 +339,7 @@ for (const channel of (process.env.WEBCRAFT_CHANNEL || 'chrome,msedge').split(',
   await page.locator('#source-export-dialog [data-export-cancel]').click();
   await page.locator('#source-undo').click();
   await artboard.locator('option[value="index.html"]').filter({hasText:'Home'}).waitFor({state:'attached'});
-  await artboard.selectOption('projects/detail.html');
+  await viewPage('projects/detail.html');
   await title('Detail');
   await page.locator('#left-tab-pages').click();
   await page.locator('#m5-rename-from').selectOption('projects/detail.html');
@@ -371,7 +376,7 @@ for (const channel of (process.env.WEBCRAFT_CHANNEL || 'chrome,msedge').split(',
   await page.locator('#source-undo').click();
   await artboard.locator('option[value='+JSON.stringify(copyPath)+']').waitFor({state:'detached'});
   await page.locator('#left-tab-pages').click();
-  await artboard.selectOption('index.html');
+  await viewPage('index.html');
   await title('Home');
   page.once('dialog',dialog=>dialog.accept('项目首页'));
   await page.getByRole('button',{name:'修改页面显示名称'}).click();

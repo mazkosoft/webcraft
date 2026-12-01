@@ -813,7 +813,7 @@ async function canvasCreate(tool,{drag=false}={}){
   if(await parentOf(ids[1])!==ids[0]||await parentOf(ids[2])!==ids[1])throw Error('Starter nested layout hierarchy differs from the source model');
   const choose=async (target,sourceId=ids[2])=>{
    const value=JSON.stringify(target),source=JSON.stringify(key(sourceId));
-   await until("document.querySelector('#source-frame')?.dataset.previewReady==='true' && [...document.querySelectorAll('#dom-layers [data-dom-select][aria-pressed=true]')].some(o=>o.dataset.domSelect==="+source+") && [...document.querySelectorAll('#dom-move-native-target option')].some(o=>!o.disabled&&o.value==="+value+")",12000);
+   await until("document.querySelector('#source-frame')?.dataset.previewReady==='true' && document.querySelector('#dom-move-native-target')?.disabled===false && [...document.querySelectorAll('#dom-layers [data-dom-select][aria-pressed=true]')].some(o=>o.dataset.domSelect==="+source+") && [...document.querySelectorAll('#dom-move-native-target option')].some(o=>!o.disabled&&o.value==="+value+")",12000);
    const picked=await evaluate("(()=>{const field=document.querySelector('#dom-move-native-target');field.value="+value+";field.dispatchEvent(new Event('change',{bubbles:true}));return {value:field.value,enabled:!document.querySelector('#dom-move-native-apply').disabled}})()");
    await until("document.querySelector('#dom-move-native-target')?.value==="+value+" && document.querySelector('#dom-move-native-apply')?.disabled===false",9000);
    return picked;
@@ -835,7 +835,21 @@ async function canvasCreate(tool,{drag=false}={}){
   if(!escaped.ok||escaped.mode!=='inside-dom')throw Error('Cancel gesture never reached a valid target '+JSON.stringify(escaped));
   await sleep(200);if(await parentOf(ids[2])!==ids[1])throw Error('Escape still committed a dragged DOM move');
   await click('#source-undo');await untilParent(ids[2],ids[0]);
+  await evaluate(`(()=>{
+   const frame=document.querySelector('#source-frame');
+   window.__nativeMoveAtBoot=null;
+   const watch=new MutationObserver(()=>{
+    if(frame.dataset.previewReady!=='true')return;
+    const target=document.querySelector('#dom-move-native-target');
+    window.__nativeMoveAtBoot={enabled:!target.disabled,selected:target.value};
+    watch.disconnect();
+   });
+   watch.observe(frame,{attributes:true,attributeFilter:['data-preview-ready']});
+  })()`);
   await click('#source-redo');await untilParent(ids[2],ids[1]);
+  await until('window.__nativeMoveAtBoot!==null',9000);
+  const boot=await evaluate('window.__nativeMoveAtBoot');
+  if(boot.enabled)throw Error('Move exposed stale destinations before the refreshed tree and selection were available: '+JSON.stringify(boot));
   await choose('body');await click('#dom-move-native-apply');await untilParent(ids[2],'body');
   await click('#source-undo');await untilParent(ids[2],ids[1]);
   await click('#source-redo');await untilParent(ids[2],'body');
