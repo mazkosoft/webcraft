@@ -1089,8 +1089,29 @@ async function canvasCreate(tool,{drag=false}={}){
   if(!layoutOrder)throw Error('Layout workbench should expose alignment and spacing before grid detail');
   await click('[data-layout-align="4"]');
   await untilFrame("(()=>{const s=getComputedStyle(document.querySelector('.layout'));return s.justifyItems==='center'&&s.alignItems==='center'})()");
+  // The rebuilt iframe can show the restored CSS before the workbench receives
+  // the selected node's Grid metadata. Don't dispatch a change into that gap.
+  await evaluate(`(()=>{
+   const key=${JSON.stringify(key)};
+   window.__gridUndoSelection=null;
+   let fresh=false;
+   const onMessage=e=>{
+    const frame=document.querySelector('#source-frame');
+    if(!frame||e.source!==frame.contentWindow||e.origin!==new URL(frame.src).origin)return;
+    if(e.data?.type==='source-ready'){fresh=true;return;}
+    if(!fresh||e.data?.type!=='source-select'||e.data.selector!==key||
+       !['grid','inline-grid'].includes(e.data.css?.display))return;
+    window.__gridUndoSelection=key;
+    window.removeEventListener('message',onMessage);
+    clearTimeout(timer);
+   };
+   const timer=setTimeout(()=>window.removeEventListener('message',onMessage),12000);
+   window.addEventListener('message',onMessage);
+   return true;
+  })()`);
   await click('#source-undo');
   await untilFrame("(()=>{const s=getComputedStyle(document.querySelector('.layout'));return [s.justifyItems,s.alignItems].join('/')==="+JSON.stringify(oldAlignment)+"})()");
+  await until("window.__gridUndoSelection==="+JSON.stringify(key)+"&&document.querySelector('#source-frame')?.dataset.previewReady==='true'&&document.querySelector('[data-grid-expression=columns]')?.disabled===false",9000);
   const base='minmax(14rem, 2fr) minmax(30%, 1fr)';
   if(!await change(base))throw Error('Imported Grid base track control unavailable');
   await untilFrame("document.querySelector('.layout')?.style.gridTemplateColumns==="+JSON.stringify(base),8500);
