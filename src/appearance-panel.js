@@ -61,8 +61,10 @@ export function createAppearancePanel(root,{get,set,notice,background=()=>{},sha
  const sample=document.createElement('div');sample.className='ux-corner-sample';sample.setAttribute('aria-hidden','true');diagram.append(sample);
  cornerControls.append(uniform,diagram);
  const strokeLine=field('border-style');strokeLine.classList.add('ux-stroke-line');
- fields.append(cornerControls,strokeLine);
- localBackgroundDetails=document.createElement('details');localBackgroundDetails.className='local-background-disclosure';localBackgroundDetails.innerHTML='<summary>多层背景</summary>';
+ strokeLine.firstChild.textContent='描边线型';
+ strokeLine.querySelector('select').setAttribute('aria-label','描边线型');
+ fields.append(strokeLine,cornerControls);
+ localBackgroundDetails=document.createElement('details');localBackgroundDetails.className='local-background-disclosure';localBackgroundDetails.innerHTML='<summary><span>多层背景</span><span class="ux-background-count" aria-hidden="true"></span></summary>';
  localBackgroundRoot=document.createElement('div');localBackgroundRoot.className='css-paint-stack local-background-stack';localBackgroundDetails.append(localBackgroundRoot);section.append(localBackgroundDetails);
  localBackgroundPanel=createCSSPaintPanel(localBackgroundRoot,{properties:['background-image'],get,getComputed:()=>computed,getIdentity:paintIdentity,onError:notice,onGradient:onBackgroundGradient,set:next=>{
   if(!available||multiple||vector||svgCSS||shared())return;
@@ -157,10 +159,14 @@ export function createAppearancePanel(root,{get,set,notice,background=()=>{},sha
  }
  function render(){const own=empty?{}:get(),values=empty?{}:computed;for(const module of modules){module.element.hidden=multiple||(!available&&!(empty&&module.id==='effects'))||module.id==='effects'&&(vector||svgCSS)||module.id==='svgpaint'&&!svgCSS||vector&&['type','spacing','advanced'].includes(module.id);if(module.id==='effects'){const modes=module.element.querySelector('.background-modes');modes.hidden=vector||svgCSS;const image=own['background-image']??values['background-image']??'none',alpha=parseColor(own['background-color']??values['background-color'])?.a??0,mode=image.includes('gradient(')?'gradient':image!=='none'?'image':alpha===0?'none':'solid';for(const b of modes.querySelectorAll('button')){b.disabled=!available;b.setAttribute('aria-pressed',String(b.dataset.backgroundMode===mode));}
  if(localBackgroundDetails){
- const source=String(image);let safe=false;
- try{safe=splitCSSList(source).every(layer=>layer==='none'||/^(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(/i.test(layer)&&!layer.toLowerCase().includes('url(')&&!layer.toLowerCase().includes('var('));}catch{}
+ const source=String(image);let safe=false,layers=[];
+ try{layers=splitCSSList(source);safe=layers.every(layer=>layer==='none'||/^(?:repeating-)?(?:linear|radial|conic)-gradient\s*\(/i.test(layer)&&!layer.toLowerCase().includes('url(')&&!layer.toLowerCase().includes('var('));}catch{}
  localBackgroundDetails.hidden=!available||multiple||vector||svgCSS||shared()||!safe;
- if(!localBackgroundDetails.hidden)localBackgroundPanel.render();
+ if(!localBackgroundDetails.hidden){
+  const count=localBackgroundDetails.querySelector('.ux-background-count'),label=layers.filter(layer=>layer!=='none').length+' 层';
+  if(count.textContent!==label)count.textContent=label;
+  localBackgroundPanel.render();
+ }
  }
  if(paintControls){paintControls.hidden=vector||svgCSS;const preview=paintControls.querySelector('.ux-fill-preview');
  preview.disabled=!available||mode==='image';preview.textContent=empty?'—':mode==='image'?'图片 / 复合背景':mode==='gradient'?'渐变':mode==='none'?'无填充':'填充颜色';

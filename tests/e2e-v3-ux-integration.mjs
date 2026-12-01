@@ -196,6 +196,36 @@ try{
  await cornerEdit.press('Enter');
  await waitStyle('#other','border-top-right-radius','32px');
  assert.equal(await frame.locator('#other').evaluate(el=>getComputedStyle(el).borderTopLeftRadius),'16px');
+ // E2c: line type sits next to its width rather than below unrelated corners.
+ // The native selector remains keyboard-editable, and Undo affects only it.
+ const strokeLine=page.locator('.source-inspector .ux-stroke-line').locator('select');
+ const paints=page.locator('.source-inspector [data-module=effects]');
+ const localDetails=paints.locator('.local-background-disclosure');
+ await strokeLine.focus();
+ const position=await strokeLine.evaluate(el=>{
+  const r=el.getBoundingClientRect(),y=r.top+r.height/2,x=r.left+r.width/2;
+  const mod=el.closest('[data-module=effects]'),c=mod.querySelector('.ux-corner-diagram').getBoundingClientRect();
+  const w=mod.querySelector('[data-css=border-width]').getBoundingClientRect();
+  return {name:el.getAttribute('aria-label'),height:r.height,visible:document.elementFromPoint(x,y)===el,grouped:w.bottom<=r.top+1&&r.bottom<=c.top+1};
+ });
+ await page.screenshot({path:resolve(out,'narrow-stroke-line.png')});
+ assert.deepEqual(position,{name:'描边线型',height:28,visible:true,grouped:true});
+ const savedLine=await strokeLine.inputValue();
+ await strokeLine.press('ArrowDown');
+ await strokeLine.press('Tab');
+ const lineMode=await strokeLine.inputValue();
+ assert.notEqual(lineMode,savedLine);
+ await waitStyle('#other','border-top-style',lineMode);
+ await page.locator('#source-undo').click();
+ await waitStyle('#other','border-top-style',savedLine);
+ assert.equal(await frame.locator('#other').evaluate(el=>getComputedStyle(el).borderTopRightRadius),'32px');
+ await clickCanvas('#card');
+ const layers=localDetails.locator(':scope>summary');
+ assert.equal(await layers.locator('.ux-background-count').textContent(),'0 层');
+ await layers.click();
+ assert.ok(await localDetails.evaluate(el=>el.open));
+ await layers.click();
+
 
  const resized=await page.locator('.splitter-right').boundingBox();assert(resized);
  await page.mouse.move(resized.x+resized.width/2,sy);await page.mouse.down();

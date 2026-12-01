@@ -244,8 +244,22 @@
 }
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-measures>label>.scrub-mark{display:none}
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-measures>label:has(>input[type=number])>[data-parameter-source]{grid-area:1/4;min-width:0;padding-inline:2px}
-#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-stroke-line{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--work-step);margin:0}
-#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-stroke-line [data-css=border-style]{height:var(--work-control);min-height:var(--work-control);width:100%;min-width:0}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-stroke-line{
+ grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--work-gap);margin:0;
+}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-stroke-line select[data-css=border-style]{
+ height:var(--work-control);min-height:var(--work-control);width:100%;min-width:0;
+}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .local-background-disclosure>summary{
+ min-height:var(--work-control);display:flex;align-items:center;gap:var(--work-step);color:var(--work-secondary);cursor:pointer;
+}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .local-background-disclosure>summary::before{
+ content:'▸';width:10px;flex:none;text-align:center;
+}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .local-background-disclosure[open]>summary::before{content:'▾'}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-background-count{
+ margin-inline-start:auto;font-size:var(--chrome-meta);color:var(--work-secondary);
+}
 #source-workbench :is(.source-inspector,.professional-inspector) .ux-corner-sample{height:43px;border:1.5px solid #a4a4a4;background:transparent}
 #source-workbench .source-inspector .inspector-scope-feedback{border:0;border-bottom:1px solid #444;background:transparent;padding:4px 1px;margin:3px 0;gap:4px}
 #source-workbench .source-inspector .inspector-scope-feedback #inspector-scope-badge{background:#3d3d3d;border:0;border-radius:2px;min-width:0;padding:2px 4px;font-size:10px}

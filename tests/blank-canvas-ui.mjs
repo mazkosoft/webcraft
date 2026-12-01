@@ -3058,6 +3058,24 @@ async function canvasCreate(tool,{drag=false}={}){
   if(geometry.unit!=='px'||geometry.height!==28||!geometry.tracks||!geometry.baseline||geometry.grid!=='grid')
    throw Error('1280px geometry fields do not expose a separate aligned unit: '+JSON.stringify(geometry));
   await screenshot('v3-e1-compact-geometry');
+  // Exercise the finished E2 control order at the same real 1280px size
+  // on both desktop browsers. The existing paint and shape fields stay.
+  await click('.source-inspector [data-category=appearance]');
+  await click('.source-inspector [data-css=border-width]');
+  const paint=await evaluate(`(()=>{
+   const host=document.querySelector('.source-inspector');
+   const scope=host.querySelector('[data-module=effects]');
+   const field=scope.querySelector('[data-css=border-style]');
+   const a=scope.querySelector('[data-css=border-width]').getBoundingClientRect();
+   const b=field.getBoundingClientRect(),c=scope.querySelector('.ux-corner-diagram').getBoundingClientRect();
+   return {name:field.getAttribute('aria-label'),height:b.height,
+    grouped:a.bottom<=b.top+1&&b.bottom<=c.top+1,
+    overflow:host.scrollWidth-host.clientWidth,
+    details:scope.querySelector('.local-background-disclosure > summary')?.textContent};
+  })()`);
+  if(paint.name!=='描边线型'||paint.height!==28||!paint.grouped||paint.overflow>1||!/多层背景.*0 层/.test(paint.details))
+   throw Error('1280px appearance inspector should preserve its compact grouped controls: '+JSON.stringify(paint));
+  await screenshot('v3-e2-compact-appearance');
   await send('Emulation.clearDeviceMetricsOverride');
   await screenshot('v3-style-switch-return');
   return {stylesLibraryVisible:true,blankStyleBoard:true,originalPageIntact:true,documentCount:tabs};
