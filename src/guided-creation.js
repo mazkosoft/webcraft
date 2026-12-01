@@ -22,6 +22,15 @@ const siteInstructions={
  delivery:['检查并导出网站','先执行发布前检查，再下载可编辑工程备份与网站 ZIP。工程备份可恢复图层、原资源和历史。','打开发布前检查']
 };
 
+const siteStepCopy={
+ theme:'先存下内容框和主按钮的默认外观。',appearance:'给内容区加一种明显的变化，例如底色或圆角。',
+ components:'同一个组件放进两页，再尝试只改一个实例。',
+ responsive:'逐个检查三种宽度。有横向溢出时，先调整再重查。',
+ interaction:'选中一个对象，设置悬停或点击效果，再到预览里亲手试。',
+ delivery:'先检查，再保留可编辑工程，最后下载访客可打开的网站。'
+};
+const checkDevices={desktop:['桌面',1440],tablet:['平板',768],mobile:['手机',390]};
+const deliveryLabels={inspection:'网站检查',backup:'工程备份',export:'网站 ZIP'};
 const regionRoles={
  section:['首页开场','访客一打开就会看到这里，适合放标题和代表作品。','网页中的一个内容区，会随页面一起向下滚动。'],
  header:['页头','放站点名称或标志，让访客知道来到哪里。','网页顶部的一块区域。'],
@@ -68,7 +77,29 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
  const phonePreview=document.createElement('button');
  phonePreview.type='button';phonePreview.dataset.coachPhone='';phonePreview.hidden=true;
  phonePreview.textContent='先看手机预览';
- panel.querySelector('[data-creation-action]').after(demoButton,phonePreview);
+ const deviceChecks=document.createElement('div');
+ deviceChecks.className='coach-device-checks';deviceChecks.hidden=true;
+ deviceChecks.setAttribute('role','group');deviceChecks.setAttribute('aria-label','按设备检查');
+ const deviceButtons=new Map();
+ for(const [device,[label,width]]of Object.entries(checkDevices)){
+  const button=document.createElement('button');button.type='button';button.dataset.coachDevice=device;
+  button.onclick=()=>{feedback('正在检查'+label+'…');openSiteAction?.('responsive-width',state(),width);};
+  deviceButtons.set(device,button);deviceChecks.append(button);
+ }
+ const testPreview=document.createElement('button');testPreview.type='button';testPreview.dataset.coachTestPreview='';testPreview.hidden=true;
+ testPreview.onclick=()=>{
+  const testing=root.dataset.canvasMode==='test';openSiteAction?.('interaction-preview',state());
+  refreshTestPreview();
+  feedback(testing?'已返回设计。':'请在网页中把鼠标移到目标上，或试一次刚设置的点击操作。');
+ };
+ function refreshTestPreview(){
+  testPreview.textContent=root.dataset.canvasMode==='test'?'返回设计':'进入交互预览';
+ }
+ const deliveryStatus=document.createElement('ul');deliveryStatus.className='coach-delivery-status';deliveryStatus.hidden=true;
+ deliveryStatus.setAttribute('aria-label','交付清单');
+ for(const item of Object.keys(deliveryLabels)){const line=document.createElement('li');line.dataset.deliveryItem=item;deliveryStatus.append(line);}
+ panel.querySelector('[data-creation-action]').after(demoButton,phonePreview,deviceChecks,testPreview,deliveryStatus);
+ const modeWatch=new MutationObserver(refreshTestPreview);modeWatch.observe(root,{attributes:true,attributeFilter:['data-canvas-mode']});
  const skip=panel.querySelector('[data-creation-skip]');
  const skipHome=document.createComment('skip position');skip.before(skipHome);
  const primary=panel.querySelector('[data-creation-action]');
@@ -317,11 +348,25 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
  function renderSite(){
   const s=state(),site=s.site,steps=siteGuideStepsFor(s),step=steps[site.index],data=siteInstructions[step],facts=siteGuideFacts(s,project());
   showStep(step||'site-complete');showIntent(step);
-  $('[data-creation-progress]').textContent=progressLabel(site.index,steps.length,facts,site.skipped);
+  const count=facts.filter(Boolean).length,skipped=site.skipped.length;
+  $('[data-creation-progress]').textContent=(step?'第 '+(site.index+1)+' / '+steps.length+' 步':'练习结束')+' · 完成 '+count+(skipped?' · 跳过 '+skipped:'');
   const complete=steps.every((name,i)=>facts[i]||s.template&&name==='components');
   $('[data-creation-title]').textContent=data?.[0]||(complete?'已完成建站练习':'已到达建站引导末尾');
   $('[data-creation-description]').textContent=data?.[1]||'可返回修改任何设计，也可进入自由编辑继续完善网站。';
-  instruction.textContent=s.diy?.[step]||(step==='theme'?'选中内容框，点「保存当前外观」，再选择「默认内容框」。':'');
+  instruction.textContent=s.diy?.[step]||siteStepCopy[step]||(!step?
+   site.delivery.backup&&site.delivery.export?'工程备份和网站 ZIP 已下载。网站没有自动发布。':'你可以返回未完成的步骤，或回到网页继续编辑。':'');
+  deviceChecks.hidden=step!=='responsive';
+  if(step==='responsive')for(const [key,[label,width]]of Object.entries(checkDevices)){
+   const button=deviceButtons.get(key),done=site.devices.includes(key);
+   button.textContent=label+(done?' ✓':'');button.title=width+' px';
+   button.setAttribute('aria-label',done?label+'已检查，重新检查':'检查'+label);
+  }
+  testPreview.hidden=step!=='interaction'||!interactionStamp(project().patches?.[project().entry]);refreshTestPreview();
+  deliveryStatus.hidden=!!step&&step!=='delivery';
+  if(!deliveryStatus.hidden)for(const line of deliveryStatus.children){
+   const item=line.dataset.deliveryItem,done=!!site.delivery[item];
+   line.textContent=deliveryLabels[item]+(done?'已完成':'待完成');line.dataset.done=String(done);
+  }
   const action=$('[data-creation-action]');action.hidden=!step;action.textContent=data?.[2]||'';
   $('[data-creation-content]').hidden=true;$('[data-creation-back]').disabled=site.index===0;
   $('[data-creation-next]').hidden=!step;$('[data-creation-next]').disabled=!facts[site.index]&&!site.skipped.includes(step);
@@ -331,14 +376,7 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
   $('[data-creation-site-action=layout]').hidden=false;
   $('.creation-delivery-actions').hidden=step!=='delivery';
   if(lastStep!==step){lastStep=step;feedback('');}
-  if(step==='responsive'){
-   const names={desktop:'桌面',tablet:'平板',mobile:'手机'};
-   feedback(site.devices.length?'已检查 '+site.devices.map(device=>names[device]).join('、'):'');
-  }
-  if(step==='delivery'){
-   const labels={inspection:'网站检查',backup:'工程备份',export:'网站 ZIP'};
-   feedback(Object.keys(site.delivery).length?'已完成 '+Object.keys(site.delivery).map(item=>labels[item]).join('、'):'');
-  }
+
  }
  function progressLabel(index,length,facts,skipped){
   return (index<length?'第 '+(index+1)+' 步 / 共 '+length+' 步':'已到最后一步')+
@@ -351,7 +389,7 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
   resumeButton.hidden=!panel.hidden||s?.mode!=='paused';
   resumeButton.title=siteActive()?'回到网站创作':styleActive()?'回到网站样式':'回到版式规划';
   instruction.textContent='';
-  phonePreview.hidden=true;
+  phonePreview.hidden=true;deviceChecks.hidden=testPreview.hidden=deliveryStatus.hidden=true;
   panel.setAttribute('aria-label',standalone?'版式规划':'引导创作');
   $('[data-creation-nested]').hidden=!standalone;
   $('[data-creation-site-action=layout]').hidden=true;$('.creation-delivery-actions').hidden=true;
@@ -436,14 +474,19 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
  function note(item,data){
   const s=state();if(!siteActive()||s.mode!=='active')return;
   if(item==='viewport'&&siteGuideStepsFor(s)[s.site.index]==='responsive'){
-   if(s.template&&data.overflow>1){feedback('当前页面超出 '+Math.ceil(data.overflow)+' px。请先调整，再检查此宽度。');return;}
-   const device=breakpointFor(data.width);if(s.site.devices.includes(device))return;
-   updateSite({devices:[...s.site.devices,device]});
+   const device=breakpointFor(data.width),label=checkDevices[device]?.[0]||'当前宽度';
+   if(data.overflow>1){
+    if(s.site.devices.includes(device))updateSite({devices:s.site.devices.filter(item=>item!==device)});
+    feedback(label+'有 '+Math.ceil(data.overflow)+' px 横向溢出。可在检查面板定位，修改后再试。');return;
+   }
+   if(!s.site.devices.includes(device))updateSite({devices:[...s.site.devices,device]});
+   feedback(label+' '+data.width+' px 检查完成，没有横向溢出。');
   }else if(item==='interaction'&&siteGuideStepsFor(s)[s.site.index]==='interaction'){
    const patches=project().patches?.[project().entry];
    if(!patches?.[data])return;
    const preview=interactionStamp(patches);
-   if(preview)updateSite({preview});else feedback('当前页面还没有可测试的状态或点击行为。');
+   if(preview){updateSite({preview});feedback('已在网页中触发交互。');}
+   else feedback('当前页面还没有可测试的状态或点击行为。');
   }else if(['inspection','backup','export'].includes(item)){
    updateSite({delivery:{...s.site.delivery,[item]:true}});
   }
@@ -565,5 +608,5 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
  $('[data-coach-close]').onclick=closeCoach;
  $('[data-creation-pause]').onclick=closeCoach;$('[data-creation-free]').onclick=()=>planning()?exitPlanning():setMode('free');
  panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeCoach();}});
- return {start,startSiteFromLayout,openPlanning,resume,observe,note,receiveGap,receiveDemo,coachSelection,stopDemo,needsViewportCheck:()=>siteActive()&&state().mode==='active'&&siteGuideStepsFor(state())[state().site.index]==='responsive',showDraft,feedback,destroy(){stopDemo();resize.disconnect();cancelAnimationFrame(pendingFrame);panel.remove();resumeButton.remove();demo.remove();highlight.remove();preview?.removeEventListener('scroll',schedulePlace);preview?.removeEventListener('scroll',stopDemo);window.removeEventListener('resize',stopDemo);review.remove();delete root.dataset.creationWorkspace;}};
+ return {start,startSiteFromLayout,openPlanning,resume,observe,note,receiveGap,receiveDemo,coachSelection,stopDemo,needsViewportCheck:()=>siteActive()&&state().mode==='active'&&siteGuideStepsFor(state())[state().site.index]==='responsive',showDraft,feedback,destroy(){stopDemo();modeWatch.disconnect();resize.disconnect();cancelAnimationFrame(pendingFrame);panel.remove();resumeButton.remove();demo.remove();highlight.remove();preview?.removeEventListener('scroll',schedulePlace);preview?.removeEventListener('scroll',stopDemo);window.removeEventListener('resize',stopDemo);review.remove();delete root.dataset.creationWorkspace;}};
 }

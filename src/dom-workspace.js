@@ -1532,7 +1532,10 @@ geometry.remove();appearanceRoot.remove();const selectionPath=document.createEle
   command(action,data);
  }
  let pendingStyleDrop=null;
- return {creationMode,creationDispatch,openResponsiveAudit,dropStyle(id,x,y){
+ return {creationMode,creationDispatch,openResponsiveAudit,openGuideCategory(category){
+  if(category==='interaction')openProfessional('interaction');
+  else if(category==='appearance'){layout.show('properties');setCategory('appearance');}
+ },dropStyle(id,x,y){
   const rect=frame.getBoundingClientRect(),scale=rect.width/frame.offsetWidth;
   if(!ready||!scale||sharedStyles.active||viewportControl.size().local){toast('请先回到对象整体及全尺寸编辑，再应用外观');return;}
   const request=crypto.randomUUID();pendingStyleDrop={request,id,page};

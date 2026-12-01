@@ -2609,8 +2609,20 @@ async function canvasCreate(tool,{drag=false}={}){
   await untilFrame("document.documentElement.dataset.studioEditing==='true'",14000);
   await click('#guided-creation-open');
   await until("document.querySelector('.guided-creation')?.dataset.creationStep==='split'",8000);
+  for(const step of ['split','proportion','gap','content']){
+   await guideStep(step,'skip layout practice');await click('[data-creation-skip]');
+  }
+  await guideStep('complete','finished layout phase');await click('[data-creation-action]');
+  for(const step of ['theme','appearance','components']){
+   const current=await evaluate("document.querySelector('.guided-creation').dataset.creationStep");
+   if(current===step)await click('[data-creation-skip]');
+  }
+  await guideStep('responsive','practice after layout');
+  await click('[data-coach-device="mobile"]');
+  await until("document.querySelector('#canvas-width')?.value==='390' && document.querySelector('[data-coach-device=mobile]')?.getAttribute('aria-label')?.includes('已检查')",11000);
+  await untilFrame("innerWidth===390",8000);
   await click('[data-coach-close]');
-  return {recentProjectOpen:true,progressPersisted:true,skipBack:true,realCanvasHighlight:true,oneController:true};
+  return {recentProjectOpen:true,progressPersisted:true,skipBack:true,realCanvasHighlight:true,oneController:true,mobileAudit:true};
  });
  await run('M6 AT-14 AT-15 public ZIP fallback authorized directory and independent publish',async()=>{
   if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))await click('#source-close');

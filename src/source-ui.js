@@ -476,7 +476,7 @@ export function bindSourceEditor({saveCanvas,toast}){
   $('#source-home').onclick=()=>leaveProject(false);
   $('#source-close').onclick=()=>leaveProject(true);
   $('#source-new').onclick=async()=>{if(!safeFlushCodeEditor().ok)return;await workspace?.flush();if(await save())folder.click();};
-  $('#source-save').onclick=async()=>{if(activeMaster){await applyMasterDocument();return;}const flushed=safeFlushCodeEditor();if(!flushed.ok)return;const changedCode=flushed.changed;status('正在保存…');await workspace?.flush();if(await save()&&changedCode)await refresh();};$('#source-refresh').onclick=async()=>{if(!safeFlushCodeEditor().ok)return;await refresh();};
+  $('#source-save').onclick=async()=>{if(activeMaster){await applyMasterDocument();return;}const flushed=safeFlushCodeEditor();if(!flushed.ok)return;const changedCode=flushed.changed;documentState('saving');status('正在保存…');await workspace?.flush();if(await save()&&changedCode)await refresh();};$('#source-refresh').onclick=async()=>{if(!safeFlushCodeEditor().ok)return;await refresh();};
   // Dedicated delivery step; the dense document header does not double as a form.
   const exportDialog=document.createElement('dialog');exportDialog.id='source-export-dialog';exportDialog.className='source-export-modal';
   exportDialog.innerHTML=`<form method="dialog" class="source-export-body"><h2>交付网站</h2>
@@ -850,7 +850,7 @@ export function bindSourceEditor({saveCanvas,toast}){
   $('#m5-new-page').onclick=()=>m5Workbench.open({focus:'new-page'});
   guidedCreation=mountGuidedCreation({root:dialog,getProject:()=>project,saveProgress:changed,
    dispatch:(action,data)=>workspace?.creationDispatch(action,data),setWorkspace:active=>workspace?.creationMode(active),
-   openSiteAction:(action,progress)=>{
+   openSiteAction:(action,progress,value)=>{
     if(action==='theme'&&project.entry!==project.editorStylePage)$('#source-style-board')?.click();
     if(action==='style-example')$('#source-style-example')?.click();
     if(action==='style-library')workspace?.showPanel('styles');
@@ -864,13 +864,20 @@ export function bindSourceEditor({saveCanvas,toast}){
       }
       if(progress.region)workspace?.creationDispatch('select',{key:progress.region});
      }
-     workspace?.showPanel('properties');$('.inspector-category-tabs [data-category='+action+']')?.click();
+     workspace?.openGuideCategory(action);
     }
-    if(action==='responsive')workspace?.openResponsiveAudit();
+    if(action==='responsive'||action==='responsive-width'){
+     if(!$('#source-select-mode').checked)$('#source-preview-mode').click();
+     if(action==='responsive-width')workspace?.reviewWidth(value);else workspace?.openResponsiveAudit();
+    }
+    if(action==='interaction-preview')$('#source-preview-mode').click();
     if(action==='mobile-preview'){
      const field=$('#canvas-device');if(field){field.value='mobile';field.dispatchEvent(new Event('change',{bubbles:true}));}
     }
-    if(action==='delivery')m6Publish?.open();
+    if(action==='delivery'){
+     if(!$('#source-select-mode').checked)$('#source-preview-mode').click();
+     m6Publish?.open();
+    }
     if(action==='backup')$('#source-backup')?.click();
     if(action==='export')$('#source-export')?.click();
     if(action==='layout'){
@@ -882,7 +889,7 @@ export function bindSourceEditor({saveCanvas,toast}){
   $('#layout-planning-open').onclick=()=>guidedCreation.openPlanning();
   $('#dom-frame-tool').onclick=event=>workspace?.creationDispatch('guided-arm-region',{quick:true,inside:event.shiftKey||event.detail===0&&$('#dom-frame-tool').dataset.nested==='true'});
   // The DOM workspace installs its own Save handler; keep one authoritative document save action.
-  $('#source-save').onclick=async()=>{const flushed=safeFlushCodeEditor();if(!flushed.ok)return;const changedCode=flushed.changed;status('正在保存…');await workspace.flush();if(await save()&&changedCode)await refresh();};
+  $('#source-save').onclick=async()=>{const flushed=safeFlushCodeEditor();if(!flushed.ok)return;const changedCode=flushed.changed;documentState('saving');status('正在保存…');await workspace.flush();if(await save()&&changedCode)await refresh();};
   const compareButton=$('#source-compare');let comparisonPointer=null;const endCompare=()=>{if(comparisonPointer===null)return;comparisonPointer=null;workspace?.compareOriginal(false);compareButton.setAttribute('aria-pressed','false');compareButton.blur();};compareButton.addEventListener('pointerdown',event=>{if(event.button!==0||comparisonPointer!==null)return;if(!workspace?.compareOriginal(true)){toast('请等待画布完成加载或当前调整结束');return;}comparisonPointer=event.pointerId;compareButton.setPointerCapture(event.pointerId);compareButton.setAttribute('aria-pressed','true');event.preventDefault();});for(const name of ['pointerup','pointercancel','lostpointercapture'])compareButton.addEventListener(name,endCompare);compareButton.addEventListener('keydown',event=>{if((event.code==='Space'||event.code==='Enter')&&comparisonPointer===null){if(!workspace?.compareOriginal(true))return;comparisonPointer='keyboard';compareButton.setAttribute('aria-pressed','true');event.preventDefault();}});compareButton.addEventListener('keyup',event=>{if(comparisonPointer==='keyboard'&&(event.code==='Space'||event.code==='Enter')){endCompare();event.preventDefault();}});compareButton.addEventListener('blur',endCompare);
   const fileMenu=document.createElement('details');fileMenu.className='ws-window-menu';fileMenu.innerHTML='<summary>文件</summary><div class="ws-window-list"><button id="source-blank">新建文档</button><button id="source-project-list">打开已保存文档</button><button id="source-backup-open">打开项目备份</button><button id="source-backup">下载项目备份</button><button id="source-from-freeform" title="把旧自由画布作品复制为可编辑 HTML/CSS 项目，不会覆盖旧作品">导入旧自由画布作品</button></div>';$('.header-brand').append(fileMenu);fileMenu.querySelector('.ws-window-list').insertBefore($('#source-new'),$('#source-project-list'));
   const fileActions=fileMenu.querySelector('.ws-window-list');
