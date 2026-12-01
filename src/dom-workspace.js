@@ -572,7 +572,8 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
   }catch(e){toast(e.message);}
  }
  async function insertAsset(path,position=null){
-  try{const project=getProject(),importPage=page,canInsert=()=>ready&&root.dataset.canvasMode!=='test'&&!sharedStyles?.active&&currentEditTarget().structure;
+  try{const project=getProject(),importPage=page,canInsert=()=>ready&&!$('.source-preview')?.inert&&root.dataset.canvasMode!=='test'&&!sharedStyles?.active&&currentEditTarget().structure;
+   if($('.source-preview')?.inert)throw Error('先双击画板进入单页，再置入图片。');
    if(!canInsert())throw Error('请先返回可编辑的网页画布');const file=project.files.find(item=>item.path===path),data=rasterAssetURL(file);if(!data)throw Error('该图片素材无法预览或不受支持');
    const image=new Image();image.src=data;await image.decode();if(getProject()!==project||page!==importPage||!canInsert()||project.files.find(item=>item.path===path)!==file)return;
    const w=Math.min(400,image.naturalWidth),h=w*image.naturalHeight/image.naturalWidth;if(!w||!h)throw Error('图片尺寸无效');const id=crypto.randomUUID();

@@ -42,8 +42,16 @@ try{
  assert.equal(await cards.count(),1);
  await panel.getByRole('button',{name:'列表视图'}).click();
  assert.equal(await panel.locator('ul').evaluate(e=>e.classList.contains('resource-list-view')),true);
+ const overview=p.locator('[data-artboard-overview]');
+ await overview.click();
+ await p.getByRole('region',{name:'页面属性'}).waitFor();
  await cards.first().click();
- await p.frameLocator('#source-frame').locator('img[data-studio-added]').waitFor();
+ await p.locator('#toast.visible').filter({hasText:'先双击画板进入单页，再置入图片。'}).waitFor({timeout:4000});
+ await overview.click();
+ const image=p.frameLocator('#source-frame').locator('img[data-studio-added]');
+ assert.equal(await image.count(),0,'clicking an asset in overview must not change the hidden webpage');
+ await cards.first().click();
+ await image.waitFor();
  await toggle.click();
  assert.equal(await cards.first().isVisible(),false,'same dock can close without a duplicate browser');
  console.log('PASS full first asset row at 1440 and 1280, search, favorite, list, and real raster placement');
