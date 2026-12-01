@@ -25,7 +25,7 @@ try{
  await click('button[data-category=layout]');
  const fixed=page.locator('[data-layout-edit=width-mode][data-value=fixed]');
  await resize(390);
- await openDetails('.layout-scope-disclosure');await click('[data-layout-scope=device]');
+ await click('[data-layout-scope=device]');
  await page.waitForFunction(()=>document.querySelector('#canvas-breakpoint')?.checked===true);
  await openDetails('.layout-advanced:has(.layout-size-group)');
  await fixed.waitFor({state:'visible'});assert.equal(await fixed.getAttribute('aria-pressed'),'false');
@@ -50,7 +50,6 @@ try{
  // Real editable constraint fields retain the authored value, not a measured
  // placeholder, and never leak an unsaved draft into another target.
  await openDetails('.layout-advanced:has(.layout-size-group)');
- await openDetails('.layout-dimension-limits');
  const property=page.locator('[data-size-constraint]'),value=page.locator('[data-size-constraint-value]');
  await property.selectOption('max-width');
  assert.equal(await value.inputValue(),'');

@@ -10,7 +10,7 @@ export function installChoices(root){
  }
  function refresh(){
   if(destroyed)return;queued=false;
-  const candidates=new Set(root.querySelectorAll(selector));
+  const candidates=new Set([...root.querySelectorAll(selector)].filter(select=>!select.hasAttribute('data-size-constraint')));
   for(const [select,state] of enhanced){if(!candidates.has(select)||select.options.length>6||!select.options.length||select.id==='source-image')restore(select,state);}
   for(const select of candidates){
    if(select.options.length>6||!select.options.length||select.id==='source-image')continue;

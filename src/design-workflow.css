@@ -1538,3 +1538,17 @@
 @media(max-width:650px){
   #source-workbench .dom-canvas-bar .precision-quick [data-precision-toggle]{display:none}
 }
+
+
+/* Accepted workbench: expose precise layout beside its actual scope. */
+#source-workbench .layout-primary-size{padding:9px 5px 11px;border-bottom:1px solid var(--s-line)}
+#source-workbench .layout-primary-size .layout-primary-caption{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:6px;color:var(--s-text)}
+#source-workbench .layout-primary-size .layout-primary-caption span{color:var(--s-muted);text-align:right}
+#source-workbench .layout-primary-size .layout-responsive-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0 0 8px}
+#source-workbench .layout-primary-size .layout-responsive-options button{min-height:30px;white-space:normal}
+#source-workbench .layout-exact-size{display:flex;align-items:end;flex-wrap:wrap;gap:5px;min-width:0}
+#source-workbench .layout-exact-size>label{display:flex;align-items:stretch;flex:1 1 74px;flex-direction:column;min-width:0;max-width:100%;gap:2px}
+#source-workbench .layout-exact-size :is(input,select){box-sizing:border-box;width:100%;min-width:0}
+#source-workbench .layout-exact-size [data-apply-size-constraint]{min-height:30px;flex:0 0 auto;padding-inline:8px}
+#source-workbench .layout-size-group>div{grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
+#source-workbench .layout-size-group button{min-height:32px;padding:3px 4px;white-space:normal;line-height:1.25;overflow-wrap:anywhere}

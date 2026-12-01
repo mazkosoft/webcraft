@@ -38,13 +38,7 @@ try{
  await p('button[data-category=layout]').click();
  await field(p('#canvas-width'),'390');
  await frame().waitForFunction(()=>Math.abs(innerWidth-390)<2);
- const scope=p('.layout-scope-disclosure');
- if(!await scope.evaluate(el=>el.open))await scope.locator(':scope > summary').click();
  await p('[data-layout-scope=device]').click();
- const advanced=p('.layout-advanced:has(.layout-size-group)');
- if(!await advanced.evaluate(el=>el.open))await advanced.locator(':scope > summary').click();
- const limits=p('.layout-dimension-limits');
- if(!await limits.evaluate(el=>el.open))await limits.locator(':scope > summary').click();
  await p('[data-size-constraint]').selectOption('width');
  await p('[data-size-constraint-value]').fill('160px');
  await p('[data-size-constraint-value]').press('Enter');

@@ -56,7 +56,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   <div class="layout-size-group"><span>高度</span><div>${[['content','自适应'],['fill','父容器全高'],['fixed','固定']].map(([v,n])=>`<button type="button" data-layout-edit="height-mode" data-value="${v}">${n}</button>`).join('')}</div></div>
   <button type="button" data-layout-fill-space hidden>使用父容器剩余空间</button>
   <p class="layout-size-hint">固定尺寸根据画布中的实际尺寸生成，不会将百分比误写为像素。</p><p class="layout-child-warning" role="status"></p>
- <details class="layout-dimension-limits"><summary>比例与最小／最大尺寸</summary><label>调整项目<select data-size-constraint><option value="width">宽度</option><option value="height">高度</option><option value="min-width">最小宽度</option><option value="max-width">最大宽度</option><option value="min-height">最小高度</option><option value="max-height">最大高度</option></select></label><label>尺寸<input data-size-constraint-value placeholder="如 60%、320px、auto、none" type="text"></label><button type="button" data-apply-size-constraint>应用尺寸</button></details>
+ <details class="layout-dimension-limits"><summary>比例与最小／最大尺寸</summary><label>调整项目<select data-size-constraint><option value="width">宽度</option><option value="height">高度</option><option value="min-width">最小宽度</option><option value="max-width">最大宽度</option><option value="min-height">最小高度</option><option value="max-height">最大高度</option></select></label><label>尺寸<input data-size-constraint-value placeholder="如 60%、320px、auto、none" type="text"></label><button type="button" data-apply-size-constraint title="应用尺寸（也可以按 Enter）">应用</button></details>
  </section>
  <section class="layout-block layout-responsive"><div class="layout-block-heading"><strong>响应式修改范围</strong><small>避免误改其它屏幕</small></div>
   <p data-layout-range></p><div class="layout-responsive-options" role="group" aria-label="布局修改生效范围"><button type="button" data-layout-scope="base">所有屏幕</button><button type="button" data-layout-scope="device">仅当前宽度档</button></div><button type="button" data-layout-stack-mobile title="仅影响手机宽度（≤480px），桌面和原始 CSS 保持不变">手机端一键单列</button><button type="button" data-layout-reset>清除当前宽度档的布局修改</button>
@@ -104,14 +104,22 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   try{order.open=localStorage.getItem(orderPreferenceKey)==='open';}catch{}
   order.addEventListener('toggle',()=>{try{localStorage.setItem(orderPreferenceKey,order.open?'open':'closed');}catch{}});
  }
- // Always display the effective edit scope, but only expand complex breakpoint
- // controls when requested. Opening the disclosure does not change project CSS.
+ // Keep scope and exact size together; advanced presets and reset actions
+ // retain their existing implementation without cluttering the primary row.
  const responsive=element.querySelector('.layout-responsive'),intro=element.querySelector('.layout-intro');
+ const primary=document.createElement('section');primary.className='layout-primary-size';
+ const scopeHeading=document.createElement('p');scopeHeading.className='layout-primary-caption';
+ scopeHeading.innerHTML='修改范围 <span data-layout-scope-summary>所有屏幕</span>';
+ primary.append(scopeHeading,responsive.querySelector('.layout-responsive-options'));
+ const constraint=element.querySelector('.layout-dimension-limits');
+ const exact=document.createElement('div');exact.className='layout-exact-size';
+ exact.append(...[...constraint.children].filter(child=>child.tagName!=='SUMMARY'));
+ primary.append(exact);intro.after(primary);
+ constraint.remove();
  const responsiveDisclosure=document.createElement('details');
  responsiveDisclosure.className='layout-advanced layout-scope-disclosure';
- responsiveDisclosure.innerHTML='<summary>修改范围 · <span data-layout-scope-summary>所有屏幕</span></summary>';
- responsiveDisclosure.append(responsive);intro.after(responsiveDisclosure);
- // Optional controls stay available without forcing every designer to scan a long form.
+ responsiveDisclosure.innerHTML='<summary>其它响应式操作</summary>';
+ responsive.before(responsiveDisclosure);responsiveDisclosure.append(responsive);
  const size=element.querySelector('.layout-size-group')?.closest('.layout-block');
  if(size){const more=document.createElement('details');more.className='layout-advanced';more.innerHTML='<summary>尺寸适应与高级转换</summary>';size.before(more);more.append(size);}
  let state=null,signature='',trackSignature='',trackAxis='column',linked=true,lastTarget=null,draggingChild=null,pendingFocusKey=null,pendingTrackFocus=null,trackDrag=null;
@@ -419,7 +427,9 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   const free=children.filter(c=>c.outOfFlow).length;element.querySelector('.layout-child-warning').textContent=free?`${free} 个自由摆放的子项不受自动布局控制。选中子项后使用“跟随排版”即可恢复。`:'';
   element.querySelector('[data-layout-range]').textContent=layoutImpactLabel(s)+(s.hasOverride?' · 已有布局覆盖':'');
   const scopeSummary=element.querySelector('[data-layout-scope-summary]');
-  scopeSummary.textContent=(s.local?'仅当前宽度档':'所有屏幕')+(s.hasOverride?' · 已有覆盖':'');
+  const deviceName={mobile:'手机',tablet:'平板',desktop:'桌面'}[current];
+  scopeSummary.textContent=(s.local?range:'')+(s.local&&s.hasOverride?' · 已有覆盖':'');
+  element.querySelector('[data-layout-scope=device]').textContent='仅'+deviceName+'档';
   scopeSummary.dataset.local=String(!!s.local);
   for(const button of element.querySelectorAll('[data-layout-scope]')){button.setAttribute('aria-pressed',String((button.dataset.layoutScope==='device')===!!s.local));button.disabled=!s.enabled;}
   element.querySelector('[data-layout-reset]').disabled=!s.enabled||!s.local||!s.hasOverride;

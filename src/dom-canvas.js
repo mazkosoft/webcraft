@@ -326,7 +326,16 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
   if(editing)for(const guide of [...(precision.guides||[]).map(g=>({...g,kind:'manual',position:g.position-(g.axis==='x'?scrollX:scrollY)})),...snapLines]){const line=document.createElement(guide.kind==='manual'?'button':'div');line.dataset.precisionGuide=guide.kind;const vertical=guide.axis==='x',stroke=1/viewScale;line.style.cssText=`position:fixed;${vertical?'left:'+guide.position+'px;top:0;width:'+stroke+'px;height:100%':'top:'+guide.position+'px;left:0;height:'+stroke+'px;width:100%'};padding:0;border:0;background:${guide.kind==='manual'?'#54cddd':'#ee8cda'};pointer-events:${guide.kind==='manual'?'auto':'none'};cursor:${vertical?'ew':'ns'}-resize;box-shadow:0 0 0 ${guide.kind==='manual'?2/viewScale:0}px #54cddd24`;if(guide.id){const hit=8/viewScale;line.style.background='transparent';line.style.boxShadow='none';if(vertical){line.style.left=(guide.position-hit/2)+'px';line.style.width=hit+'px';}else{line.style.top=(guide.position-hit/2)+'px';line.style.height=hit+'px';}const strokeLine=document.createElement('span');strokeLine.style.cssText=vertical?'position:absolute;left:50%;top:0;height:100%;width:'+stroke+'px;background:#54cddd':'position:absolute;top:50%;left:0;width:100%;height:'+stroke+'px;background:#54cddd';strokeLine.style.pointerEvents='none';line.append(strokeLine);line.dataset.guideId=guide.id;line.title='拖动参考线；双击删除';line.ondblclick=e=>{e.stopImmediatePropagation();send('source-guide',{id:guide.id,remove:true});};}frames.append(line);}
   if(distanceHint){const label=document.createElement('div');label.dataset.moveDistance='true';label.textContent=distanceHint.text;label.style.cssText=`position:fixed;left:${distanceHint.x+12/viewScale}px;top:${distanceHint.y-24/viewScale}px;font:${11/viewScale}px 'Segoe UI';background:#252525;color:#eee;padding:${3/viewScale}px;pointer-events:none;white-space:nowrap`;frames.append(label);}
   if(extra&&gesture?.kind==='draw'&&gesture.tool==='polygon'){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';const polygon=document.createElementNS(svg.namespaceURI,'polygon');polygon.setAttribute('points',Array.from({length:polygonSides},(_,i)=>{const a=-Math.PI/2+i*Math.PI*2/polygonSides;return (extra.x+extra.w/2+Math.cos(a)*extra.w/2)+','+(extra.y+extra.h/2+Math.sin(a)*extra.h/2);}).join(' '));polygon.setAttribute('fill','#9cb9ff22');polygon.setAttribute('stroke','#a4b4d1');svg.append(polygon);frames.append(svg);}
-  if(extra){const box=document.createElement('div');box.className='marquee';box.style.cssText=`left:${extra.x}px;top:${extra.y}px;width:${extra.w}px;height:${extra.h}px`;frames.append(box);}
+  if(extra&&gesture?.tool==='layout-region'&&creationQuick&&gesture.placement){
+   const {x,y,w,h}=gesture.placement,box=document.createElement('div');
+   box.className='marquee';box.dataset.framePlacement=gesture.free?'free':'flow';
+   box.style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px;box-sizing:border-box;background:#a4b9d530;border:${1.5/viewScale}px solid #648cb4;`;
+   frames.append(box);
+   const label=document.createElement('span');
+   label.textContent=gesture.free?'自由摆放':'跟随排版 · 松手放在这里';
+   label.style.cssText=`position:absolute;left:0;top:0;max-width:100%;padding:${3/viewScale}px ${5/viewScale}px;background:#323232;color:#fff;font:${11/viewScale}px system-ui;white-space:nowrap;pointer-events:none;`;
+   box.append(label);
+  }else if(extra){const box=document.createElement('div');box.className='marquee';box.style.cssText=`left:${extra.x}px;top:${extra.y}px;width:${extra.w}px;height:${extra.h}px`;frames.append(box);}
   if(pen.length){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.style.cssText='position:fixed;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none';const path=document.createElementNS(svg.namespaceURI,'path');let d=`M${pen[0].x-scrollX} ${pen[0].y-scrollY}`;for(let i=1;i<pen.length;i++){const a=pen[i-1],b=pen[i];d+=` C${a.out.x-scrollX} ${a.out.y-scrollY} ${b.in.x-scrollX} ${b.in.y-scrollY} ${b.x-scrollX} ${b.y-scrollY}`;}path.setAttribute('d',d);path.setAttribute('fill','none');path.setAttribute('stroke','#b5c5e0');svg.append(path);for(const p of pen){const dot=document.createElementNS(svg.namespaceURI,'circle');dot.setAttribute('cx',p.x-scrollX);dot.setAttribute('cy',p.y-scrollY);dot.setAttribute('r','3');dot.setAttribute('fill','#b5c5e0');svg.append(dot);}frames.append(svg);}
  }
  const hasTextStructure=el=>el.childNodes.length>1&&[...el.childNodes].some(node=>node.nodeType===3&&node.nodeValue.trim());
@@ -512,10 +521,11 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
  function placeInScope(patch){const e=patch.element;if(!scope||patches[scope]?.element?.kind==='group')return true;const parent=locate(scope);if(!parent||['img','input','video','canvas','iframe','object','embed','hr'].includes(parent.localName)||getComputedStyle(parent).display==='contents'){send('source-notice',{message:'此节点没有可放置对象的内容盒，请选择其父级或具体内容节点'});return false;}const matrix=parent.namespaceURI==='http://www.w3.org/2000/svg'?parent.getScreenCTM():elementMatrix(parent);if(!matrix){send('source-notice',{message:'当前节点未参与布局，请先显示该对象'});return false;}const inverse=matrix.inverse();if(![inverse.a,inverse.b,inverse.c,inverse.d].every(Number.isFinite)){send('source-notice',{message:'当前变换不可逆，请先恢复对象变换'});return false;}const point=new DOMPoint(e.x-scrollX,e.y-scrollY).matrixTransform(inverse);e.parent=scope;e.anchor={x:point.x,y:point.y};e.x=point.x;e.y=point.y;const svg=parent.namespaceURI==='http://www.w3.org/2000/svg';(patch.css??={}).transform='matrix('+[inverse.a,inverse.b,inverse.c,inverse.d,svg?point.x:0,svg?point.y:0].join(',')+')';patch.css['transform-origin']='0px 0px';return true;}
  function pasteLayers(payload,inPlace){if(!payload?.keys?.length)return;if(scope&&patches[scope]?.element?.kind!=='group'){const first=Object.values(payload.patches).find(p=>p.element?.kind!=='group');if(first&&!placeInScope(copy(first)))return;}const map=new Map(Object.keys(payload.patches).map(key=>{const id=crypto.randomUUID();return [key,{id,key:payload.patches[key].element.kind==='group'?'@group:'+id:'[data-studio-added="'+id+'"]'}];}));for(const [old,p]of Object.entries(payload.patches)){const next=copy(p),m=map.get(old);delete next.binding;delete next.componentRef;next.element.id=m.id;if(next.element.kind==='group')next.element.members=next.element.members.map(k=>map.get(k)?.key).filter(Boolean);else if(!inPlace){next.element.x+=20;next.element.y+=20;}next.design={...next.design,z:Math.max(10000,...Object.values(patches).map(p=>p.design?.z||0))+1,name:(next.design?.name||next.element.kind)+' 副本'};if(next.domOrder){next.domOrder=next.domOrder.map(key=>map.get(key)?.key).filter(Boolean);if(!next.domOrder.length)delete next.domOrder;}if(next.element.parent&&map.has(next.element.parent))next.element.parent=map.get(next.element.parent).key;else if(next.element.kind!=='group'){delete next.element.parent;delete next.element.anchor;if(!placeInScope(next))return;}patches[m.key]=next;}selected=payload.keys.map(k=>map.get(k)?.key).filter(Boolean);if(patches[scope]?.element?.kind==='group')patches[scope].element.members.push(...selected.filter(k=>!patches[scope].element.members.includes(k)));}
 
+ const flowBlockCSS=css=>({position:'relative',left:'auto',top:'auto',width:'100%',height:'auto','box-sizing':'border-box',...css});
  function appendFlowBlock({parent,tag,name,css={},children=[],attrs={},w=600,h=160}){
   const id=crypto.randomUUID(),key='[data-studio-added="'+id+'"]';
   patches[key]={element:{kind:'snapshot',id,...(parent===undefined?{}:{parent}),x:0,y:0,w,h,snapshot:{tag,attrs,styles:{},children}},
-   design:{name,smart:false},css:{position:'relative',left:'auto',top:'auto',width:'100%',height:'auto','box-sizing':'border-box',...css}};
+   design:{name,smart:false},css:flowBlockCSS(css)};
   return key;
  }
  function creationContainer(key){
@@ -530,9 +540,35 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
   const r=el.getBoundingClientRect();return {x:r.x+el.clientLeft-el.scrollLeft,y:r.y+el.clientTop-el.scrollTop};
  }
  let draftInsertion=null;
+ const framePlacementProbes=new WeakSet();
  function creationInsertion(parent,point,key){
   const el=parent?creationContainer(parent):document.body;
   return planLayoutDrop({source:key,sourceParent:null,target:el&&layoutDestination(el),point,local:localLayout});
+ }
+ function regionFlowCSS(width,height,widthMode){
+  const measured=Math.min(Math.round(width),3840)+'px';
+  const sizing={max:{'max-width':measured,'margin-inline':'auto'},fill:{},fit:{width:'fit-content','max-width':'100%'},fixed:{width:measured}};
+  return {...(sizing[widthMode]||sizing.max),'min-height':Math.min(Math.round(height),1800)+'px',padding:'24px',display:'block'};
+ }
+ const regionFreeCSS=(width,box,origin)=>({position:'absolute',left:Math.round(box.x-origin.x)+'px',top:Math.round(box.y-origin.y)+'px',width:Math.min(Math.round(width),3840)+'px'});
+ function regionPlacement(gesture,box){
+  const {free,parent,plan}=gesture;
+  if(box.w<60||box.h<36)return null;
+  const origin=free?frameFreeOrigin(parent):null;
+  const container=free?origin&&(parent?creationContainer(parent):document.body):plan.ok&&locate(plan.target);
+  if(!container)return null;
+  // Read real CSS geometry of an empty, invisible frame; never alter project
+  // patches or existing DOM children and never publish the probe to the layer list.
+  const sample=document.createElement('section');
+  framePlacementProbes.add(sample);
+  sample.dataset.studioAdded='placement-probe';
+  const css=flowBlockCSS({...regionFlowCSS(box.w,box.h,free||parent?'fill':'max'),...(free?regionFreeCSS(box.w,box,origin):{})});
+  sample.style.setProperty('margin','0','important');
+  for(const [key,value]of Object.entries(css))sample.style.setProperty(key,value,'important');
+  sample.style.setProperty('visibility','hidden','important');
+  const nextKey=!free&&plan.order[plan.order.indexOf('draft')+1],next=nextKey?locate(nextKey):null;
+  try{container.insertBefore(sample,next?.parentElement===container?next:null);const bounds=rect(sample);return bounds.w&&bounds.h?bounds:null;}
+  finally{sample.remove();}
  }
  function guidedStructure(action,data){
   const preview=data.preview===true;
@@ -566,18 +602,17 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
    if(!pending||pending.token!==data.token)return fail('请重新绘制区域以确认插入位置。');
    const {parent,point,plan,box}=pending,free=data.layout==='free',fresh=creationInsertion(parent,point,'draft');
    if(!free&&(!fresh.ok||JSON.stringify(fresh.order)!==JSON.stringify(plan.order)))return fail('插入位置已变化，请重新绘制区域。');
-   const measured=Math.min(width,3840)+'px';
    let freeCSS;
    if(free){
     const origin=frameFreeOrigin(parent);
     if(!origin||!pending.freeOrigin||Math.abs(origin.x-pending.freeOrigin.x)>1||Math.abs(origin.y-pending.freeOrigin.y)>1)
      return fail('当前父级的自由定位条件或位置已变化，请重新绘制。');
-    freeCSS={position:'absolute',left:Math.round(box.x-origin.x)+'px',top:Math.round(box.y-origin.y)+'px',width:measured};
+    freeCSS=regionFreeCSS(width,box,origin);
    }
-   const sizing={max:{'max-width':measured,'margin-inline':'auto'},fill:{},fit:{width:'fit-content','max-width':'100%'},fixed:{width:measured}};
+   const flowCSS=regionFlowCSS(width,height,data.widthMode);
    const direction=data.layout,grid=direction==='grid',flex=direction==='row'||direction==='column';
    const key=appendFlowBlock({parent,tag,name:({section:'内容区',header:'页头',footer:'页脚',nav:'导航区'})[tag],w:width,h:height,css:{
-    ...(free?freeCSS:sizing[data.widthMode]||sizing.max),'min-height':Math.min(height,1800)+'px',padding:'24px',display:grid?'grid':flex?'flex':'block',
+    ...(free?{...regionFlowCSS(width,height,'fill'),...freeCSS}:flowCSS),display:grid?'grid':flex?'flex':'block',
     ...(grid?{'grid-template-columns':'repeat(3, minmax(0, 1fr))',gap:'24px'}:flex?{'flex-direction':direction,gap:'24px',...(direction==='row'?{'flex-wrap':'wrap'}:{})}:{})}});
    if(!grid&&creationRegionSnapshot)patches[key].element.snapshot=creationRegionSnapshot;
    creationRegionSnapshot=null;
@@ -1129,7 +1164,7 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
   if(g.kind==='polygon-sides'){patches[g.key].element.shape.sides=Math.max(3,Math.min(100,g.sides+Math.round(-dy*viewScale/10)));send('source-vector-preview',{patches:copy(patches)});return;}
   if(g.kind==='corner'){const a=new DOMPoint(g.point.x,g.point.y).matrixTransform(g.matrix),b=new DOMPoint(e.clientX,e.clientY).matrixTransform(g.matrix),s=copy(g.before[g.key].element.shape),svg=locate(g.key).querySelector('svg'),r=Math.max(0,Math.min(svg.viewBox.baseVal.width/2,svg.viewBox.baseVal.height/2,s.radii[g.corner]+(g.corner===0||g.corner===3?1:-1)*(b.x-a.x)+(g.corner<2?1:-1)*(b.y-a.y)));s.radii=!e.shiftKey&&s.linked!==false?[r,r,r,r]:s.radii.map((v,i)=>i===g.corner?r:v);if(r>0&&s.kind==='rect')s.kind='rounded';patches[g.key].element.shape=s;send('source-vector-preview',{patches:copy(patches)});return;}
   if(g.kind==='gradient-handle'){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(g.matrix),q={x:p.x/g.w,y:p.y/g.h},gradient=copy(g.gradient);if(gradient.type==='linear')gradient[g.handle==='gradient-start'?'start':'end']=q;else if(g.handle==='gradient-start'){gradient.cx=q.x;gradient.cy=q.y;}else gradient.radius=Math.max(.001,Math.min(4,Math.hypot(q.x-gradient.cx,q.y-gradient.cy)));if(activeAppearance){(((patches[g.key]??={}).appearance??={})[activeAppearance]??={}).gradient=gradient;}else if(patches[g.key]?.element?.vector){patches[g.key].element.vector.paths[gradientPath][gradientTarget==='stroke'?'strokeGradient':'gradient']=gradient;if(gradientTarget==='fill')delete design(g.key).gradient;}else design(g.key)[gradientTarget==='stroke'?'strokeGradient':'gradient']=gradient;apply();send('source-vector-preview',{patches:copy(patches)});draw();return;}
-  if(g.kind==='draw'){let x=e.clientX,y=e.clientY;if(e.shiftKey){const size=Math.max(Math.abs(dx),Math.abs(dy));if(g.tool==='line'){const angle=Math.round(Math.atan2(dy,dx)/(Math.PI/4))*Math.PI/4,length=Math.hypot(dx,dy);x=g.point.x+Math.cos(angle)*length;y=g.point.y+Math.sin(angle)*length;}else{x=g.point.x+Math.sign(dx||1)*size;y=g.point.y+Math.sign(dy||1)*size;}}const start=snapBox({x:g.point.x,y:g.point.y,w:0,h:0},['x','y'],e.ctrlKey||e.metaKey),end=snapBox({x,y,w:0,h:0},['x','y'],e.ctrlKey||e.metaKey);g.preview={x:Math.min(start.x,end.x),y:Math.min(start.y,end.y),w:Math.abs(end.x-start.x),h:Math.abs(end.y-start.y)};draw(g.preview);return;}if(g.kind==='marquee'||g.kind==='gradient'){g.preview={x:Math.min(g.point.x,e.clientX),y:Math.min(g.point.y,e.clientY),w:Math.abs(dx),h:Math.abs(dy)};draw(g.preview);return;}
+  if(g.kind==='draw'){let x=e.clientX,y=e.clientY;if(e.shiftKey){const size=Math.max(Math.abs(dx),Math.abs(dy));if(g.tool==='line'){const angle=Math.round(Math.atan2(dy,dx)/(Math.PI/4))*Math.PI/4,length=Math.hypot(dx,dy);x=g.point.x+Math.cos(angle)*length;y=g.point.y+Math.sin(angle)*length;}else{x=g.point.x+Math.sign(dx||1)*size;y=g.point.y+Math.sign(dy||1)*size;}}const start=snapBox({x:g.point.x,y:g.point.y,w:0,h:0},['x','y'],e.ctrlKey||e.metaKey),end=snapBox({x,y,w:0,h:0},['x','y'],e.ctrlKey||e.metaKey);g.preview={x:Math.min(start.x,end.x),y:Math.min(start.y,end.y),w:Math.abs(end.x-start.x),h:Math.abs(end.y-start.y)};if(g.tool==='layout-region'&&creationQuick)g.placement=regionPlacement(g,g.preview);draw(g.preview);return;}if(g.kind==='marquee'||g.kind==='gradient'){g.preview={x:Math.min(g.point.x,e.clientX),y:Math.min(g.point.y,e.clientY),w:Math.abs(dx),h:Math.abs(dy)};draw(g.preview);return;}
 
   if(g.kind==='move'){let mx=dx,my=dy;const axes=e.shiftKey?[Math.abs(dx)>=Math.abs(dy)?'x':'y']:['x','y'];if(e.shiftKey){if(axes[0]==='x')my=0;else mx=0;}const b=g.bounds||{x:Math.min(...g.items.map(i=>i.rect.x)),y:Math.min(...g.items.map(i=>i.rect.y)),w:0,h:0},result=snapBox({...b,x:b.x+mx,y:b.y+my},axes,e.ctrlKey||e.metaKey);mx=result.x-b.x;my=result.y-b.y;for(const item of g.items)translate(item.el,item.key,mx,my,item.design);distanceHint={x:result.x,y:result.y,text:`X ${Math.round(result.x+scrollX)}  Y ${Math.round(result.y+scrollY)} · Δ ${Math.round(mx)}, ${Math.round(my)}`};}
   if(g.kind==='resize'){
@@ -1252,7 +1287,7 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
   }
   if(d?.type==='canvas-command'){const previous=editContext;editContext=d.editContext;try{command(d.action,d);}finally{editContext=previous;}}
  });
- new MutationObserver(records=>{if(records.some(r=>!r.target.closest?.('[data-studio-ui]')))scheduleTree();}).observe(document.body,{subtree:true,childList:true,characterData:true});
+ new MutationObserver(records=>{if(records.some(r=>!r.target.closest?.('[data-studio-ui]')&&(r.type!=='childList'||[...r.addedNodes,...r.removedNodes].some(node=>!framePlacementProbes.has(node)))))scheduleTree();}).observe(document.body,{subtree:true,childList:true,characterData:true});
  const missing=new Set();const failed=el=>{const url=el?.currentSrc||el?.src||el?.href;if(!url||missing.size>=50)return;try{const p=new URL(url,location.href);missing.add(p.origin===location.origin?decodeURIComponent(p.pathname):p.origin+p.pathname);}catch{return;}send('source-resources',{missing:[...missing]});};document.addEventListener('error',e=>failed(e.target),true);setTimeout(()=>document.images&&[...document.images].filter(el=>el.complete&&!el.naturalWidth).forEach(failed),1500);
  for(const el of [document.body,...document.body.querySelectorAll(tags)])if(!el.closest('[data-studio-ui]'))[...el.childNodes].forEach((n,i)=>{if(n.nodeType===3)textKey(el,i);});freezeAnimations(true);send('source-ready');tree();
 }
