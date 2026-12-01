@@ -186,8 +186,8 @@
 #source-workbench :is(.source-inspector,.professional-inspector) .ux-transform-more>summary{min-height:23px;font-size:11px;padding:2px 0;color:#aaa}
 #source-workbench .source-inspector .object-layout-modes{padding:3px 0 0;margin:2px 0;gap:3px;border:0}
 #source-workbench .source-inspector .object-layout-modes>button{min-height:23px;font-size:10px;flex:1}
-#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-controls:not([hidden]){grid-template-columns:64px minmax(0,1fr);gap:8px}
-#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-swatches{min-height:72px}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-controls:not([hidden]){grid-template-columns:64px minmax(0,1fr);gap:3px 8px;align-items:start}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-swatches{min-height:69px}
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-swatches .ux-fill-field{left:23px;top:1px}
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-swatches .ux-stroke-field{left:1px;top:19px}
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-fill-preview{height:27px;min-height:27px;border-radius:3px;border:1px solid #777}
@@ -196,15 +196,33 @@
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-corner-diagram{grid-template-columns:minmax(0,1fr) minmax(30px,47px) minmax(0,1fr);grid-template-rows:28px 28px;gap:5px 7px}
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-corner-diagram>label input[type=number]{background:#404040;border:1px solid #494949;border-radius:3px;font-size:var(--chrome-text);line-height:var(--chrome-line);height:var(--work-control);min-height:var(--work-control);padding:0 17px 0 2px!important}
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-settings{gap:var(--work-step)}
-#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-settings .ux-paint-measures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--work-step)}
-#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-measures>label{
- position:relative;display:grid;grid-template:15px var(--work-control)/minmax(0,1fr) auto;min-width:0;align-items:center;gap:2px;margin:0;
+/* Short numeric fields span the full inspector under the color controls.
+   Treat captions, values, and exact CSS units as distinct, non-overlapping tracks. */
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-measures{
+ grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--work-step);min-width:0;
 }
-#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-measures>label>.numeric-caption:first-child{grid-area:1/1/2/-1;position:static;font-size:var(--work-detail-font);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-measures>label>input{grid-area:2/1/3/-1;min-width:0;width:100%;height:var(--work-control);min-height:var(--work-control);padding-right:20px!important}
-#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-measures>label>.field-unit{grid-area:2/2;position:relative;right:auto;top:auto;transform:none;justify-self:end;margin-right:2px}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-measures>label:has(>input[type=number]),
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-measures>label:has(>input[type=number]):has(>[data-parameter-source]){
+ position:relative;display:grid;grid-column:auto;grid-template:var(--work-control)/auto minmax(0,1fr) auto auto;align-items:center;
+ box-sizing:border-box;min-width:0;min-height:var(--work-control);gap:2px;padding-inline:4px;margin:0;background:var(--work-field);
+ border-radius:var(--work-radius);box-shadow:inset 0 0 0 1px var(--work-field-line);
+}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-measures>label:focus-within{
+ box-shadow:inset 0 0 0 1px var(--work-outline);
+}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-measures>label>.numeric-caption{
+ position:static;grid-area:1/1;white-space:nowrap;padding:0;font-size:var(--work-detail-font);line-height:var(--chrome-line);
+}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .appearance-fields .ux-paint-measures>label>input[type=number]{
+ grid-area:1/2;box-sizing:border-box;min-width:0;width:100%;height:var(--work-control);min-height:0;
+ text-align:right;appearance:textfield;background:transparent;border:0;border-radius:0;box-shadow:none;padding:0!important;
+}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-measures>label:has(>input[type=number])>.field-unit,
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-measures .ux-fill-alpha>.numeric-caption:not(:first-child){
+ position:static;grid-area:1/3;transform:none;min-width:0;width:auto;padding:0 1px;font-size:11px;white-space:nowrap;
+}
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-measures>label>.scrub-mark{display:none}
-#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-measures .ux-fill-alpha>.numeric-caption:not(:first-child){grid-area:2/2;z-index:1;position:static;padding-right:5px;font-size:var(--work-detail-font);pointer-events:none}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-measures>label:has(>input[type=number])>[data-parameter-source]{grid-area:1/4;min-width:0;padding-inline:2px}
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-stroke-line{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--work-step);margin:0}
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-stroke-line [data-css=border-style]{height:var(--work-control);min-height:var(--work-control);width:100%;min-width:0}
 #source-workbench :is(.source-inspector,.professional-inspector) .ux-corner-sample{height:43px;border:1.5px solid #a4a4a4;background:transparent}
@@ -280,8 +298,6 @@
 #source-workbench .v3-layer-look{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 6px;align-items:center}
 #source-workbench .v3-layer-look .v3-layer-fill{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:4px;color:#bcbcbc}
 #source-workbench .v3-layer-fill input{width:48px}
-#source-workbench .ux-paint-settings .ux-fill-alpha{display:grid;grid-template-columns:minmax(0,1fr) 44px 10px;gap:3px;align-items:center;font-size:10px;color:#bcbcbc;min-width:0}
-#source-workbench .ux-paint-settings .ux-fill-alpha input{min-width:0;width:100%;padding:0 2px!important;text-align:right;height:23px;min-height:23px}
 #source-workbench .resource-group-controls{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
 #source-workbench .resource-group-controls select{flex:1 1 100px;min-width:0}
 #source-workbench .resource-group-controls button{font-size:11px;padding:2px 4px;min-height:25px}
@@ -470,8 +486,6 @@
  .v3-layer-look > select,
  .v3-layer-look input,
  .source-inspector .ux-stroke-line [data-css=border-style],
- .source-inspector .ux-paint-settings .ux-paint-measures input,
- .source-inspector .ux-paint-settings .ux-fill-alpha input,
  .dom-canvas-bar .canvas-settings #canvas-width
 ){
  box-sizing:border-box;block-size:var(--work-control);min-block-size:var(--work-control);

@@ -146,6 +146,38 @@ try{
  await exact.fill('1rem');await exact.press('Enter');
  await waitStyle('#other','border-top-left-radius','16px');assert.equal(await radius.inputValue(),'1');
  assert.equal(await frame.locator('#other').evaluate(el=>getComputedStyle(el).display),'block');
+ // E2: the real narrow dock still gives both compact measurements full
+ // visible input tracks, and keeps the exact unit editor reachable.
+ await page.setViewportSize({width:1280,height:720});
+ const split=await page.locator('.splitter-right').boundingBox();assert(split);
+ const sx=split.x+split.width/2,sy=split.y+60;
+ await page.mouse.move(sx,sy);await page.mouse.down();
+ await page.mouse.move(sx+86,sy,{steps:10});await page.mouse.up();
+ const paint=page.locator('.source-inspector [data-module=effects] .ux-paint-controls');
+ await paint.waitFor();
+ const geometry=await paint.evaluate(el=>{
+  const b=el.getBoundingClientRect(),host=el.closest('.source-inspector');
+  const metrics=[...el.querySelectorAll('[data-fill-alpha],input[data-css=border-width]')].map(input=>{
+   const r=input.getBoundingClientRect(),label=input.closest('label'),l=label.getBoundingClientRect();
+   const cap=label.querySelector('.numeric-caption').getBoundingClientRect();
+   const unit=(label.querySelector('.field-unit')||label.querySelectorAll('.numeric-caption')[1]).getBoundingClientRect();
+   return {h:r.height,w:r.width,inside:r.left>=l.left&&r.right<=l.right,tracks:cap.right<=r.left&&r.right<=unit.left,capped:l.right<=b.right+1};
+  });
+  return {height:b.height,ranges:metrics,hostWidth:host.clientWidth};
+ });
+ assert.ok(geometry.hostWidth<=255,'the test must actually narrow the dock');
+ assert.ok(geometry.height<=106,'paint summary exceeds the compact first-view budget: '+JSON.stringify(geometry));
+ assert.equal(geometry.ranges.length,2);
+ assert.ok(geometry.ranges.every(x=>x.h===28&&x.w>=32&&x.inside&&x.tracks&&x.capped),JSON.stringify(geometry));
+ const outlineUnit=paint.locator('[data-exact-css=border-width]');
+ await outlineUnit.click();
+ const widthEditor=paint.locator('[data-exact-value=border-width]');await widthEditor.waitFor();
+ await widthEditor.press('Escape');await widthEditor.waitFor({state:'hidden'});
+ await page.screenshot({path:resolve(out,'narrow-paint.png')});
+ const resized=await page.locator('.splitter-right').boundingBox();assert(resized);
+ await page.mouse.move(resized.x+resized.width/2,sy);await page.mouse.down();
+ await page.mouse.move(sx,sy,{steps:10});await page.mouse.up();
+ await page.setViewportSize({width:1440,height:900});
  await page.locator('[data-source-mode=resources]').click();
  const asset=page.locator('[data-asset-drag="pixel.png"]');await asset.waitFor({state:'visible'});
  await asset.click();await frame.locator('img[data-studio-added]').waitFor();
