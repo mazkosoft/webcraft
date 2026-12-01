@@ -46,6 +46,11 @@ try{
    const radius=l('.source-inspector [data-module=effects] input[data-css=border-radius]').first();await radius.waitFor();
    const unit=radius.locator('xpath=../button[contains(@class,"field-unit")]');assert.ok(overlap(await radius.boundingBox(),await unit.boundingBox())<=1);
    await p.screenshot({path:out+'/appearance-249.png',animations:'disabled'});
+   // Undo may restore a different selection along with the native page.
+   // Esc selection retention was verified above; explicitly select the
+   // actual layer for this next, independent FX-and-docking interaction.
+   await l('[data-dom-select="#sample-primary"]').click();
+   await l('.edit-target-summary[data-target-key="#sample-primary"]').waitFor();
    await l('.quick-component-actions [data-ux-task-action=kit-effects]:visible').click();
    const fx=l('[data-panel=professional-layer-effects]:visible');await fx.waitFor();
    const bar=fx.locator('xpath=ancestor::*[contains(concat(" ",normalize-space(@class)," ")," dock-group ")][1]').locator('.dock-group-position').first();
