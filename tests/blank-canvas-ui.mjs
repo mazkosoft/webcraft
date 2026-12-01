@@ -3058,6 +3058,17 @@ async function canvasCreate(tool,{drag=false}={}){
   if(geometry.unit!=='px'||geometry.height!==28||!geometry.tracks||!geometry.baseline||geometry.grid!=='grid')
    throw Error('1280px geometry fields do not expose a separate aligned unit: '+JSON.stringify(geometry));
   await screenshot('v3-e1-compact-geometry');
+  // E2-R keeps free placement out of the default stack without losing
+  // access at the smallest existing Windows workbench acceptance size.
+  const advancedTransform='.source-inspector .ux-transform-more';
+  const freePlacement=advancedTransform+' [data-layout-mode=free]';
+  const placement=await evaluate("(()=>{const d=document.querySelector("+JSON.stringify(advancedTransform)+");return {open:d?.open,hasControl:!!d?.querySelector('[data-layout-mode=free]')};})()");
+  if(!placement.hasControl)throw Error('1280px free placement missing in advanced transform');
+  if(placement.open)await click(advancedTransform+' > summary');
+  await click(advancedTransform+' > summary');
+  await until("(()=>{const btn=document.querySelector("+JSON.stringify(freePlacement)+");return btn?.closest('details')?.open===true&&!!btn.getClientRects().length&&!btn.disabled;})()");
+  await screenshot('v3-e2r-advanced-placement');
+  await click(advancedTransform+' > summary');
   // Exercise the finished E2 control order at the same real 1280px size
   // on both desktop browsers. The existing paint and shape fields stay.
   await click('.source-inspector [data-category=appearance]');
