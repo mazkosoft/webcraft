@@ -174,6 +174,29 @@ try{
  const widthEditor=paint.locator('[data-exact-value=border-width]');await widthEditor.waitFor();
  await widthEditor.press('Escape');await widthEditor.waitFor({state:'hidden'});
  await page.screenshot({path:resolve(out,'narrow-paint.png')});
+ const corner=page.locator('.source-inspector [data-corner-position=tr]');
+ const cornerTrigger=corner.locator('[data-exact-css=border-top-right-radius]');
+ const cornerEdit=corner.locator('[data-exact-value=border-top-right-radius]');
+ await cornerTrigger.click();
+ await cornerEdit.waitFor();
+ const extent=await cornerEdit.evaluate(input=>{
+  const group=input.closest('.ux-corner-controls').getBoundingClientRect(),editor=input.parentElement.getBoundingClientRect();
+  return {input:input.getBoundingClientRect().width,editor:editor.width,group:group.width,
+   inside:editor.left>=group.left-1&&editor.right<=group.right+1,onscreen:editor.top>=0&&editor.bottom<=innerHeight};
+ });
+ await page.screenshot({path:resolve(out,'narrow-corner-editor.png')});
+ console.log("Narrow corner edit",JSON.stringify(extent));
+ assert.ok(extent.input>=92&&extent.editor>=140&&extent.inside&&extent.onscreen,JSON.stringify(extent));
+ await cornerEdit.fill('2rem');
+ await cornerEdit.press('Escape');
+ await cornerEdit.waitFor({state:'hidden'});
+ assert.equal(await frame.locator('#other').evaluate(el=>getComputedStyle(el).borderTopRightRadius),'16px');
+ await cornerTrigger.click();
+ await cornerEdit.fill('2rem');
+ await cornerEdit.press('Enter');
+ await waitStyle('#other','border-top-right-radius','32px');
+ assert.equal(await frame.locator('#other').evaluate(el=>getComputedStyle(el).borderTopLeftRadius),'16px');
+
  const resized=await page.locator('.splitter-right').boundingBox();assert(resized);
  await page.mouse.move(resized.x+resized.width/2,sy);await page.mouse.down();
  await page.mouse.move(sx,sy,{steps:10});await page.mouse.up();

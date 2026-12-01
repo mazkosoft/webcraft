@@ -20,7 +20,28 @@ const waitStep=id=>page.locator('.guided-creation[data-creation-step="'+id+'"]')
 async function draw(valid){const b=await page.locator('#source-frame').boundingBox();
  const x=b.x+b.width*.17,y=b.y+b.height*.2;
  await page.mouse.move(x,y);await page.mouse.down();if(valid)await page.mouse.move(b.x+b.width*.76,b.y+b.height*.43,{steps:8});await page.mouse.up();}
-async function drag(locator,dx){const b=await locator.boundingBox();assert.ok(b);const x=b.x+b.width/2,y=b.y+b.height/2;await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+dx,y,{steps:8});await page.mouse.up();}
+async function drag(locator,dx){
+ // The lesson can render the next step before the hybrid preview has
+ // replaced its frame/handles. Read fresh, stable geometry before pressing.
+ const deadline=Date.now()+5000;
+ let previous,b;
+ while(Date.now()<deadline){
+  const current=await locator.boundingBox({timeout:500}).catch(error=>{
+   if(error.name==='TimeoutError'||/detached|execution context was destroyed|frame was detached/i.test(error.message))return null;
+   throw error;
+  });
+  if(current&&current.width>0&&current.height>0&&previous
+   &&['x','y','width','height'].every(k=>Math.abs(current[k]-previous[k])<=.75)){
+   b=current;break;
+  }
+  previous=current;
+  await page.waitForTimeout(40);
+ }
+ assert.ok(b,'guide drag handle should settle visibly before the pointer can start: '+locator);
+ const x=b.x+b.width/2,y=b.y+b.height/2;
+ await page.mouse.move(x,y);await page.mouse.down();
+ await page.mouse.move(x+dx,y,{steps:8});await page.mouse.up();
+}
 try{
  await page.goto(process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:48236');
  await page.locator('#home-guided').click();await waitStep('style-start');await page.locator('.coach-options > summary').click();await page.locator('[data-creation-skip]').click();await waitStep('region');await overlay.locator('[data-creation-canvas-hint]').waitFor();
