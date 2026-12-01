@@ -90,7 +90,7 @@
 
 
 
-#source-workbench .dom-layer [data-dom-select]{font-size:var(--s-font-sm)!important}
+#source-workbench .dom-layer [data-dom-select]{font-size:var(--chrome-text,var(--s-font-sm))!important}
 #source-workbench #dom-layers:empty{position:relative;min-height:96px}
 #source-workbench #dom-layers:empty::after{content:"还没有图层。用左侧工具绘制形状，或导入网页后在画布上点选对象。";position:absolute;inset:12px 12px auto;padding:12px;border:1px dashed var(--s-line);border-radius:8px;color:var(--s-faint);font-size:var(--s-font-sm);line-height:1.6;background:var(--s-surface)}
 #source-workbench .dom-file-details{border-top:1px solid var(--s-line);background:var(--s-surface);font-size:var(--s-font-sm);padding:8px 10px}

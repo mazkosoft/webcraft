@@ -17,6 +17,33 @@ try{
    const ns=['[data-dom-prop=w]','[data-dom-prop=h]','[data-dom-prop=x]','[data-dom-prop=y]','[data-reference="0"]','.ux-fill-field .color-chip span','.ux-stroke-field .color-chip span','.ux-fill-preview','.ux-corner-diagram','.source-inspector'];
    return ns.map(k=>{const el=document.querySelector(k),r=el.getBoundingClientRect(),css=getComputedStyle(el);return {w:r.width,h:r.height,top:r.top,bottom:r.bottom,left:r.left,paint:css.backgroundImage};});
   });
+  const chrome=await page.evaluate(()=>{
+   const zones={
+    standard:'.workspace-menu-body > details > summary,.source-header .studio-modebar > button,.source-header .editor-workspaces button,.source-header .studio-modebar > select,.source-header .project-exit button,.context-quickbar .v3-fixed-options button,.context-quickbar .v3-fixed-options summary,.context-quickbar .studio-workflow-actions button,.context-quickbar > #studio-more-tools,.canvas-taskbar button,.source-inspector .object-layout-modes > button,.ux-paint-settings .choice-buttons button,.project-document-tab > button,.v3-layer-footer button,.v3-transform-actions button,.style-provenance-entry',
+    fields:'#source-page-search,#dom-layer-search,.v3-layer-look > select,.v3-layer-look input,[data-dom-prop=w],.ux-paint-settings [data-css=border-style],#canvas-width',
+    tabs:'.dock-tabs-bar:not(.v3-dock-compact) .dock-tabs button,.inspector-category-tabs button',
+    rail:'.dom-tools button.tool-primary,.inspector-professional-rail button',
+    tree:'.v3-page-list > button,.dom-layer [data-dom-select]',
+    status:'.dom-canvas-bar button,.dom-canvas-bar summary'
+   };
+   return Object.fromEntries(Object.entries(zones).map(([key,selector])=>[key,[...document.querySelectorAll(selector)].filter(el=>el.getClientRects().length&&!el.closest('[popover]:not(:popover-open)')).map(el=>{
+    const r=el.getBoundingClientRect(),cs=getComputedStyle(el);
+    return {id:el.id||el.getAttribute('aria-label')||el.textContent.trim().slice(0,24),height:r.height,width:r.width,left:r.left,right:r.right,font:cs.fontSize,line:cs.lineHeight,nativeSelect:el.tagName==='SELECT'};
+   })]));
+  });
+  for(const [key,height,font,line] of [['standard',28,'13px','18px'],['fields',28,'13px','18px'],['tabs',32,'13px','18px'],['rail',36],['tree',30,'13px','18px'],['status',28,'12px','16px']]){
+   assert.ok(chrome[key].length,key+' is exercised');
+   const wrong=chrome[key].filter(x=>Math.abs(x.height-height)>.6||(font&&x.font!==font)||(line&&x.line!==line&&!(x.nativeSelect&&x.line==='normal'))||(key==='rail'&&x.width!==36));
+   assert.deepEqual(wrong,[],width+'px: '+key+' typography and hitboxes follow the shared chrome scale');
+   const escaped=chrome[key].filter(x=>x.left<-.6||x.right>width+.6);
+   assert.deepEqual(escaped,[],width+'px: '+key+' controls stay inside the viewport');
+  }
+  const footer=await page.evaluate(()=>{
+   const bounds=s=>document.querySelector(s).getBoundingClientRect();
+   const devices=bounds('.dom-canvas-bar .canvas-settings'),grid=bounds('[data-precision-toggle="grid"]');
+   return {devicesEnd:devices.right,nextStart:grid.left};
+  });
+  assert.ok(footer.devicesEnd<=footer.nextStart+.6,width+'px: device and grid groups do not overlap '+JSON.stringify(footer));
   const [w,h,x,y,ref,fill,stroke,preview,corners,inspector]=m;
   assert.ok(fill.w>=25&&stroke.w>=25,'visual fill/stroke previews must not collapse: '+JSON.stringify([width,fill,stroke]));
   assert.match(fill.paint,/rgb\(240, 245, 248\)/);assert.match(stroke.paint,/rgb\(143, 167, 185\)/);
@@ -30,5 +57,5 @@ try{
  assert.match(await f().locator('#art').evaluate(el=>getComputedStyle(el).backgroundImage),/gradient/);
  await p('[data-dom-select="#title"]').click();await p('[data-dom-layer].selected [data-dom-select="#title"]').waitFor();
  assert.equal(await p('.source-inspector').getAttribute('data-focus-kind'),'text');
- console.log('PASS shared inspector geometry at 1280/1440/1920, real paint/radius preview and keyboard color editor; text selection remains actionable');
+ console.log('PASS shared chrome scale and inspector geometry at 1280/1440/1920, real paint/radius preview and keyboard color editor; text selection remains actionable');
 }finally{await browser.close()}

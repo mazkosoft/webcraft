@@ -6,8 +6,10 @@
  --work-toolbar:#3a3a3a;--work-card:#2d2d2d;--work-hover:#404040;
  --work-selected:#505050;--work-line:#444;--work-text:#e3e3e3;
  --work-secondary:#b6b6b6;--work-outline:#bdbdbd;--work-radius:3px;
- --work-control:28px;--ui-field:27px;--ui-row:30px;--ui-font:12px;
- --work-step:4px;--work-gap:8px;--work-detail-font:11px;--work-ref-edge:16px;
+ --work-control:28px;--ui-field:var(--work-control);--ui-row:30px;--ui-font:12px;
+ --chrome-text:13px;--chrome-line:18px;--chrome-meta:12px;--chrome-meta-line:16px;
+ --chrome-tab:32px;--chrome-tool:36px;
+ --work-step:4px;--work-gap:8px;--work-detail-font:var(--chrome-meta);--work-ref-edge:16px;
  --ui-panel:var(--work-dock);--ui-surface:var(--work-header);--ui-toolbar:var(--work-toolbar);
  --ui-workspace:var(--work-canvas);--ui-control:#404040;--ui-separator:#414141;
  --ui-selected:var(--work-selected);--ui-selected-text:#f0f0f0;--ui-selected-border:#747474;
@@ -134,7 +136,7 @@
 #source-workbench .source-inspector>#source-selection{min-height:0;max-height:24px;padding:2px 1px;margin:3px 0 0;background:transparent;border:0;color:#bbb;font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #source-workbench .source-inspector .inspector-target-kind{font-size:var(--work-detail-font);line-height:1.4;color:var(--work-secondary);margin:2px 0 3px;padding:0}
 #source-workbench .source-inspector .selection-path{margin:0;padding:0 0 var(--work-step);min-height:0;gap:var(--work-step);font-size:var(--work-detail-font)}
-#source-workbench .source-inspector .selection-path button{min-height:19px;height:19px;padding:0 3px;border:0;background:transparent;color:#aaa;white-space:nowrap;font-size:10px}
+#source-workbench .source-inspector .selection-path button{min-height:20px;height:20px;padding:0 3px;border:0;background:transparent;color:var(--work-secondary);white-space:nowrap;font-size:var(--chrome-meta);line-height:var(--chrome-meta-line)}
 #source-workbench :is(.source-inspector,.professional-inspector) .parameter-module{margin:0;padding:0 3px;border-bottom:1px solid #414141;border-radius:0;background:transparent}
 #source-workbench :is(.source-inspector,.professional-inspector) .parameter-module>summary{min-height:33px;height:33px;line-height:1.25;padding:3px 0;gap:5px;color:#dedede;font-size:13px;font-weight:400;border:0;background:transparent}
 #source-workbench :is(.source-inspector,.professional-inspector) .parameter-module>summary>span:nth-of-type(2){font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -161,10 +163,10 @@
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-swatches .ux-fill-field{left:23px;top:1px}
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-swatches .ux-stroke-field{left:1px;top:19px}
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-fill-preview{height:27px;min-height:27px;border-radius:3px;border:1px solid #777}
-#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-settings .choice-buttons button{min-height:23px;height:23px;padding:0 3px;font-size:10px;border:0;background:#3b3b3b}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-settings .choice-buttons button{min-height:var(--work-control);height:var(--work-control);padding:0 3px;font-size:var(--chrome-text);line-height:var(--chrome-line);border:0;background:#3b3b3b}
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-settings .choice-buttons button[aria-pressed=true]{background:#575757;color:#fff}
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-corner-diagram{grid-template-columns:minmax(0,1fr) minmax(30px,47px) minmax(0,1fr);grid-template-rows:28px 28px;gap:5px 7px}
-#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-corner-diagram>label input[type=number]{background:#404040;border:1px solid #494949;border-radius:3px;font-size:12px;height:26px;min-height:26px;padding:0 17px 0 2px!important}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-corner-diagram>label input[type=number]{background:#404040;border:1px solid #494949;border-radius:3px;font-size:var(--chrome-text);line-height:var(--chrome-line);height:var(--work-control);min-height:var(--work-control);padding:0 17px 0 2px!important}
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-settings{gap:var(--work-step)}
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-settings .ux-paint-measures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--work-step)}
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-measures>label{
@@ -201,7 +203,7 @@
 #source-workbench .canvas-taskbar button:hover:not(:disabled){background:#505050;color:#fff}
 /* Device selector remains centred in the global status bar. */
 #source-workbench > .dom-canvas-bar{min-height:34px;height:34px;gap:5px;padding:0 8px;background:#303030;border-top:1px solid #1b1b1b;align-items:center;}
-#source-workbench .dom-canvas-bar button,#source-workbench .dom-canvas-bar summary{min-height:25px;height:25px;border:0;background:transparent;color:#bdbdbd;border-radius:2px;font-size:11px!important}
+#source-workbench .dom-canvas-bar button,#source-workbench .dom-canvas-bar summary{min-height:25px;height:25px;border:0;background:transparent;color:#bdbdbd;border-radius:2px;font-size:var(--chrome-meta)!important}
 #source-workbench .dom-canvas-bar button:hover,#source-workbench .dom-canvas-bar summary:hover{background:#474747;color:#fff}
 #source-workbench .dom-canvas-bar .canvas-settings{gap:6px;}
 #source-workbench .dom-canvas-bar .canvas-settings #canvas-device+.choice-buttons button{width:29px;height:25px;min-height:25px;padding:3px 4px;border:1px solid transparent;background:transparent;color:#bdbdbd;border-radius:3px}
@@ -259,7 +261,7 @@
 #source-workbench[data-canvas-loading=true] .canvas-taskbar{visibility:hidden}
 /* At compact widths use the real available row width, not an absolutely
  positioned device selector that can cover the other controls. */
-@media(max-width:1200px){
+@media(max-width:1366px){
  #source-workbench > .dom-canvas-bar .canvas-settings{position:static;left:auto;transform:none;flex:1 1 auto;min-width:0;justify-content:center;overflow-x:auto;width:auto}
  #source-workbench > .dom-canvas-bar #source-save-state{margin-right:0}
  #source-workbench > .dom-canvas-bar .v3-canvas-views{flex-shrink:0}
@@ -376,3 +378,111 @@
 #source-workbench [data-panel=layers] #dom-layers[data-many-layers] .dom-layer{
  content-visibility:auto;
 }
+
+/* The workbench uses a single density scale. Share dimensions by role, not
+   by tag: artwork controls (e.g. origin points and ramp handles) stay distinct. */
+#source-workbench :is(
+ .workspace-menu-body > details > summary,
+ .source-header #source-history > summary,
+ .source-header .studio-modebar > button,
+ .source-header .editor-workspaces button,
+ .source-header .studio-modebar > select,
+ .source-header .project-exit button,
+ .context-quickbar .v3-fixed-options button,
+ .context-quickbar .v3-fixed-options summary,
+ .context-quickbar .studio-workflow-actions button,
+ .context-quickbar .context-quick-fields > :is(button,select),
+ .context-quickbar .context-quick-fields > label > input,
+ .context-quickbar .context-scope button,
+ .context-quickbar > #studio-more-tools,
+ .context-quickbar > .v3-command-search,
+ .project-document-tab > button,
+ .artboard-page-panel > button,
+ .artboard-page-panel > details > summary,
+ .v3-layer-footer button,
+ .source-inspector .style-provenance-entry,
+ .v3-transform-actions button,
+ .canvas-taskbar:not([hidden]) button,
+ .canvas-taskbar .ux-task-modes > button,
+ .source-inspector .object-layout-modes > button,
+ .canvas-layout-settings > summary
+){
+ box-sizing:border-box;block-size:var(--work-control);min-block-size:var(--work-control);
+ padding-block:0;font-size:var(--chrome-text);line-height:var(--chrome-line);
+}
+#source-workbench .source-header .workspace-menu-body > details > summary,
+#source-workbench .source-header #source-history > summary{
+ display:flex;align-items:center;padding-inline:8px;
+}
+#source-workbench .source-header :is(.studio-modebar > button,.project-exit button){
+ border-color:transparent;background:transparent;box-shadow:none;
+}
+#source-workbench .source-header :is(.studio-modebar > button,.project-exit button):hover:not(:disabled),
+#source-workbench .source-header .studio-modebar > button[aria-pressed=true]{background:var(--work-hover)}
+#source-workbench .project-document-strip{min-height:calc(var(--work-control) + 6px)}
+#source-workbench .project-document-tab > button{flex-shrink:0}
+#source-workbench .project-document-tab > #source-project-name{flex-shrink:1}
+
+#source-workbench :is(
+ .artboard-page-panel #source-page-search,
+ .layer-search-tools #dom-layer-search,
+ .left-resources > input[type=search],
+ .v3-layer-look > select,
+ .v3-layer-look input,
+ .source-inspector .transform-parameters > .dom-fields > label > input,
+ .professional-inspector .transform-parameters > .dom-fields > label > input,
+ .source-inspector .ux-paint-settings [data-css=border-style],
+ .source-inspector .ux-paint-settings .ux-paint-measures input,
+ .source-inspector .ux-paint-settings .ux-fill-alpha input,
+ .dom-canvas-bar .canvas-settings #canvas-width
+){
+ box-sizing:border-box;block-size:var(--work-control);min-block-size:var(--work-control);
+ font-size:var(--chrome-text);line-height:var(--chrome-line);
+}
+#source-workbench :is(.artboard-page-panel #source-page-search,.layer-search-tools #dom-layer-search,.left-resources > input[type=search]){
+ padding:0 8px;background:#2e2e2e;border:1px solid var(--work-line);
+}
+#source-workbench .v3-layer-look{min-height:calc(var(--work-control) + 8px)}
+#source-workbench .artboard-page-panel .v3-page-list > button[aria-selected],
+#source-workbench [data-panel=layers] .dom-layer,
+#source-workbench [data-panel=layers] .dom-layer button[data-dom-select]{
+ box-sizing:border-box;block-size:var(--ui-row);min-block-size:var(--ui-row);
+ font-size:var(--chrome-text);line-height:var(--chrome-line);
+}
+#source-workbench [data-panel=layers] .dom-layer [data-dom-select]{padding-block:0}
+#source-workbench .dock-group > .dock-tabs-bar:not(.v3-dock-compact),
+#source-workbench .source-inspector .inspector-category-tabs{
+ box-sizing:border-box;height:calc(var(--chrome-tab) + 1px);min-height:calc(var(--chrome-tab) + 1px);flex-basis:calc(var(--chrome-tab) + 1px);
+ background:var(--work-toolbar);border-bottom:1px solid var(--work-line);
+}
+#source-workbench .dock-group .dock-tabs-bar:not(.v3-dock-compact) .dock-tabs button,
+#source-workbench .source-inspector .inspector-category-tabs[role=tablist] button{
+ box-sizing:border-box;block-size:var(--chrome-tab);min-block-size:var(--chrome-tab);
+ padding-block:0;font-size:var(--chrome-text);line-height:var(--chrome-line);
+}
+#source-workbench :is(.source-inspector,.professional-inspector) .parameter-module>summary{
+ box-sizing:border-box;block-size:var(--chrome-tab);min-block-size:var(--chrome-tab);
+ font-size:var(--chrome-text);line-height:var(--chrome-line);
+}
+#source-workbench .dom-tools .tool-primary{
+ box-sizing:border-box;block-size:var(--chrome-tool);min-block-size:var(--chrome-tool);inline-size:var(--chrome-tool);
+}
+@media(min-width:1100px){
+ #source-workbench .source-inspector:has(>.inspector-professional-rail){padding-inline-start:49px}
+ #source-workbench .source-inspector .inspector-professional-rail{margin-inline-start:-49px;width:40px}
+ #source-workbench .source-inspector .inspector-professional-rail button{
+  box-sizing:border-box;block-size:var(--chrome-tool);min-block-size:var(--chrome-tool);inline-size:var(--chrome-tool);
+ }
+}
+#source-workbench > .dom-canvas-bar{--desktop-control-line:var(--chrome-meta-line)}
+#source-workbench > .dom-canvas-bar :is(button,summary),
+#source-workbench .dom-canvas-bar .canvas-settings #canvas-device+.choice-buttons button{
+ box-sizing:border-box;block-size:var(--work-control);min-block-size:var(--work-control);
+ padding-block:0;line-height:var(--chrome-meta-line);
+}
+#source-workbench .dom-canvas-bar :is(#source-save-state,.canvas-settings label){
+ font-size:var(--chrome-meta);line-height:var(--chrome-meta-line);
+}
+/* Icon-mode window groups belong to the icon rail, not the horizontal tab strip. */
+#source-workbench :is(.ws-left,.ws-right)[data-mode=icons]>.dock-group>.dock-tabs-bar{height:auto;min-height:0;flex-basis:auto}
+#source-workbench :is(.ws-left,.ws-right)[data-mode=icons]>.dock-group .dock-tabs button{height:var(--chrome-tool);min-height:var(--chrome-tool)}

@@ -60,3 +60,9 @@
 修正默认属性视图的实测表现：填充和描边色块由 2 像素窄条恢复为实际 30×30 色块；透明底色保留棋盘提示，不伪装成黑色；W/H、X/Y 与正方形九点定位并排；样式详情并入对象标题行；填充透明度、描边粗细、四角示意和来源入口仍连接既有编辑逻辑。增加真实 Chromium 1280×720 / 1440×900 / 1920×1080 的几何与可交互回归，覆盖键盘 Enter 打开颜色面板而不被画布快捷键抢走。没有修改用户作品、默认主题或导出文件格式。
 
 D65 开发检查里的产品任务脚本还在点击已删除的二级尺寸展开；D66 改为直接操作现有尺寸输入，保留尺寸值、响应式与独立输出的所有断言。真实多页 Art Studio 测试样本核实总览可加载三个不同页内容；仍需让总览选中画板后右侧呈现页面属性，并继续逐屏核对样式画板和资源浏览器。无全量视觉验收、Windows 实机验收或部署。
+
+### Workbench type and control rhythm
+
+The approved Figure 01 reference sets the visual hierarchy for the live editor, not for imported page CSS. At normal browser zoom, standard editing actions and inputs are 28 px high with 13 px labels and an 18 px line. Panel tabs are 32 px, icon rail cells are 36 px square, page and layer rows are 30 px, and status copy is 12 px. Artwork-specific handles, color swatches, and units are not standard command buttons.
+
+`e2e-inspector-visual-baseline.mjs` measures the common controls in an opened HTML project at 1280×720, 1440×900 and 1920×1080, including the device/grid collision that the smaller footer used to allow. Check a real rendered capture against Figure 01 too: numerical agreement is not visual sign-off. Keep panel presentation separate from the project format and authored page CSS.

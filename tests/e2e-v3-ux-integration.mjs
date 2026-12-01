@@ -49,16 +49,16 @@ try{
  assert.deepEqual(await frame.locator('#card').evaluate(el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height];}),originalRect,'Property navigation must not nudge the selected canvas object');
  await page.locator('[data-category=appearance]:enabled').click();
  assert.equal(await page.locator('.source-inspector [data-module=type]').isVisible(),false,'appearance must not duplicate typography');
- // UX60: the button representation must track the original CSS selector across
- // real canvas selection and write through the existing select change handler.
- const borderChoice=page.locator('[data-css="border-style"] + .choice-buttons');
- const borderButton=value=>borderChoice.locator('button[data-value="'+value+'"]');
- await borderButton('solid').waitFor({state:'visible'});
- await page.waitForFunction(()=>document.querySelector('[data-css="border-style"] + .choice-buttons button[data-value="solid"]')?.getAttribute('aria-pressed')==='true');
- await borderButton('dashed').click();
+ // Border style uses the visible native choice in the common appearance pane.
+ // Check both directions: selection reads authored CSS and control changes
+ // reach the physical canvas without moving focus to another object.
+ const border=page.locator('.source-inspector .ux-paint-settings select[data-css="border-style"]');
+ await border.waitFor({state:'visible'});
+ assert.equal(await border.inputValue(),'solid');
+ await border.selectOption('dashed');
  await waitStyle('#card','border-top-style','dashed');
- await page.waitForFunction(()=>document.querySelector('[data-css="border-style"] + .choice-buttons button[data-value="dashed"]')?.getAttribute('aria-pressed')==='true');
- await borderButton('solid').click();
+ assert.equal(await border.inputValue(),'dashed');
+ await border.selectOption('solid');
  await waitStyle('#card','border-top-style','solid');
  await page.locator('button[data-category=layout]').click();
  await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='layout');
@@ -102,7 +102,9 @@ try{
  const afterSelection=await viewState();console.log('view after selection click',JSON.stringify(afterSelection));
  assert(Math.abs(afterMode.frameX-afterSelection.frameX)<=2&&Math.abs(afterMode.frameY-afterSelection.frameY)<=2,'Clicking the visible object moved the design frame');
  await page.waitForFunction(()=>document.querySelector('[data-fill-alpha]')?.value==='100');
- await page.waitForFunction(()=>{const select=document.querySelector('[data-css="border-style"]');const buttons=[...select.nextElementSibling.querySelectorAll('button')];return select.value!=='solid'&&buttons.filter(b=>b.getAttribute('aria-pressed')==='true').length===1&&buttons[select.selectedIndex]?.getAttribute('aria-pressed')==='true';});
+ await page.waitForFunction(()=>{const select=document.querySelector('.source-inspector .ux-paint-settings select[data-css="border-style"]');return select&&select.selectedIndex>=0&&select.value!=='solid';});
+ assert.equal(await frame.locator('#other').evaluate(el=>getComputedStyle(el).borderTopStyle),'none');
+ assert.equal(await frame.locator('#card').evaluate(el=>getComputedStyle(el).borderTopStyle),'solid');
  // UX10: detach the exact existing appearance controls; change a real value and restore.
  const identity=await page.evaluate(()=>{window.__baseAppearance=document.querySelector('[data-module=effects]');window.__baseTransform=document.querySelector('[data-module=transform]');return !!window.__baseAppearance&&!!window.__baseTransform;});assert(identity);
  await page.locator('button[data-category=appearance]').click({button:'right'});
