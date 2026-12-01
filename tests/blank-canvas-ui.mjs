@@ -771,7 +771,11 @@ async function canvasCreate(tool,{drag=false}={}){
   const keys=ids.map(id=>'[data-studio-added="'+id+'"]');
   if(keys.length!==3||new Set(keys).size!==3)throw Error('Could not create three independent rectangles');
   const select=async(key,ctrl=false)=>{await click('#dom-layers [data-dom-select='+JSON.stringify(key)+']',ctrl?2:0);return true;};
-  const depth=key=>evaluate(`(()=>{const row=[...document.querySelectorAll('#dom-layers [data-dom-layer]')].find(el=>el.dataset.domLayer===${JSON.stringify(key)});return row?parseFloat(row.style.paddingLeft):-1})()`);
+  // Require real indentation and the intended parent in the flattened tree,
+  // independent of whether padding is authored inline or in a stylesheet.
+  const hierarchy=key=>evaluate(`(()=>{const row=[...document.querySelectorAll('#dom-layers [data-dom-layer]')].find(el=>el.dataset.domLayer===${JSON.stringify(key)});if(!row)return null;const level=Number(row.getAttribute('aria-level')),indent=parseFloat(getComputedStyle(row).paddingInlineStart);let parent=row.previousElementSibling;while(parent&&Number(parent.getAttribute('aria-level'))>=level)parent=parent.previousElementSibling;return {level,indent,parent:parent?.dataset.domLayer??null};})()`);
+  const grouped=(before,after,key)=>before&&after&&after.level>before.level&&after.indent>before.indent&&after.parent===key;
+  const restored=(expected,actual)=>expected&&actual&&actual.level===expected.level&&actual.indent===expected.indent&&actual.parent===expected.parent;
   if(!await select(keys[0]))throw Error('Layer 1 missing');
   await until("document.querySelectorAll('#dom-layers .dom-layer.selected').length===1",7000);
   if(!await select(keys[1],true))throw Error('Layer 2 missing');
@@ -784,25 +788,25 @@ async function canvasCreate(tool,{drag=false}={}){
   const group=await evaluate("[...document.querySelectorAll('#dom-layers [data-dom-layer]')].find(el=>el.dataset.domLayer.startsWith('@group:'))?.dataset.domLayer");
   if(!await select(keys[2]))throw Error('Third original rectangle no longer selectable');
   await until("([...document.querySelectorAll('#dom-move-group-target option')].some(o=>o.value==="+JSON.stringify(group)+"))",8000);
-  const rootDepth=await depth(keys[2]);
+  const rootDepth=await hierarchy(keys[2]);
   const option=await evaluate(`(()=>{const field=document.querySelector('#dom-move-group-target');field.value=${JSON.stringify(group)};field.dispatchEvent(new Event('change',{bubbles:true}));return {selected:field.value,enabled:!document.querySelector('#dom-move-group-apply').disabled}})()`);
   if(!option.enabled||option.selected!==group)throw Error('Group destination chooser rejected valid move');
   await click('#dom-move-group-apply');
   await until("document.querySelector('#dom-move-group-target')?.disabled===true",9000);
-  const nestedDepth=await depth(keys[2]);
-  if(!(nestedDepth>rootDepth))throw Error('Group move did not change layer hierarchy '+JSON.stringify({nestedDepth,rootDepth}));
+  const nestedDepth=await hierarchy(keys[2]);
+  if(!grouped(rootDepth,nestedDepth,group))throw Error('Group move did not change the visible layer hierarchy and parent '+JSON.stringify({nestedDepth,rootDepth,group}));
   await click('#source-undo');
   await until("document.querySelector('#dom-move-group-target')?.disabled===false",9000);
-  if(await depth(keys[2])!==rootDepth)throw Error('Undo failed to restore independent layer');
+  if(!restored(rootDepth,await hierarchy(keys[2])))throw Error('Undo failed to restore independent layer');
   await click('#source-redo');
   await until("document.querySelector('#dom-move-group-target')?.disabled===true",9000);
-  if(await depth(keys[2])<=rootDepth)throw Error('Redo failed to restore group membership');
+  if(!grouped(rootDepth,await hierarchy(keys[2]),group))throw Error('Redo failed to restore group membership');
   await click('#source-save');await until("document.querySelector('#source-save-state')?.dataset.state==='saved'",9000);
   await click('#source-close');await until("!document.querySelector('#studio-home').hidden",9000);
   await click('#home-resume');
   await until("[...document.querySelectorAll('#dom-layers [data-dom-layer]')].some(el=>el.dataset.domLayer.startsWith('@group:'))",14000);
-  const persisted=await depth(keys[2]);
-  if(!(persisted>rootDepth))throw Error('Group membership lost on reload');
+  const persisted=await hierarchy(keys[2]);
+  if(!grouped(rootDepth,persisted,group))throw Error('Group membership lost on reload');
   return {group,rootDepth,nestedDepth,persisted,undoRedo:true};
  });
  await run('native HTML container reparent supports move, drag, Escape, undo redo and reload',async()=>{
