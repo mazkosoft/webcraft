@@ -2730,8 +2730,20 @@ async function canvasCreate(tool,{drag=false}={}){
   const selected=await evaluate("(()=>{const item=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(el=>el.dataset.domSelect==='#toggle');if(!item)return false;item.click();return true})()");
   if(!selected)throw Error('Cannot select real button for state editing');
   await until("document.querySelector('#source-selection')?.textContent.includes('toggle')||document.querySelector('#source-active-target')?.textContent.includes('Toggle')",10000);
+  // A legitimate alternate tab owns this dock in the full run. Make that
+  // state explicit and switch tabs via the same controls a designer uses.
+  const auditTab='[data-panel-tab="responsive"]';
+  if(!await evaluate("!!document.querySelector('[data-panel-tab=responsive]')")){
+   await click('.source-header .ws-window-menu [data-panel-toggle="responsive"]');
+  }
+  await click(auditTab);
+  await until("document.querySelector('[data-panel-tab=responsive]')?.getAttribute('aria-selected')==='true' && document.querySelector('[data-category=interaction]')?.getClientRects().length===0");
+  await screenshot('m6-interaction-alternate-dock');
+  await click('[data-panel-tab="properties"]');
+  await until("document.querySelector('[data-panel-tab=properties]')?.getAttribute('aria-selected')==='true'");
   await click('[data-category="interaction"]');
   await until("document.querySelector('[data-module=states]')?.open===true",6000);
+  await screenshot('m6-interaction-open-from-properties');
   const set=async(selector,value)=>evaluate("(()=>{const el=document.querySelector("+JSON.stringify(selector)+");if(!el)return false;el.value="+JSON.stringify(value)+";el.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
   await set('[data-state-picker]','hover');
   if(!await set('[data-state-prop="background-color"]','#ff6600'))throw Error('Hover style editor unavailable');
