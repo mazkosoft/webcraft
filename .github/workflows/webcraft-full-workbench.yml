@@ -6,6 +6,12 @@ on:
     paths:
       - '.github/workflows/webcraft-full-workbench.yml'
       - 'tests/blank-canvas-ui.mjs'
+      - 'tests/e2e-e8r-*.mjs'
+      - 'src/dom-canvas.js'
+      - 'src/dom-effects.js'
+      - 'src/interaction-model.js'
+      - 'src/native-export.js'
+      - 'src/m5-project-ops.js'
 permissions:
   contents: read
 jobs:

@@ -1,0 +1,1311 @@
+{
+  "project": "NIGHT INDEX",
+  "counts": {
+    "visual": 254,
+    "advanced": 0,
+    "workflow": 4
+  },
+  "records": [
+    {
+      "kind": "workflow",
+      "name": "初始空白画布"
+    },
+    {
+      "kind": "visual",
+      "name": "创建关联页面",
+      "value": "archive.html"
+    },
+    {
+      "kind": "visual",
+      "name": "创建关联页面",
+      "value": "visit.html"
+    },
+    {
+      "kind": "visual",
+      "name": "更新共享导航的链接与配色"
+    },
+    {
+      "kind": "visual",
+      "name": "仅档案页导航高度",
+      "value": 74
+    },
+    {
+      "kind": "visual",
+      "name": "插入 section"
+    },
+    {
+      "kind": "visual",
+      "name": "纵排 / 联动内边距 / 间距",
+      "value": {
+        "pad": 28,
+        "gap": 16
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "纯色与圆角",
+      "value": {
+        "color": "#211d30"
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "01 / INDEPENDENT NIGHT CULTURE"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "monospace"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "12"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "700"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "18"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#cfe791"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "NIGHT INDEX"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "system-ui"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "45"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "700"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "54"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#fff1da"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "地下声场与视觉档案"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "monospace"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "18"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "700"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "24"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#e3bacc"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "在午夜之后，海报、低频和城市的边缘才开始说话。NIGHT INDEX 收集独立舞池的即时视觉与实体印刷。"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "system-ui"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "16"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "400"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "26"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#fff1da"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 image"
+    },
+    {
+      "kind": "visual",
+      "name": "本地图片、回到文档流、宽度100% / 最大850px / 高度自动"
+    },
+    {
+      "kind": "visual",
+      "name": "置入该页独立图像",
+      "value": "night-index-art.png"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 button"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "切换主海报"
+    },
+    {
+      "kind": "visual",
+      "name": "按钮悬停与点击：按图层指定目标"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 section"
+    },
+    {
+      "kind": "visual",
+      "name": "自适应网格 / 260px 最小列宽 / 间距"
+    },
+    {
+      "kind": "visual",
+      "name": "纯色与圆角",
+      "value": {
+        "color": "#14131a"
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "插入 section"
+    },
+    {
+      "kind": "visual",
+      "name": "纵排 / 联动内边距 / 间距",
+      "value": {
+        "pad": 20,
+        "gap": 8
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "纯色与圆角",
+      "value": {
+        "color": "#373044",
+        "radius": 12
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "VOL. 01 / UNDERCURRENT"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "monospace"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "18"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "700"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "24"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#d0e5a4"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "低频、机械感与冷色灯光。第一期刊载两组海报与当晚声音笔记。"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "system-ui"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "15"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "400"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "24"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#f4ede2"
+    },
+    {
+      "kind": "visual",
+      "name": "图层效果：添加投影"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 section"
+    },
+    {
+      "kind": "visual",
+      "name": "纵排 / 联动内边距 / 间距",
+      "value": {
+        "pad": 20,
+        "gap": 8
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "纯色与圆角",
+      "value": {
+        "color": "#2b293a",
+        "radius": 12
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "LOOKING FOR THE AFTERIMAGE"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "monospace"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "18"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "700"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "24"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#d0e5a4"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "留在灯熄之后的形状。把海报带回工作室，翻到背面再看一次。"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "system-ui"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "15"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "400"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "24"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#f4ede2"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 section"
+    },
+    {
+      "kind": "visual",
+      "name": "纵排 / 联动内边距 / 间距",
+      "value": {
+        "pad": 20,
+        "gap": 8
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "纯色与圆角",
+      "value": {
+        "color": "#201c29"
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "NIGHT INDEX / PUBLICATION NO. 01"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "monospace"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "12"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "700"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "18"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#cfe791"
+    },
+    {
+      "kind": "visual",
+      "name": "外观渐变（线性）"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 section"
+    },
+    {
+      "kind": "visual",
+      "name": "纵排 / 联动内边距 / 间距",
+      "value": {
+        "pad": 28,
+        "gap": 16
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "纯色与圆角",
+      "value": {
+        "color": "#211d30"
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "02 / THE ARCHIVE"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "monospace"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "12"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "700"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "18"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#cfe791"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "声音与海报档案"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "system-ui"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "34"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "700"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "44"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#fff1da"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "POSTERS · SESSIONS · FIELD NOTES"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "monospace"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "18"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "700"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "24"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#e3bacc"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "按视觉线索回看每一个夜晚。从水银般的光到带颗粒的印刷，档案保留作者和场地的原始笔记。"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "system-ui"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "16"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "400"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "26"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#fff1da"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 image"
+    },
+    {
+      "kind": "visual",
+      "name": "本地图片、回到文档流、宽度100% / 最大850px / 高度自动"
+    },
+    {
+      "kind": "visual",
+      "name": "置入该页独立图像",
+      "value": "night-index-archive.png"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 section"
+    },
+    {
+      "kind": "visual",
+      "name": "自适应网格 / 260px 最小列宽 / 间距"
+    },
+    {
+      "kind": "visual",
+      "name": "纯色与圆角",
+      "value": {
+        "color": "#14131a"
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "插入 section"
+    },
+    {
+      "kind": "visual",
+      "name": "纵排 / 联动内边距 / 间距",
+      "value": {
+        "pad": 20,
+        "gap": 8
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "纯色与圆角",
+      "value": {
+        "color": "#373044",
+        "radius": 12
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "01 / 水银之夜"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "monospace"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "18"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "700"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "24"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#d0e5a4"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "黑底冷银海报。高对比的金属纹理把场地灯和声音混在一起。"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "system-ui"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "15"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "400"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "24"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#f4ede2"
+    },
+    {
+      "kind": "visual",
+      "name": "图层效果：添加投影"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 section"
+    },
+    {
+      "kind": "visual",
+      "name": "纵排 / 联动内边距 / 间距",
+      "value": {
+        "pad": 20,
+        "gap": 8
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "纯色与圆角",
+      "value": {
+        "color": "#2b293a",
+        "radius": 12
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "02 / 消失中的频率"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "monospace"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "18"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "700"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "24"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#d0e5a4"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "荧光绿的印刷试样和双声道现场笔记。用透明色块保留了过曝区域。"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "system-ui"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "15"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "400"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "24"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#f4ede2"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 section"
+    },
+    {
+      "kind": "visual",
+      "name": "纵排 / 联动内边距 / 间距",
+      "value": {
+        "pad": 20,
+        "gap": 8
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "纯色与圆角",
+      "value": {
+        "color": "#201c29"
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "NIGHT INDEX / FIELD ARCHIVE"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "monospace"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "12"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "700"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "18"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#cfe791"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 section"
+    },
+    {
+      "kind": "visual",
+      "name": "纵排 / 联动内边距 / 间距",
+      "value": {
+        "pad": 28,
+        "gap": 16
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "纯色与圆角",
+      "value": {
+        "color": "#262230"
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "03 / COME THROUGH"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "monospace"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "12"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "700"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "18"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#cfe791"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "如何来访"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "system-ui"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "34"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "700"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "44"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#fff1da"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "场地导览与入场信息"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "monospace"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "18"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "700"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "24"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#e3bacc"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "先看当天的入场通知，再从街角沿着深灰色墙面走向地下一层。若是第一次来，可以从末段认识舞池。"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "system-ui"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "16"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "400"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "26"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#fff1da"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 image"
+    },
+    {
+      "kind": "visual",
+      "name": "本地图片、回到文档流、宽度100% / 最大850px / 高度自动"
+    },
+    {
+      "kind": "visual",
+      "name": "置入该页独立图像",
+      "value": "night-index-visit.png"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 section"
+    },
+    {
+      "kind": "visual",
+      "name": "自适应网格 / 260px 最小列宽 / 间距"
+    },
+    {
+      "kind": "visual",
+      "name": "纯色与圆角",
+      "value": {
+        "color": "#14131a"
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "插入 section"
+    },
+    {
+      "kind": "visual",
+      "name": "纵排 / 联动内边距 / 间距",
+      "value": {
+        "pad": 20,
+        "gap": 8
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "纯色与圆角",
+      "value": {
+        "color": "#373044",
+        "radius": 12
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "入场 / DOORS"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "monospace"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "18"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "700"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "24"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#d0e5a4"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "建议提前二十分钟到达。现场光线很低，入口处会有人协助找到寄存区。"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "system-ui"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "15"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "400"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "24"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#f4ede2"
+    },
+    {
+      "kind": "visual",
+      "name": "图层效果：添加投影"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 section"
+    },
+    {
+      "kind": "visual",
+      "name": "纵排 / 联动内边距 / 间距",
+      "value": {
+        "pad": 20,
+        "gap": 8
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "纯色与圆角",
+      "value": {
+        "color": "#2b293a",
+        "radius": 12
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "友好提醒 / ACCESS"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "monospace"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "18"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "700"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "24"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#d0e5a4"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "靠入口一侧是较安静的休息区。需要无台阶路线时，请先在门口向工作人员确认。"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "system-ui"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "15"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "400"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "24"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#f4ede2"
+    },
+    {
+      "kind": "visual",
+      "name": "插入 section"
+    },
+    {
+      "kind": "visual",
+      "name": "纵排 / 联动内边距 / 间距",
+      "value": {
+        "pad": 20,
+        "gap": 8
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "纯色与圆角",
+      "value": {
+        "color": "#201c29"
+      }
+    },
+    {
+      "kind": "visual",
+      "name": "插入 paragraph"
+    },
+    {
+      "kind": "visual",
+      "name": "画布文字",
+      "value": "NIGHT INDEX / VENUE GUIDE"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-family",
+      "value": "monospace"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-size",
+      "value": "12"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 font-weight",
+      "value": "700"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 line-height",
+      "value": "18"
+    },
+    {
+      "kind": "visual",
+      "name": "字符/段落 color",
+      "value": "#cfe791"
+    },
+    {
+      "kind": "workflow",
+      "name": "保存"
+    },
+    {
+      "kind": "workflow",
+      "name": "下载 NIGHT-INDEX-static.zip"
+    },
+    {
+      "kind": "workflow",
+      "name": "下载 NIGHT-INDEX-editable.json"
+    }
+  ],
+  "errors": []
+}

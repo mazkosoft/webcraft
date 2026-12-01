@@ -1,0 +1,47 @@
+PASS stale preview service is rejected instead of mixing a new interface with an old canvas
+ERRORS []
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.click: Timeout 10000ms exceeded.
+Call log:
+  - waiting for locator('[data-dom-tool=cursor]')
+    - locator resolved to <button title="移动 (V)" class="active" aria-label="移动 V" data-dom-tool="cursor" data-base-title="移动 (V)">…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not visible
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is not visible
+    - retrying click action
+      - waiting 100ms
+    19 × waiting for element to be visible, enabled and stable
+       - element is not visible
+     - retrying click action
+       - waiting 500ms
+
+    at select (legacy-entry/e2e-direct-editing.mjs:10:357)
+    at async file://legacy-entry/e2e-direct-editing.mjs:19:3 {
+  log: [
+    "  - waiting for locator('[data-dom-tool=cursor]')",
+    '    - locator resolved to <button title="移动 (V)" class="active" aria-label="移动 V" data-dom-tool="cursor" data-base-title="移动 (V)">…</button>',
+    '  - attempting click action',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not visible',
+    '    - retrying click action',
+    '    - waiting 20ms',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not visible',
+    '    - retrying click action',
+    '      - waiting 100ms',
+    '    19 × waiting for element to be visible, enabled and stable',
+    '       - element is not visible',
+    '     - retrying click action',
+    '       - waiting 500ms'
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3

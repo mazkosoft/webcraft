@@ -807,7 +807,8 @@ export function addHTMLPage(project,{name,slug,mode='blank',masterId,layout,inhe
   syncPublicContentCSS(project,path,{},selectedLayout.contentCSS||{});
   project.pagePublicLayouts={...project.pagePublicLayouts,[path]:selectedLayout.id};
  }
- const result=['blank','layout'].includes(mode)?null:addInstance(project,path,masterId,{x:0,y:0,linked:mode==='shared'});
+ const navigation=(project.components||[]).find(item=>item.id===masterId)?.nav;
+ const result=['blank','layout'].includes(mode)?null:addInstance(project,path,masterId,{x:0,y:0,linked:mode==='shared',...(navigation?{flowEdge:'start'}:{})});
  project.entry=path;
  return {path,mode,instance:result};
 }

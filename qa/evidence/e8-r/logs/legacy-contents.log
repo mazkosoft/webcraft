@@ -1,0 +1,46 @@
+PASS original semantic containers enter nested scope and edit child text
+PASS nested copy scope does not trap child selection at outer snapshot
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.click: Timeout 8000ms exceeded.
+Call log:
+  - waiting for locator('[data-dom-tool=rect]')
+    - locator resolved to <button title="矩形 (U)" aria-label="矩形 U" data-dom-tool="rect" data-base-title="矩形 (U)">…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not visible
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is not visible
+    - retrying click action
+      - waiting 100ms
+    15 × waiting for element to be visible, enabled and stable
+       - element is not visible
+     - retrying click action
+       - waiting 500ms
+
+    at legacy-entry/e2e-contents.mjs:7:1206 {
+  log: [
+    "  - waiting for locator('[data-dom-tool=rect]')",
+    '    - locator resolved to <button title="矩形 (U)" aria-label="矩形 U" data-dom-tool="rect" data-base-title="矩形 (U)">…</button>',
+    '  - attempting click action',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not visible',
+    '    - retrying click action',
+    '    - waiting 20ms',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not visible',
+    '    - retrying click action',
+    '      - waiting 100ms',
+    '    15 × waiting for element to be visible, enabled and stable',
+    '       - element is not visible',
+    '     - retrying click action',
+    '       - waiting 500ms'
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.3

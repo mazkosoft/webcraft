@@ -1,0 +1,14 @@
+PASS preview 1440 natural   → none → block
+AssertionError [ERR_ASSERTION]: preview block must actually stop painting
+
+'block' !== 'none'
+
+    at assertToggles (visibility-gate.cjs:17:11)
+    at async visibility-gate.cjs:34:3 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 'block',
+  expected: 'none',
+  operator: 'strictEqual',
+  diff: 'simple'
+}

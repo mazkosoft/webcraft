@@ -469,8 +469,30 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
  function snapshots(){return roots().filter(x=>!textAddress(x.key)&&!locked(x.key)).map(x=>{const css=getComputedStyle(x.el),extra=axis=>css.boxSizing==='border-box'?0:(parseFloat(css['padding'+axis[0]])||0)+(parseFloat(css['padding'+axis[1]])||0)+(parseFloat(css['border'+axis[0]+'Width'])||0)+(parseFloat(css['border'+axis[1]+'Width'])||0);return {...x,rect:rect(x.el),box:{w:x.el.offsetWidth||x.el.clientWidth||x.el.getBBox?.().width,h:x.el.offsetHeight||x.el.clientHeight||x.el.getBBox?.().height,extraX:extra(['Left','Right']),extraY:extra(['Top','Bottom'])},design:copy(patches[x.key]?.design||{})};});}
  const contentResize=()=>resizeMode==='content'||!!transformStart;
  function resizeItem(item,rx,ry,width=true,height=true){const d=design(item.key),shape=patches[item.key]?.element?.shape;if((contentResize()||rawSVG(item.el))&&!shape){if(width)d.scaleX=signedScale((item.design.scaleX??1)*rx);if(height)d.scaleY=signedScale((item.design.scaleY??1)*ry);}else{if(width){d.width=Math.max(1,item.box.w*Math.abs(item.design.scaleX??1)*rx-item.box.extraX);d.scaleX=Math.sign(item.design.scaleX??1)||1;}if(height){d.height=Math.max(1,item.box.h*Math.abs(item.design.scaleY??1)*ry-item.box.extraY);d.scaleY=Math.sign(item.design.scaleY??1)||1;}}}
- function editText(el){if(el&&hasTextStructure(el)){send('source-edit-content');return;}if(el?.namespaceURI==='http://www.w3.org/2000/svg'){send('source-edit-content');return;}if(!el||el.children.length||['img','input','video','canvas','svg'].includes(el.localName)||locked(selector(el)))return;const key=selector(el);textEdit={el,key,node:el.childNodes.length===1&&el.firstChild.nodeType===3?el.firstChild:null,before:el.textContent,attr:el.getAttribute('contenteditable')};el.contentEditable='true';el.focus();const range=document.createRange();range.selectNodeContents(el);getSelection().removeAllRanges();getSelection().addRange(range);}
- function finishText(cancel=false){if(!textEdit)return;const {el,key,node,before,attr}=textEdit;textEdit=null;const after=el.textContent;if(node&&el.firstChild!==node)el.replaceChildren(node);if(node)node.nodeValue=cancel?before:after;attr===null?el.removeAttribute('contenteditable'):el.setAttribute('contenteditable',attr);if(cancel){if(!node)el.textContent=before;return;}if(before!==after){const old=copy(patches);(patches[key]??={}).text=after;emit(old);}}
+ function editText(el){
+  if(el===textEdit?.el)return;
+  if(el&&(hasTextStructure(el)||el.namespaceURI==='http://www.w3.org/2000/svg')){send('source-edit-content');return;}
+  if(!el||el.children.length||['img','input','video','canvas','svg'].includes(el.localName)||locked(selector(el)))return;
+  finishText();
+  textEdit={el,key:selector(el),children:[...el.childNodes].map(node=>[node,node.nodeValue]),before:el.textContent,attr:el.getAttribute('contenteditable'),composing:false};
+  apply.setTextEditTarget(el);
+  el.contentEditable='true';el.focus();
+  const range=document.createRange();range.selectNodeContents(el);getSelection().removeAllRanges();getSelection().addRange(range);
+ }
+ function finishText(cancel=false){
+  if(!textEdit)return;
+  const {el,key,children,before,attr}=textEdit;
+  const after=el.children.length?el.innerText:el.textContent;
+  textEdit=null;apply.setTextEditTarget(null);
+  // Restore the original live DOM first so the patch engine captures the
+  // authored text, rather than recording the draft as its undo baseline.
+  if(children.length!==el.childNodes.length||children.some(([node],i)=>el.childNodes[i]!==node))el.replaceChildren(...children.map(([node])=>node));
+  for(const [node,value] of children)if(node.nodeValue!==value)node.nodeValue=value;
+  attr===null?el.removeAttribute('contenteditable'):el.setAttribute('contenteditable',attr);
+  if(!cancel&&el.isConnected&&before!==after){
+   const old=copy(patches);(patches[key]??={}).text=after;emit(old);
+  }
+ }
  const pausedAnimations=new Map();let manualPlayback=false;
  function freezeAnimations(enabled){for(const animation of document.getAnimations()){if(enabled&&!manualPlayback){if(!pausedAnimations.has(animation))pausedAnimations.set(animation,animation.playState);animation.pause();}else if(!enabled&&pausedAnimations.get(animation)==='running')animation.play();}if(!enabled){pausedAnimations.clear();for(const [key,p]of Object.entries(patches))if(p.motion?.trigger==='load')locate(key)?.getAnimations().forEach(a=>a.play());}}
  function animationTick(){const el=roots()[0]?.el,animations=el?.getAnimations()||[],a=animations[0];if(a){const timing=a.effect.getTiming(),duration=Number(timing.duration)||1000;send('source-animation-time',{progress:Math.max(0,Math.min(1,((Number(a.currentTime)||0)-(Number(timing.delay)||0))/duration))});draw();}if(animations.some(a=>a.playState==='running'))requestAnimationFrame(animationTick);}
@@ -1233,13 +1255,20 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
  document.addEventListener('pointerover',event=>recordTestedInteraction(event,'hover'),true);
  document.addEventListener('focusin',event=>recordTestedInteraction(event,'focus'),true);
  document.addEventListener('dblclick',e=>{if(!editing)return;if(styleDesignSession&&tool==='text'){send('source-notice',{message:'文字内容请在网页标签修改'});return;}const guideId=e.composedPath()[0]?.dataset?.guideId;if(guideId){e.preventDefault();e.stopImmediatePropagation();send('source-guide',{id:guideId,remove:true});return;}e.preventDefault();e.stopImmediatePropagation();if(styleDesignSession){const key=pick(e.target,true),el=key&&locate(key);if(el?.children.length)command('scope',{key});else if(key){selected=[key];announce(true);}return;}if(tool==='pen'){command('confirm');return;}if(!['cursor','path','text'].includes(tool))return;let key=pick(e.target,rawStructure);const caret=document.caretPositionFromPoint?.(e.clientX,e.clientY),range=!caret&&document.caretRangeFromPoint?.(e.clientX,e.clientY),node=caret?.offsetNode||range?.startContainer;if(node?.nodeType===3&&node.parentElement?.children.length&&!outerSmart(node.parentElement)){key=textKey(node.parentElement,[...node.parentElement.childNodes].indexOf(node));selected=[key];announce(true);send('source-edit-content');return;}if(key){const el=locate(key);if(key!==scope&&(patches[key]?.element?.kind==='group'||el&&(el.querySelector(tags)||hasTextStructure(el)))){command('scope',{key});return;}selected=[key];announce();editText(el);}},true);
- document.addEventListener('focusout',()=>{if(textEdit)setTimeout(()=>{if(textEdit&&document.activeElement!==textEdit.el)finishText();},0);},true);
+ document.addEventListener('compositionstart',e=>{if(textEdit?.el===e.target)textEdit.composing=true;},true);
+ document.addEventListener('compositionend',e=>{if(textEdit?.el===e.target)textEdit.composing=false;},true);
+ document.addEventListener('focusout',e=>{
+  const session=textEdit;if(session?.el!==e.target)return;
+  // Let the browser dispatch its final composition/input before taking text.
+  setTimeout(()=>{if(textEdit===session&&document.activeElement!==session.el)finishText();},0);
+ },true);
  document.addEventListener('keydown',e=>{
   if(e.composedPath()[0]?.hasAttribute?.('data-frame-split-canvas')&&['Enter',' '].includes(e.key))return;
   if(sampleColorRequest){if(e.key==='Escape'){const request=sampleColorRequest,mode=sampleMode;sampleColorRequest=null;sampleMode='color';delete document.documentElement.dataset.studioSampling;send(mode==='style'?'source-style-sample':'source-color-sample',{request,canceled:true});}if(e.key!=='Control'&&e.key!=='Shift'&&e.key!=='Alt'&&e.key!=='Meta'){e.preventDefault();e.stopImmediatePropagation();}return;}
+  if(textEdit&&(e.isComposing||e.keyCode===229||textEdit.composing))return;
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='k'){e.preventDefault();e.stopImmediatePropagation();send('source-command',{action:'command-palette'});return;}
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();e.stopImmediatePropagation();command('save');return;}
-  if(!editing)return;if(textEdit){if(e.key==='Escape'){e.preventDefault();finishText(true);}else if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();finishText();announce();}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();finishText();send('source-command',{action:'save'});}return;}
+  if(!editing)return;if(textEdit){if(e.key==='Escape'){e.preventDefault();finishText(true);}else if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();finishText();}return;}
   if(e.key==='Tab'&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!gesture&&!transformStart&&[document.body,document.documentElement].includes(e.composedPath()[0])){e.preventDefault();e.stopImmediatePropagation();send('source-command',{action:'toggle-canvas-focus'});return;}
   if(tool==='path'&&anchorInfo()&&['Delete','Backspace'].includes(e.key)){e.preventDefault();e.stopImmediatePropagation();command('path-anchor',{operation:'remove'});return;}
   if(gesture?.kind==='draw'&&gesture.tool==='polygon'&&['ArrowUp','ArrowDown'].includes(e.key)){polygonSides=Math.max(3,Math.min(100,polygonSides+(e.key==='ArrowUp'?1:-1)));e.preventDefault();e.stopImmediatePropagation();send('source-notice',{message:'多边形 '+polygonSides+' 边'});draw(gesture.preview);return;}
@@ -1277,7 +1306,7 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
  addEventListener('message',e=>{if(e.source!==parent||e.origin!==parentOrigin)return;const d=e.data;
   if(['style-declarations','style-sheets','style-target','style-references','style-samples','style-sample-playback'].includes(d?.type)){styleCanvas.receive(d);return;}
   if(d?.type==='source-assets'){for(const asset of (d.assets||[]).slice(0,100)){if(typeof asset.path!=='string'||typeof asset.data!=='string'||asset.data.length>14e6||!/^image\/(png|jpeg|gif|webp|avif)$/.test(asset.mime))continue;try{const old=imageAssets.get(asset.path);if(old?.data===asset.data)continue;if(old)URL.revokeObjectURL(old.url);const bytes=Uint8Array.from(atob(asset.data),c=>c.charCodeAt(0));imageAssets.set(asset.path,{data:asset.data,url:URL.createObjectURL(new Blob([bytes],{type:asset.mime}))});}catch{}}return;}
-  if(d?.type==='source-mode'){if(!d.selecting&&gesture?.kind==='layout-structure'){gesture=null;drawLayoutDrop(null);}if(!d.selecting){sampleColorRequest=null;sampleMode='color';delete document.documentElement.dataset.studioSampling;}if(!d.selecting&&transformStart)command('confirm');editing=d.selecting;testedInteraction=null;if(editing)document.documentElement.dataset.studioEditing='true';else delete document.documentElement.dataset.studioEditing;manualPlayback=false;freezeAnimations(editing);draw();}
+  if(d?.type==='source-mode'){if(!d.selecting)finishText();if(!d.selecting&&gesture?.kind==='layout-structure'){gesture=null;drawLayoutDrop(null);}if(!d.selecting){sampleColorRequest=null;sampleMode='color';delete document.documentElement.dataset.studioSampling;}if(!d.selecting&&transformStart)command('confirm');editing=d.selecting;testedInteraction=null;if(editing)document.documentElement.dataset.studioEditing='true';else delete document.documentElement.dataset.studioEditing;manualPlayback=false;freezeAnimations(editing);draw();}
   if(d?.type==='source-patches'){const previousLocal=localLayout;if(typeof d.localLayout==='boolean')localLayout=d.localLayout;for(const patch of Object.values(d.patches||{})){if(patch.element?.svg)patch.element.svg=patch.element.svg.replace(/studio-asset:([^"\s]+)/g,(all,path)=>{try{return imageAssets.get(decodeURIComponent(path))?.url||all;}catch{return all;}});}if(gesture?.kind==='layout-structure'){
    // The host echoes the committed canvas state asynchronously. An identical
    // echo must not interrupt a subsequent structure gesture. A real external

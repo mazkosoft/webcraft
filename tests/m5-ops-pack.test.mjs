@@ -262,6 +262,12 @@ test('M5 shared navigation syncs three pages and detachment preserves local over
  const portfolio=stageM5(p,()=>addHTMLPage(p,{name:'Portfolio',slug:'portfolio',mode:'shared',masterId:master.id}));
  const workKey=Object.keys(p.patches['work.html'])[0],aboutKey=Object.keys(p.patches['about.html'])[0];
  assert.equal(linked(p,'work.html').componentRef.masterId,master.id);
+ for(const page of ['work.html','about.html','portfolio.html']){
+  const nav=linked(p,page);
+  assert.equal(nav.element.flowEdge,'start','shared page navigation must reserve space above newly added content');
+  assert.equal(nav.css.position,'relative');
+  assert.equal(nav.css.width,'100%');
+ }
  stageM5(p,()=>applyInstanceOverride(p,'work.html',workKey,{field:'height',value:111}));
  stageM5(p,()=>editNavigationMaster(p,master.id,{background:'#dcffee'}));
  assert.equal(linked(p,'work.html').design.height,111);
@@ -285,6 +291,11 @@ test('M5 shared navigation syncs three pages and detachment preserves local over
  assert.equal(bare.components[0].name,'Main Menu');
  assert.deepEqual(home.output,{path:'work.html',mode:'shared',instance:home.output.instance});
  assert.ok(about.after.files.some(f=>f.path==='about.html'));
+ const independent=stageM5(p,()=>addHTMLPage(p,{name:'Press',slug:'press',mode:'independent',masterId:master.id}));
+ const detached=p.patches['press.html'][independent.output.instance.key];
+ assert.equal(detached.element.flowEdge,'start');
+ assert.equal(detached.componentRef,undefined);
+
 });
 test('M5 portable component pack excludes unused private styles and detects conflicts',()=>{
  const p=project();

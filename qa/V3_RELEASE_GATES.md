@@ -1,5 +1,5 @@
 # Webcraft v3 收尾验收账本
-依据 [v3 强制矩阵](../spec-v3/05_开发与验收规范.md)。「石与竹」作品站是从空白项目用真实交互创作的测试项目，不是产品内置模板。以下是截至 D60 的证据索引，不是整体验收签字。除注明外是 Linux Chrome for Testing 142；没有新版 Windows 人工验收。旧回归基线：36 个脚本中 3 个通过、33 个止于断言或运行环境；首个阻塞大多是旧入口，另有专用 Windows 字体依赖和需要深入排查的行为断言。D5 恢复其中样式分页的现行入口并通过整条原测试。旧入口失败不代表功能通过，仍须逐项恢复运行后分类。完整报告应补充人工与原规格对照。
+依据 [v3 强制矩阵](../spec-v3/05_开发与验收规范.md)。「石与竹」作品站是从空白项目用真实交互创作的测试项目，不是产品内置模板。下方保留历史验收证据，最新 E8-R 同 SHA 覆盖映射及旧脚本重跑见文末；不是整体验收签字。除注明外是 Linux Chrome for Testing 142；没有新版 Windows 人工验收。旧回归基线：36 个脚本中 3 个通过、33 个止于断言或运行环境；首个阻塞大多是旧入口，另有专用 Windows 字体依赖和需要深入排查的行为断言。D5 恢复其中样式分页的现行入口并通过整条原测试。旧入口失败不代表功能通过，仍须逐项恢复运行后分类。完整报告应补充人工与原规格对照。
 
 | ID | 当前证据 | 尚缺或待复核 |
 | --- | --- | --- |
@@ -42,7 +42,7 @@
 | V37 | 专项：实际拖动浮动引导、提交才推进、暂停与恢复、移动端单栏、重开恢复及严格导出；同一编辑器的独立版式规划可绘根层和嵌套语义区 | 更多设备、人工引导易用性 |
 | V38 | 专项：5/20/100 页，50/500/2000 项内容；100 页总览最多 8 个预览、打开 2183ms，保存重开 4730ms、导出 284ms | 另测含 100 SVG 和嵌套源蒙版的 100 页工程：D29 Linux Chrome 中位选择 1188ms、重开 8716ms，符合 2/12 秒目标并保留素材；Windows 实机待测 |
 | V39 | 专项：刻意缺失的字体与图片在画布正常回退；原项目与导出清单只含实际缺资源；原站脚本仅在明确许可的测试模式运行，普通脚本异常后仍可回到画布并选择图层；自定义光标地址、热点、位图数据和解码在预览及离线 ZIP 一致 | 真实站点的其余格式与 Windows 实机光标显示 |
-| V40 | **未通过发布门禁**：D63（dfc9839）同一提交的 Linux Chrome、托管 Windows Chrome / Edge 完整工作台各 71/71；Linux 开发专项、605 单测、构建通过。独立验收包解压后启动、根级画框工程备份和附带三页示例导入均在本地 Linux 测试通过（Windows 46523517835，Linux 46523517920）。托管环境不是用户实机。 | 旧矩阵兼容性、人工操作体验与真实设计工程；不得以托管测试替代 |
+| V40 | **E8-R 未签收发布门禁**：现行同 SHA 构建、单测、维护专项与托管 Windows GUI/S1 见 Issue #38 报告；本轮另外保留 36 项历史脚本真实重跑结果。 | 不以托管或自动化替代用户实机、未通过的旧矩阵和独立视觉验收；不冻结、不部署。 |
 
 ## 下一步
 1. 旧浏览器回归已发现多处旧入口（页面尚在首页时等待已过时自动编辑器 iframe），在不移除原断言的情况下按当前入口重跑，停在第一个真实缺陷处修复。
@@ -66,3 +66,71 @@ D65 开发检查里的产品任务脚本还在点击已删除的二级尺寸展�
 The approved Figure 01 reference sets the visual hierarchy for the live editor, not for imported page CSS. At normal browser zoom, standard editing actions and inputs are 28 px high with 13 px labels and an 18 px line. Panel tabs are 32 px, icon rail cells are 36 px square, page and layer rows are 30 px, and status copy is 12 px. Artwork-specific handles, color swatches, and units are not standard command buttons.
 
 `e2e-inspector-visual-baseline.mjs` measures the common controls in an opened HTML project at 1280×720, 1440×900 and 1920×1080, including the device/grid collision that the smaller footer used to allow. Check a real rendered capture against Figure 01 too: numerical agreement is not visual sign-off. Keep panel presentation separate from the project format and authored page CSS.
+
+
+## E8-R 当前候选的 V01–V40 覆盖映射
+
+「维护专项」是本分支 CI 的 ux05-docking / v3-left-dock 组合回归；「完整工作台」是托管 Windows Chrome 和 Edge GUI 及 S1。实际同 SHA 运行结果见 Issue #38 的交付报告和 [E8-R 实测索引](evidence/e8-r/README.md)。表格定位当前覆盖，不把旧证据自动升级为同 SHA 通过，更不代替提案08与用户实机。历史条目保留不变。
+
+| ID | 当前脚本或证据 | 尚缺、仅历史证据或限制 |
+| --- | --- | --- |
+| V01 | 完整工作台：首页独立项目与重开 | 用户实机与菜单误触 |
+| V02 | current-template-workflow / guided-creation | 两类模板现场选用 |
+| V03 | inspector-visual-baseline / v3-page-navigation / E7–E8 视觉档 | 触控和极窄窗口 |
+| V04 | v3-page-navigation / artboard-page-properties / product-master | 20 页与复杂标签本机组合 |
+| V05 | selection-command-hierarchy / selection-recovery / e8r-text | 各对象×键盘与混合选中组合 |
+| V06 | selection-recovery / 完整工作台 | 嵌套多选和本机可发现性 |
+| V07 | tool-family-gestures / pen-from-blank / e8r-text | 重开工具记忆与本机输入法 |
+| V08 | ux05-docking / inspector-visual-baseline | 长时间停靠恢复与焦点 |
+| V09 | guided-creation / current-template-workflow / frame-flow-regression | 自制复杂模板 |
+| V10 | S1 / guided-layout-regression / shared-responsive-layout / local-flex-static | 所有单位、尺寸与真实组合 |
+| V11 | s2b-container-drop / frame-flow-regression / layout-backup | 复杂导入站与本机拖拽 |
+| V12 | pen-from-blank / path-image / live-shapes | SVG 全组合与本机操作 |
+| V13 | e8r-text / responsive-size-workflow / direct-appearance | 真实 OS 输入法候选窗与图片变换全组合 |
+| V14 | direct-appearance / blank-material-workflow / E8-R 样例 | 全部效果组合及审美 |
+| V15 | v3-masks / path-image / appearance-source-placement | 更多复杂素材组合 |
+| V16 | nested-isolation / scope-feedback / cross-page-in-place | 复杂原始组的手工应用 |
+| V17 | blank-material-workflow / style-board-first-use / authored-style；E7–E8 样式画板 | 从空白绘制全部复杂窗口与状态组合 |
+| V18 | appearance-source-placement / reusable-card-from-blank / direct-appearance | 人工选择与异常目标组合 |
+| V19 | blank-material-workflow / v3-masks / responsive-states | 更多形状上的混合材质 |
+| V20 | reusable-card-from-blank / component-content / E8-R 创作动作 | 复制、吸管和复杂依赖的综合手测 |
+| V21 | component-content / product-master / reusable-card-from-blank | 复杂嵌套的本机协作 |
+| V22 | product-master / authored-portfolio | 设计师发现提取入口 |
+| V23 | product-master / component-content / authored-portfolio | 复杂成品的视觉一致性 |
+| V24 | product-master / component-content / E8-R 三页导航 | 显隐/解绑复杂组合的现场体验 |
+| V25 | product-master / component-content / authored-interactive-component | 大型项目本机载入与审查 |
+| V26 | product-master / component-content / native dependency 单元 | 复杂真实引用手审 |
+| V27 | authored-site-links / v3-page-navigation / product-master | 复杂源应用链接 |
+| V28 | cross-page-in-place / nested-isolation / e78-workbench | 复杂对象、多屏与本机回归 |
+| V29 | product-master / authored-portfolio / cross-page-in-place | 资源拖入、局部覆盖、解绑的单次手测 |
+| V30 | e8r-visibility / native-behavior-export / responsive-states / authored-interactive-component | 用户 Windows 手测及自定义脚本组合 |
+| V31 | responsive-size-workflow / local-flex-static / responsive-audit / E8-R 离线三尺寸 | 更多真实作品和个人设备 |
+| V32 | s3-style-provenance / style-pagination / e8r-visibility / source-faithful | 复杂作者级联的人工对照 |
+| V33 | component-content / reusable-card-from-blank / M1 原生 ZIP 单元 | 跨设备迁移与多媒体闭包 |
+| V34 | layout-backup / 完整工作台 / e8r-text / E8-R 可编辑验收副本 | 用户实机迁移与动态原始资源 |
+| V35 | authored-site-links / native-behavior-export / e8r-visibility / E8-R 文件模式验收 | 不等同于任意内容完全保真 |
+| V36 | source-faithful / import-entries / e8r-text / E8-R ART STUDIO | 不承诺任意 HTML/CSS/脚本无损 |
+| V37 | guided-creation / guided-site-coach / e78-workbench / E7 已验收证据 | 用户首次独立完成整站 |
+| V38 | 历史 D29 100 页与多资源性能记录；现有测试不能冒充重跑基准 | 本阶段未重跑 100 页基准，非同 SHA 性能，用户 Windows 未测 |
+| V39 | preview-resilience / source-faithful / 完整工作台 | 真实旧站脚本、配置、实机光标 |
+| V40 | Linux 构建、单测与维护专项；Windows GUI 和 S1；见同 SHA 的 Issue 报告 | 不冻结：旧脚本阻塞/失败、Windows 实机和独立视觉未签字 |
+
+历史 V40 记录（D63）：
+
+**未通过发布门禁**：D63（dfc9839）同一提交的 Linux Chrome、托管 Windows Chrome / Edge 完整工作台各 71/71；Linux 开发专项、605 单测、构建通过。独立验收包解压后启动、根级画框工程备份和附带三页示例导入均在本地 Linux 测试通过（Windows 46523517835，Linux 46523517920）。托管环境不是用户实机。；旧矩阵兼容性、人工操作体验与真实设计工程；不得以托管测试替代
+
+### 36 项历史浏览器脚本：本轮真实重跑
+
+在 Linux Chromium 上以独立进程和 loopback 端口重跑原名单（旧入口原断言不变）。10 项通过，23 项停止在旧入口/控件或加载前置步骤，1 项明确缺失 Windows 字体，1 项断言失败，1 项超时；**不能把 26 个非通过套件记成已覆盖**。这些状态仅指该配置，不归因为全部都是产品故障，也不删历史测试。
+
+| 状态 | 旧脚本 |
+| --- | --- |
+| 通过（10） | style-pagination, path-image, scope-feedback, live-shapes, direct-appearance, startup-import, import-entries, source-faithful, interaction, layout-backup |
+| 旧入口、旧选择器或加载前置（23） | unified-workflow, responsive-design, site-design, simplified-workspace, whole-drag, style-workview, css-document, css-workspace, css-artboard, css-assets, shared-css, css-resources, direct-editing, scoped-structure, appearance, contents, precision, workspace-ux, designer-ux, html-objects, workflow, import-workflow, compatibility |
+| 环境不具备（1） | css-artboard-tools：脚本直接读取 Windows Arial 字体，Linux 没有该路径 |
+| 旧断言失败（1） | desktop-workflow：原工具图标选择器查不到 SVG，未证明全套旧桌面工作流已复签 |
+| 超时（1） | designer：原脚本 54 秒预算内未终止，未判断产品结论 |
+
+优先试跑了与本轮有关的 contents、direct-editing，只在临时副本把“加载即出现 iframe”前置换成当前首页入口，不动历史业务断言。contents 到达并通过原“原生语义容器进入嵌套编辑及改子文字”“嵌套副本仍能选子项”，随后阻于已迁入工具组的旧矩形按钮；direct-editing 通过旧服务拒绝检查后，阻于旧指针按钮。**这两条不是整套 PASS。** 现行 e8r-text 新覆盖画布输入生命周期、中文组合事件、纯/富文本边界、保存/导出和视觉图片尺寸；e8r-visibility + native-behavior-export + interaction 覆盖本次真实显隐缺陷。历史未测内容继续保留，不以此替代。
+
+原运行逐项退出状态见 [legacy-status.tsv](evidence/e8-r/legacy-status.tsv)，相关试跑保留原始日志。V40 发布门禁仍未签收。

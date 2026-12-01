@@ -1,0 +1,29 @@
+PASS preview 1440 natural   → none → block
+PASS preview 1440 block block important → none → block
+PASS preview 1440 flex flex important → none → flex
+PASS preview 1440 grid grid important → none → grid
+PASS preview 1440 responsive   → none → grid
+PASS preview 1440 editor-flex flex important → none → flex
+PASS preview 1440 editor-grid grid important → none → grid
+PASS preview 390 natural   → none → block
+PASS preview 390 block block important → none → block
+PASS preview 390 flex flex important → none → flex
+PASS preview 390 grid grid important → none → grid
+PASS preview 390 responsive   → none → flex
+PASS preview 390 editor-flex flex important → none → flex
+PASS preview 390 editor-grid grid important → none → grid
+PASS offline 1440 natural   → none → block
+PASS offline 1440 block block important → none → block
+PASS offline 1440 flex flex important → none → flex
+PASS offline 1440 grid grid important → none → grid
+PASS offline 1440 responsive   → none → grid
+PASS offline 1440 editor-flex flex important → none → flex
+PASS offline 1440 editor-grid grid important → none → grid
+PASS offline 390 natural   → none → block
+PASS offline 390 block block important → none → block
+PASS offline 390 flex flex important → none → flex
+PASS offline 390 grid grid important → none → grid
+PASS offline 390 responsive   → none → flex
+PASS offline 390 editor-flex flex important → none → flex
+PASS offline 390 editor-grid grid important → none → grid
+PASS responsive state retained across resize while hidden, restores current layout

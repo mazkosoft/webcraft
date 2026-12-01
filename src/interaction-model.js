@@ -39,7 +39,7 @@ export function validateBehavior(behavior){
 }
 
 /** Self-contained behavior interpreter shared by the editing iframe and exported webpages. */
-export function runVisibilityActions(source,event,actions,flag,beforeChange,afterChange){
+export function runVisibilityActions(source,event,actions,flag,beforeChange,afterChange,displayOverrides=new WeakMap()){
  if(actions.some(({target})=>!target||target===source||source.contains(target)))return null;
  if(event.type==='click'&&source.closest('a[href]'))event.preventDefault();
  let expanded=null;
@@ -50,7 +50,39 @@ export function runVisibilityActions(source,event,actions,flag,beforeChange,afte
   const hidden=step.action==='hide'||step.action==='toggle-hidden'&&!wasHidden;
   beforeChange?.(target);
   target.toggleAttribute('hidden',hidden);
-  if(hidden)target.setAttribute(flag,'true');else target.removeAttribute(flag);
+  if(hidden){
+   target.setAttribute(flag,'true');
+   let override=displayOverrides.get(target);
+   if(!override){
+    let prior=null;
+    override={
+     hide(){
+      if(!target.style||getComputedStyle(target).display==='none')return;
+      // The scoped marker covers ordinary author CSS. Only supersede an
+      // inline/stronger declaration if this particular target still paints.
+      prior={raw:target.getAttribute('style'),value:target.style.getPropertyValue('display'),
+       priority:target.style.getPropertyPriority('display')};
+      target.style.setProperty('display','none','important');
+      prior.owned=target.getAttribute('style');
+     },
+     restore(){
+      if(!prior)return;
+      if(target.getAttribute('style')===prior.owned){
+       if(prior.raw===null)target.removeAttribute('style');else target.setAttribute('style',prior.raw);
+      }else if(target.style.getPropertyValue('display')==='none'&&target.style.getPropertyPriority('display')==='important'){
+       if(prior.value)target.style.setProperty('display',prior.value,prior.priority);else target.style.removeProperty('display');
+      }
+      prior=null;
+     }
+    };
+    displayOverrides.set(target,override);
+   }
+   override.hide();
+  }else{
+   target.removeAttribute(flag);
+   displayOverrides.get(target)?.restore();
+   displayOverrides.delete(target);
+  }
   afterChange?.(target);
   if(index===0){
    const after=getComputedStyle(target);

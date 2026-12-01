@@ -140,7 +140,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   const key=JSON.stringify([s.targetKey,!!s.shared,!!s.local,s.local?breakpointFor(s.width||1440):null,property]);
   if(key!==constraintContext){constraintContext=key;constraintDirty=false;}
   const own=s.own?.[property],computed=s.css?.[property];
-  sizeProperty.disabled=sizeValue.disabled=sizeApply.disabled=!s.enabled||!!s.locked;
+  sizeProperty.disabled=sizeValue.disabled=sizeApply.disabled=!(s.sizeEnabled??s.enabled)||!!s.locked;
   if(!constraintDirty)sizeValue.value=own??'';
   sizeValue.placeholder=computed!==undefined&&computed!==''?computed:'如 60%、auto';
   sizeValue.title=own!==undefined?'当前编辑范围的 CSS 声明':(computed?'当前计算值：'+computed+'。':'')+'输入新值才会修改 CSS';
@@ -153,7 +153,10 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
  });
  function applyAction(action,value){
   try{
-   const s=valid();if(!s)return;
+   const state=getState();
+   const enabled=state.enabled||action==='size-constraint'&&state.sizeEnabled;
+   if(!enabled)return;
+   const s={...state,enabled};
    const plan=planLayoutIntent(s,action,value);
    if(plan.noChange)return true;
    if(plan.requiresReview){layoutReview.present(plan);return true;}
@@ -348,7 +351,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   const current=breakpointFor(s.width||1440),range={mobile:'≤ 480 px',tablet:'481–991 px',desktop:'≥ 992 px'}[current];
   element.dataset.layoutMode=d.mode;element.dataset.layoutEnabled=String(!!s.enabled);
   element.querySelector('.layout-target-note').textContent=s.enabled?'所选容器的子项':'请选择 HTML 容器；图片或文字需先选择父容器';
-  if(!s.enabled&&s.reason)element.querySelector('.layout-target-note').textContent=s.reason;
+  if(!s.enabled&&s.reason)element.querySelector('.layout-target-note').textContent=s.sizeEnabled?'可调整图片尺寸；调整内容排列时，请选择父容器。':s.reason;
   const parentButton=element.querySelector('[data-layout-parent]');parentButton.hidden=!!s.enabled||!s.parentKey;
   const fillSpace=element.querySelector('[data-layout-fill-space]');fillSpace.hidden=!s.enabled||!s.flexItemAxis;fillSpace.setAttribute('aria-pressed',String(css['flex-grow']==='1'&&css['flex-basis']==='0px'&&css['min-'+s.flexItemAxis]==='0px'));
   const children=s.children||[];element.querySelector('.layout-target-count').textContent=s.enabled?`${s.childCount??children.length} 个子项`:'未选择容器';
@@ -444,8 +447,8 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   scopeSummary.textContent=[s.shared?'共享样式':'',s.local?range:'',s.local&&s.hasOverride?'已有覆盖':''].filter(Boolean).join(' · ');
   element.querySelector('[data-layout-scope=device]').textContent='仅'+deviceName+'档';
   scopeSummary.dataset.local=String(!!s.local);
-  for(const button of element.querySelectorAll('[data-layout-scope]')){button.setAttribute('aria-pressed',String((button.dataset.layoutScope==='device')===!!s.local));button.disabled=!s.enabled;}
-  element.querySelector('[data-layout-reset]').disabled=!s.enabled||!s.local||!s.hasOverride;
+  for(const button of element.querySelectorAll('[data-layout-scope]')){button.setAttribute('aria-pressed',String((button.dataset.layoutScope==='device')===!!s.local));button.disabled=!(s.sizeEnabled??s.enabled);}
+  element.querySelector('[data-layout-reset]').disabled=!(s.sizeEnabled??s.enabled)||!s.local||!s.hasOverride;
   const stack=element.querySelector('[data-layout-stack-mobile]');
   stack.hidden=current!=='mobile';
   stack.disabled=!s.enabled||s.shared||s.locked||!['row','grid'].includes(d.mode)||(s.childCount||children.length)<2;

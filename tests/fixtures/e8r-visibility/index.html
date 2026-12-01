@@ -1,0 +1,11 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><title>E8-R display fixture</title>
+<style>body{margin:0;padding:16px;font-family:system-ui}button{margin:4px;padding:4px}section{min-height:24px;padding:3px;margin:3px;background:#e7daff}#responsive{display:grid!important;grid-template-columns:1fr 1fr}@media(max-width:480px){#responsive{display:flex!important;flex-direction:column}}#responsive.hiddenTest[hidden]{display:grid!important}</style>
+<button id="t-natural">自然</button><button id="t-block">块</button><button id="t-flex">弹性</button><button id="t-grid">网格</button><button id="t-responsive">响应</button>
+<section id="natural">Natural</section><section id="block" style="display:block !important;color:purple">Block</section>
+<section id="flex" style="display:flex!important;gap:12px"><b>Flex A</b><i>Flex B</i></section><section id="grid" style="display:grid!important;grid-template-columns:1fr 1fr"><b>Grid A</b><i>Grid B</i></section>
+<section id="responsive"><b>Responsive A</b><i>Responsive B</i></section>
+<button id="t-editor-flex">可视化弹性</button><button id="t-editor-grid">可视化网格</button>
+<section id="editor-flex">Editor flex</section><section id="editor-grid">Editor grid</section>
+<p id="plain" tabindex="0">原始纯文本</p>
+<p id="rich">署名 <b id="artist">Mazko</b> · <a id="rich-link" href="#plain">展览</a></p>
+<img id="image" alt="画布视觉尺寸测试" width="100" height="60" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">

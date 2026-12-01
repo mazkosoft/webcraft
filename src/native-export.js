@@ -41,11 +41,12 @@ export function nativePatchPlan(patch={}){
 const escapedJson=object=>JSON.stringify(object).replace(/</g,'\\u003c');
 
 function mountNativeBehaviors(records,apply){
+ const displayOverrides=new WeakMap();
  const lookup=id=>document.querySelector('[data-webcraft-interaction-node="'+id+'"]');
  for(const {source,event,steps} of records){
   const node=lookup(source);if(!node)continue;
   const actions=steps.map(step=>({step,target:lookup(step.target)}));
-  node.addEventListener(event,event=>apply(node,event,actions,'data-webcraft-interaction-hidden'));
+  node.addEventListener(event,event=>apply(node,event,actions,'data-webcraft-interaction-hidden',undefined,undefined,displayOverrides));
  }
 }
 

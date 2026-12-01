@@ -1,0 +1,21 @@
+{
+  "styles": [
+    {
+      "name": "index.html",
+      "byteIdentical": 1
+    },
+    {
+      "name": "works.html",
+      "byteIdentical": 1
+    },
+    {
+      "name": "about.html",
+      "byteIdentical": 1
+    }
+  ],
+  "visuallyEdited": [
+    "#hero radius 18px",
+    "#card h2 canvas text"
+  ],
+  "originalUnchanged": true
+}
