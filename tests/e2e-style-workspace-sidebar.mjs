@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const {chromium}=createRequire(import.meta.url)(process.env.STUDIO_PLAYWRIGHT||'playwright');
+const browser=await chromium.launch({channel:process.env.WEBCRAFT_CHANNEL||'chrome',headless:true});
+try{
+ const page=await browser.newPage({viewport:{width:1440,height:900}});
+ page.setDefaultTimeout(8000);
+ const l=s=>page.locator(s),artboard=page.frameLocator('#source-frame');
+ await page.goto(process.env.STUDIO_URL||process.env.WEBCRAFT_TEST_URL);
+ await l('#home-open-paste').click();
+ await l('#source-paste-text').fill('<!doctype html><meta charset=utf-8><title>Original</title><main id="original">Web content</main>');
+ await l('#source-paste-import').click();
+ await l('#source-frame[data-preview-ready=true]').waitFor();
+ const pages=l('[data-source-mode=pages]'),styles=l('[data-source-mode=styles]'),assets=l('[data-source-mode=resources]');
+ await page.waitForFunction(()=>document.querySelector('[data-source-mode=pages]')?.getAttribute('aria-selected')==='true');
+ await l('#source-style-board').click();
+ await page.waitForFunction(()=>document.querySelector('[data-source-mode=styles]')?.getAttribute('aria-selected')==='true');
+ assert.equal(await artboard.locator('#sample-frame').count(),0,'new workspace must not inject the optional sample');
+ await l('#source-web-design').click();
+ await page.waitForFunction(()=>document.querySelector('[data-source-mode=pages]')?.getAttribute('aria-selected')==='true');
+ await artboard.locator('#original').waitFor();
+ await l('#source-style-board').click();
+ await page.waitForFunction(()=>document.querySelector('[data-source-mode=styles]')?.getAttribute('aria-selected')==='true');
+ await assets.click();
+ await l('#source-web-design').click();
+ await artboard.locator('#original').waitFor();
+ assert.equal(await assets.getAttribute('aria-selected'),'true','respect a deliberate tab selection');
+ await pages.click();
+ const upper=page.locator('.dock-group').filter({has:pages});
+ await upper.getByRole('button',{name:'折叠窗口组'}).click();
+ assert.equal(await upper.getAttribute('data-collapsed'),'true');
+ await l('#source-style-board').click();
+ await page.waitForFunction(()=>document.querySelector('#source-style-board')?.getAttribute('aria-pressed')==='true');
+ assert.equal(await upper.getAttribute('data-collapsed'),'true','switching workspace does not reopen a collapsed dock');
+ console.log('PASS style switch uses the existing library and restores the website tab only when untouched');
+}finally{await browser.close();}

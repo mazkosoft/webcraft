@@ -2965,5 +2965,29 @@ async function canvasCreate(tool,{drag=false}={}){
   return {editableRoot:id,undo:payload.journal.undo.length,restored:true};
  });
 
+
+ await run('V3 workspace switching keeps the Website and Styles workflows distinct',async()=>{
+  if(await evaluate("document.querySelector('#studio-home')?.hidden"))await click('#source-close');
+  await until("document.querySelector('#studio-home')?.hidden===false");
+  await click('#home-open-paste');
+  const source='<!doctype html><meta charset="utf-8"><title>Style workspace acceptance</title><main id="qa-original">Unchanged original</main>';
+  await evaluate("(()=>{const input=document.querySelector('#source-paste-text');input.value="+JSON.stringify(source)+";input.dispatchEvent(new Event('input',{bubbles:true}));})()");
+  await click('#source-paste-import');
+  await untilFrame("document.querySelector('#qa-original')?.textContent==='Unchanged original'");
+  await evaluate("document.querySelector('[data-workspace-reset]')?.click()");
+  await until("document.querySelector('[data-source-mode=pages]')?.getAttribute('aria-selected')==='true'");
+  const tabs=await evaluate("document.querySelectorAll('.project-document-tab').length");
+  await click('#source-style-board');
+  await until("document.querySelector('[data-source-mode=styles]')?.getAttribute('aria-selected')==='true'");
+  await untilFrame("document.title==='网站样式画板'&&!document.querySelector('#sample-frame')&&!document.querySelector('#qa-original')");
+  await click('#source-web-design');
+  await until("document.querySelector('[data-source-mode=pages]')?.getAttribute('aria-selected')==='true'");
+  await untilFrame("document.querySelector('#qa-original')?.textContent==='Unchanged original'");
+  if(await evaluate("document.querySelectorAll('.project-document-tab').length")!==tabs)
+   throw Error('Changing workspaces must not add project document tabs');
+  await screenshot('v3-style-switch-return');
+  return {stylesLibraryVisible:true,blankStyleBoard:true,originalPageIntact:true,documentCount:tabs};
+ });
+
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
 finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await Promise.all(profiles.map(profile=>rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{})));if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}

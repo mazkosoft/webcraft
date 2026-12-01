@@ -1558,6 +1558,21 @@ export function bindSourceEditor({saveCanvas,toast}){
   menuBody.append(helpMenu.closest('details'),compactActions);
   header.prepend(doc,navigation,modebar);
   const narrowShell=matchMedia('(max-width:1040px)');
+  let styleWorkspaceSwappedTabs=false;
+  function syncWorkspaceSidebar(style){
+   const pages=$('[data-source-mode=pages]'),styles=$('[data-source-mode=styles]');
+   const group=pages?.closest('.dock-group');
+   // Never reopen a dock, move a tab or replace an explicit Resources choice.
+   // On narrow screens the user opens side docks on demand.
+   const paired=!!group&&group.dataset.collapsed==='false'&&pages.getClientRects().length>0&&styles?.closest('.dock-group')===group&&!narrowShell.matches;
+   if(style){
+    styleWorkspaceSwappedTabs=paired&&pages.getAttribute('aria-selected')==='true';
+    if(styleWorkspaceSwappedTabs)styles.click();
+   }else{
+    if(styleWorkspaceSwappedTabs&&paired&&styles.getAttribute('aria-selected')==='true')pages.click();
+    styleWorkspaceSwappedTabs=false;
+   }
+  }
  async function switchWorkspace(style){
   if((project.entry===project.editorStylePage)===style)return;
   if(!safeFlushCodeEditor().ok)return;
@@ -1578,7 +1593,7 @@ export function bindSourceEditor({saveCanvas,toast}){
    }
    if(!$('#source-select-mode').checked){$('#source-select-mode').checked=true;updateCanvasMode();}
    synchronizeM5PageLists();if(project.entry!==project.editorStylePage)$('#source-entry').value=project.entry;
-   fileEditor(project.entry,{discard:true});changed();await refresh();
+   fileEditor(project.entry,{discard:true});syncWorkspaceSidebar(style);changed();await refresh();
   }catch(error){onError(error);}
  }
  async function insertStyleBoardExample(){
