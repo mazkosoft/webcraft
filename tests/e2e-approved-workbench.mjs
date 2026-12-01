@@ -9,6 +9,94 @@ const url=process.env.STUDIO_URL||process.env.WEBCRAFT_TEST_URL;
 const open=async()=>{const page=await browser.newPage({viewport:{width:1500,height:940}});page.setDefaultTimeout(8000);await page.goto(url);return page};
 const make=page=>{const p=s=>page.locator(s),f=()=>page.frameLocator('#source-frame'),ready=()=>p('#source-frame[data-preview-ready=true]').waitFor();return {p,f,ready}};
 const tests=[
+ ['E2-R2: uniform radius roles remain readable and actionable in every workbench arrangement',async()=>{
+  const page=await open(),{p,ready,f}=make(page);
+  try{
+   const out=resolve('test-results/e2-r2');await mkdir(out,{recursive:true});
+   const select=async key=>{await p('[data-dom-select='+JSON.stringify(key)+']').click();await p('.edit-target-summary[data-target-key='+JSON.stringify(key)+']').waitFor();};
+   await page.setViewportSize({width:1280,height:720});
+   await p('#source-folder').setInputFiles(resolve('qa/evidence/e0-e1/art-studio'));
+   await ready();await select('#card');
+   const row=p('.ux-radius-uniform'), input=row.locator('[data-css=border-radius]'),unit=row.locator('[data-exact-css=border-radius]'),source=row.locator('[data-parameter-source=border-radius]');
+   const pop=p('.property-style-popover:popover-open');
+   const measure=async(name,value,suffix)=>{
+    await row.scrollIntoViewIfNeeded();await page.mouse.move(7,7);
+    const actual=await row.evaluate(el=>{
+     const measure=document.createElement('canvas').getContext('2d'),outer=el.getBoundingClientRect();
+     const fields=['[data-css=border-radius]','[data-exact-css=border-radius]','[data-parameter-source=border-radius]'];
+     return fields.map(selector=>{
+      const node=el.querySelector(selector), b=node.getBoundingClientRect(),s=getComputedStyle(node);
+      const text=node.matches('input')?node.value||node.placeholder:node.textContent.trim();
+      measure.font=s.fontWeight+" "+s.fontSize+" "+s.fontFamily;
+      const pad=['paddingLeft','paddingRight','borderLeftWidth','borderRightWidth'].reduce((sum,k)=>sum+parseFloat(s[k]),0);
+      const hit=node.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2));
+      return {text,value:node.value,ink:measure.measureText(text).width,usable:b.width-pad,width:b.width,height:b.height,hit,left:b.left,right:b.right,top:b.top,bottom:b.bottom,within:b.left>=outer.left-.5&&b.right<=outer.right+.5&&b.top>=outer.top-.5&&b.bottom<=outer.bottom+.5};
+     });
+    });
+    assert.equal(actual[0].value,value,name);
+    assert.equal(actual[1].text,suffix,name);
+    assert.equal(actual[2].text,'来源',name);
+    assert.ok(actual.every(x=>x.within&&x.hit&&x.usable>=x.ink+1&&x.height>=20),name+' clipped, unreadable or blocked '+JSON.stringify(actual));
+    for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){
+     const a=actual[i],b=actual[j];
+     assert.ok(a.right<=b.left+.5||b.right<=a.left+.5||a.bottom<=b.top+.5||b.bottom<=a.top+.5,name+' roles overlap '+JSON.stringify(actual));
+    }
+    await page.screenshot({path:resolve(out,name+'.png')});
+   };
+   const target=f().locator('#card'),raw=async()=>input.getAttribute('data-raw-css-value');
+   const corners=()=>target.evaluate(el=>{const s=getComputedStyle(el);return [s.borderTopLeftRadius,s.borderTopRightRadius,s.borderBottomRightRadius,s.borderBottomLeftRadius];});
+   const exact=async value=>{await unit.click();const editor=row.locator('[data-exact-value=border-radius]');await editor.fill(value);await editor.press('Enter');await page.waitForFunction(v=>document.querySelector('.ux-radius-uniform [data-css=border-radius]').dataset.rawCssValue===v,value);};
+   const checkSource=async expected=>{
+    await source.click();await pop.waitFor();assert.equal(await pop.locator('[data-provenance-property]').inputValue(),'border-radius');
+    assert.equal(await pop.locator('[data-property-local-value]').inputValue(),expected);
+    await pop.locator('[data-property-close]').click();
+    assert.ok(await source.evaluate(e=>e===document.activeElement));
+   };
+   const initial=await corners();
+   await input.click();await input.fill('13');await input.press('Tab');
+   await page.waitForFunction(()=>document.querySelector('.ux-radius-uniform input').dataset.rawCssValue==='13px');
+   await input.click();await input.fill('12');await input.press('Tab');
+   await page.waitForFunction(()=>document.querySelector('.ux-radius-uniform [data-css=border-radius]').dataset.rawCssValue==='12px');
+   assert.deepEqual(await corners(),Array(4).fill('12px'));
+   for(const [width,height] of [[1280,720],[1440,900],[1920,1080]]){
+    await page.setViewportSize({width,height});await measure('uniform-'+width+'-12px','12','px');
+    await checkSource('12px');
+   }
+   await exact('2rem');assert.deepEqual(await corners(),Array(4).fill('32px'));
+   await measure('uniform-1920-rem','2','rem');
+   // The existing uniform editor applies the exact two-axis value to every corner.
+   await exact('12px 18px');assert.deepEqual(await corners(),Array(4).fill('12px 18px'));
+   assert.equal(await input.getAttribute('placeholder'),'复合值');
+   await measure('uniform-1920-mixed','','CSS');
+   await checkSource('12px 18px');
+   await p('#source-undo').click();await page.waitForFunction(()=>document.querySelector('.ux-radius-uniform input').dataset.rawCssValue==='2rem');
+   assert.deepEqual(await corners(),Array(4).fill('32px'));
+   await page.setViewportSize({width:1280,height:720});
+   const sp=await p('.splitter-right').boundingBox();assert(sp);
+   const x=sp.x+sp.width/2,y=sp.y+65;await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+86,y,{steps:8});await page.mouse.up();
+   assert.ok(await row.evaluate(el=>el.closest('.source-inspector').clientWidth<=255));
+   await measure('uniform-249-rem','2','rem');await checkSource('2rem');
+   await select('#card-two');assert.notEqual(await raw(),'2rem');await select('#card');assert.equal(await raw(),'2rem');
+   const menu=p('.ws-window-menu').filter({has:p('[data-workspace-reset]')});
+   await menu.locator('summary').click();await menu.locator('[data-panel-toggle=professional-appearance]').check();await menu.locator('summary').click();
+   const dock=p('[data-panel=professional-appearance]'),group=dock.locator('xpath=ancestor::*[contains(concat(" ",normalize-space(@class)," ")," dock-group ")][1]');
+   await group.locator('.dock-group-position').click();await dock.getByRole('button',{name:'浮动窗口',exact:true}).click();
+   await p('.ws-float [data-panel=professional-appearance] .ux-radius-uniform').waitFor();
+   await measure('uniform-float-rem','2','rem');await checkSource('2rem');
+   await p('#source-undo').click();await page.waitForFunction(()=>document.querySelector('.ux-radius-uniform input').dataset.rawCssValue==='12px');
+   await p('#source-undo').click();await page.waitForFunction(()=>document.querySelector('.ux-radius-uniform input').dataset.rawCssValue==='13px');
+   await p('#source-undo').click();
+   await target.evaluate((el,expected)=>new Promise((resolve,reject)=>{let frames=0;const tick=()=>{const s=getComputedStyle(el),v=[s.borderTopLeftRadius,s.borderTopRightRadius,s.borderBottomRightRadius,s.borderBottomLeftRadius];if(v.join('|')===expected.join('|'))resolve();else if(++frames>120)reject(Error('Original radii not restored: '+v));else requestAnimationFrame(tick);};tick();}),initial);
+   await menu.locator('summary').click();await menu.locator('[data-panel-toggle=professional-appearance]').uncheck();await menu.locator('summary').click();
+   await p('[data-dom-select="#card"]').click();await page.keyboard.press('Escape');
+   await p('.source-inspector[data-has-selection=false]').waitFor();
+   assert.ok(await input.isDisabled());assert.ok(await unit.isDisabled());
+   assert.equal(await input.inputValue(),'');assert.equal(await input.getAttribute('placeholder'),'自动');
+   await select('#card');await p('[data-dom-select="#card-two"]').click({modifiers:['Control']});
+   await p('.source-inspector[data-focus-kind=multiple]').waitFor();
+   assert.ok(await input.isDisabled());assert.equal(await input.getAttribute('placeholder'),'多个值');
+  }finally{await page.close()}
+ }],
  ['E2-R: complete first view for the approved Art Studio selection and readable corner tracks in a narrow dock',async()=>{
   const page=await open();try{
    const {p,f,ready}=make(page),out=resolve('test-results/e2-r');

@@ -3086,6 +3086,19 @@ async function canvasCreate(tool,{drag=false}={}){
   })()`);
   if(paint.name!=='描边线型'||paint.height!==28||!paint.grouped||paint.overflow>1||!/多层背景.*0 层/.test(paint.details))
    throw Error('1280px appearance inspector should preserve its compact grouped controls: '+JSON.stringify(paint));
+  const radius=await evaluate(`(()=>{
+   const group=document.querySelector('.source-inspector .ux-radius-uniform'),n=group.querySelector('[data-css=border-radius]'),
+    u=group.querySelector('[data-exact-css=border-radius]'),p=group.querySelector('[data-parameter-source=border-radius]');
+   const box=e=>e.getBoundingClientRect(), sep=(a,b)=>a.right<=b.left+.5||b.right<=a.left+.5||a.bottom<=b.top+.5||b.bottom<=a.top+.5;
+   const [x,y,z]=[n,u,p].map(box),ctx=document.createElement('canvas').getContext('2d');
+   return {separate:sep(x,y)&&sep(x,z)&&sep(y,z),readable:[n,u,p].every(e=>{
+    const r=box(e),s=getComputedStyle(e);
+    ctx.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;
+    const padding=['paddingLeft','paddingRight','borderLeftWidth','borderRightWidth'].reduce((sum,k)=>sum+parseFloat(s[k]),0);
+    return r.height>=20&&r.width-padding>=ctx.measureText(e.value||e.textContent.trim()||e.placeholder).width;
+   })};
+  })()`);
+  if(!radius.separate||!radius.readable)throw Error('1280px uniform radius controls are not separate and readable: '+JSON.stringify(radius));
   await screenshot('v3-e2-compact-appearance');
   await send('Emulation.clearDeviceMetricsOverride');
   await screenshot('v3-style-switch-return');
