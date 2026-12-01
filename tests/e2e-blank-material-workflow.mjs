@@ -24,10 +24,12 @@ try{
  const region=frame().locator('body > section[data-studio-added]').first();
  await region.waitFor();const id=await region.getAttribute('data-studio-added'),key='[data-studio-added="'+id+'"]';
  await page.waitForFunction(key=>document.querySelector('[data-dom-layer].selected')?.dataset.domLayer===key,key);
- // Enter through another property category to prove the new decoration
- // exposes its real appearance controls instead of a hidden module.
+ // Starting from Transform, use the real access path to the decoration
+ // stack; selecting the new decoration must return to its editing fields.
  await click('[data-category=transform]');
- await page.locator('[data-create-decoration=before]').click();
+ const decorationDetails=page.locator('.source-inspector .inspector-appearance-detail');
+ await decorationDetails.locator(':scope > summary').click();
+ await decorationDetails.locator('[data-create-decoration=before]').click();
  await page.locator('[data-appearance-layer=before][aria-pressed=true]').waitFor();
  await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='common');
  await page.locator('[data-background-mode=gradient]').click();

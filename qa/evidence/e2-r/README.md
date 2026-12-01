@@ -26,4 +26,4 @@ Linux Chromium 151、浏览器缩放 100%、DPR 1、同 ART STUDIO index.html �
 | 窄栏数值和类型 | 249px 时原单角数值槽约 20px，值/单位和长章节容易挤压。 | 四角允用一整行，数字和单位角色分离；按实际字体宽度为 `12` 及 `rem` 预留空间，真实写入单角 `2rem`，编辑、撤销、来源保留。轻微纵向滚动为允许取舍，不缩小 28px 数值命中区。窄栏组动作只在交互时用次一行，未删除、可键盘进入。 |
 | 焦点与不同对象状态 | 不能把“无横向溢出”当作可用。 | 保留原有无选区禁用框架和多选批量，真实 Tab/Enter 可开详情，停靠/浮窗同组。复用现有脚本实际验证文字编辑、图形/图片、原生 SVG、共享/本地、装饰、渐变、撤销重开与静态 ZIP。 |
 
-[改前测量](before/metrics.json) · [改后测量](after/metrics.json)。本地修改在 dom-workspace、workspace-ui-v3、appearance-layers、professional-inspector 和四个现有浏览器验收文件，未新建编辑功能。保留原公开测试的业务判定；测试从真实可见详情入口访问原组件，没有强制点击。E2-R 工程及新截图由同一 SHA CI 独立核对；视觉留给总负责人二次评审。工程结果报告后暂停。
+[改前测量](before/metrics.json) · [改后测量](after/metrics.json)。本地修改在 dom-workspace、workspace-ui-v3、appearance-layers、professional-inspector 和七个现有浏览器验收文件，未新建编辑功能。保留原公开测试的业务判定；测试从真实可见的高级变换或外观详情入口访问原组件，没有强制点击。E2-R 工程及新截图由同一 SHA CI 独立核对；视觉留给总负责人二次评审。工程结果报告后暂停。
