@@ -9,6 +9,7 @@
  --work-control:28px;--ui-field:var(--work-control);--ui-row:30px;--ui-font:12px;
  --chrome-text:13px;--chrome-line:18px;--chrome-meta:12px;--chrome-meta-line:16px;
  --chrome-tab:32px;--chrome-tool:36px;
+ --work-field:#353535;--work-field-active:#292929;--work-field-line:#4a4a4a;--work-field-hover:#686868;
  --work-step:4px;--work-gap:8px;--work-detail-font:var(--chrome-meta);--work-ref-edge:16px;
  --ui-panel:var(--work-dock);--ui-surface:var(--work-header);--ui-toolbar:var(--work-toolbar);
  --ui-workspace:var(--work-canvas);--ui-control:#404040;--ui-separator:#414141;
@@ -144,14 +145,41 @@
 #source-workbench :is(.source-inspector,.professional-inspector) .parameter-module>summary:is(:hover,:focus-within)>button{opacity:1}
 #source-workbench :is(.source-inspector,.professional-inspector) .parameter-module>summary>.module-grip{opacity:.3}
 #source-workbench :is(.source-inspector,.professional-inspector) .parameter-module-content{padding:3px 2px 9px;min-width:0}
-#source-workbench .source-inspector .transform-parameters>.dom-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--work-step) var(--work-gap);margin:0 0 var(--work-step)}
-#source-workbench .source-inspector .transform-parameters>.dom-fields>label:has(input[type=number]){display:grid;grid-template-columns:minmax(0,1fr);gap:0;position:relative;background:#404040;border-radius:3px;min-height:29px;height:29px;overflow:hidden}
-#source-workbench .source-inspector .transform-parameters>.dom-fields>label:has(input[type=number])>.numeric-caption{position:absolute;left:7px;top:0;height:29px;line-height:29px;z-index:1;padding:0 2px 0 0;color:#c1c1c1;font-size:12px;white-space:nowrap}
-#source-workbench .source-inspector .transform-parameters>.dom-fields>label:has(input[type=number])>.scrub-mark{display:none}
-#source-workbench .source-inspector .transform-parameters>.dom-fields>label:has(input[type=number])>input{grid-area:1/1;width:100%;min-width:0;height:29px;min-height:29px;background:#404040;border:1px solid #494949;border-radius:3px;padding:0 22px 0 25px!important;text-align:right;font-size:12px;color:#eee}
-#source-workbench .source-inspector .transform-parameters>.dom-fields>label:has(input[data-dom-prop=rotation]){grid-column:1/-1}
-#source-workbench .source-inspector .transform-parameters>.dom-fields>label:has(input[data-dom-prop=rotation])>input{padding-left:48px!important}
-#source-workbench .source-inspector .transform-parameters>.dom-fields .field-unit{right:5px;font-size:10px;width:15px;color:#a6a6a6}
+/* Geometry fields are one component in either docking host. The label, value
+   and unit have separate grid tracks; their baselines no longer depend on
+   overlapping absolute positioning and different input padding. */
+#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--work-step) 6px;margin:0;
+}
+#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields>label:has(input[type=number]){
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:3px;position:relative;
+ box-sizing:border-box;min-width:0;min-height:var(--work-control);height:var(--work-control);
+ padding:0 5px;margin:0;border:0;border-radius:var(--work-radius);box-shadow:inset 0 0 0 1px var(--work-field-line);
+ background:var(--work-field);color:var(--work-text);
+}
+#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields>label:has(input[type=number]):hover{
+ box-shadow:inset 0 0 0 1px var(--work-field-hover);
+}
+#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields>label:has(input:focus){
+ box-shadow:inset 0 0 0 1px var(--work-outline);background:var(--work-field-active);
+}
+#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields>label:has(input[type=number])>.numeric-caption{
+ grid-area:1/1;position:static;z-index:auto;height:auto;line-height:var(--chrome-line);padding:0;
+ color:var(--work-secondary);font-size:var(--chrome-meta);white-space:nowrap;
+}
+#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields>label:has(input[type=number])>.scrub-mark{display:none}
+#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields>label:has(input[type=number])>input{
+ grid-area:1/2;box-sizing:border-box;width:100%;min-width:0;height:100%;min-height:0;
+ background:transparent;border:0;border-radius:0;box-shadow:none;padding:0!important;
+ text-align:right;font-size:var(--chrome-text);line-height:var(--chrome-line);color:var(--work-text);font-variant-numeric:tabular-nums;
+ appearance:textfield;
+}
+#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields>label:has(input[type=number])>input:focus-visible{outline:none}
+#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields>label:has(input[data-dom-prop=rotation]){grid-column:1/-1}
+#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields .field-unit{
+ grid-area:1/3;position:static;transform:none;width:auto;right:auto;top:auto;line-height:var(--chrome-line);
+ font-size:var(--chrome-meta);color:var(--work-secondary);white-space:nowrap;
+}
 #source-workbench .source-inspector .transform-parameters .common-opacity{border:0;margin:3px 0;padding:0;max-width:none}
 #source-workbench .source-inspector .transform-parameters .common-opacity>label{width:100%;min-height:24px;margin:0}
 #source-workbench :is(.source-inspector,.professional-inspector) .ux-transform-more{margin:2px 0}
@@ -279,13 +307,21 @@
  #source-workbench > .dom-canvas-bar .v3-canvas-views button{min-height:26px}
 }
 
-/* Nine-point reference and existing geometry commands, no extra inspector panel. */
-#source-workbench .source-inspector .transform-parameters{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--work-gap);align-items:start}
-#source-workbench .source-inspector .transform-parameters>*{grid-column:1/-1;min-width:0}
-#source-workbench .source-inspector .transform-parameters>.dom-fields{grid-area:1/1}
-#source-workbench .source-inspector .transform-parameters>.v3-transform-reference{display:contents}
-#source-workbench .source-inspector .transform-parameters .v3-reference-grid{grid-area:1/2;align-self:center}
-#source-workbench .source-inspector .transform-parameters .v3-transform-actions{grid-column:1/-1;margin-block:var(--work-step)}
+/* Nine-point reference and existing geometry commands: same arrangement in
+   docked properties and independently docked/floating transform windows. */
+#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--work-gap);align-items:start;container:transform-panel / inline-size}
+#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>*{grid-column:1/-1;min-width:0}
+#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields{grid-area:1/1}
+#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.v3-transform-reference{display:contents}
+#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters .v3-reference-grid{grid-area:1/2;align-self:start}
+#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters .v3-transform-actions{grid-column:1/-1;margin-block:var(--work-step)}
+/* At narrow dock widths keep full numeric hitboxes; move only the reference
+   group below the dimensions, not into a new panel or a new workflow. */
+@container transform-panel (max-width:220px){
+ #source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields{grid-column:1/-1}
+ #source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters .v3-reference-grid{grid-area:2/1;justify-self:start}
+ #source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters .v3-transform-actions{grid-area:2/2;align-self:center;justify-content:flex-end}
+}
 #source-workbench .v3-transform-reference{display:flex;gap:var(--work-gap);align-items:center;margin:0 0 var(--work-step);padding:0}
 #source-workbench .v3-reference-grid{display:grid;grid-template-columns:repeat(3,var(--work-ref-edge));grid-template-rows:repeat(3,var(--work-ref-edge));gap:2px;flex:none;padding:2px;border:1px solid var(--work-line);border-radius:var(--work-radius)}
 #source-workbench :is(.source-inspector,.professional-inspector) .v3-reference-grid button[data-reference]{min-width:0;min-height:var(--work-ref-edge);width:var(--work-ref-edge);height:var(--work-ref-edge);padding:0;position:relative;border:1px solid #666;background:#292929;border-radius:1px}
@@ -360,8 +396,6 @@
 #source-workbench .professional-inspector .parameter-module.category-excluded{display:block}
 
 /* Independent base panels reuse the existing geometry and appearance controls. */
-#source-workbench .professional-inspector .transform-parameters>.dom-fields>label:has(input[data-dom-prop=rotation]){grid-column:1/-1}
-#source-workbench .professional-inspector .transform-parameters>.dom-fields>label:has(input[data-dom-prop=rotation])>input{padding-left:48px!important}
 #source-workbench .professional-inspector .object-appearance{margin:0 0 6px}
 
 /* Exact CSS is an optional local editor, not a new permanent property section. */
@@ -435,8 +469,6 @@
  .left-resources > input[type=search],
  .v3-layer-look > select,
  .v3-layer-look input,
- .source-inspector .transform-parameters > .dom-fields > label > input,
- .professional-inspector .transform-parameters > .dom-fields > label > input,
  .source-inspector .ux-stroke-line [data-css=border-style],
  .source-inspector .ux-paint-settings .ux-paint-measures input,
  .source-inspector .ux-paint-settings .ux-fill-alpha input,

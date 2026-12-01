@@ -118,6 +118,15 @@ try{
  await menu.locator('summary').click();await menu.locator('[data-panel-toggle=professional-transform]').check();
  await transformDock.waitFor();assert.equal(await transformDock.locator('[data-dom-prop=w]').count(),1);assert(await page.evaluate(()=>window.__baseTransform===document.querySelector('[data-module=transform]')));
  assert.equal(await transformDock.locator('[data-dom-prop=w]').inputValue(),'200');
+ // E1: moving the same component to an independent window retains the
+ // caption/value/unit grid and full geometry field height.
+ const geometryPresentation=await transformDock.locator('[data-dom-prop=w]').evaluate(input=>{
+  const label=input.closest('label'),caption=label.querySelector('.numeric-caption'),unit=label.querySelector('.field-unit');
+  const a=caption.getBoundingClientRect(),b=input.getBoundingClientRect(),c=unit.getBoundingClientRect();
+  return {display:getComputedStyle(label).display,height:b.height,font:getComputedStyle(input).fontSize,tracks:a.right<=b.left+1&&b.right<=c.left+1};
+ });
+ assert.deepEqual(geometryPresentation,{display:'grid',height:28,font:'13px',tracks:true});
+
  await menu.locator('[data-panel-toggle=professional-transform]').uncheck();
  await menu.locator('[data-panel-toggle=professional-appearance]').uncheck();await menu.locator('summary').click();
  assert.equal(await page.locator('.source-inspector [data-module=effects]').count(),1);
