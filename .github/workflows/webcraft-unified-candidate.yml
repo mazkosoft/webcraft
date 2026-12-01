@@ -1,7 +1,7 @@
 name: Webcraft unified UX candidate
 on:
   push:
-    branches: ['feat/webcraft-unified-ux-candidate']
+    branches: ['feat/webcraft-unified-ux-candidate', 'feat/webcraft-p2r-candidate']
 permissions:
   contents: read
 jobs:
@@ -18,6 +18,10 @@ jobs:
   targeted-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,16 +32,17 @@ jobs:
           npm install --no-save --package-lock=false playwright jszip
           npx playwright --version
           if ! command -v google-chrome >/dev/null; then npx playwright install --with-deps chrome; fi
-      - name: Current targeted Chrome suites
+      - name: Current targeted Chrome suites (shard ${{ matrix.shard }} of 4)
         env:
-          STUDIO_SUITES: ux05-docking,v3-left-dock,p2-style-visual,p2-style-drop,unified-onboarding,night-resource-sharing,night-visual-chrome,professional-rail-gesture,ux-master-return
+          STUDIO_SUITES: ux05-docking,v3-left-dock,p2-style-visual,p2-style-drop,unified-onboarding,night-resource-sharing,night-visual-chrome,professional-rail-gesture,ux-master-return,p2r-style-original,p2r-resources,p2r-windows,p2r-kit-state-cursor,p2r-creation-bridge,p2r-master-bitmaps,p2r-imported-original,p2r-compact-properties
+          STUDIO_SHARD: ${{ matrix.shard }}/4
           WEBCRAFT_CHANNEL: chrome
         run: npm run test:e2e
       - name: Save QA evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: webcraft-targeted-${{ github.sha }}
+          name: webcraft-targeted-${{ github.sha }}-${{ matrix.shard }}
           path: test-results/
           if-no-files-found: ignore
           retention-days: 7

@@ -15,14 +15,24 @@ export function createStructureInspector(root,{getPatch,setPatch,getStyle=()=>ge
  const form=popover.querySelector('form');localValue=form.querySelector('input');
  const returnProvenance=()=>{if(popover.contains(provenance.element))location.before(provenance.element);anchor=null;};
  function closePopover(){if(popover.matches(':popover-open'))popover.hidePopover();returnProvenance();}
- popover.querySelector('[data-property-close]').onclick=()=>{const target=anchor;closePopover();target?.focus({preventScroll:true});};
+ function closeAndFocus(){const target=anchor;closePopover();target?.focus({preventScroll:true});}
+ popover.querySelector('[data-property-close]').onclick=closeAndFocus;
+ function escapePopover(event){
+  if(event.key!=='Escape'||!popover.matches(':popover-open'))return;
+  const dialog=event.target?.closest?.('dialog');
+  if(dialog&&dialog!==popover.closest('dialog'))return;
+  event.preventDefault();event.stopImmediatePropagation();closeAndFocus();
+ }
+ window.addEventListener('keydown',escapePopover,true);
+ const reflow=new ResizeObserver(()=>{if(popover.matches(':popover-open'))positionPopover();});
+ reflow.observe(popover);window.addEventListener('resize',positionPopover);
  popover.addEventListener('toggle',event=>{if(event.newState==='closed'&&!popover.matches(':popover-open'))returnProvenance();});
  function positionPopover(){
-  if(!anchor)return;
+  if(!anchor||!popover.matches(':popover-open'))return;
   const rect=anchor.getBoundingClientRect(),width=popover.offsetWidth,height=popover.offsetHeight;
   popover.style.left=Math.max(8,Math.min(innerWidth-width-8,rect.left))+'px';
-  const below=innerHeight-rect.bottom,top=below>=height+8?rect.bottom+5:Math.max(8,rect.top-height-5);
-  popover.style.top=top+'px';
+  const below=innerHeight-rect.bottom,top=below>=height+13?rect.bottom+5:rect.top-height-5;
+  popover.style.top=Math.max(8,Math.min(innerHeight-height-8,top))+'px';
  }
  function reveal(property,trigger){
   if(!trigger||!info||typeof popover.showPopover!=='function'){
@@ -32,7 +42,7 @@ export function createStructureInspector(root,{getPatch,setPatch,getStyle=()=>ge
   }
   closePopover();anchor=trigger;provenance.clear();provenance.setProperty(property);
   localValue.value=getStyle()[property]||'';form.hidden=!!isShared()||!!info.locked;
-  form.before(provenance.element);popover.showPopover();positionPopover();inspect(property);
+  form.before(provenance.element);popover.showPopover({source:trigger});positionPopover();inspect(property);
  }
  popover.querySelector('[data-property-technical]').onclick=()=>reveal(provenance.property);
  form.onsubmit=event=>{event.preventDefault();if(setLocalProperty(provenance.property,localValue.value.trim()))inspect(provenance.property);};
@@ -61,5 +71,5 @@ export function createStructureInspector(root,{getPatch,setPatch,getStyle=()=>ge
   if(d.type==='source-styles'&&d.selector===info?.selector&&(d.part||null)===(getStyleTarget()||null)){provenance.receive(d);if(popover.matches(':popover-open'))positionPopover();const list=stylePanel.querySelector('.style-source-rules');list.replaceChildren();for(const source of d.unreadable||[]){const p=document.createElement('p');p.textContent='无法读取跨域样式规则：'+source;list.append(p);}if(d.computed){const computed=document.createElement('details'),summary=document.createElement('summary');summary.textContent='浏览器当前计算值';computed.append(summary);for(const [name,value]of Object.entries(d.computed)){const b=document.createElement('button');b.className='source-declaration';b.textContent=name+': '+value;b.onclick=()=>{stylePanel.querySelector('[data-css-property-name]').value=name;stylePanel.querySelector('[data-css-property-value]').value=value;};computed.append(b);}list.append(computed);}for(const rule of d.rules||[]){const card=document.createElement('details'),summary=document.createElement('summary');summary.textContent=rule.selector+(rule.inherited?' · 父元素规则':'')+(rule.conditions?.length?' · '+rule.conditions.join(' / '):'');card.append(summary);const origin=document.createElement('button');origin.textContent=rule.source;origin.title='打开对应源文件';origin.onclick=()=>openSource(rule.source,rule.selector);card.append(origin);for(const [name,value]of Object.entries(rule.properties)){const b=document.createElement('button');b.className='source-declaration';b.textContent=name+': '+value;b.onclick=()=>{stylePanel.querySelector('[data-css-property-name]').value=name;stylePanel.querySelector('[data-css-property-value]').value=rebase(value.replace(/\s*!important\s*$/,''),/^https?:/.test(rule.source)?rule.source:d.documentURL||location.href);};card.append(b);}list.append(card);}}
   if(d.type==='source-bindings'){issues=d.issues||[];if(issues.length)root.insertBefore(panel,root.querySelector('.parameter-module'));warnings.hidden=!issues.length;const list=warnings.querySelector('div');list.replaceChildren();for(const issue of issues){const p=document.createElement('div'),text=document.createElement('span'),b=document.createElement('button');text.textContent=issue.reason+'：'+issue.key;b.textContent='移除此失效修改';b.onclick=()=>removePatch(issue.key);const bind=document.createElement('button');bind.textContent='手动绑定到选中节点（保留目标已有值）';bind.onclick=()=>rebindPatch(issue.key);p.append(text,bind,b);list.append(p);}}
  }
- render();return {receive,reveal,refresh(){render();if(stylePanel.open&&info)inspect(provenance.property);},get issues(){return issues;},destroy(){closePopover();popover.remove();warnings.remove();panel.remove();}};
+ render();return {receive,reveal,refresh(){render();if(stylePanel.open&&info)inspect(provenance.property);},get issues(){return issues;},destroy(){window.removeEventListener('resize',positionPopover);window.removeEventListener('keydown',escapePopover,true);reflow.disconnect();closePopover();popover.remove();warnings.remove();panel.remove();}};
 }

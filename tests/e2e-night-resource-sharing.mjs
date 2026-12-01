@@ -33,6 +33,9 @@ try{
  const bytes=await save(), combo=JSON.parse(bytes);assert.deepEqual(combo.components.map(c=>c.name),['Northern Lights']);assert.deepEqual(combo.styles.map(c=>c.name),['Ice border']);assert.equal(combo.files.length,0);
  await m('#m5-selection-count').scrollIntoViewIfNeeded();
  await sender.screenshot({path:resolve(out,'01-multi-selection.png')});
+ await first.getByRole('checkbox',{name:'选择组件 Northern Lights'}).uncheck();
+ await style.getByRole('checkbox',{name:'选择样式 Ice border'}).uncheck();
+ assert.equal(await m('#m5-export-selection').isDisabled(),true);
  // Save and share a named real appearance directly from the website style board.
  await m('#m5-close').click();await m('#source-style-board').click();
  await m('#source-style-example').click();
@@ -47,10 +50,14 @@ try{
  await look.getByRole('button',{name:'保存到我的资源'}).click();
  await m('#m5-selection-count').scrollIntoViewIfNeeded();
  const looks=JSON.parse(await save());
- const river=looks.styles.find(c=>c.name==='River-button-appearance');
- assert.ok(river?.style.css['background-color']);assert.ok(river?.style.css['border-radius']);
- assert.equal(Object.hasOwn(river.style.css,'position'),false);
- assert.equal(looks.styles.filter(c=>c.category==='网站外观').length,1);
+ // A named look authored on the style board now travels as an editable
+ // original plus its scoped style dependency, not a flattened CSS preset.
+ const river=looks.components.find(c=>c.name==='River-button-appearance');
+ assert.equal(looks.components.length,1);assert.equal(looks.styles.length,0);
+ assert.equal(river?.lookClass,'hs-style-River-button-appearance');
+ const appearance=looks.siteStyles?.[river.lookClass];
+ assert.ok(appearance?.['background-color']);assert.ok(appearance?.['border-radius']);
+ assert.equal(Object.hasOwn(appearance,'position'),false);
  await m('#m5-type-filter').selectOption('mine');
  await m('#m5-my-list .m5-library-row').filter({hasText:'River-button-appearance'}).waitFor();
  const recipient=await open(), w=s=>recipient.locator(s);

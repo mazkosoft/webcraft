@@ -186,7 +186,12 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   else if(button.dataset.layoutChild)command('select',{key:button.dataset.layoutChild});
   else if(button.dataset.layoutInsert)insert(button.dataset.layoutInsert);
   else if(button.hasAttribute('data-layout-auto'))applyAction('auto-columns',element.querySelector('[data-layout-input="auto-columns"]').value);
-  else if(button.dataset.layoutScope)scope(button.dataset.layoutScope==='device');
+  else if(button.dataset.layoutScope){
+   scope(button.dataset.layoutScope==='device');
+   // Scope is committed synchronously. Render its controls in this event;
+   // the regular frame will refresh layout geometry after the preview settles.
+   refreshScope(getState());
+  }
   else if(button.hasAttribute('data-layout-overflow-both')){const s=valid();if(s&&!s.shared&&!s.locked)applyAction('overflow-both',button.dataset.layoutOverflowBoth);}
    else if(button.hasAttribute('data-layout-allow-shrink')){const s=valid();if(s&&!s.shared&&!s.locked)applyAction('allow-shrink',true);}
   else if(button.hasAttribute('data-layout-stack-mobile'))mobileStack();
@@ -348,7 +353,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
     :[overflowX,overflowY].some(value=>['auto','scroll'].includes(value))
     ?'滚动范围只对当前容器生效，切换设备宽度时可能有所不同。'
     :'设置水平、垂直的超出内容处理；请先确认断点作用范围。';
-  const current=breakpointFor(s.width||1440),range={mobile:'≤ 480 px',tablet:'481–991 px',desktop:'≥ 992 px'}[current];
+  const current=breakpointFor(s.width||1440);
   element.dataset.layoutMode=d.mode;element.dataset.layoutEnabled=String(!!s.enabled);
   element.querySelector('.layout-target-note').textContent=s.enabled?'所选容器的子项':'请选择 HTML 容器；图片或文字需先选择父容器';
   if(!s.enabled&&s.reason)element.querySelector('.layout-target-note').textContent=s.sizeEnabled?'可调整图片尺寸；调整内容排列时，请选择父容器。':s.reason;
@@ -441,6 +446,15 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   element.querySelector('.layout-preview-caption').textContent=orderAbility.ok?'拖动排序 · Alt + 方向键':'点击选择';
   element.querySelector('.layout-order-note').textContent=orderAbility.ok?'只调整画面上的顺序，阅读和键盘导航仍沿用原顺序。':orderAbility.reason;
   const free=children.filter(c=>c.outOfFlow).length;element.querySelector('.layout-child-warning').textContent=free?`${free} 个自由摆放的子项不受自动布局控制。选中子项后使用“跟随排版”即可恢复。`:'';
+  refreshScope(s);
+  const stack=element.querySelector('[data-layout-stack-mobile]');
+  stack.hidden=current!=='mobile';
+  stack.disabled=!s.enabled||s.shared||s.locked||!['row','grid'].includes(d.mode)||(s.childCount||children.length)<2;
+  stack.setAttribute('aria-label','仅将手机端的 '+(d.mode==='grid'?'网格':'横向')+' 布局改成一列');
+  for(const button of element.querySelectorAll('[data-layout-insert]'))button.disabled=!!s.shared||!!s.part||s.locked||!!s.unsupported;
+ }
+ function refreshScope(s){
+  const current=breakpointFor(s.width||1440),range={mobile:'≤ 480 px',tablet:'481–991 px',desktop:'≥ 992 px'}[current];
   element.querySelector('[data-layout-range]').textContent=layoutImpactLabel(s)+(s.hasOverride?' · 已有布局覆盖':'');
   const scopeSummary=element.querySelector('[data-layout-scope-summary]');
   const deviceName={mobile:'手机',tablet:'平板',desktop:'桌面'}[current];
@@ -449,11 +463,6 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   scopeSummary.dataset.local=String(!!s.local);
   for(const button of element.querySelectorAll('[data-layout-scope]')){button.setAttribute('aria-pressed',String((button.dataset.layoutScope==='device')===!!s.local));button.disabled=!(s.sizeEnabled??s.enabled);}
   element.querySelector('[data-layout-reset]').disabled=!(s.sizeEnabled??s.enabled)||!s.local||!s.hasOverride;
-  const stack=element.querySelector('[data-layout-stack-mobile]');
-  stack.hidden=current!=='mobile';
-  stack.disabled=!s.enabled||s.shared||s.locked||!['row','grid'].includes(d.mode)||(s.childCount||children.length)<2;
-  stack.setAttribute('aria-label','仅将手机端的 '+(d.mode==='grid'?'网格':'横向')+' 布局改成一列');
-  for(const button of element.querySelectorAll('[data-layout-insert]'))button.disabled=!!s.shared||!!s.part||s.locked||!!s.unsupported;
  }
  function setGridPending(pending){
   const expressions=element.querySelector('[data-layout-grid-expressions]');

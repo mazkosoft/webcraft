@@ -14,7 +14,9 @@ export function createProfessionalWindows(inspector,definitions){
   syncSelection(inspector.dataset.hasSelection==='true');
   inspector.dispatchEvent(new CustomEvent('professional-placement',{detail:{category,open}}));
  }
- return {panels:definitions.map(([category,title])=>({id:'professional-'+category,title,element:records.get(category).host,side:'right',...(category==='appearance'?{w:368,h:510}:category==='transform'?{w:352,h:380}:category==='text'?{w:360,h:480}:{}),group:['appearance','transform'].includes(category)?'right-base-detail':'right-professional',hidden:true,onPlacement:({hidden})=>move(category,!hidden)})),
+ // Default dimensions apply only before the user has saved a workspace layout.
+ const sizes={appearance:[348,440],transform:[352,380],text:[350,394],layout:[360,420],'layer-effects':[340,336]};
+ return {panels:definitions.map(([category,title])=>({id:'professional-'+category,title,element:records.get(category).host,side:'right',...(sizes[category]?{w:sizes[category][0],h:sizes[category][1]}:{}),group:['appearance','transform'].includes(category)?'right-base-detail':'right-professional',hidden:true,onPlacement:({hidden})=>move(category,!hidden)})),
   attach(category,module,{first=true}={}){const r=records.get(category);if(!r||!module||r.entries.some(e=>e.module===module))return;const marker=doc.createElement('div');marker.hidden=true;if(first)r.entries.unshift({module,marker});else r.entries.push({module,marker});if(r.open){module.before(marker);if(first)r.host.prepend(module);else r.host.append(module);}syncSelection(inspector.dataset.hasSelection==='true');},
   isDetached:category=>!!records.get(category)?.open,
   syncSelection,

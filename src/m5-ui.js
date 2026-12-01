@@ -42,7 +42,10 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
  '<input type="file" id="m5-library-file" accept=".json,application/json" hidden>';
  root.append(body);
  const pageTools=body.querySelector('#m5-page-list').closest('section');
- const $=s=>body.querySelector(s)||pageTools.querySelector(s),project=()=>getProject();
+ const reviewPanel=body.querySelector('#m5-pack-review');
+ const $=s=>body.querySelector(s)||pageTools.querySelector(s)||(reviewPanel.matches(s)?reviewPanel:reviewPanel.querySelector(s)),project=()=>getProject();
+ let compactImport=null;
+ const formatPack=pack=>new Blob([JSON.stringify(pack,null,2)],{type:'application/json'});
  const picks={component:new Set(),style:new Set(),look:new Set()};
  let pickProject=null,pendingReview=null;
  function updatePicks(){
@@ -470,10 +473,85 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
    if(!mine.childElementCount)mine.textContent='个人资源库为空，可从项目组件或样式中保存。';
   }catch(error){mine.textContent='个人资源库损坏，已停止写入以保护数据：'+error.message;}
  }
- function clearReview(){pendingReview=null;$('#m5-pack-review').hidden=true;}
- function showPackReview(data,label,source){
+ function clearReview(){
+  pendingReview=null;reviewPanel.hidden=true;
+  if(reviewPanel.parentElement!==body)body.insertBefore(reviewPanel,body.querySelector('[data-m5-section=component]'));
+ }
+ function selectionPack(p,items){
+  const components=new Set(),styles=new Set(),extra=[];
+  const looks=new Map(lookStyle().map(item=>[item.id,item]));
+  const byClass=new Map((p.components||[]).filter(item=>item.lookClass).map(item=>[item.lookClass,item]));
+  for(const {kind,id,lookClass} of items){
+   if(kind==='component'){if(!p.components?.some(item=>item.id===id))throw Error('组件已移除，请重新选择');components.add(id);}
+   else if(kind==='project-style'){if(!p.componentStyles?.some(item=>item.id===id))throw Error('外观已移除，请重新选择');styles.add(id);}
+   else if(kind==='look'){
+    if(byClass.has(lookClass)){components.add(byClass.get(lookClass).id);continue;}
+    const look=looks.get(lookClass);
+    if(!look)throw Error('该规则不属于可独立分享的网站样式；原文件不变。');
+    extra.push(portableLook(look,[...(p.componentStyles||[]),...extra]));
+   }else throw Error('此资源类型不能独立导出，请使用已支持的组件依赖或工程备份。');
+  }
+  if(!components.size&&!styles.size&&!extra.length)throw Error('请先选择资源');
+  return packProjectComponents({...p,componentStyles:[...(p.componentStyles||[]),...extra]},
+   {components:[...components],styles:[...styles,...extra.map(item=>item.id)]});
+ }
+ function keepSelection(p,items){
+  let library=readMine();
+  for(const item of items){
+   const pack=selectionPack(p,[item]),category=pack.components.length?'组件':'样式',name=pack.components[0]?.name||pack.styles[0].name;
+   library=addToMyLibrary(library,{id:crypto.randomUUID(),name,category,pack});
+  }
+  saveMine(library);
+ }
+ async function insertMaster(masterId,independent){
+  await wrap(independent?'插入独立结构副本':'插入共享实例',p=>{
+   const master=p.components?.find(item=>item.id===masterId);
+   if(!master)throw Error('组件已移除，请重新选择');
+   if(independent&&master.template.element.kind!=='snapshot')throw Error('请选择可复制的结构资源');
+   const offset=independent?(Object.values(p.patches[p.entry]||{}).filter(item=>item.element&&!item.design?.deleted).length%6)*18:0;
+   const position=master.nav?{x:0,y:0,flowEdge:'start'}:{x:35+offset,y:30+offset};
+   return addInstance(p,p.entry,masterId,{...position,linked:!independent});
+  });
+ }
+ async function applyProjectLook(styleId){
+  const sel=selection();
+  if(!sel?.patch||sel.locked){failure(Error('请选择一个未锁定的目标图层'));return;}
+  await wrap('应用可独立编辑的工程样式',p=>applyProjectStyle(p,sel.page,sel.key,styleId,applyLayerStyle));
+ }
+ async function compactAction(event){
+  const {name,items=[],host,trigger}=event.detail||{},p=project();if(!p)return;
+  if(name==='import'){
+   compactImport={projectId:p.id,host,trigger};$('#m5-pack-review-file').click();return;
+  }
+  if(name==='apply'&&items.length===1){
+   if(root.hasAttribute('data-artboard-active')&&items[0].kind!=='layout'){failure(Error('先双击画板进入单页，再应用或插入资源。'));return;}
+   const item=items[0];
+   if(item.kind==='component')await insertMaster(item.id,item.independent);
+   else if(item.kind==='project-style')await applyProjectLook(item.id);
+   else if(item.kind==='layout')previewPublicLayout(p.entry,item.id);
+   else if(item.kind==='personal'){
+    const entry=readMine().items.find(c=>c.id===item.id);
+    if(!entry)throw Error('资源已变化，请重新选择');
+    showPackReview(entry.pack,'从我的资源库导入',trigger,host);
+   }
+   return;
+  }
+  if(name==='export'){
+   const personal=items.length===1&&items[0].kind==='personal'&&readMine().items.find(item=>item.id===items[0].id);
+   const pack=personal?personal.pack:selectionPack(p,items);
+   download(formatPack(pack),personal?personal.name+'.m5.json':'webcraft-selected-resources.m5.json');
+   success('已下载所选资源及必需依赖，未包含其他资源。');return;
+  }
+  if(name==='personal'&&items.length){
+   keepSelection(p,items);success('已将 '+items.length+' 项资源作为独立副本收入个人库。');return;
+  }
+ }
+ const handleCompactAction=e=>{void compactAction(e).catch(failure);};
+ root.addEventListener('webcraft:resources-action',handleCompactAction);
+ function showPackReview(data,label,source,host=null){
   const valid=normalizeComponentPack(data),conflicts=inspectPackConflicts(project(),valid),review=$('#m5-pack-review');
   const bytes=valid.files.reduce((total,file)=>total+Math.floor(file.data.length*3/4)-(file.data.endsWith('==')?2:file.data.endsWith('=')?1:0),0);
+  clearReview();if(host?.isConnected)host.append(review);
   pendingReview={id:project().id,label,valid,source};
   const conflictText=conflicts.length?'同名：'+conflicts.map(c=>c.type+'「'+c.name+'」').join('、')+'。将另建带“导入”后缀的副本，保留原资源。':'无同名资源；新建项目独立副本。';
   $('#m5-review-summary').textContent=valid.components.length+' 个组件 · '+valid.styles.length+' 项样式 · '+valid.files.length+' 个依赖文件（'+bytes.toLocaleString()+' 字节）'+
@@ -500,7 +578,7 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
   if(id==='m5-review-confirm'){
    const review=pendingReview;if(!review||review.id!==p.id){clearReview();failure(Error('项目已切换，请重新选择文件'));return;}
    clearReview();
-   await wrap(review.label,project=>importComponentPack(project,review.valid,{allowRename:true}),{includeStyleDependencies:!!review.valid.siteStyles});return;
+   await wrap(review.label,project=>importComponentPack(project,review.valid,{allowRename:true}),{includeStyleDependencies:!!review.valid.siteStyles});review.source?.focus();return;
   }
   if(button.dataset.m5CanvasPublic){await canvasMaster(button.dataset.m5CanvasPublic,true);return;}
   if(button.dataset.m5ApplyPublicLayout){
@@ -665,16 +743,16 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
   if(id==='m5-export-selection'){
    try{
     if(!picks.component.size&&!picks.style.size&&!picks.look.size)return;
-    const extra=[];
-    for(const look of lookStyle().filter(item=>picks.look.has(item.id)))extra.push(portableLook(look,[...(p.componentStyles||[]),...extra]));
-    const pack=packProjectComponents({...p,componentStyles:[...(p.componentStyles||[]),...extra]},
-     {components:[...picks.component],styles:[...picks.style,...extra.map(item=>item.id)]});
-    download(new Blob([JSON.stringify(pack,null,2)],{type:'application/json'}),'webcraft-selected-resources.m5.json');
+    const pack=selectionPack(p,[
+     ...[...picks.component].map(id=>({id,kind:'component'})),...[...picks.style].map(id=>({id,kind:'project-style'})),
+     ...[...picks.look].map(lookClass=>({lookClass,kind:'look'}))
+    ]);
+    download(formatPack(pack),'webcraft-selected-resources.m5.json');
     success('已下载所选资源及必需依赖，未包含其他资源。');
    }catch(error){failure(error);}
    return;
   }
-  if(id==='m5-import-pack'){$('#m5-pack-review-file').click();return;}
+  if(id==='m5-import-pack'){compactImport=null;$('#m5-pack-review-file').click();return;}
   if(id==='m5-my-backup'){
    try{download(new Blob([JSON.stringify(readMine(),null,2)],{type:'application/json'}),
     'webcraft-my-resources.json');success('已下载个人资源库备份');}
@@ -685,16 +763,7 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
    toMine=button.dataset.m5SaveMineComponent,styleSave=button.dataset.m5SaveMineStyle,
    applyStyle=button.dataset.m5ApplyStyle,importMine=button.dataset.m5UseMine,
    exportMine=button.dataset.m5ExportMine,removeMine=button.dataset.m5DeleteMine;
-  if(masterInsert){
-   const independent=!!button.dataset.m5InsertCopy;
-   await wrap(independent?'插入独立结构副本':'插入共享实例',p=>{
-    const master=p.components?.find(item=>item.id===masterInsert);
-    if(independent&&master?.template.element.kind!=='snapshot')throw Error('请选择可复制的结构资源');
-    const offset=independent?(Object.values(p.patches[p.entry]||{}).filter(item=>item.element&&!item.design?.deleted).length%6)*18:0;
-    const position=master?.nav?{x:0,y:0,flowEdge:'start'}:{x:35+offset,y:30+offset};
-    return addInstance(p,p.entry,masterInsert,{...position,linked:!independent});
-   });return;
-  }
+  if(masterInsert){await insertMaster(masterInsert,!!button.dataset.m5InsertCopy);return;}
   if(masterPick){
    masterId=masterPick;$('#m5-master-picker').value=masterId;fillNavFields();
    const editor=p.components.find(item=>item.id===masterId)?.nav?$('#m5-nav-editor'):$('#m5-slot-editor');
@@ -702,19 +771,11 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
    shown.open=true;shown.querySelector('summary').focus();
    return;
   }
-  if(applyStyle){
-   if(!sel?.patch||sel.locked){failure(Error('请选择一个未锁定的目标图层'));return;}
-   await wrap('应用可独立编辑的工程样式',p=>
-    applyProjectStyle(p,sel.page,sel.key,applyStyle,applyLayerStyle));return;
-  }
+  if(applyStyle){await applyProjectLook(applyStyle);return;}
   if(button.dataset.m5SaveMineSiteLook){
    try{
-    const look=lookStyle().find(item=>item.id===button.dataset.m5SaveMineSiteLook);
-    if(!look)throw Error('源资源不存在');
-    const style=portableLook(look,[]);
-    const pack=packProjectComponents({...p,componentStyles:[style]},{components:[],styles:[style.id]});
-    saveMine(addToMyLibrary(readMine(),{id:crypto.randomUUID(),name:style.name,category:'样式',pack}));
-    render();success('已来源于网站原版保存独立外观到我的资源库：'+style.name);
+    keepSelection(p,[{kind:'look',lookClass:button.dataset.m5SaveMineSiteLook}]);render();
+    success('已将网站外观的可移植副本收入个人库。');
    }catch(error){failure(error);}
    return;
   }
@@ -749,6 +810,14 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
  }
  const handleClick=e=>{void (async()=>{try{await dispatch(e);}catch(error){failure(error);}})();};
  body.addEventListener('click',handleClick);pageTools.addEventListener('click',handleClick);
+ reviewPanel.addEventListener('click',event=>{event.stopPropagation();handleClick(event);});
+ const reviewKeydown=event=>{
+  if(!pendingReview||reviewPanel.parentElement===body||!reviewPanel.contains(event.target))return;
+  if(event.key==='Escape'){
+   event.preventDefault();event.stopImmediatePropagation();const source=pendingReview.source;clearReview();source?.focus();
+  }else if(['Enter',' '].includes(event.key)&&event.target.closest('button'))event.stopImmediatePropagation();
+ };
+ window.addEventListener('keydown',reviewKeydown,true);
  $('#m5-master-picker').onchange=e=>{masterId=e.target.value;fillNavFields();};
  $('#m5-variant-definition').onchange=()=>showVariantDefinition(project().components.find(item=>item.id===masterId));
  $('#m5-slot-candidate').onchange=()=>{
@@ -766,8 +835,14 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
  };
  $('#m5-pack-review-file').onchange=async e=>{
   const file=e.target.files?.[0];e.target.value='';if(!file)return;
+  const request=compactImport;compactImport=null;
+  const projectId=request?.projectId||project()?.id;
   clearReview();
-  try{showPackReview(await readJSON(file),'导入独立组件包',$('#m5-import-pack'));}
+  try{
+   const data=await readJSON(file);
+   if(project()?.id!==projectId||(!body.open&&!request?.host?.isConnected))return;
+   showPackReview(data,'导入独立组件包',request?.trigger||$('#m5-import-pack'),request?.host);
+  }
   catch(error){failure(error);}
  };
  body.addEventListener('cancel',event=>{
@@ -775,7 +850,7 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
   event.preventDefault();
   const source=pendingReview.source;clearReview();source?.focus();
  });
- body.addEventListener('close',clearReview);
+ body.addEventListener('close',()=>{if(reviewPanel.parentElement===body)clearReview();});
  $('#m5-library-file').onchange=async e=>{
   const file=e.target.files?.[0];e.target.value='';if(!file)return;
   try{
@@ -798,7 +873,7 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
   body.dataset.pageCreation=String(newPage);creation.open=newPage;creation.querySelector('summary').hidden=newPage;
   body.querySelector('header h2').textContent=newPage?'新建页面':captureFrame?'保存为内容框':'组件与资源';
   if(options?.focus==='personal'){ $('#m5-type-filter').value='mine'; $('#m5-search').value=options.name||''; }
-  if(!body.open)body.showModal();render();
+  if(!body.open){clearReview();body.showModal();}render();
   if(newPage){$('#m5-page-name').focus();return;}
   if(captureFrame){$('#m5-new-name').value='';$('#m5-new-name').focus();return;}
   if(options?.focus==='master'){
@@ -810,5 +885,5 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
   }
  };
  root.querySelector('#m5-open').onclick=open;
- return {open,mountPageTools(host){host.append(pageTools);renderPages();},refresh(){renderPages();if(body.open)render();},destroy(){pageTools.remove();body.remove();}};
+ return {open,mountPageTools(host){host.append(pageTools);renderPages();},refresh(){renderPages();if(body.open)render();},destroy(){window.removeEventListener('keydown',reviewKeydown,true);root.removeEventListener('webcraft:resources-action',handleCompactAction);reviewPanel.remove();pageTools.remove();body.remove();}};
 }

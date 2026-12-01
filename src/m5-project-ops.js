@@ -68,7 +68,7 @@ function isHomeSwap(moves,before,after){
 }
 /** One history entry spans all page instances and master metadata, while only
  * newly added resource/page file bytes are captured, never an existing library. */
-export function stageM5(project,mutate,{includeStyleDependencies=false}={}){
+export function stageM5(project,mutate,{includeStyleDependencies=false,lookStyleWrite=null}={}){
  const original=m5Snapshot(project),fieldPresence=new Set(Object.keys(project)),
   originalFiles=project.files.map(f=>({...f})),
   paths=new Map(originalFiles.map(file=>[file.path,file.data]));
@@ -86,7 +86,8 @@ export function stageM5(project,mutate,{includeStyleDependencies=false}={}){
    const before=paths.get(file.path);
    if(before===undefined||before===file.data)continue;
    const appendOnly=plan?.key===file.path&&atob(file.data).startsWith(atob(before));
-   if(!appendOnly&&linked.get(file.path)!==file.data&&!pageMoves?.some(move=>move.to===file.path))
+   const authoredStyle=lookStyleWrite?.path===file.path&&file.path===managedSiteTheme(project)&&lookStyleWrite.data===file.data;
+   if(!authoredStyle&&!appendOnly&&linked.get(file.path)!==file.data&&!pageMoves?.some(move=>move.to===file.path))
     fail('组件事务只能添加已确认的共享外观引用');
    edited.add(file.path);
   }
@@ -435,6 +436,7 @@ export function replaceComponentMasterArtwork(project,masterId,artwork){
   return editNavigationMaster(project,masterId,values);
  }
  const fresh=createMasterFromPatch(artwork,previous);
+ if(previous.lookClass)fresh.lookClass=previous.lookClass;
  const oldElement=previous.template.element,newElement=fresh.template.element;
  const shape=node=>Object.hasOwn(node,'text')?'text':[node.tag,(node.children||[]).map(shape)];
  const comparison=clone(oldElement.snapshot);
@@ -479,6 +481,7 @@ export function updateMasterFromInstance(project,page,key){
  if(project.components[index].nav)fail('导航主件请使用导航链接编辑器');
  const source=clone(patch);
  const previous=project.components[index];
+ if(previous.lookClass)fail('请打开外观原版编辑并保存，避免绕过原版草稿。');
  if(previous.nested?.length)source.element.snapshot.children.splice(previous.template.element.snapshot.children.length);
  const defaults=componentContentValues(previous.template.element,previous.slots);
  const inherited=Object.fromEntries(Object.keys(patch.componentRef.overrides?.content||{}).map(key=>[key,defaults[key]]));

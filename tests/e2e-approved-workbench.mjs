@@ -394,7 +394,19 @@ const tests=[
    await scope.waitFor({timeout:1800});await size.waitFor({timeout:1800});
    await p('[data-size-constraint]').waitFor({timeout:1800});
    assert.match(await scope.textContent(),/手机/);
-   await scope.click();assert.equal(await scope.getAttribute('aria-pressed'),'true');
+   // Observe the real click after the Layout panel's handler, before another
+   // animation frame can mask disagreement between the scope and its controls.
+   await page.evaluate(()=>document.addEventListener('click',function observe(event){
+    const button=event.target.closest('[data-layout-scope]');
+    if(!button)return;
+    document.removeEventListener('click',observe);
+    document.body.dataset.scopeAtClick=[button.getAttribute('aria-pressed'),
+     document.querySelector('#canvas-breakpoint').checked,
+     document.querySelector('[data-layout-scope=base]').getAttribute('aria-pressed')].join('/');
+   }));
+   await scope.click();
+   assert.equal(await p('body').getAttribute('data-scope-at-click'),'true/true/false');
+   assert.equal(await scope.getAttribute('aria-pressed'),'true');
    await size.fill('160px');await size.press('Enter');
    await live().waitForFunction(()=>Math.round(document.querySelector('#play').getBoundingClientRect().width)===160);
    await p('#canvas-width').fill('1440');await p('#canvas-width').press('Tab');await live().waitForFunction(()=>innerWidth===1440);

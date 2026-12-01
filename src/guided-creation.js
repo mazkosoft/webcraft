@@ -53,7 +53,7 @@ const outcomes={
  interaction:['告诉访客哪些内容可以操作。','你可以在浏览器中亲手触发一次互动。'],
  delivery:['确认别人能独立打开这个网站。','得到网站文件和一份可回到编辑器的工程备份。']
 };
-export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWorkspace,openSiteAction}){
+export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWorkspace,openSiteAction,canStyleToLayout}){
  const panel=document.createElement('section');panel.className='guided-creation';panel.hidden=true;panel.setAttribute('aria-label','引导创作');
  panel.innerHTML=`<header class="creation-coach-bar"><button type="button" data-coach-move title="拖动或用方向键移动助手" aria-label="移动教学助手">建站指引</button><button type="button" data-coach-fold aria-expanded="true">折叠</button><button type="button" data-coach-close aria-label="关闭建站指引">×</button></header><div data-coach-content><div class="creation-copy"><p data-creation-progress></p><h2 tabindex="-1" data-creation-title aria-live="polite"></h2><p data-creation-purpose></p><div data-coach-regions hidden><label>这块区域用来做什么<select data-coach-region><option value="section">首页开场</option><option value="header">页头</option><option value="nav">导航区</option><option value="footer">页脚</option></select></label></div><button type="button" data-coach-demo>在画布上看示范</button><p data-creation-description></p><p data-creation-result></p><p data-creation-feedback role="status"></p><details class="coach-more"><summary>了解更多</summary><p>网页是浏览器打开的完整页面。页面区域承载一组内容，普通框用于整理元素。区域默认随整页滚动，需要单独滚动时再在布局里设置。</p><p><kbd>F</kbd> 画框 · <kbd>Shift+F</kbd> 在框内绘制 · <kbd>V</kbd> 移动 · <kbd>空格</kbd> 平移 · <kbd>Ctrl+Z</kbd> 撤销</p></details></div>
  <div class="creation-actions"><div data-creation-content hidden><label>标题 <input data-creation-heading maxlength="100" value="你好，欢迎来到我的网站"></label><label data-creation-intro hidden>介绍 <textarea data-creation-body maxlength="500" rows="2" placeholder="告诉访客这里有什么"></textarea></label></div><button type="button" data-creation-action></button><button type="button" data-creation-nested hidden>在选中容器内绘制</button><div class="creation-delivery-actions" hidden><button type="button" data-creation-site-action="backup">下载工程备份</button><button type="button" data-creation-site-action="export">导出网站 ZIP</button></div><nav aria-label="引导步骤"><button type="button" data-creation-site-action="layout" hidden>返回版式</button><button type="button" data-creation-back>上一步</button><button type="button" data-creation-next>下一步</button><button type="button" data-creation-skip>跳过</button><button type="button" data-creation-pause>暂停</button><button type="button" data-creation-free>进入自由编辑</button></nav></div></div>`;
@@ -356,6 +356,9 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
  const styleTargets={'style-start':'#source-style-board','style-author':'#source-style-example:not([hidden]),[data-quick-paint],button[data-category=appearance]','style-use':'#source-web-design'};
  const styleReady=()=>{const defaults=siteStyleDefaults(project(),state()?.page);return !!(defaults.frame&&defaults.button&&defaults.frame!==starterSiteStyleNames.frame&&defaults.button!==starterSiteStyleNames.button);};
  function showStyleAppearanceAction(visible){let action=$('[data-creation-style-edit]');if(!action){action=document.createElement('button');action.type='button';action.dataset.creationStyleEdit='';action.textContent='打开外观';action.onclick=()=>{const opened=openSiteAction?.('style-edit',state());feedback(opened?'先改填充、边框或圆角，再保存需要复用的外观。':'先在画布上选一个要调整的框或按钮。');};primary.before(action);}action.hidden=!visible;}
+ const styleLayoutAction=document.createElement('button');styleLayoutAction.type='button';styleLayoutAction.dataset.creationStyleLayout='';
+ styleLayoutAction.textContent='选基础版式';styleLayoutAction.hidden=true;primary.before(styleLayoutAction);
+ styleLayoutAction.onclick=()=>{if(!openSiteAction?.('style-layout',state()))feedback('这张网页已有内容。请从版式规划添加区域。');};
  function renderStyleIntro(){
   const onBoard=project().entry===project().editorStylePage;
   const step=!onBoard?'style-start':styleReady()?'style-use':'style-author';
@@ -367,6 +370,9 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
    'style-use':['回到网页，画出带外观的框','新建的框和主按钮会自动使用刚才保存的外观。','返回网页设计']
   };
   showStyleAppearanceAction(step==='style-author'&&!hasExample);
+  // Put the same-project starter next to the existing free-design route.
+  styleLayoutAction.hidden=step==='style-start'||!canStyleToLayout?.(state()?.page);
+  primary.after(styleLayoutAction);
   const [title,copy,go]=messages[step];
   $('[data-creation-progress]').textContent='网站样式';
   $('[data-creation-title]').textContent=title;instruction.textContent=copy;
@@ -442,7 +448,7 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
   resumeButton.hidden=!panel.hidden||s?.mode!=='paused';
   resumeButton.title=siteActive()?'回到网站创作':styleActive()?'回到网站样式':'回到版式规划';
   instruction.textContent='';
-  showStyleAppearanceAction(false);
+  showStyleAppearanceAction(false);styleLayoutAction.hidden=true;
   phonePreview.hidden=true;deviceChecks.hidden=testPreview.hidden=deliveryStatus.hidden=true;
   panel.setAttribute('aria-label',standalone?'版式规划':'引导创作');
   $('[data-creation-nested]').hidden=!standalone;

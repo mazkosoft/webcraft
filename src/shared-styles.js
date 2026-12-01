@@ -6,7 +6,7 @@ import {parseColor,cssColor} from './color-model.js';
 import {stylePayload,styleCatalog,editRule,appendRule,selectorInfo,stylePages} from './css-source.js';
 import {validateStyleValue} from './structural-model.js';
 import {mountLeftDock} from './left-dock.js';
-export function createSharedStyles({root,files,inspector,getProject,send,commitFiles,colorPicker,notice,onChange,onMode,openSource,visualLibrary,refreshVisualLibrary,openLibraryResources,inspectLibraryRule,openGradient,openResources,openResourceOriginal,onPathPanel,applyNamedStyle,insertAsset,workspace}){
+export function createSharedStyles({root,files,inspector,getProject,send,commitFiles,colorPicker,notice,onChange,onMode,openSource,visualLibrary,refreshVisualLibrary,openLibraryResources,inspectLibraryRule,openGradient,openResources,openResourceOriginal,openStyleOriginal,onPathPanel,applyNamedStyle,insertAsset,workspace}){
  const responsiveOrigins=new Map();
  let listPage=1,listPageSize=100;let directEditing=false,directCandidates=[];let pageClasses=new Set();let folderOpen=new Map(),listedTarget=null;let impactPages=[];let sheets=[],rules=[],targetId=null,scope='instance',filter='all',query='',report=null,refs=[],lastInfo=null,batch=null,draft=null,preview=false,selectedDeclaration=null,pendingRuleReference=false,paintIndex=0;
  const layerView=document.createElement('div');layerView.className='layer-view';while(files.firstChild)layerView.append(files.firstChild);files.append(layerView);
@@ -29,7 +29,7 @@ export function createSharedStyles({root,files,inspector,getProject,send,commitF
  const scopeControls=header.firstElementChild;const $=s=>header.querySelector(s)||technical.querySelector(s)||scopeControls.querySelector(s),current=()=>rules.find(r=>r.id===targetId),css=()=>({...batch?.css||draft||current()?.css||{}});
  function expanded(){const style=document.createElement('span').style;style.cssText=current()?.declarationText||'';const out={};for(const name of 'color background-color background-image background-size background-position background-repeat background-origin background-clip background-attachment background-blend-mode font-family font-size font-weight font-style line-height letter-spacing text-align text-decoration padding margin gap border-width border-style border-color border-radius opacity width height display position box-shadow filter flex-direction justify-content align-items grid-template-columns overflow min-width max-width'.split(' ')){const value=style.getPropertyValue(name);if(value)out[name]=value;}if(!out['background-image']&&css().background){try{out['background-image']=backgroundImageValue(css());}catch{}}return out;}
  function choose(id){$('.style-source-details').open=false;paintIndex=0;paintRoot.dataset.selectedPaint='background-image:0';pendingRuleReference=true;cancel();targetId=id;scope='rule';report=null;preview=false;onMode(true);refresh();sendTarget();}
- const dock=mountLeftDock({files,layers:layerView,styles:view,workspace,getProject,openResources,openResourceOriginal,onPathPanel,applyNamedStyle,insertAsset,
+ const dock=mountLeftDock({files,layers:layerView,styles:view,workspace,getProject,openResources,openResourceOriginal,openStyleOriginal,onPathPanel,applyNamedStyle,insertAsset,
   onShowStyles:()=>{refresh();refreshVisualLibrary?.();if(lastInfo)send({type:'style-references',key:lastInfo.selector});},
   onLeaveStyles:()=>{setAdvanced(false);leave();}
  });

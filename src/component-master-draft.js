@@ -1,3 +1,4 @@
+import {managedSiteTheme} from './site-design-theme.js';
 import {instantiateComponent} from './m5-component-model.js';
 import {validateSource,publicLayoutZones} from './source-project.js';
 import {esc} from './render.js';
@@ -20,7 +21,9 @@ export function createComponentMasterDraft(project,masterId){
  const key='[data-studio-added="'+id+'"]';
  const patch=instantiateComponent(master,{id,x:32,y:32});
  delete patch.componentRef;
- branch.files.push({path:page,data:btoa(documentHTML)});
+ const theme=master.lookClass&&managedSiteTheme(project);
+ const html=theme?documentHTML.replace('</head>','<link rel="stylesheet" href="/'+esc(theme)+'"></head>'):documentHTML;
+ branch.files.push({path:page,data:btoa(html)});
  if(branch.pageOrder)branch.pageOrder.push(page);
  branch.entry=page;
  branch.patches[page]={[key]:patch};

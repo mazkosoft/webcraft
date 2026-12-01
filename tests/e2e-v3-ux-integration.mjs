@@ -235,7 +235,7 @@ try{
  await page.setViewportSize({width:1440,height:900});
  await page.locator('[data-source-mode=resources]').click();
  const asset=page.locator('[data-asset-drag="pixel.png"]');await asset.waitFor({state:'visible'});
- await asset.click();await frame.locator('img[data-studio-added]').waitFor();
+ await asset.click();await page.locator('#left-panel-resources [data-resource-action=apply]').click();await frame.locator('img[data-studio-added]').waitFor();
  assert.equal(await frame.locator('img[data-studio-added]').evaluate(el=>el.naturalWidth),1);
  await page.screenshot({path:resolve(out,'asset.png')});
  assert.deepEqual(errors,[]);console.log('PASS independent fill alpha, outline mode, selection refresh and raster asset insertion');

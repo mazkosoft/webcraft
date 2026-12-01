@@ -34,10 +34,12 @@ import {listProjects} from './storage.js';
 import {freeformToSource} from './freeform-to-source.js';
 import {installM5Workbench} from './m5-ui.js';
 import {stageM5,m5NeedsPreviewReload,replaceComponentMasterArtwork,setHTMLPageGroup,setHTMLPageName,deleteHTMLPage,setHTMLHomepage,setInstanceVisibility,capturePublicLayout,publicLayoutRegions,applyPublicLayout,planPublicLayoutApplication,updatePublicLayoutContent,addPublicLayoutVariant,detachPublicLayoutContent,publicLayoutZoneUsage,editPublicLayoutZone,addInstance} from './m5-project-ops.js';
+import {addAuthoredLook,authoredLookDelta,managedLookRule,addMasterDraftBitmaps} from './authored-look.js';
+import {editRule} from './css-source.js';
 import {createComponentMasterDraft,createPublicLayoutDraft,readComponentMasterArtwork} from './component-master-draft.js';
 import {stableStructureSelector} from './native-dom-reparent.js';
 import {mountGuidedCreation} from './guided-creation.js';
-import {mountQuickStarter,showGuidedTemplates} from './guided-templates.js';
+import {mountQuickStarter,showGuidedTemplates,showStructureStarts} from './guided-templates.js';
 import {planSiteTheme} from './site-design-theme.js';
 import {planSiteCursor} from './site-cursor.js';
 import {starterSiteFiles} from './site-style-defaults.js';
@@ -133,7 +135,7 @@ export function bindSourceEditor({saveCanvas,toast}){
   element.dataset.state=context.state;element.textContent=context.label;element.title=context.detail;}
  function documentState(phase){documentPhase=phase;updateDocumentBadge();}
 
- const onError=error=>{status(error.message);toast(error.message);};
+ const onError=error=>{console.error(error.stack);status(error.message);toast(error.message);};
  async function save(){if(activeMaster)return false;if(!project)return true;clearTimeout(timer);workspace?.capturePageView();documentState('saving');try{validateSource(project);}catch(e){documentState('failed');onError(e);return false;}status('正在保存…');const snapshot=structuredClone(project),journal=packJournal(history,redo),savedRevision=revision;const task=queue.catch(()=>{}).then(async()=>{
   if(snapshot.m1ImportedFrom&&authorityToken?.id!==snapshot.id){
    const existing=await readRecord('m1-source-authority:'+snapshot.id);
@@ -423,7 +425,9 @@ export function bindSourceEditor({saveCanvas,toast}){
   return true;
  }
  async function chooseSaved(){if(!safeFlushCodeEditor().ok)return;await workspace?.flush();if(!await save())return;const picker=document.createElement('dialog');picker.id='source-project-picker';picker.innerHTML='<h2>已保存文档</h2><div class="saved-document-list"></div><button class="picker-close">关闭</button>';document.body.append(picker);picker.querySelector('.picker-close').onclick=()=>{picker.close();picker.remove();};picker.addEventListener('cancel',()=>picker.remove());const items=Object.entries(await readRecord('projects')||{}).sort((a,b)=>b[1].updatedAt-a[1].updatedAt);for(const [id,meta]of items){const button=document.createElement('button');button.textContent=meta.name+' · '+new Date(meta.updatedAt).toLocaleString('zh-CN');button.onclick=async()=>{try{const next=validateSource(await readRecord('project:'+id));await release();project=next;await restoreJournal();picker.close();picker.remove();workbench();}catch(error){onError(error);}};picker.querySelector('.saved-document-list').append(button);}if(!items.length)picker.querySelector('.saved-document-list').textContent='还没有保存的文档';picker.showModal();}
- async function blank(options={}){if(switching||!safeFlushCodeEditor().ok)return false;switching=true;dialog.inert=true;try{await workspace?.flush();if(project&&!await save())return false;await release();project={id:crypto.randomUUID(),name:'未命名网页',entry:'index.html',runScripts:false,patches:{},files:[{path:'index.html',data:encode(new TextEncoder().encode('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>未命名网页</title><style>html{height:100%}html,body{margin:0;min-height:100%;font-family:Arial,sans-serif;background:#fff}*{box-sizing:border-box}</style></head><body></body></html>'))}]};if(basicLayouts[options.layout]){
+ const emptyPageData=()=>encode(new TextEncoder().encode('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>未命名网页</title><style>html{height:100%}html,body{margin:0;min-height:100%;font-family:Arial,sans-serif;background:#fff}*{box-sizing:border-box}</style></head><body></body></html>'));
+ const emptyStyledPageData=starterSiteFiles({entry:'index.html',files:[{path:'index.html',data:emptyPageData()}]})[0].data;
+ async function blank(options={}){if(switching||!safeFlushCodeEditor().ok)return false;switching=true;dialog.inert=true;try{await workspace?.flush();if(project&&!await save())return false;await release();project={id:crypto.randomUUID(),name:'未命名网页',entry:'index.html',runScripts:false,patches:{},files:[{path:'index.html',data:emptyPageData()}]};if(basicLayouts[options.layout]){
     project.name=basicLayouts[options.layout].name+'网页';
     project.files[0].data=encode(new TextEncoder().encode(decode(project.files[0].data).replace('<title>未命名网页</title>','<title>'+project.name+'</title>')));
     project.patches[project.entry]=buildBasicLayout(options.layout,{name:project.name,palette:options.palette,structure:!!options.structure});
@@ -646,7 +650,7 @@ export function bindSourceEditor({saveCanvas,toast}){
   };
   $('#source-undo').onclick=()=>undo(false);$('#source-redo').onclick=()=>undo(true);
   if(undoClickHandler)document.removeEventListener('click',undoClickHandler,true);undoClickHandler=event=>{const button=event.target.closest?.('#source-undo,#source-redo');if(button){event.preventDefault();event.stopPropagation();undo(button.id==='source-redo');}};document.addEventListener('click',undoClickHandler,true);
-  workspace=bindDOMWorkspace({root:dialog,send,getProject:()=>project,save,toast,commitFiles:(before,after,label,options={})=>{record({label,kind:'styles',path:project.entry,before,after,...(options.reloadPreview?{reloadPreview:true}:{})});if(options.reloadPreview)synchronizeM5PageLists();fileEditor($('#source-file').value);if(options.reloadPreview)void refresh();},commitSiteTheme,onViewport:measurement=>guidedCreation?.note('viewport',measurement),shouldMeasureViewport:()=>guidedCreation?.needsViewportCheck(),openMaster:openMasterDocument,openComponent:openComponentAction,commitPrecision:(page,before,after)=>record({kind:'precision',path:page,before,after}),commit:(page,before,after,label,creation)=>{record({kind:'patch',path:page,before,after,label},creation);}});
+  workspace=bindDOMWorkspace({root:dialog,send,getProject:()=>project,save,toast,commitFiles:(before,after,label,options={})=>{record({label,kind:'styles',path:project.entry,before,after,...(options.reloadPreview?{reloadPreview:true}:{})});if(options.reloadPreview)synchronizeM5PageLists();fileEditor($('#source-file').value);if(options.reloadPreview)void refresh();},commitSiteTheme,commitAuthoredLook,onViewport:measurement=>guidedCreation?.note('viewport',measurement),shouldMeasureViewport:()=>guidedCreation?.needsViewportCheck(),openMaster:openMasterDocument,openComponent:openComponentAction,commitPrecision:(page,before,after)=>record({kind:'precision',path:page,before,after}),commit:(page,before,after,label,creation)=>{record({kind:'patch',path:page,before,after,label},creation);}});
 
  function synchronizeM5PageLists(){
   const pageSelect=$('#source-entry'),fileSelect=$('#source-file');
@@ -716,6 +720,25 @@ export function bindSourceEditor({saveCanvas,toast}){
    record(change);synchronizeM5PageLists();await refresh();
    toast(file?'网站光标已更新，预览和导出时生效':'已恢复网站原来的光标');
   }catch(error){onError(error);}
+ }
+ async function commitAuthoredLook({project:owner,page,next,files,bindings,sheet,capture,name,lookClass,css}){
+  if(activeMaster||project!==owner||project.entry!==page)throw Error('选区已变化，未保存原版');
+  const styleWrite={path:sheet,data:files.find(file=>file.path===sheet)?.data};
+  let transaction;
+  try{
+   transaction=stageM5(project,()=>{
+    project.files=files;project.editorBindings=bindings;project.patches[page]=next;
+    return addAuthoredLook(project,capture,{name,lookClass,css});
+   },{includeStyleDependencies:true,lookStyleWrite:styleWrite});
+  }catch(e){
+   // Imported SVG/unsafe structures can still be named source CSS, but must
+   // never appear to have a reconstructible canvas original.
+   if(/^M5 (组件|操作)：/.test(e.message))return false;
+   throw e;
+  }
+  record({kind:'m5',label:'保存外观原版 '+name,path:page,before:transaction.before,after:transaction.after});
+  synchronizeM5PageLists();await refresh();
+  return true;
  }
  async function commitM5Change(label,mutate,options){
   const sourceDraft=safeFlushCodeEditor();
@@ -853,9 +876,28 @@ export function bindSourceEditor({saveCanvas,toast}){
   m5Workbench=installM5Workbench({root:dialog,getProject:()=>project,
    getSelection:()=>selected,openMaster:openMasterDocument,previewPublicLayout,pageLabel,capture:key=>workspace?.requestComponentCapture(key),commit:commitM5Change,download,toast});
   $('#m5-new-page').onclick=()=>m5Workbench.open({focus:'new-page'});
+  const canStyleToLayout=page=>page==='index.html'&&project.files.find(file=>file.path===page)?.data===emptyStyledPageData&&!Object.keys(project.patches?.[page]||{}).length;
+  function pickLayoutAfterStyles(progress){
+   const owner=project,page=progress?.page;
+   if(!page||!canStyleToLayout(page))return false;
+   showStructureStarts({onChoose:async layout=>{
+    try{
+     if(owner!==project||!canStyleToLayout(page))throw Error('页面已有内容，未替换。你仍可从版式规划添加区域。');
+     if(project.entry===project.editorStylePage)await switchWorkspace(false);
+     await workspace?.flush();
+     if(owner!==project||project.entry!==page||!canStyleToLayout(page))throw Error('当前页面已变化，未替换已有内容');
+     const before=project.patches[page]||{};
+     const after=buildBasicLayout(layout,{name:project.name,structure:true});
+     project.patches[page]=after;record({kind:'patch',path:page,before,after,label:'应用基础版式'});
+     await refresh();guidedCreation?.startSiteFromLayout({}, {direct:true});
+    }catch(error){onError(error);}
+   }});
+   return true;
+  }
   guidedCreation=mountGuidedCreation({root:dialog,getProject:()=>project,saveProgress:changed,
-   dispatch:(action,data)=>workspace?.creationDispatch(action,data),setWorkspace:active=>workspace?.creationMode(active),
+   dispatch:(action,data)=>workspace?.creationDispatch(action,data),setWorkspace:active=>workspace?.creationMode(active),canStyleToLayout,
    openSiteAction:(action,progress,value)=>{
+    if(action==='style-layout')return pickLayoutAfterStyles(progress);
     if(action==='theme'&&project.entry!==project.editorStylePage)$('#source-style-board')?.click();
     if(action==='style-example')$('#source-style-example')?.click();
     if(action==='style-library')workspace?.showPanel('styles');
@@ -1990,7 +2032,10 @@ export function bindSourceEditor({saveCanvas,toast}){
    finally{changingDocument=false;}
   }
   function masterDefinition(owner,id,isLayout){
-   if(!isLayout)return owner.components?.find(item=>item.id===id);
+   if(!isLayout){
+    const master=owner.components?.find(item=>item.id===id);
+    return master?.lookClass?{...master,authoredLookCSS:managedLookRule(owner,master.lookClass)?.css}:master;
+   }
    const layout=owner.publicLayouts?.find(item=>item.id===id);
    return layout&&{...layout,regions:layout.regionIds.map(id=>owner.components.find(item=>item.id===id))};
   }
@@ -2067,20 +2112,31 @@ export function bindSourceEditor({saveCanvas,toast}){
     const contentChanged=draft.layoutId&&JSON.stringify(contentCSS)!==JSON.stringify(definition.contentCSS||{});
     if(variantName&&(!draft.layoutId||changes.length||!contentChanged))
      throw Error('请只修改正文尺寸与边距，再另存正文变体');
+    const lookStyleWrite={};
     const transaction=stageM5(owner,()=>{
+     addMasterDraftBitmaps(owner,draft.branch,changes.map(item=>item.artwork));
+     if(definition?.lookClass&&changes.length){
+      const rule=managedLookRule(owner,definition.lookClass);
+      if(!rule)throw Error('共享外观规则缺失，不能发布以免覆盖其他来源');
+      const update=authoredLookDelta(draft.baseline,changes[0].artwork);
+      if(Object.keys(update).length){
+       editRule(owner,rule.id,update);
+       Object.assign(lookStyleWrite,{path:rule.key,data:owner.files.find(file=>file.path===rule.key)?.data});
+      }
+     }
      if(variantName){
       const difference=Object.fromEntries(Object.entries(contentCSS).filter(([key,value])=>definition.contentCSS?.[key]!==value));
       if(!Object.keys(difference).length)throw Error('正文变体至少需要一个不同的参数');
       addPublicLayoutVariant(owner,draft.layoutId,variantName,difference);
      }else if(contentChanged)updatePublicLayoutContent(owner,draft.layoutId,contentCSS);
      return changes.reduce((count,{id,artwork})=>count+replaceComponentMasterArtwork(owner,id,artwork),0);
-    });
+    },{lookStyleWrite});
     draft.unsaved=false;
     activateDocument(null);
     if(changes.length||contentChanged)record({kind:'m5',label:variantName?'保存正文变体 '+variantName:'保存母版 '+draft.name,path:project.entry,before:transaction.before,after:transaction.after});
     if(!await save()){await refresh();return;}
     await refresh();
-    toast('母版已更新 · 同步 '+transaction.output+' 个实例');
+    toast(definition?.lookClass?'原版已发布 · 关联外观已更新，局部样式不变':'母版已更新 · 同步 '+transaction.output+' 个实例');
    }catch(error){onError(error);}
    finally{changingDocument=false;}
   }

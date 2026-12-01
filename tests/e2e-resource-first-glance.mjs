@@ -46,11 +46,13 @@ try{
  await overview.click();
  await p.getByRole('region',{name:'页面属性'}).waitFor();
  await cards.first().click();
+ await panel.locator('[data-resource-action=apply]').click();
  await p.locator('#toast.visible').filter({hasText:'先双击画板进入单页，再置入图片。'}).waitFor({timeout:4000});
  await overview.click();
  const image=p.frameLocator('#source-frame').locator('img[data-studio-added]');
- assert.equal(await image.count(),0,'clicking an asset in overview must not change the hidden webpage');
+ assert.equal(await image.count(),0,'applying an asset in overview must not change the hidden webpage');
  await cards.first().click();
+ await panel.locator('[data-resource-action=apply]').click();
  await image.waitFor();
  await toggle.click();
  assert.equal(await cards.first().isVisible(),false,'same dock can close without a duplicate browser');

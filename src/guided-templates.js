@@ -56,6 +56,25 @@ export function mountQuickStarter(home,{onLayout,onStyles}){
  intro.after(section);
 }
 
+export function showStructureStarts({onChoose}){
+ const dialog=document.createElement('dialog');dialog.className='guided-template-picker quick-structure-picker';
+ dialog.setAttribute('aria-labelledby','choose-structure-title');
+ dialog.innerHTML='<form method="dialog"><header><h2 id="choose-structure-title">选择基础版式</h2><button type="submit" value="cancel">取消</button></header><p>在这张空白页上搭结构。网站样式仍保留，你可以随时回去编辑。</p><fieldset data-template-layout><legend>选择页面结构</legend></fieldset></form>';
+ const group=dialog.querySelector('fieldset');
+ for(const [id,name,description] of quickStarts){
+  const button=document.createElement('button');button.type='submit';button.value=id;button.className='quick-starter-card';
+  const title=document.createElement('strong');title.textContent=name;
+  const detail=document.createElement('small');detail.textContent=description;
+  button.append(starterPreview(id,basicLayouts[id]),title,detail);
+  group.append(button);
+ }
+ dialog.addEventListener('close',()=>{
+  const value=dialog.returnValue;dialog.remove();
+  if(quickStarts.some(([id])=>id===value))onChoose(value);
+ },{once:true});
+ document.body.append(dialog);dialog.showModal();
+}
+
 export function showGuidedTemplates({onChoose,onWebsite,websites=[]}){
  const dialog=document.createElement('dialog');dialog.className='guided-template-picker';
  dialog.setAttribute('aria-labelledby','guided-template-heading');

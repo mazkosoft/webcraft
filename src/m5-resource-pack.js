@@ -231,7 +231,8 @@ function installSiteStyles(project,styles,fileMap){
   if(plan.afterBindings[file.path])project.editorBindings[file.path]=plan.afterBindings[file.path];
   else delete project.editorBindings[file.path];
  }
- const used=new Set(styleCatalog(project).filter(rule=>rule.key===plan.key).map(rule=>rule.selector));
+ // A copied authored original must not share an exact selector with an existing author stylesheet.
+ const used=new Set(styleCatalog(project).map(rule=>rule.selector));
  for(const [name,source] of Object.entries(styles)){
   const css=mapStyleURLs({css:source},path=>{
    const target=fileMap.get(path);if(!target)fail('共享外观缺少图片依赖 '+path);
@@ -269,6 +270,7 @@ export function importComponentPack(project,pack,{allowRename=false}={}){
  for(const master of src.components){
   const copyOf=copy(master);
   copyOf.id=componentIds.get(master.id);
+  if(copyOf.lookClass)copyOf.lookClass=siteNames.get(copyOf.lookClass);
   if(copyOf.nested)copyOf.nested=copyOf.nested.map(id=>componentIds.get(id));
   copyOf.name=uniqueName(master.name,[...(project.components||[]),...newComponents]);
   if(copyOf.template.element.kind==='image')

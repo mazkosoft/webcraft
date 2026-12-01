@@ -9,7 +9,8 @@ import {addStylePreset,deleteStylePreset,mergeStylePresets,normalizeStylePresets
 import {siteStyleRoles,siteStyleDefaultPrefix,siteStyleDefaults,portableSiteFontFamily} from './site-style-defaults.js';
 import {managedSiteTheme,planSiteTheme,siteThemeDefaults as defaults,siteThemeTokens} from './site-design-theme.js';
 
-const appearanceKeys=[...'color background-color background-image background-size background-position background-repeat border-width border-style border-color border-radius box-shadow filter opacity mix-blend-mode font-family font-size font-weight line-height letter-spacing text-align text-decoration fill stroke stroke-width'.split(' '),...cornerKeys];
+import {snapshotThumbnail} from './resource-thumbnail.js';
+import {lookAppearanceKeys as appearanceKeys,managedLookRule,editableLookCaptureBoundary} from './authored-look.js';
 const themeGroups=[
  ['色彩',['accent','surface','text','border']],
  ['文字',['font','title-size','body-size','leading']],
@@ -24,7 +25,7 @@ const themeChoices={
  space:[['紧凑','8px'],['标准','16px'],['疏朗','24px'],['宽松','40px']],
  shadow:[['无','none'],['轻','0 2px 8px rgb(0 0 0 / 12%)'],['中','0 6px 18px rgb(0 0 0 / 18%)'],['深','0 12px 28px rgb(0 0 0 / 25%)']]
 };
-export function createSiteDesign({getProject,getState,commitFiles,commitSiteTheme,colorPicker,send,refreshStyles,setCSS,editShared,capturePreset,canCapturePreset,presetSelection,applyPreset,notice}){
+export function createSiteDesign({getProject,getState,commitFiles,commitSiteTheme,colorPicker,send,refreshStyles,setCSS,editShared,capturePreset,canCapturePreset,presetSelection,applyPreset,notice,commitAuthoredLook,openMaster,captureLook}){
  const element=document.createElement('section');element.className='site-design-panel';element.innerHTML=`<header class="site-design-scope"><button type="button" data-site-connect>让所有页面使用此主题</button><details><summary>高级设置</summary><label>样式来源<select data-site-source></select></label><p data-site-impact></p><p>连接主题时添加共享样式表。选「应用页面基础」后，背景和字体开始使用主题。</p></details></header>
  <nav role="tablist" aria-label="网站设计分类"><button data-site-tab="overview" role="tab" aria-selected="true">主题</button><button data-site-tab="variables" role="tab" aria-selected="false">设计变量</button></nav>
  <section data-site-section="overview"><div class="site-design-sample"><strong>标题样式</strong><span>正文样式与段落间距</span><b>强调色</b></div><div class="site-theme-controls"></div><button type="button" data-site-base>应用页面基础</button></section>
@@ -32,7 +33,7 @@ export function createSiteDesign({getProject,getState,commitFiles,commitSiteThem
  <p class="site-design-status" role="status"></p>`;
  const library=document.createElement('section');library.className='visual-style-library';
  library.innerHTML=`<div class="visual-style-segments" aria-label="样式库范围"><button type="button" data-style-shelf="project" aria-pressed="true">项目</button><button type="button" data-style-shelf="global" aria-pressed="false">我的样式</button></div><label>搜索样式<input type="search" data-visual-style-search placeholder="输入名称"></label><div class="visual-style-segments" aria-label="样式类别"><button type="button" data-style-category="all" aria-pressed="true">全部</button><button type="button" data-style-category="look" aria-pressed="false">外观</button><button type="button" data-style-category="type" aria-pressed="false">文字</button></div><details class="visual-style-create"><summary>保存当前外观</summary><label>样式名称<input data-site-style-name maxlength="60" placeholder="例如 主按钮"></label><button type="button" data-site-style-save>保存并应用</button><button type="button" data-site-style-save-only>仅保存到样式库</button><input type="checkbox" data-site-replace-local checked hidden></details><div class="visual-style-transfer" hidden><button type="button" data-global-style-import>导入样式</button><button type="button" data-global-style-export>导出样式</button><input type="file" id="dom-style-preset-file" accept=".json,application/json" hidden></div><div class="site-style-list"></div><p class="site-style-status" role="status"></p>`;
- let shelf='project',styleCategory='all';
+ let shelf='project',styleCategory='all',selectedStyleName=null;
  const localStyles=()=>normalizeStylePresets(JSON.parse(localStorage.getItem(stylePresetKey)||'[]'));
  const updateLocalStyles=list=>localStorage.setItem(stylePresetKey,JSON.stringify(list));
  const $=selector=>element.querySelector(selector)||library.querySelector(selector);
@@ -182,11 +183,22 @@ export function createSiteDesign({getProject,getState,commitFiles,commitSiteThem
   updateLocalStyles(addStylePreset(localStyles(),{id:crypto.randomUUID(),name,style}));
   renderStyles();status('已保存到我的样式');
  }
- function saveStyle(associate=false){
+ async function saveStyle(associate=false){
   if(shelf==='global')return saveGlobal();
   const state=getState();if(!state.enabled||state.shared)throw Error('请选择一个当前对象或它的独立外观');const name=$('[data-site-style-name]').value.trim();if(!name)throw Error('请输入外观名称');const className='hs-style-'+name.replace(/[^-_\p{L}\p{N}]/gu,'-').slice(0,70),selector='.'+CSS.escape(className)+(state.part?'::'+state.part:'');if(styleCatalog(getProject()).some(r=>r.selector===selector))throw Error('同名外观已存在，请修改名称或编辑已有样式');const css=Object.fromEntries(appearanceKeys.map(k=>[k,state.own[k]??state.css[k]]).filter(([,v])=>typeof v==='string'&&v));for(const [key,value]of Object.entries(css))css[key]=value.replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^\s)]+))\s*\)/gi,(all,a,b,c)=>{try{const url=new URL(a??b??c,state.frameURL);return url.origin===new URL(state.frameURL).origin?'url('+JSON.stringify(url.pathname+url.search+url.hash)+')':all;}catch{return all;}});if(state.part){Object.assign(css,Object.fromEntries(['position','left','top','right','bottom','width','height'].map(k=>[k,state.own[k]??state.css[k]]).filter(([,v])=>v)));const content=state.info.appearance?.find(item=>item.part===state.part)?.content;if(content){try{validateStyleValue(content);css.content=content;}catch{}}}
   if(css['font-family'])css['font-family']=portableSiteFontFamily(css['font-family']);
-  const project=getProject(),page=project.entry,originalBindings=structuredClone(project.editorBindings||{});
+  const project=getProject(),page=project.entry;
+  // A genuine editable original can only come from an actual portable HTML
+  // object selected on the authored style board, not an arbitrary author rule.
+  let capture=null,boundary=null;
+  if(associate&&page===project.editorStylePage&&!state.part&&commitAuthoredLook){
+   boundary=editableLookCaptureBoundary(project.patches[page]?.[state.key]);
+   if(!boundary)try{capture=await captureLook(state.key);}catch{boundary='此来源不能安全捕获为原版。';}
+   const current=getState();
+   if(getProject()!==project||project.entry!==page||current.key!==state.key||!current.enabled||current.shared)
+    throw Error('选区已变化，未保存样式');
+  }
+  const originalBindings=structuredClone(project.editorBindings||{});
   const plan=planSiteTheme(project,project.files.filter(file=>/\.html?$/i.test(file.path)).map(file=>file.path));
   const files=plan.linked.includes(page);
   const staged={...project,files:project.files.map(file=>({...file})),editorBindings:structuredClone(originalBindings)};
@@ -210,14 +222,23 @@ export function createSiteDesign({getProject,getState,commitFiles,commitSiteThem
    const original=structuredClone(project.patches[page]||{}),next=structuredClone(original),patch=next[state.key]??={};
    linkAppearance(patch,state,className,state.part,css);
    before.pagePatches={[page]:original};after.pagePatches={[page]:next};
+   if(capture&&files){
+    selectedStyleName=name;
+    const authored=await commitAuthoredLook({project,page,next,files:staged.files,bindings:staged.editorBindings,
+      sheet:plan.key,capture,name,lookClass:className,css});
+    if(authored){$('.visual-style-create').open=false;status('已保存可编辑原版；双击缩略图打开原版草稿。');return;}
+    boundary='此来源不能安全提交为原版。';
+   }
    project.patches[page]=next;
   }
+  selectedStyleName=name;
   project.files=staged.files;project.editorBindings=staged.editorBindings;
   commitFiles(before,after,(associate?'保存并关联样式 ':'保存样式 ')+name,{reloadPreview:files&&plan.after.length>0});
   const newSheet=files&&plan.after.some(file=>file.path===plan.key);
   sync(created.rule.id,[...(created.createdKey?[created.createdKey]:[]),...(newSheet?[plan.key]:[])]);
   if(associate)send({type:'source-patches',patches:project.patches[page]});
-  status('已保存'+(associate?'并关联':'')+'。选中另一个对象，点击样式缩略图即可应用。'+(files?'':'此样式限当前页面。'));
+  $('.visual-style-create').open=false;
+  status('已保存'+(associate?'并关联':'')+'。选中另一个对象，点击样式缩略图即可应用。'+(files?'':'此样式限当前页面。')+(boundary?' '+boundary+' 已保留为共享 CSS。':''));
 
  }
  const properties=[['background-color','填充'],['color','文字'],['border-radius','圆角'],['gap','间距'],['padding','内距'],['font-family','字体'],['font-size','字号'],['line-height','行高'],['border-color','描边'],['box-shadow','阴影']];
@@ -321,6 +342,13 @@ export function createSiteDesign({getProject,getState,commitFiles,commitSiteThem
   commitFiles(result.before,result.after,role?'设置默认'+siteStyleRoles[role]+'样式':'清除默认样式');
   sync();status(role?'新建'+siteStyleRoles[role]+'时将自动使用此样式。':'以后新建对象将使用当前角色的默认外观。');
  }
+ function openOriginal(id){
+  const rule=namedStyles().find(r=>r.id===id);
+  if(!rule)return;
+  const name=rule.selector.slice(1),project=getProject(),master=project.components?.find(item=>item.lookClass===name);
+  if(master&&managedLookRule(project,name)?.id===rule.id&&openMaster){void openMaster(master.id);return;}
+  notice('此资源是源 CSS 规则，没有可定位的原始画布对象。');editShared(rule.id);
+ }
  function renderStyles(styles=namedStyles()){
   const list=$('.site-style-list'),needle=$('[data-visual-style-search]').value.trim().toLocaleLowerCase();list.replaceChildren();
   const entries=shelf==='project'?styles.map(rule=>({name:rule.selector.replace(/^\.hs-style-/,'').replace(/::(?:before|after)$/,''),css:rule.css,rule})):
@@ -331,7 +359,7 @@ export function createSiteDesign({getProject,getState,commitFiles,commitSiteThem
    const look=Object.keys(css).some(key=>/^(?:background|border-|box-shadow|opacity|fill|stroke)/.test(key));
    if(!name.toLocaleLowerCase().includes(needle)||styleCategory==='look'&&!look||styleCategory==='type'&&!text)continue;
    const row=document.createElement('div');row.className='visual-style-card';
-   const apply=document.createElement('button');apply.type='button';apply.dataset.siteApplyStyle=rule?.id||preset.id;if(rule&&!rule.selector.includes('::')){apply.draggable=true;apply.dataset.styleDrag=rule.id;}apply.title='应用「'+name+'」到选中对象';
+   const apply=document.createElement('button');apply.type='button';apply.dataset.siteApplyStyle=rule?.id||preset.id;apply.title=apply.ariaLabel='应用「'+name+'」到选中对象';
    const swatch=document.createElement('span');swatch.className='site-style-preview';swatch.setAttribute('aria-hidden','true');
    for(const property of ['background-color','background-image','border-width','border-style','border-color','border-radius','box-shadow','color','font-family','font-weight','letter-spacing']){
     if(css[property]&&!/(?:url|image-set|var)\s*\(/i.test(css[property]))swatch.style.setProperty(property,css[property]);
@@ -341,13 +369,30 @@ export function createSiteDesign({getProject,getState,commitFiles,commitSiteThem
     if(g)swatch.style.backgroundImage=gradientPaint(g,112,44);
     else if(paint.fill)swatch.style.backgroundColor=paint.fill;
    }
-   swatch.textContent='Aa';
-   const label=document.createElement('span');label.textContent=name;apply.append(swatch,label);
+   const original=rule&&getProject().components?.find(c=>c.lookClass===rule.selector.slice(1));
+   const raster=original&&snapshotThumbnail(original.template.element,css,getProject().files);
+   if(raster){
+    const image=document.createElement('img');image.src=raster;image.alt='';image.loading='lazy';swatch.replaceChildren(image);
+    swatch.classList.add('has-original-thumbnail');
+   }else{
+    swatch.textContent=text&&!look?'Aa':'';
+    if(look&&!text)swatch.classList.add('visual-paint-thumbnail');
+   }
+   const label=document.createElement('span');label.textContent=name;const preview=document.createElement('button');preview.type='button';preview.className='site-style-item';
+   preview.append(swatch,label);
+   if(rule){preview.title=name+' · 单击预览，双击编辑原版或源规则';
+    preview.setAttribute('aria-pressed',String(selectedStyleName===name));
+    if(!rule.selector.includes('::')){preview.draggable=true;preview.dataset.styleDrag=rule.id;}
+    preview.onclick=()=>{selectedStyleName=name;for(const item of list.querySelectorAll('.site-style-item'))item.setAttribute('aria-pressed',String(item===preview));
+     for(const role of list.querySelectorAll('[data-site-role-default]'))role.hidden=role.closest('.visual-style-card')!==row;};
+    preview.ondblclick=()=>openOriginal(rule.id);preview.onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();openOriginal(rule.id);}};
+   }else preview.onclick=()=>apply.click();
+   apply.textContent='应用';apply.dataset.styleLabel=name;
    apply.onclick=()=>{try{if(rule)applyStyle(rule);else{const count=applyPreset(preset.style);status('已将「'+name+'」应用到 '+count+' 个图层。');}}catch(error){status(error.message);}};
    const detail=document.createElement('button');detail.type='button';detail.className='visual-style-detail';detail.dataset.siteStyleDetail=rule?.id||preset.id;
-   detail.textContent=rule?'修改使用处':'删除';detail.title=rule?'在画布修改所有使用「'+name+'」的对象':'从我的样式移除「'+name+'」';
+   detail.textContent=rule?'修改使用处':'删除';if(original)detail.title='高级：直接编辑源规则（即时修改引用）';detail.title=rule?'在画布修改所有使用「'+name+'」的对象':'从我的样式移除「'+name+'」';
    detail.onclick=()=>{try{if(rule)editShared(rule.id);else if(confirm('删除样式「'+name+'」？已应用的对象保持当前外观。')){updateLocalStyles(deleteStylePreset(localStyles(),preset.id));renderStyles();status('已移除「'+name+'」');}}catch(error){status(error.message);}};
-   row.append(apply,detail);
+   row.append(preview,apply,detail);
    if(rule){
     const selected=getState(),classes=selected.info?.attributes?.class?.split(/\s+/)||[];
     if(selected.enabled&&!selected.shared&&!selected.part&&classes.includes(rule.selector.slice(1))){
@@ -362,7 +407,7 @@ export function createSiteDesign({getProject,getState,commitFiles,commitSiteThem
     role.append(new Option('普通样式',''),...Object.entries(siteStyleRoles).map(([id,label])=>new Option('默认'+label,id)));
     role.value=Object.keys(defaults).find(id=>defaults[id]===rule.selector.slice(1))||'';
     role.onchange=()=>{try{setRoleDefault(rule,role.value);}catch(error){status(error.message);}};
-    row.append(role);
+    role.hidden=selectedStyleName!==name;row.append(role);
    }
    list.append(row);
   }
@@ -389,10 +434,10 @@ export function createSiteDesign({getProject,getState,commitFiles,commitSiteThem
   for(const button of library.querySelectorAll('[data-site-style-save],[data-site-style-save-only]'))button.disabled=shelf==='global'?!canCapturePreset?.():!state.enabled||state.shared;
   for(const button of library.querySelectorAll('[data-site-apply-style]')){
    button.disabled=!count;
-   button.setAttribute('aria-label','应用「'+button.lastElementChild.textContent+'」到 '+count+' 个图层');
+   button.setAttribute('aria-label','应用「'+button.dataset.styleLabel+'」到 '+count+' 个图层');
   }
  }
- library.addEventListener('click',event=>{
+ library.addEventListener('click',async event=>{
   const button=event.target.closest('button');if(!button)return;
   try{
    if(button.dataset.styleShelf){
@@ -406,8 +451,8 @@ export function createSiteDesign({getProject,getState,commitFiles,commitSiteThem
     for(const item of library.querySelectorAll('[data-style-category]'))item.setAttribute('aria-pressed',String(item===button));
     renderStyles();
    }
-   if(button.hasAttribute('data-site-style-save-only'))saveStyle();
-   if(button.hasAttribute('data-site-style-save'))saveStyle(true);
+   if(button.hasAttribute('data-site-style-save-only'))await saveStyle();
+   if(button.hasAttribute('data-site-style-save'))await saveStyle(true);
    if(button.hasAttribute('data-global-style-import'))library.querySelector('[type=file]').click();
    if(button.hasAttribute('data-global-style-export')){
     const blob=new Blob([JSON.stringify({format:'webcraft-style-presets',version:1,presets:localStyles()},null,2)],{type:'application/json'});
@@ -495,5 +540,5 @@ export function createSiteDesign({getProject,getState,commitFiles,commitSiteThem
   project.patches[path]=next;const snapshots={files:[],bindings:structuredClone(project.editorBindings||{})};
   commitFiles({...snapshots,pagePatches:{[path]:before}},{...snapshots,pagePatches:{[path]:next}},'插入带共享外观的内容框');
   send({type:'source-patches',patches:next});status('已插入可编辑内容框；外观保持关联。');return key;
- },showStyles(){styleSignature='';refresh();},focusStyleName(){library.querySelector('.visual-style-create').open=true;requestAnimationFrame(()=>$('[data-site-style-name]').focus({preventScroll:true}));}};
+ },openOriginal,showStyles(){styleSignature='';refresh();},focusStyleName(){library.querySelector('.visual-style-create').open=true;requestAnimationFrame(()=>$('[data-site-style-name]').focus({preventScroll:true}));}};
 }

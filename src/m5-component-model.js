@@ -151,10 +151,10 @@ export function materializeComponentInstance(element,master,components){
 }
 export function validateComponents(input=[],{partial=false}={}){
  if(!Array.isArray(input)||input.length>componentLimit)fail('组件最多 48 项');
- const ids=new Set(),names=new Set();
+ const ids=new Set(),names=new Set(),lookClasses=new Set();
  const masters=input.map(item=>{
   if(!item||typeof item!=='object'||Array.isArray(item)||
-   Object.keys(item).some(k=>!['id','name','category','license','template','nav','slots','variants','nested'].includes(k))||
+   Object.keys(item).some(k=>!['id','name','category','license','template','nav','slots','variants','nested','lookClass'].includes(k))||
    !idPattern.test(item.id)||!validName(item.name)||!validCategory(item.category)||
    typeof item.license!=='string'||!licensePattern.test(item.license))
    fail('组件 ID、名称、分类或许可证无效');
@@ -163,6 +163,13 @@ export function validateComponents(input=[],{partial=false}={}){
   ids.add(item.id);names.add(n);
   const nav=item.nav===undefined?undefined:validateNavData(item.nav);
   const template=validateComponentTemplate(item.template);
+  const lookClass=item.lookClass;
+  if(lookClass!==undefined){
+   if(typeof lookClass!=='string'||!/^hs-style-[\p{L}\p{N}_-]{1,120}$/u.test(lookClass)||lookClasses.has(lookClass)||
+     nav||template.element.kind!=='snapshot'||template.element.snapshot.attrs.class!==lookClass)
+    fail('外观原版标识无效、重复或与画布根对象不一致');
+   lookClasses.add(lookClass);
+  }
   if(nav){
    if(template.element.kind!=='snapshot'||JSON.stringify(template.element.snapshot)!==JSON.stringify(navigationSnapshot(nav)))
     fail('导航组件模板与定义不一致');
@@ -173,7 +180,7 @@ export function validateComponents(input=[],{partial=false}={}){
   if(nested.length&&(nav||template.element.kind!=='snapshot'))fail('此主件不能作为嵌套容器');
   if(nav&&slots?.length)fail('导航链接由导航主件管理');
   return {id:item.id,name:item.name.trim(),category:item.category,license:item.license,
-   template,...(nav?{nav}:{}),...(slots?.length?{slots}:{}),...(variants?.length?{variants}:{}),...(nested.length?{nested}:{})};
+   template,...(lookClass?{lookClass}:{}),...(nav?{nav}:{}),...(slots?.length?{slots}:{}),...(variants?.length?{variants}:{}),...(nested.length?{nested}:{})};
  });
  if(!partial){
   checkComponentTree(masters);

@@ -7,10 +7,10 @@ if errorlevel 1 (
  pause
  exit /b 1
 )
-set "PORT=4192"
+set "PORT=4194"
 node scripts\server.mjs --open
 if errorlevel 1 (
- echo This review server did not start. If port 4192 is in use, leave your existing editor alone and use the alternate launch command in README-review.md.
+ echo This review server did not start. If port 4194 is in use, leave your existing editor alone and use the alternate launch command in README-review.md.
  pause
  exit /b 1
 )

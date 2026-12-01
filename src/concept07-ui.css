@@ -349,3 +349,11 @@
 .ux-home .quick-starter-kit{width:100%;box-sizing:border-box}
 #source-workbench .creation-actions>[data-creation-style-edit]{min-height:32px;background:#454545;border-color:#686868;color:#fff;width:100%}
 #source-workbench .creation-actions:has([data-creation-style-edit]:not([hidden]))>[data-creation-action]{min-height:28px;background:transparent;border-color:#505050;color:#d3d3d3}
+
+/* Same-project starter: keep the canonical preview hierarchy horizontal and readable. */
+.quick-structure-picker form>p{margin:0;padding:0 20px 12px;color:#c1c0bb;font-size:13px}
+.quick-structure-picker fieldset .quick-starter-card{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:74px auto auto;align-content:start;gap:5px;min-width:0;text-align:left;padding:8px;background:#2d2d2b;border:1px solid #4a4a47;border-radius:4px;color:#e5e4df}
+.quick-structure-picker fieldset .quick-starter-card:hover{background:#373734;border-color:#75736b}
+.quick-structure-picker fieldset .quick-starter-card:focus-visible{outline:2px solid #d6c1a2;outline-offset:2px}
+.quick-structure-picker .structure-template-preview{width:100%;height:74px;min-height:0;margin:0;box-sizing:border-box;--template-surface:#393936;--template-ink:#929083;--template-accent:#787569}
+.quick-structure-picker .quick-starter-card small{font-size:11px;line-height:1.4;color:#bebdb7}

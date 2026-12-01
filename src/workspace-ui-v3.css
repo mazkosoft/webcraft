@@ -869,3 +869,55 @@
   flex:1 1 auto;min-width:0;
  }
 }
+
+/* Task windows share property modules, but not the transactional gradient UI.
+   Dense controls keep normal type size and hitboxes; optional content scrolls. */
+#source-workbench .dock-panel[data-panel=gradient]>.dock-content{container:gradient-window / inline-size}
+#source-workbench .gradient-container[data-style-gradient-draft]{
+ padding:8px 10px 9px;overscroll-behavior:contain;scrollbar-gutter:stable
+}
+#source-workbench .gradient-container[data-style-gradient-draft]>.style-gradient-actions{
+ position:sticky;top:-8px;z-index:2;background:var(--work-dock);margin:0 0 6px;
+ border-color:var(--work-line);padding:3px 0 6px
+}
+#source-workbench .style-gradient-actions small{color:var(--work-secondary);font-size:var(--chrome-meta)}
+#source-workbench .style-gradient-actions button{min-height:var(--work-control);white-space:nowrap}
+#source-workbench [data-style-gradient-apply]{border-color:var(--work-selected-edge);background:var(--work-selected);color:#fff}
+#source-workbench .gradient-container[data-style-gradient-draft] :is(#gradient-target,.choice-buttons:has(+ #gradient-target),#gradient-target+.choice-buttons){display:none}
+#source-workbench .gradient-container[data-style-gradient-draft] .gradient-geometry{margin-block:4px 5px;gap:5px}
+#source-workbench .gradient-container[data-style-gradient-draft] .gradient-stop-fields{gap:5px}
+#source-workbench .gradient-container[data-style-gradient-draft] .gradient-buttons{margin:5px 0}
+#source-workbench .gradient-container[data-style-gradient-draft] .gradient-note{margin:5px 0 0;color:var(--work-secondary)}
+#source-workbench .gradient-container[data-style-gradient-draft] .gradient-library{margin:5px 0 0;padding:0}
+#source-workbench .gradient-library>summary{cursor:pointer;align-items:center;gap:6px;min-height:var(--work-control)}
+#source-workbench .gradient-library>summary::before{content:'›';color:var(--work-secondary);font-size:14px}
+#source-workbench .gradient-library[open]>summary::before{transform:rotate(90deg)}
+#source-workbench .gradient-library>summary>span:first-child{margin-inline-end:auto}
+@container gradient-window (max-width:290px){
+ #source-workbench .gradient-container .gradient-preset-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #source-workbench .gradient-container .gradient-preset-actions input{grid-column:1/-1}
+ #source-workbench .gradient-container .gradient-presets{grid-template-columns:repeat(auto-fill,minmax(60px,1fr))}
+}
+
+#source-workbench .professional-inspector[data-professional]{padding:5px 8px 9px}
+#source-workbench .professional-inspector[data-professional] .parameter-module-content{padding:4px 1px 7px}
+#source-workbench .professional-inspector[data-professional] .parameter-module>summary{
+ min-height:var(--chrome-tab);padding-inline:4px;border-radius:var(--work-radius)
+}
+#source-workbench .professional-inspector[data-professional] .type-group-caption{
+ letter-spacing:.025em;font-weight:600;padding-block:4px
+}
+#source-workbench .professional-inspector[data-professional=layer-effects] .local-shadow-stack{
+ display:grid;gap:4px
+}
+#source-workbench .professional-inspector[data-professional=layer-effects] .local-shadow-stack button{
+ min-height:var(--work-control)
+}
+
+/* A provenance disclosure may grow after its source probe or a details toggle.
+   Keep its total border-box inside the viewport and scroll the evidence list. */
+#source-workbench .property-style-popover{
+ box-sizing:border-box;overscroll-behavior:contain;scrollbar-gutter:stable;
+ overflow-wrap:anywhere
+}
+#source-workbench .property-style-popover :is(form,input,select){min-inline-size:0}
