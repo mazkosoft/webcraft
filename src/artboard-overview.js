@@ -1,4 +1,4 @@
-export function mountArtboardOverview({center,footer,getProject,getPages,navigate,flush,notice,savePositions,onSelection=()=>{}}){
+export function mountArtboardOverview({center,footer,getProject,getPages,navigate,flush,notice,savePositions,onSelection=()=>{},onActive=()=>{}}){
  const canvas=center.querySelector('.source-preview');
  const panel=document.createElement('section');
  panel.className='artboard-overview';
@@ -133,6 +133,7 @@ export function mountArtboardOverview({center,footer,getProject,getPages,navigat
   panel.removeAttribute('aria-busy');
   center.classList.remove('is-artboard-overview');
   canvas.inert=false;
+  onActive(false);
   onSelection(null);
   toggle.textContent='总览';toggle.setAttribute('aria-pressed','false');
   observer.disconnect();resize.disconnect();
@@ -146,6 +147,7 @@ export function mountArtboardOverview({center,footer,getProject,getPages,navigat
   toggle.textContent='单页';toggle.setAttribute('aria-pressed','true');
   center.classList.add('is-artboard-overview');
   canvas.inert=true;
+  onActive(true);
   panel.hidden=false;panel.setAttribute('aria-busy','true');
   const stale=()=>request!==generation||project!==getProject()||!panel.isConnected;
   try{
@@ -194,7 +196,8 @@ export function mountArtboardOverview({center,footer,getProject,getPages,navigat
   finally{if(!stale())panel.removeAttribute('aria-busy');}
  }
  toggle.onclick=()=>active?close():void open();
- panel.onkeydown=event=>{if(event.key==='Escape'){event.stopPropagation();event.preventDefault();close();toggle.focus();}};
+ const exitOnEscape=event=>{if(active&&event.key==='Escape'){event.stopPropagation();event.preventDefault();close();toggle.focus();}};
+ panel.onkeydown=toggle.onkeydown=exitOnEscape;
  panel.addEventListener('focusin',paint);
  panel.addEventListener('scroll',()=>{
   if(active)requestAnimationFrame(paint);

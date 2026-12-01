@@ -1,0 +1,1302 @@
+{
+  "chrome": "151.0.7922.34",
+  "scenes": {
+    "1280-workbench": {
+      "viewport": [
+        1280,
+        720
+      ],
+      "clip": {
+        "x": 44,
+        "y": 110,
+        "width": 260,
+        "height": 576
+      },
+      "controls": {
+        ".source-header": [
+          0,
+          0,
+          1280,
+          38,
+          "12px"
+        ],
+        ".context-quickbar": [
+          0,
+          38,
+          1280,
+          38,
+          "12px"
+        ],
+        ".project-document-strip": [
+          0,
+          76,
+          1280,
+          34,
+          "12px"
+        ],
+        ".dom-tools .tool-primary": [
+          3.5,
+          116,
+          36,
+          36,
+          "13px"
+        ],
+        ".dom-canvas-bar": [
+          0,
+          686,
+          1280,
+          34,
+          "10px"
+        ],
+        ".canvas-settings": [
+          515.4140625,
+          687.5,
+          249.171875,
+          32,
+          "10px"
+        ],
+        ".v3-page-list>button": [
+          59,
+          191,
+          229,
+          30,
+          "13px"
+        ],
+        ".dom-layer": [
+          48,
+          386.46875,
+          251,
+          30,
+          "13px"
+        ],
+        ".layer-object-icon": [
+          72,
+          390.46875,
+          24,
+          22,
+          "13px"
+        ],
+        ".layout-align-matrix": [
+          1004,
+          931,
+          112,
+          112,
+          "12px"
+        ],
+        ".layout-axis": [
+          1126,
+          931,
+          135,
+          82.390625,
+          "12px"
+        ],
+        ".resource-card": null,
+        ".resource-favorite": null,
+        ".resource-list-view": null,
+        ".artboard-overview": null,
+        ".source-selection-actions": null,
+        "#source-properties": null
+      }
+    },
+    "1440-workbench": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "clip": {
+        "x": 44,
+        "y": 110,
+        "width": 260,
+        "height": 756
+      },
+      "controls": {
+        ".source-header": [
+          0,
+          0,
+          1440,
+          38,
+          "12px"
+        ],
+        ".context-quickbar": [
+          0,
+          38,
+          1440,
+          38,
+          "12px"
+        ],
+        ".project-document-strip": [
+          0,
+          76,
+          1440,
+          34,
+          "12px"
+        ],
+        ".dom-tools .tool-primary": [
+          3.5,
+          116,
+          36,
+          36,
+          "13px"
+        ],
+        ".dom-canvas-bar": [
+          0,
+          866,
+          1440,
+          34,
+          "10px"
+        ],
+        ".canvas-settings": [
+          595.4140625,
+          867.5,
+          249.171875,
+          32,
+          "10px"
+        ],
+        ".v3-page-list>button": [
+          59,
+          191,
+          229,
+          30,
+          "13px"
+        ],
+        ".dom-layer": [
+          48,
+          541.9375,
+          251,
+          30,
+          "13px"
+        ],
+        ".layer-object-icon": [
+          72,
+          545.9375,
+          24,
+          22,
+          "13px"
+        ],
+        ".layout-align-matrix": [
+          1164,
+          979,
+          112,
+          112,
+          "12px"
+        ],
+        ".layout-axis": [
+          1286,
+          979,
+          135,
+          82.390625,
+          "12px"
+        ],
+        ".resource-card": null,
+        ".resource-favorite": null,
+        ".resource-list-view": null,
+        ".artboard-overview": null,
+        ".source-selection-actions": null,
+        "#source-properties": null
+      }
+    },
+    "overview": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "clip": {
+        "x": 44,
+        "y": 110,
+        "width": 260,
+        "height": 756
+      },
+      "controls": {
+        ".source-header": [
+          0,
+          0,
+          1440,
+          38,
+          "12px"
+        ],
+        ".context-quickbar": [
+          0,
+          38,
+          1440,
+          38,
+          "12px"
+        ],
+        ".project-document-strip": [
+          0,
+          76,
+          1440,
+          34,
+          "12px"
+        ],
+        ".dom-tools .tool-primary": [
+          3.5,
+          116,
+          36,
+          36,
+          "13px"
+        ],
+        ".dom-canvas-bar": [
+          0,
+          866,
+          1440,
+          34,
+          "10px"
+        ],
+        ".canvas-settings": [
+          595.4140625,
+          867.5,
+          249.171875,
+          32,
+          "10px"
+        ],
+        ".v3-page-list>button": [
+          59,
+          191,
+          229,
+          30,
+          "13px"
+        ],
+        ".dom-layer": null,
+        ".layer-object-icon": null,
+        ".layout-align-matrix": null,
+        ".layout-axis": null,
+        ".resource-card": null,
+        ".resource-favorite": null,
+        ".resource-list-view": null,
+        ".artboard-overview": [
+          304,
+          110,
+          800,
+          756,
+          "12px"
+        ],
+        ".source-selection-actions": null,
+        "#source-properties": null
+      }
+    },
+    "layer-states": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "clip": {
+        "x": 44,
+        "y": 110,
+        "width": 260,
+        "height": 756
+      },
+      "controls": {
+        ".source-header": [
+          0,
+          0,
+          1440,
+          38,
+          "12px"
+        ],
+        ".context-quickbar": [
+          0,
+          38,
+          1440,
+          38,
+          "12px"
+        ],
+        ".project-document-strip": [
+          0,
+          76,
+          1440,
+          34,
+          "12px"
+        ],
+        ".dom-tools .tool-primary": [
+          3.5,
+          116,
+          36,
+          36,
+          "13px"
+        ],
+        ".dom-canvas-bar": [
+          0,
+          866,
+          1440,
+          34,
+          "10px"
+        ],
+        ".canvas-settings": [
+          595.4140625,
+          867.5,
+          249.171875,
+          32,
+          "10px"
+        ],
+        ".v3-page-list>button": [
+          59,
+          191,
+          229,
+          30,
+          "13px"
+        ],
+        ".dom-layer": [
+          48,
+          2.9375,
+          251,
+          30,
+          "13px"
+        ],
+        ".layer-object-icon": [
+          72,
+          6.9375,
+          24,
+          22,
+          "13px"
+        ],
+        ".layout-align-matrix": null,
+        ".layout-axis": null,
+        ".resource-card": null,
+        ".resource-favorite": null,
+        ".resource-list-view": null,
+        ".artboard-overview": null,
+        ".source-selection-actions": null,
+        "#source-properties": null
+      }
+    },
+    "resources": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "clip": {
+        "x": 44,
+        "y": 110,
+        "width": 260,
+        "height": 756
+      },
+      "controls": {
+        ".source-header": [
+          0,
+          0,
+          1440,
+          38,
+          "12px"
+        ],
+        ".context-quickbar": [
+          0,
+          38,
+          1440,
+          38,
+          "12px"
+        ],
+        ".project-document-strip": [
+          0,
+          76,
+          1440,
+          34,
+          "12px"
+        ],
+        ".dom-tools .tool-primary": [
+          3.5,
+          116,
+          36,
+          36,
+          "13px"
+        ],
+        ".dom-canvas-bar": [
+          0,
+          866,
+          1440,
+          34,
+          "10px"
+        ],
+        ".canvas-settings": [
+          595.4140625,
+          867.5,
+          249.171875,
+          32,
+          "10px"
+        ],
+        ".v3-page-list>button": null,
+        ".dom-layer": [
+          48,
+          569.453125,
+          251,
+          30,
+          "13px"
+        ],
+        ".layer-object-icon": [
+          72,
+          573.453125,
+          24,
+          22,
+          "13px"
+        ],
+        ".layout-align-matrix": [
+          1164,
+          979,
+          112,
+          112,
+          "12px"
+        ],
+        ".layout-axis": [
+          1286,
+          979,
+          135,
+          82.390625,
+          "12px"
+        ],
+        ".resource-card": [
+          51,
+          377.390625,
+          119.5,
+          72,
+          "13px"
+        ],
+        ".resource-favorite": [
+          142.5,
+          381.390625,
+          24,
+          28,
+          "13px"
+        ],
+        ".resource-list-view": null,
+        ".artboard-overview": null,
+        ".source-selection-actions": null,
+        "#source-properties": null
+      }
+    },
+    "resources-list": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "clip": {
+        "x": 44,
+        "y": 110,
+        "width": 260,
+        "height": 756
+      },
+      "controls": {
+        ".source-header": [
+          0,
+          0,
+          1440,
+          38,
+          "12px"
+        ],
+        ".context-quickbar": [
+          0,
+          38,
+          1440,
+          38,
+          "12px"
+        ],
+        ".project-document-strip": [
+          0,
+          76,
+          1440,
+          34,
+          "12px"
+        ],
+        ".dom-tools .tool-primary": [
+          3.5,
+          116,
+          36,
+          36,
+          "13px"
+        ],
+        ".dom-canvas-bar": [
+          0,
+          866,
+          1440,
+          34,
+          "10px"
+        ],
+        ".canvas-settings": [
+          595.4140625,
+          867.5,
+          249.171875,
+          32,
+          "10px"
+        ],
+        ".v3-page-list>button": null,
+        ".dom-layer": [
+          48,
+          569.453125,
+          251,
+          30,
+          "13px"
+        ],
+        ".layer-object-icon": [
+          72,
+          573.453125,
+          24,
+          22,
+          "13px"
+        ],
+        ".layout-align-matrix": [
+          1164,
+          979,
+          112,
+          112,
+          "12px"
+        ],
+        ".layout-axis": [
+          1286,
+          979,
+          135,
+          82.390625,
+          "12px"
+        ],
+        ".resource-card": [
+          51,
+          377.390625,
+          213,
+          32,
+          "13px"
+        ],
+        ".resource-favorite": [
+          268,
+          379.390625,
+          28,
+          28,
+          "13px"
+        ],
+        ".resource-list-view": [
+          51,
+          377.390625,
+          245,
+          228,
+          "12px"
+        ],
+        ".artboard-overview": null,
+        ".source-selection-actions": null,
+        "#source-properties": null
+      }
+    },
+    "paths": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "clip": {
+        "x": 44,
+        "y": 110,
+        "width": 260,
+        "height": 756
+      },
+      "controls": {
+        ".source-header": [
+          0,
+          0,
+          1440,
+          38,
+          "12px"
+        ],
+        ".context-quickbar": [
+          0,
+          38,
+          1440,
+          38,
+          "12px"
+        ],
+        ".project-document-strip": [
+          0,
+          76,
+          1440,
+          34,
+          "12px"
+        ],
+        ".dom-tools .tool-primary": [
+          3.5,
+          116,
+          36,
+          36,
+          "13px"
+        ],
+        ".dom-canvas-bar": [
+          0,
+          866,
+          1440,
+          34,
+          "10px"
+        ],
+        ".canvas-settings": [
+          595.4140625,
+          867.5,
+          249.171875,
+          32,
+          "10px"
+        ],
+        ".v3-page-list>button": null,
+        ".dom-layer": null,
+        ".layer-object-icon": null,
+        ".layout-align-matrix": [
+          1164,
+          979,
+          112,
+          112,
+          "12px"
+        ],
+        ".layout-axis": [
+          1286,
+          979,
+          135,
+          82.390625,
+          "12px"
+        ],
+        ".resource-card": [
+          51,
+          377.390625,
+          213,
+          32,
+          "13px"
+        ],
+        ".resource-favorite": [
+          268,
+          379.390625,
+          28,
+          28,
+          "13px"
+        ],
+        ".resource-list-view": [
+          51,
+          377.390625,
+          245,
+          228,
+          "12px"
+        ],
+        ".artboard-overview": null,
+        ".source-selection-actions": null,
+        "#source-properties": null
+      }
+    },
+    "249-left": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "clip": {
+        "x": 44,
+        "y": 110,
+        "width": 249,
+        "height": 756
+      },
+      "controls": {
+        ".source-header": [
+          0,
+          0,
+          1440,
+          38,
+          "12px"
+        ],
+        ".context-quickbar": [
+          0,
+          38,
+          1440,
+          38,
+          "12px"
+        ],
+        ".project-document-strip": [
+          0,
+          76,
+          1440,
+          34,
+          "12px"
+        ],
+        ".dom-tools .tool-primary": [
+          3.5,
+          116,
+          36,
+          36,
+          "13px"
+        ],
+        ".dom-canvas-bar": [
+          0,
+          866,
+          1440,
+          34,
+          "10px"
+        ],
+        ".canvas-settings": [
+          595.4140625,
+          867.5,
+          249.171875,
+          32,
+          "10px"
+        ],
+        ".v3-page-list>button": [
+          59,
+          191,
+          218,
+          30,
+          "13px"
+        ],
+        ".dom-layer": [
+          48,
+          477.9375,
+          240,
+          30,
+          "13px"
+        ],
+        ".layer-object-icon": [
+          72,
+          481.9375,
+          24,
+          22,
+          "13px"
+        ],
+        ".layout-align-matrix": [
+          1164,
+          979,
+          112,
+          112,
+          "12px"
+        ],
+        ".layout-axis": [
+          1286,
+          979,
+          135,
+          82.390625,
+          "12px"
+        ],
+        ".resource-card": null,
+        ".resource-favorite": null,
+        ".resource-list-view": null,
+        ".artboard-overview": null,
+        ".source-selection-actions": null,
+        "#source-properties": null
+      }
+    },
+    "249-resource-grid": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "clip": {
+        "x": 44,
+        "y": 110,
+        "width": 249,
+        "height": 756
+      },
+      "controls": {
+        ".source-header": [
+          0,
+          0,
+          1440,
+          38,
+          "12px"
+        ],
+        ".context-quickbar": [
+          0,
+          38,
+          1440,
+          38,
+          "12px"
+        ],
+        ".project-document-strip": [
+          0,
+          76,
+          1440,
+          34,
+          "12px"
+        ],
+        ".dom-tools .tool-primary": [
+          3.5,
+          116,
+          36,
+          36,
+          "13px"
+        ],
+        ".dom-canvas-bar": [
+          0,
+          866,
+          1440,
+          34,
+          "10px"
+        ],
+        ".canvas-settings": [
+          595.4140625,
+          867.5,
+          249.171875,
+          32,
+          "10px"
+        ],
+        ".v3-page-list>button": null,
+        ".dom-layer": [
+          48,
+          569.453125,
+          240,
+          30,
+          "13px"
+        ],
+        ".layer-object-icon": [
+          72,
+          573.453125,
+          24,
+          22,
+          "13px"
+        ],
+        ".layout-align-matrix": [
+          1164,
+          979,
+          112,
+          112,
+          "12px"
+        ],
+        ".layout-axis": [
+          1286,
+          979,
+          135,
+          82.390625,
+          "12px"
+        ],
+        ".resource-card": [
+          51,
+          409.390625,
+          202,
+          32,
+          "13px"
+        ],
+        ".resource-favorite": [
+          257,
+          411.390625,
+          28,
+          28,
+          "13px"
+        ],
+        ".resource-list-view": [
+          51,
+          409.390625,
+          234,
+          228,
+          "12px"
+        ],
+        ".artboard-overview": null,
+        ".source-selection-actions": null,
+        "#source-properties": null
+      }
+    },
+    "249-resource-list": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "clip": {
+        "x": 44,
+        "y": 110,
+        "width": 249,
+        "height": 756
+      },
+      "controls": {
+        ".source-header": [
+          0,
+          0,
+          1440,
+          38,
+          "12px"
+        ],
+        ".context-quickbar": [
+          0,
+          38,
+          1440,
+          38,
+          "12px"
+        ],
+        ".project-document-strip": [
+          0,
+          76,
+          1440,
+          34,
+          "12px"
+        ],
+        ".dom-tools .tool-primary": [
+          3.5,
+          116,
+          36,
+          36,
+          "13px"
+        ],
+        ".dom-canvas-bar": [
+          0,
+          866,
+          1440,
+          34,
+          "10px"
+        ],
+        ".canvas-settings": [
+          595.4140625,
+          867.5,
+          249.171875,
+          32,
+          "10px"
+        ],
+        ".v3-page-list>button": null,
+        ".dom-layer": [
+          48,
+          569.453125,
+          240,
+          30,
+          "13px"
+        ],
+        ".layer-object-icon": [
+          72,
+          573.453125,
+          24,
+          22,
+          "13px"
+        ],
+        ".layout-align-matrix": [
+          1164,
+          979,
+          112,
+          112,
+          "12px"
+        ],
+        ".layout-axis": [
+          1286,
+          979,
+          135,
+          82.390625,
+          "12px"
+        ],
+        ".resource-card": [
+          51,
+          409.390625,
+          202,
+          32,
+          "13px"
+        ],
+        ".resource-favorite": [
+          257,
+          411.390625,
+          28,
+          28,
+          "13px"
+        ],
+        ".resource-list-view": [
+          51,
+          409.390625,
+          234,
+          228,
+          "12px"
+        ],
+        ".artboard-overview": null,
+        ".source-selection-actions": null,
+        "#source-properties": null
+      }
+    },
+    "249-layout": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "clip": {
+        "x": 1191,
+        "y": 143,
+        "width": 249,
+        "height": 722
+      },
+      "controls": {
+        ".source-header": [
+          0,
+          0,
+          1440,
+          38,
+          "12px"
+        ],
+        ".context-quickbar": [
+          0,
+          38,
+          1440,
+          38,
+          "12px"
+        ],
+        ".project-document-strip": [
+          0,
+          76,
+          1440,
+          34,
+          "12px"
+        ],
+        ".dom-tools .tool-primary": [
+          3.5,
+          116,
+          36,
+          36,
+          "13px"
+        ],
+        ".dom-canvas-bar": [
+          0,
+          866,
+          1440,
+          34,
+          "10px"
+        ],
+        ".canvas-settings": [
+          595.4140625,
+          867.5,
+          249.171875,
+          32,
+          "10px"
+        ],
+        ".v3-page-list>button": null,
+        ".dom-layer": [
+          48,
+          542.453125,
+          240,
+          30,
+          "13px"
+        ],
+        ".layer-object-icon": [
+          72,
+          546.453125,
+          24,
+          22,
+          "13px"
+        ],
+        ".layout-align-matrix": [
+          1250,
+          517.84375,
+          112,
+          112,
+          "12px"
+        ],
+        ".layout-axis": [
+          1250,
+          636.84375,
+          171,
+          82.390625,
+          "12px"
+        ],
+        ".resource-card": [
+          51,
+          409.390625,
+          202,
+          32,
+          "13px"
+        ],
+        ".resource-favorite": [
+          257,
+          411.390625,
+          28,
+          28,
+          "13px"
+        ],
+        ".resource-list-view": [
+          51,
+          409.390625,
+          234,
+          228,
+          "12px"
+        ],
+        ".artboard-overview": null,
+        ".source-selection-actions": null,
+        "#source-properties": null
+      }
+    },
+    "floating-layout": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "clip": {
+        "x": 80,
+        "y": 170,
+        "width": 320,
+        "height": 360
+      },
+      "controls": {
+        ".source-header": [
+          0,
+          0,
+          1440,
+          38,
+          "12px"
+        ],
+        ".context-quickbar": [
+          0,
+          38,
+          1440,
+          38,
+          "12px"
+        ],
+        ".project-document-strip": [
+          0,
+          76,
+          1440,
+          34,
+          "12px"
+        ],
+        ".dom-tools .tool-primary": [
+          3.5,
+          116,
+          36,
+          36,
+          "13px"
+        ],
+        ".dom-canvas-bar": [
+          0,
+          866,
+          1440,
+          34,
+          "10px"
+        ],
+        ".canvas-settings": [
+          595.4140625,
+          867.5,
+          249.171875,
+          32,
+          "10px"
+        ],
+        ".v3-page-list>button": null,
+        ".dom-layer": [
+          48,
+          542.453125,
+          240,
+          30,
+          "13px"
+        ],
+        ".layer-object-icon": [
+          72,
+          546.453125,
+          24,
+          22,
+          "13px"
+        ],
+        ".layout-align-matrix": [
+          100,
+          457,
+          112,
+          112,
+          "12px"
+        ],
+        ".layout-axis": [
+          222,
+          457,
+          158,
+          82.390625,
+          "12px"
+        ],
+        ".resource-card": [
+          51,
+          409.390625,
+          202,
+          32,
+          "13px"
+        ],
+        ".resource-favorite": [
+          257,
+          411.390625,
+          28,
+          28,
+          "13px"
+        ],
+        ".resource-list-view": [
+          51,
+          409.390625,
+          234,
+          228,
+          "12px"
+        ],
+        ".artboard-overview": null,
+        ".source-selection-actions": null,
+        "#source-properties": null
+      }
+    },
+    "1920-workbench": {
+      "viewport": [
+        1920,
+        1080
+      ],
+      "clip": {
+        "x": 44,
+        "y": 110,
+        "width": 260,
+        "height": 936
+      },
+      "controls": {
+        ".source-header": [
+          0,
+          0,
+          1920,
+          38,
+          "12px"
+        ],
+        ".context-quickbar": [
+          0,
+          38,
+          1920,
+          38,
+          "12px"
+        ],
+        ".project-document-strip": [
+          0,
+          76,
+          1920,
+          34,
+          "12px"
+        ],
+        ".dom-tools .tool-primary": [
+          3.5,
+          116,
+          36,
+          36,
+          "13px"
+        ],
+        ".dom-canvas-bar": [
+          0,
+          1046,
+          1920,
+          34,
+          "10px"
+        ],
+        ".canvas-settings": [
+          835.4140625,
+          1047.5,
+          249.171875,
+          32,
+          "10px"
+        ],
+        ".v3-page-list>button": [
+          59,
+          191,
+          229,
+          30,
+          "13px"
+        ],
+        ".dom-layer": [
+          48,
+          561.9375,
+          251,
+          30,
+          "13px"
+        ],
+        ".layer-object-icon": [
+          72,
+          565.9375,
+          24,
+          22,
+          "13px"
+        ],
+        ".layout-align-matrix": [
+          1644,
+          979,
+          112,
+          112,
+          "12px"
+        ],
+        ".layout-axis": [
+          1766,
+          979,
+          135,
+          82.390625,
+          "12px"
+        ],
+        ".resource-card": null,
+        ".resource-favorite": null,
+        ".resource-list-view": null,
+        ".artboard-overview": null,
+        ".source-selection-actions": null,
+        "#source-properties": null
+      }
+    }
+  }
+}

@@ -1,0 +1,1132 @@
+{
+  "mode": "blank",
+  "actions": [
+    {
+      "name": "点击",
+      "detail": "#home-new"
+    },
+    {
+      "name": "初始空白画布",
+      "detail": 0
+    },
+    {
+      "name": "点击",
+      "detail": "#source-style-board"
+    },
+    {
+      "name": "点击",
+      "detail": "#source-style-example"
+    },
+    {
+      "name": "画布选择",
+      "detail": "#sample-frame"
+    },
+    {
+      "name": "点击",
+      "detail": "[data-save-look]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-site-style-name]",
+        "value": "夜场档案-展板"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-site-style-save]"
+    },
+    {
+      "name": "设置样式用途",
+      "detail": {
+        "name": "夜场档案-展板",
+        "role": "frame"
+      }
+    },
+    {
+      "name": "画布选择",
+      "detail": "#sample-primary"
+    },
+    {
+      "name": "点击",
+      "detail": "[data-save-look]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-site-style-name]",
+        "value": "夜场档案-主按钮"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-site-style-save]"
+    },
+    {
+      "name": "设置样式用途",
+      "detail": {
+        "name": "夜场档案-主按钮",
+        "role": "button"
+      }
+    },
+    {
+      "name": "画布选择",
+      "detail": "#sample-color-palette [data-style-swatch]"
+    },
+    {
+      "name": "点击",
+      "detail": "[data-save-look]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-site-style-name]",
+        "value": "夜场档案-颜色"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-site-style-save]"
+    },
+    {
+      "name": "画布选择",
+      "detail": "#sample-type-scale h2"
+    },
+    {
+      "name": "点击",
+      "detail": "[data-save-look]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-site-style-name]",
+        "value": "夜场档案-标题"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-site-style-save]"
+    },
+    {
+      "name": "画布选择",
+      "detail": "#sample-frame"
+    },
+    {
+      "name": "高级 CSS",
+      "detail": "#sample-frame"
+    },
+    {
+      "name": "展开",
+      "detail": "2"
+    },
+    {
+      "name": "展开",
+      "detail": "1"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "background-image"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "linear-gradient(137deg, #231b32, #39304f 58%, #171626), linear-gradient(#2e2742, #171626)"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "box-shadow"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "inset 0 0 0 1px #a698c5, 0 12px 28px #130f19"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "color"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "#f7ead5"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "画布选择",
+      "detail": "#sample-frame"
+    },
+    {
+      "name": "点击",
+      "detail": "[data-save-look]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-site-style-name]",
+        "value": "夜场档案-叠层渐变"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-site-style-save]"
+    },
+    {
+      "name": "设置样式用途",
+      "detail": {
+        "name": "夜场档案-叠层渐变",
+        "role": "frame"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "#source-web-design"
+    },
+    {
+      "name": "展开",
+      "detail": "3"
+    },
+    {
+      "name": "点击",
+      "detail": "#m5-open"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "#m5-new-name",
+        "value": "NIGHT INDEX · 共享导航"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "#m5-create-nav"
+    },
+    {
+      "name": "点击",
+      "detail": "[data-m5-insert=\"89f062fc-8988-4f08-b924-be4ad14dd3a6\"]"
+    },
+    {
+      "name": "展开",
+      "detail": "4"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "#m5-page-name",
+        "value": "档案"
+      }
+    },
+    {
+      "name": "展开",
+      "detail": "5"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "#m5-page-slug",
+        "value": "archive"
+      }
+    },
+    {
+      "name": "选择",
+      "detail": {
+        "sel": "#m5-page-mode",
+        "value": "shared"
+      }
+    },
+    {
+      "name": "选择",
+      "detail": {
+        "sel": "#m5-page-master",
+        "value": "89f062fc-8988-4f08-b924-be4ad14dd3a6"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "#m5-page-create"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "#m5-page-name",
+        "value": "来访"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "#m5-page-slug",
+        "value": "visit"
+      }
+    },
+    {
+      "name": "选择",
+      "detail": {
+        "sel": "#m5-page-mode",
+        "value": "shared"
+      }
+    },
+    {
+      "name": "选择",
+      "detail": {
+        "sel": "#m5-page-master",
+        "value": "89f062fc-8988-4f08-b924-be4ad14dd3a6"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "#m5-page-create"
+    },
+    {
+      "name": "点击",
+      "detail": "[data-m5-pick=\"89f062fc-8988-4f08-b924-be4ad14dd3a6\"]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "#m5-nav-bg",
+        "value": "#201c29"
+      }
+    },
+    {
+      "name": "提交",
+      "detail": "#m5-nav-bg"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "#m5-nav-color",
+        "value": "#fff1db"
+      }
+    },
+    {
+      "name": "提交",
+      "detail": "#m5-nav-color"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "#m5-nav-links",
+        "value": "NIGHT INDEX|index.html\n档案|archive.html\n来访|visit.html"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "#m5-nav-save"
+    },
+    {
+      "name": "点击",
+      "detail": "#m5-close"
+    },
+    {
+      "name": "选择",
+      "detail": {
+        "sel": "#source-entry",
+        "value": "archive.html"
+      }
+    },
+    {
+      "name": "画布选择",
+      "detail": "nav[data-studio-added]"
+    },
+    {
+      "name": "展开",
+      "detail": "6"
+    },
+    {
+      "name": "点击",
+      "detail": "#m5-open"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "#m5-local-height",
+        "value": "74"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "#m5-height-apply"
+    },
+    {
+      "name": "点击",
+      "detail": "#m5-close"
+    },
+    {
+      "name": "选择",
+      "detail": {
+        "sel": "#source-entry",
+        "value": "index.html"
+      }
+    },
+    {
+      "name": "展开",
+      "detail": "快速插入"
+    },
+    {
+      "name": "点击",
+      "detail": "[data-quick-add=\"section\"]"
+    },
+    {
+      "name": "展开",
+      "detail": "快速插入"
+    },
+    {
+      "name": "点击",
+      "detail": "[data-quick-add=\"paragraph\"]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "#source-text",
+        "value": "NIGHT INDEX / 夜场档案"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "#source-apply-element"
+    },
+    {
+      "name": "提交正文",
+      "detail": "NIGHT INDEX / 夜场档案"
+    },
+    {
+      "name": "高级 CSS",
+      "detail": "[data-studio-added=\"afe3e8dc-815c-426a-9225-c6e5a8a2f6be\"]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "font-family"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "monospace"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "font-size"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "clamp(28px, 5.2vw, 72px)"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "font-weight"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "800"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "line-height"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "1.07"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "letter-spacing"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "-0.055em"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "color"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "#faecd9"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "展开",
+      "detail": "快速插入"
+    },
+    {
+      "name": "点击",
+      "detail": "[data-quick-add=\"image\"]"
+    },
+    {
+      "name": "从本地置入原创图片",
+      "detail": "night-index-art.png"
+    },
+    {
+      "name": "高级 CSS",
+      "detail": "[data-studio-added=\"ad7dcd60-4c0a-4338-9232-e0bf007db7e3\"]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "position"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "relative"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "left"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "0"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "top"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "0"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "max-width"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "100%"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "width"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "min(100%, 980px)"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "height"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "auto"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "margin"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "20px auto"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "选择",
+      "detail": {
+        "sel": "#source-entry",
+        "value": "archive.html"
+      }
+    },
+    {
+      "name": "展开",
+      "detail": "快速插入"
+    },
+    {
+      "name": "点击",
+      "detail": "[data-quick-add=\"section\"]"
+    },
+    {
+      "name": "展开",
+      "detail": "快速插入"
+    },
+    {
+      "name": "点击",
+      "detail": "[data-quick-add=\"paragraph\"]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "#source-text",
+        "value": "01 — 声音与海报档案"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "#source-apply-element"
+    },
+    {
+      "name": "提交正文",
+      "detail": "01 — 声音与海报档案"
+    },
+    {
+      "name": "高级 CSS",
+      "detail": "[data-studio-added=\"9a8c4955-8cc1-440c-9a65-8a2a57a75399\"]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "font-family"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "monospace"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "font-size"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "clamp(28px, 5.2vw, 72px)"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "font-weight"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "800"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "line-height"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "1.07"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "letter-spacing"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "-0.055em"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "color"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "#faecd9"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "选择",
+      "detail": {
+        "sel": "#source-entry",
+        "value": "visit.html"
+      }
+    },
+    {
+      "name": "展开",
+      "detail": "快速插入"
+    },
+    {
+      "name": "点击",
+      "detail": "[data-quick-add=\"section\"]"
+    },
+    {
+      "name": "展开",
+      "detail": "快速插入"
+    },
+    {
+      "name": "点击",
+      "detail": "[data-quick-add=\"paragraph\"]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "#source-text",
+        "value": "02 — 如何来访"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "#source-apply-element"
+    },
+    {
+      "name": "提交正文",
+      "detail": "02 — 如何来访"
+    },
+    {
+      "name": "高级 CSS",
+      "detail": "[data-studio-added=\"8b721ff6-5a06-47cc-9fb0-5c195c474e3d\"]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "font-family"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "monospace"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "font-size"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "clamp(28px, 5.2vw, 72px)"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "font-weight"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "800"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "line-height"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "1.07"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "letter-spacing"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "-0.055em"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-name]",
+        "value": "color"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-css-property-value]",
+        "value": "#faecd9"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-css]"
+    },
+    {
+      "name": "选择",
+      "detail": {
+        "sel": "#source-entry",
+        "value": "index.html"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-dom-select=\"[data-studio-added=\\\"8a2ef17b-3900-4154-b5a6-439467ce47fc\\\"]\"]"
+    },
+    {
+      "name": "展开",
+      "detail": "快速插入"
+    },
+    {
+      "name": "点击",
+      "detail": "[data-quick-add=\"button\"]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "#source-text",
+        "value": "切换海报"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "#source-apply-element"
+    },
+    {
+      "name": "选择",
+      "detail": {
+        "sel": "[data-state-picker]",
+        "value": "hover"
+      }
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-state-prop=background-color]",
+        "value": "#cce196"
+      }
+    },
+    {
+      "name": "提交",
+      "detail": "[data-state-prop=background-color]"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-state-prop=color]",
+        "value": "#201c29"
+      }
+    },
+    {
+      "name": "提交",
+      "detail": "[data-state-prop=color]"
+    },
+    {
+      "name": "展开",
+      "detail": "7"
+    },
+    {
+      "name": "输入",
+      "detail": {
+        "sel": "[data-behavior-target]",
+        "value": "[data-studio-added=\"ad7dcd60-4c0a-4338-9232-e0bf007db7e3\"]"
+      }
+    },
+    {
+      "name": "选择",
+      "detail": {
+        "sel": "[data-behavior-action]",
+        "value": "toggle-hidden"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-apply-behavior]"
+    },
+    {
+      "name": "点击",
+      "detail": "[data-preview-state]"
+    },
+    {
+      "name": "点击",
+      "detail": "[data-preview-state]"
+    },
+    {
+      "name": "点击",
+      "detail": "#source-preview-mode"
+    },
+    {
+      "name": "真实预览点击",
+      "detail": "隐藏海报"
+    },
+    {
+      "name": "真实预览点击",
+      "detail": "恢复海报"
+    },
+    {
+      "name": "点击",
+      "detail": "#source-preview-mode"
+    },
+    {
+      "name": "选择",
+      "detail": {
+        "sel": "#canvas-device",
+        "value": "mobile"
+      }
+    },
+    {
+      "name": "选择",
+      "detail": {
+        "sel": "#canvas-device",
+        "value": "desktop"
+      }
+    },
+    {
+      "name": "展开",
+      "detail": "8"
+    },
+    {
+      "name": "点击",
+      "detail": "#source-save"
+    },
+    {
+      "name": "点击",
+      "detail": "#source-close"
+    },
+    {
+      "name": "点击",
+      "detail": "#home-resume"
+    },
+    {
+      "name": "点击",
+      "detail": "#source-export-top"
+    },
+    {
+      "name": "选择",
+      "detail": {
+        "sel": "#source-export-mode",
+        "value": "static"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "#source-export-dialog [data-export-confirm]"
+    },
+    {
+      "name": "网站 ZIP",
+      "detail": "未命名网页-edited.zip"
+    },
+    {
+      "name": "点击",
+      "detail": "#source-export-dialog [data-export-cancel]"
+    }
+  ],
+  "errors": []
+}

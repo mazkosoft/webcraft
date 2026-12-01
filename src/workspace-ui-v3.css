@@ -470,7 +470,7 @@
 #source-workbench .dock-content>.source-files{min-height:0;overflow:hidden}
 #source-workbench .dock-content .layer-view{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;overflow:hidden}
 #source-workbench .dock-content .layer-view>.dom-panel-title{display:none}
-#source-workbench [data-panel=resources] .left-resources ul{grid-template-columns:repeat(auto-fill,minmax(95px,1fr))}
+#source-workbench [data-panel=resources] .left-resources ul:not(.resource-list-view){grid-template-columns:repeat(auto-fill,minmax(95px,1fr))}
 #source-workbench .page-panel-master-hint{display:none}
 #source-workbench[data-master-document=true] .page-panel-master-hint{display:block}
 
@@ -672,7 +672,14 @@
 }
 
 /* Overview selection edits page metadata, not a disabled copy of object fields. */
-#source-workbench .source-inspector[data-inspecting-page] > :not(.overview-page-properties){display:none!important}
+/* Page-overview scope must not expose hidden single-page mutations. */
+#source-workbench[data-artboard-active] :is(
+ .canvas-taskbar,.quick-appearance-palette,.context-quick-fields,.context-scope,
+ .quick-more,.quick-frame-split,.quick-component-actions,
+ [data-panel=layers] .dock-content,[data-panel=paths] .dock-content,
+ .professional-inspector
+){display:none!important}
+#source-workbench[data-artboard-active] .source-inspector > :not(.overview-page-properties){display:none!important}
 #source-workbench .source-inspector[data-inspecting-page]{padding:0 10px 12px}
 #source-workbench .source-inspector > .overview-page-properties[hidden]{display:none}
 #source-workbench .overview-page-properties h3{

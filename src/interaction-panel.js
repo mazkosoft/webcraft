@@ -5,8 +5,8 @@ export function createInteractionStatePanel({getContext,getTargets,setStates,set
  root.innerHTML=`<p class="interaction-note">选择访客操作，再调整该操作时的外观。</p>
  <label>编辑状态<select data-state-picker>${Object.entries(visualStateLabels).map(([key,value])=>`<option value="${key}">${value}</option>`).join('')}</select></label>
  <div class="interaction-property-fields">
-  <label>文字颜色<input data-state-prop="color" type="text" placeholder="保留默认，例如 #ffffff"></label>
-  <label>背景颜色<input data-state-prop="background-color" type="text" placeholder="例如 #373737"></label>
+  <div class="state-color-field"><label for="state-color-value">文字颜色</label><div class="state-color-value"><input id="state-color-value" data-state-prop="color" type="text" placeholder="如 #ffffff"></div></div>
+  <div class="state-color-field"><label for="state-bg-value">背景颜色</label><div class="state-color-value"><input id="state-bg-value" data-state-prop="background-color" type="text" placeholder="如 #373737"></div></div>
   <label>透明度<input data-state-prop="opacity" type="text" placeholder="例如 0.8"></label>
   <label>变换<input data-state-prop="transform" type="text" placeholder="例如 translateY(-4px)"></label>
   <label>阴影<input data-state-prop="box-shadow" type="text" placeholder="例如 0 8px 18px #0006"></label>
@@ -97,7 +97,7 @@ export function createInteractionStatePanel({getContext,getTargets,setStates,set
   const button=document.createElement('button');button.type='button';button.className='state-color-button';button.dataset.stateColor=field.dataset.stateProp;
   button.setAttribute('aria-label','选择'+(field.dataset.stateProp==='color'?'文字':'背景')+'颜色');
   button.onclick=()=>{const key=getContext()?.key,active=state;if(!key)return;openColor?.(field.value,value=>{if(getContext()?.key!==key||state!==active)return;field.value=value;field.dispatchEvent(new Event('change',{bubbles:true}));});};
-  field.after(button);
+  field.before(button);
  }
  for(const field of fields)field.addEventListener('change',()=>{
   const ctx=getContext();if(!ctx?.enabled)return;const key=field.dataset.stateProp,value=field.value.trim();

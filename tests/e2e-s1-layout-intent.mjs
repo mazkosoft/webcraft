@@ -70,11 +70,12 @@ try{
  await until("document.querySelector('#studio-home')?.hidden===false");
  await click('#home-new');
  await until("document.querySelector('#source-workbench')?.open===true");
- await until("document.querySelector('.blank-canvas-guide')?.hidden===false",18000);
- await click('.blank-canvas-guide [data-blank-action="section"]');
+ await until("document.querySelector('#source-frame')?.dataset.previewReady==='true'",18000);
+ await click('.dom-quick-add>summary');
+ await click('[data-quick-add="section"]');
  await untilFrame("!!document.querySelector('[data-studio-added]')");
  await click('[data-category="layout"]');
- await evaluate("document.querySelector('.layout-insert').open=true;true");
+ await click(".layout-insert>summary");
  await click('[data-layout-insert="columns"]');
  await untilFrame("document.querySelector('[data-studio-added] > section')!==null",12000);
  await until("document.querySelector('[data-layout-edit=mode][data-value=row]')?.disabled===false");
@@ -105,6 +106,7 @@ try{
   await untilFrame("!![...document.querySelectorAll('[data-studio-added]')].find(x=>getComputedStyle(x).display==='flex')",12000);
  });
  await check('confirmed layout survives save and reopen',async()=>{
+  await click('.header-brand>details:first-of-type>summary');
   await click('#source-save');
   await until("document.querySelector('#source-save-state')?.dataset?.state==='saved'",11000);
   await click('#source-close');

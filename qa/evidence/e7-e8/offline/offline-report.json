@@ -1,0 +1,174 @@
+[
+  {
+    "project": "NIGHT INDEX",
+    "stem": "index",
+    "width": 1440,
+    "state": {
+      "navH": 48,
+      "navRGB": "rgb(32, 28, 41)",
+      "sectionPaint": "linear-gradient(137deg, rgb(35, 27, 50), rgb(57, 48, 79) 58%, rgb(23, 22, 38)), linear-gradient(rgb(46, 39, 66), rgb(23, 22, 38))",
+      "doc": 1440,
+      "inner": 1440,
+      "href": [
+        "index.html",
+        "archive.html",
+        "visit.html"
+      ]
+    }
+  },
+  {
+    "project": "NIGHT INDEX",
+    "stem": "archive",
+    "width": 1440,
+    "state": {
+      "navH": 74,
+      "navRGB": "rgb(32, 28, 41)",
+      "sectionPaint": "linear-gradient(137deg, rgb(35, 27, 50), rgb(57, 48, 79) 58%, rgb(23, 22, 38)), linear-gradient(rgb(46, 39, 66), rgb(23, 22, 38))",
+      "doc": 1440,
+      "inner": 1440,
+      "href": [
+        "index.html",
+        "archive.html",
+        "visit.html"
+      ]
+    }
+  },
+  {
+    "project": "NIGHT INDEX",
+    "stem": "visit",
+    "width": 1440,
+    "state": {
+      "navH": 64,
+      "navRGB": "rgb(32, 28, 41)",
+      "sectionPaint": "linear-gradient(137deg, rgb(35, 27, 50), rgb(57, 48, 79) 58%, rgb(23, 22, 38)), linear-gradient(rgb(46, 39, 66), rgb(23, 22, 38))",
+      "doc": 1440,
+      "inner": 1440,
+      "href": [
+        "index.html",
+        "archive.html",
+        "visit.html"
+      ]
+    }
+  },
+  {
+    "project": "NIGHT INDEX",
+    "stem": "index",
+    "width": 768,
+    "state": {
+      "navH": 48,
+      "navRGB": "rgb(32, 28, 41)",
+      "sectionPaint": "linear-gradient(137deg, rgb(35, 27, 50), rgb(57, 48, 79) 58%, rgb(23, 22, 38)), linear-gradient(rgb(46, 39, 66), rgb(23, 22, 38))",
+      "doc": 768,
+      "inner": 768,
+      "href": [
+        "index.html",
+        "archive.html",
+        "visit.html"
+      ]
+    }
+  },
+  {
+    "project": "NIGHT INDEX",
+    "stem": "archive",
+    "width": 768,
+    "state": {
+      "navH": 74,
+      "navRGB": "rgb(32, 28, 41)",
+      "sectionPaint": "linear-gradient(137deg, rgb(35, 27, 50), rgb(57, 48, 79) 58%, rgb(23, 22, 38)), linear-gradient(rgb(46, 39, 66), rgb(23, 22, 38))",
+      "doc": 768,
+      "inner": 768,
+      "href": [
+        "index.html",
+        "archive.html",
+        "visit.html"
+      ]
+    }
+  },
+  {
+    "project": "NIGHT INDEX",
+    "stem": "visit",
+    "width": 768,
+    "state": {
+      "navH": 64,
+      "navRGB": "rgb(32, 28, 41)",
+      "sectionPaint": "linear-gradient(137deg, rgb(35, 27, 50), rgb(57, 48, 79) 58%, rgb(23, 22, 38)), linear-gradient(rgb(46, 39, 66), rgb(23, 22, 38))",
+      "doc": 768,
+      "inner": 768,
+      "href": [
+        "index.html",
+        "archive.html",
+        "visit.html"
+      ]
+    }
+  },
+  {
+    "project": "NIGHT INDEX",
+    "stem": "index",
+    "width": 390,
+    "state": {
+      "navH": 48,
+      "navRGB": "rgb(32, 28, 41)",
+      "sectionPaint": "linear-gradient(137deg, rgb(35, 27, 50), rgb(57, 48, 79) 58%, rgb(23, 22, 38)), linear-gradient(rgb(46, 39, 66), rgb(23, 22, 38))",
+      "doc": 390,
+      "inner": 390,
+      "href": [
+        "index.html",
+        "archive.html",
+        "visit.html"
+      ]
+    }
+  },
+  {
+    "project": "NIGHT INDEX",
+    "stem": "archive",
+    "width": 390,
+    "state": {
+      "navH": 74,
+      "navRGB": "rgb(32, 28, 41)",
+      "sectionPaint": "linear-gradient(137deg, rgb(35, 27, 50), rgb(57, 48, 79) 58%, rgb(23, 22, 38)), linear-gradient(rgb(46, 39, 66), rgb(23, 22, 38))",
+      "doc": 390,
+      "inner": 390,
+      "href": [
+        "index.html",
+        "archive.html",
+        "visit.html"
+      ]
+    }
+  },
+  {
+    "project": "NIGHT INDEX",
+    "stem": "visit",
+    "width": 390,
+    "state": {
+      "navH": 64,
+      "navRGB": "rgb(32, 28, 41)",
+      "sectionPaint": "linear-gradient(137deg, rgb(35, 27, 50), rgb(57, 48, 79) 58%, rgb(23, 22, 38)), linear-gradient(rgb(46, 39, 66), rgb(23, 22, 38))",
+      "doc": 390,
+      "inner": 390,
+      "href": [
+        "index.html",
+        "archive.html",
+        "visit.html"
+      ]
+    }
+  },
+  {
+    "project": "ART STUDIO",
+    "originals": [
+      {
+        "file": "index.html <style>",
+        "identical": true
+      },
+      {
+        "file": "about.html <style>",
+        "identical": true
+      },
+      {
+        "file": "works.html <style>",
+        "identical": true
+      }
+    ],
+    "editedRadius": "18px",
+    "warnings": []
+  }
+]

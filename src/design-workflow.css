@@ -1372,7 +1372,13 @@
 #source-workbench .quick-frame-split>summary{cursor:pointer;padding:5px 8px;font-size:12px}
 #source-workbench .quick-frame-split>div{position:fixed;z-index:410;display:grid;gap:3px;padding:4px;min-width:132px;border:1px solid #5a5a5a;border-radius:4px;background:#2f2f2f}
 #source-workbench .quick-frame-split>div button{width:100%;text-align:left;padding:5px 8px}
-#source-workbench .state-color-button{width:24px;height:24px;border:1px solid #777;background:var(--state-color,transparent);flex:none}
+#source-workbench .state-color-field{display:grid;gap:4px;min-width:0}
+#source-workbench .state-color-value{display:grid;grid-template-columns:26px minmax(0,1fr);gap:4px;align-items:center}
+#source-workbench .state-color-value input{min-width:0;padding-inline:5px}
+#source-workbench .visual-interaction-panel .state-color-button{
+ width:26px;height:27px;padding:0;border:1px solid #777;background:var(--state-color,transparent)
+}
+#source-workbench .visual-interaction-panel .state-color-button:hover:not(:disabled){border-color:#bbb;background:var(--state-color,transparent)}
 #source-workbench .quick-component-actions:not([hidden]){display:flex;gap:3px;flex:none}
 #source-workbench .quick-component-actions button{font-size:11px;padding:3px 7px}
 #source-workbench .layout-dimension-limits{margin-top:8px}

@@ -310,7 +310,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   }
   const expression=event.target.closest('[data-grid-expression]');
   if(expression){
-   const s=valid();if(!s||s.shared||s.locked||layoutDescription({...s.css,...s.own}).mode!=='grid')return;
+   const s=valid();if(!s||!s.gridReady||s.shared||s.locked||layoutDescription({...s.css,...s.own}).mode!=='grid')return;
    const property=expression.dataset.gridExpression==='rows'?'grid-template-rows':'grid-template-columns';
    try{
     const source=expression.value.trim();
@@ -387,9 +387,10 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   element.querySelector('.layout-grid-options').hidden=d.mode!=='grid';
   const expressions=element.querySelector('[data-layout-grid-expressions]');
   expressions.hidden=d.mode!=='grid';
+  setGridPending(!s.gridReady);
   if(!expressions.hidden)for(const field of expressions.querySelectorAll('[data-grid-expression]')){
    const property=field.dataset.gridExpression==='rows'?'grid-template-rows':'grid-template-columns';
-   field.disabled=!s.enabled||s.shared||s.locked;
+   field.disabled=!s.gridReady||!s.enabled||s.shared||s.locked;
    if(field!==document.activeElement)field.value=s.own?.[property]??s.css?.[property]??(property==='grid-template-rows'?'none':'');
   }
   const trackSection=element.querySelector('.layout-track-editor');trackSection.hidden=d.mode!=='grid'||!s.enabled;
@@ -451,5 +452,10 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   stack.setAttribute('aria-label','仅将手机端的 '+(d.mode==='grid'?'网格':'横向')+' 布局改成一列');
   for(const button of element.querySelectorAll('[data-layout-insert]'))button.disabled=!!s.shared||!!s.part||s.locked||!!s.unsupported;
  }
- return {element,refresh};
+ function setGridPending(pending){
+  const expressions=element.querySelector('[data-layout-grid-expressions]');
+  if(pending)expressions.setAttribute('aria-busy','true');else expressions.removeAttribute('aria-busy');
+  if(pending)for(const field of expressions.querySelectorAll('[data-grid-expression]'))field.disabled=true;
+ }
+ return {element,refresh,setGridPending};
 }

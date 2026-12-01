@@ -135,12 +135,17 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
  }
  const overlap=(a,b)=>b?Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)):0;
  function place(){
-  if(panel.hidden||drag)return;
+  if(panel.hidden){highlight.hidden=true;return;}
+  if(drag)return;
+  if(root.dataset.canvasLoading==='true'||root.hasAttribute('data-artboard-active')){
+   highlight.hidden=true;return;
+  }
   const rootRect=root.getBoundingClientRect(),paper=frame?.getBoundingClientRect(),w=panel.offsetWidth,h=panel.offsetHeight;
   if(!paper||!w||!h)return;
   const step=panel.dataset.creationStep;
   const selector={...styleTargets,region:'#dom-frame-tool',planning:'#dom-frame-tool',split:'.quick-frame-split>summary',theme:'#source-style-board',appearance:'[data-quick-paint]',components:'[data-guide-object-menu]',responsive:'#canvas-device+.choice-buttons',interaction:'button[data-category=interaction]',delivery:'.header-brand>details>summary'}[step];
-  const control=selector&&root.querySelector(selector),r=control?.getClientRects().length?control.getBoundingClientRect():null;
+  const control=selector&&[...root.querySelectorAll(selector)].find(node=>!node.disabled&&visibleControlRect(node));
+  const r=control?visibleControlRect(control):null;
   const scale=frame.offsetWidth?paper.width/frame.offsetWidth:1;
   const geometry=handleRect||targetRect;
   const canvasTarget=geometry?{left:paper.left+geometry.x*scale,top:paper.top+geometry.y*scale,width:geometry.w*scale,height:geometry.h*scale}:null;
@@ -160,8 +165,7 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
    setPlace(viewport.left-rootRect.left+8,Math.min(floor,preferred));
    return;
   }
-  if(manual){setPlace(manual.x,manual.y);return;}
-  if(!viewport){setPlace(56,150);return;}
+  if(!viewport){setPlace(manual?.x??56,manual?.y??150);return;}
   const anchor=target||{left:viewport.left,top:viewport.top,width:0,height:0};
   const margin=10,minX=viewport.left+margin,maxX=Math.max(minX,viewport.right-w-margin);
   const minY=viewport.top+margin,maxY=Math.max(minY,viewport.bottom-h-margin);
@@ -173,15 +177,22 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
   const inspector=root.querySelector('.ws-right');
   const inspectorVisible=inspector?.getClientRects().length&&getComputedStyle(inspector).visibility==='visible';
   if(!inspectorVisible&&rootRect.right-viewport.right>=w+2*margin)options.push([viewport.right+margin,nearY]);
-  const drawingArea=visible&&['region','planning'].includes(step)?{
+  const drawingArea=visible&&drawing?{
    left:visible.left,top:visible.top,right:visible.left+visible.width/2,bottom:visible.top+visible.height/2
   }:null;
+  const protectedRects=[!drawing&&target,clipped,drawingArea].filter(Boolean);
+  const safeOverlap=box=>protectedRects.reduce((area,rect)=>area+overlap(box,rect),0);
+  let preferredX=nearX,preferredY=nearY;
+  if(manual){
+   setPlace(manual.x,manual.y);
+   const chosen=panel.getBoundingClientRect();
+   if(!safeOverlap(chosen))return;
+   preferredX=chosen.left;preferredY=chosen.top;
+  }
   function score([left,top]){
    const box={left,top,right:left+w,bottom:top+h};
-   return overlap(box,visible)*4+overlap(box,!drawing&&target&&{left:target.left,top:target.top,right:target.left+target.width,bottom:target.top+target.height})*80+
-    overlap(box,drawingArea)*20+
-    overlap(box,canvasTarget&&{...canvasTarget,right:canvasTarget.left+canvasTarget.width,bottom:canvasTarget.top+canvasTarget.height})*18+
-    Math.abs(left-nearX)+Math.abs(top-nearY);
+   return safeOverlap(box)*80+overlap(box,visible)*4+
+    Math.abs(left-preferredX)+Math.abs(top-preferredY);
   }
   options.sort((a,b)=>score(a)-score(b));
   const [left,top]=options[0];setPlace(left-rootRect.left,top-rootRect.top);
@@ -190,7 +201,7 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
  function schedulePlace(){if(!pendingFrame)pendingFrame=requestAnimationFrame(()=>{pendingFrame=0;place();});}
  const resize=new ResizeObserver(schedulePlace);resize.observe(root);resize.observe(panel);
  for(const surface of root.querySelectorAll('.source-preview,.dom-stage,#source-frame'))resize.observe(surface);
- function releaseDrag(event){if(drag?.id===event.pointerId)drag=null;}
+ function releaseDrag(event){if(drag?.id===event.pointerId){drag=null;schedulePlace();}}
  handle.onpointerdown=event=>{
   if(event.button!==0)return;
   drag={id:event.pointerId,clientX:event.clientX,clientY:event.clientY,left:panel.offsetLeft,top:panel.offsetTop};
@@ -200,7 +211,7 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
  handle.onpointerup=releaseDrag;handle.onpointercancel=releaseDrag;handle.onlostpointercapture=releaseDrag;
  handle.onkeydown=event=>{
   const offsets={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]},offset=offsets[event.key];
-  if(!offset)return;event.preventDefault();setPlace(panel.offsetLeft+offset[0]*12,panel.offsetTop+offset[1]*12,true);
+  if(!offset)return;event.preventDefault();setPlace(panel.offsetLeft+offset[0]*12,panel.offsetTop+offset[1]*12,true);schedulePlace();
  };
  $('[data-coach-fold]').onclick=()=>{
   const content=$('[data-coach-content]'),button=$('[data-coach-fold]');
@@ -216,6 +227,19 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
   clearTimeout(demoTimer);demoRequest=null;demoAnimation?.cancel();demoAnimation=null;demo.hidden=true;
  }
  function rectOf(node){const r=node?.getBoundingClientRect();return r&&r.width&&r.height?r:null;}
+ function visibleControlRect(node){
+  let rect=rectOf(node);
+  if(!rect||getComputedStyle(node).visibility!=='visible')return null;
+  for(let parent=node.parentElement;rect&&parent&&parent!==root;parent=parent.parentElement){
+   const style=getComputedStyle(parent),clipX=/auto|scroll|hidden|clip/.test(style.overflowX),
+    clipY=/auto|scroll|hidden|clip/.test(style.overflowY);
+   if(!clipX&&!clipY)continue;
+   const box=parent.getBoundingClientRect();
+   rect=intersect(rect,{left:clipX?box.left:rect.left,right:clipX?box.right:rect.right,
+    top:clipY?box.top:rect.top,bottom:clipY?box.bottom:rect.bottom});
+  }
+  return rect&&intersect(rect,root.getBoundingClientRect());
+ }
  function intersect(a,b){
   const left=Math.max(a.left,b.left),right=Math.min(a.right,b.right),top=Math.max(a.top,b.top),bottom=Math.min(a.bottom,b.bottom);
   return right>left&&bottom>top?{left,right,top,bottom,width:right-left,height:bottom-top}:null;
@@ -260,7 +284,32 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
   const target=step==='split'?root.querySelector('.quick-frame-split summary'):root.querySelector(selector||'#dom-frame-tool');
   showDemo(rectOf(target));
  };
- preview?.addEventListener('scroll',stopDemo,{passive:true});preview?.addEventListener('scroll',schedulePlace,{passive:true});window.addEventListener('resize',stopDemo);
+ const moveCoach=()=>{if(!panel.hidden){stopDemo();schedulePlace();}};
+ root.addEventListener('scroll',moveCoach,{capture:true,passive:true});
+ root.addEventListener('transitionend',schedulePlace);
+ const followDock=event=>{
+  if(!panel.hidden&&event.buttons&&event.target.closest('.dock-group,.splitter-left,.splitter-right'))schedulePlace();
+ };
+ root.addEventListener('pointermove',followDock,true);
+ const geometryObserver=new MutationObserver(entries=>{
+  if(entries.some(e=>e.attributeName==='src'||e.attributeName==='data-canvas-loading'&&root.dataset.canvasLoading==='true')){
+   targetRect=null;handleRect=null;handleRequest=null;
+  }
+  moveCoach();
+ });
+ geometryObserver.observe(frame,{attributes:true,attributeFilter:['style','src']});
+ geometryObserver.observe(root,{attributes:true,attributeFilter:['data-canvas-loading','data-artboard-active']});
+ const stage=root.querySelector('.source-layout');
+ geometryObserver.observe(stage,{attributes:true,attributeFilter:['style','class','data-compact-dock']});
+ let lastScroll='',handleFrame=0;
+ function coachViewport({scroll,selected}={}){
+  if(!selected?.length){targetRect=null;handleRect=null;}
+  const key=[project()?.entry,scroll?.x,scroll?.y,selected].join('|');
+  if(lastScroll===key)return;
+  lastScroll=key;schedulePlace();
+  if(panel.hidden||!selected?.length||handleFrame||!['split','proportion','gap'].includes(panel.dataset.creationStep))return;
+  handleFrame=requestAnimationFrame(()=>{handleFrame=0;requestHandle(panel.dataset.creationStep);});
+ }
  const roleSelect=$('[data-coach-region]');
  function showIntent(step){
   const region=step==='region'||step==='planning',role=regionRoles[roleSelect.value]||regionRoles.section;
@@ -340,10 +389,12 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
   handleRect=null;handleRequest=null;
   if(step==='region'&&!guideFacts(state(),patches())[0]&&!state()?.template)arm();
   else dispatch('guided-focus',{key:target(step),handle:step==='proportion'?'layout-grid-track':step==='gap'?'layout-gap':null});
-  if(step==='split'||step==='proportion'||step==='gap'){
-   handleRequest=crypto.randomUUID();
-   dispatch('guided-demo-target',{request:handleRequest,split:step==='split'});
-  }
+  requestHandle(step);
+ }
+ function requestHandle(step){
+  if(!['split','proportion','gap'].includes(step))return;
+  handleRequest=crypto.randomUUID();
+  dispatch('guided-demo-target',{request:handleRequest,split:step==='split'});
  }
  function renderSite(){
   const s=state(),site=s.site,steps=siteGuideStepsFor(s),step=steps[site.index],data=siteInstructions[step],facts=siteGuideFacts(s,project());
@@ -415,7 +466,7 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
   $('[data-creation-description]').textContent=data?.[1]||(facts.every(Boolean)?'页面区域、文字、栏宽和间距已经写入当前项目。接下来可以建立网站主题。':'可以回到之前的步骤继续练习，或在自由编辑中接着设计。');
   phonePreview.hidden=!!step||!facts[0];
   $('[data-creation-action]').textContent=step==='split'?'定位分栏':data?.[2]||'继续网站创作';$('[data-creation-action]').hidden=false;
-  instruction.textContent=({region:'在白色网页上拖出一个区域，松开即创建。',split:'点击画布上的「左右分栏」。',proportion:root.clientWidth<=650?'拖动上下区域之间的纵向分隔手柄。':'拖动左右两栏的分隔线手柄。',gap:'拖动带数值的间距手柄。'})[step]||'';
+  instruction.textContent=({region:'在画布上拖出区域，松开后确认。',split:'点击画布上的「左右分栏」。',proportion:root.clientWidth<=650?'拖动上下区域之间的纵向分隔手柄。':'拖动两栏之间的分隔线。',gap:'拖动带数值的间距手柄。'})[step]||'';
   if(step==='proportion'&&root.clientWidth<=650){
    $('[data-creation-title]').textContent='调整上下区域的比例';
    $('[data-creation-description]').textContent='手机宽度下两栏会自动上下堆叠。拖动可见的纵向分隔线调整两块内容的高度。';
@@ -608,5 +659,5 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
  $('[data-coach-close]').onclick=closeCoach;
  $('[data-creation-pause]').onclick=closeCoach;$('[data-creation-free]').onclick=()=>planning()?exitPlanning():setMode('free');
  panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeCoach();}});
- return {start,startSiteFromLayout,openPlanning,resume,observe,note,receiveGap,receiveDemo,coachSelection,stopDemo,needsViewportCheck:()=>siteActive()&&state().mode==='active'&&siteGuideStepsFor(state())[state().site.index]==='responsive',showDraft,feedback,destroy(){stopDemo();modeWatch.disconnect();resize.disconnect();cancelAnimationFrame(pendingFrame);panel.remove();resumeButton.remove();demo.remove();highlight.remove();preview?.removeEventListener('scroll',schedulePlace);preview?.removeEventListener('scroll',stopDemo);window.removeEventListener('resize',stopDemo);review.remove();delete root.dataset.creationWorkspace;}};
+ return {start,startSiteFromLayout,openPlanning,resume,observe,note,receiveGap,receiveDemo,coachSelection,coachViewport,stopDemo,needsViewportCheck:()=>siteActive()&&state().mode==='active'&&siteGuideStepsFor(state())[state().site.index]==='responsive',showDraft,feedback,destroy(){stopDemo();modeWatch.disconnect();resize.disconnect();cancelAnimationFrame(pendingFrame);panel.remove();resumeButton.remove();demo.remove();highlight.remove();root.removeEventListener('scroll',moveCoach,true);root.removeEventListener('transitionend',schedulePlace);root.removeEventListener('pointermove',followDock,true);geometryObserver.disconnect();cancelAnimationFrame(handleFrame);review.remove();delete root.dataset.creationWorkspace;}};
 }

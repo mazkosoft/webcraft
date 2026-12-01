@@ -1094,6 +1094,13 @@ async function canvasCreate(tool,{drag=false}={}){
   await evaluate(`(()=>{
    const key=${JSON.stringify(key)};
    window.__gridUndoSelection=null;
+   window.__gridUndoDisabled=false;
+   const fields=document.querySelector('[data-layout-grid-expressions]');
+   const observer=new MutationObserver(()=>{
+    if(fields.getAttribute('aria-busy')!=='true')return;
+    window.__gridUndoDisabled=[...fields.querySelectorAll('[data-grid-expression]')].every(input=>input.disabled);
+   });
+   observer.observe(fields,{attributes:true,attributeFilter:['aria-busy']});
    let fresh=false;
    const onMessage=e=>{
     const frame=document.querySelector('#source-frame');
@@ -1103,15 +1110,16 @@ async function canvasCreate(tool,{drag=false}={}){
        !['grid','inline-grid'].includes(e.data.css?.display))return;
     window.__gridUndoSelection=key;
     window.removeEventListener('message',onMessage);
-    clearTimeout(timer);
+    observer.disconnect();clearTimeout(timer);
    };
-   const timer=setTimeout(()=>window.removeEventListener('message',onMessage),12000);
+   const timer=setTimeout(()=>{observer.disconnect();window.removeEventListener('message',onMessage);},12000);
    window.addEventListener('message',onMessage);
    return true;
   })()`);
   await click('#source-undo');
   await untilFrame("(()=>{const s=getComputedStyle(document.querySelector('.layout'));return [s.justifyItems,s.alignItems].join('/')==="+JSON.stringify(oldAlignment)+"})()");
   await until("window.__gridUndoSelection==="+JSON.stringify(key)+"&&document.querySelector('#source-frame')?.dataset.previewReady==='true'&&document.querySelector('[data-grid-expression=columns]')?.disabled===false",9000);
+  if(!await evaluate("window.__gridUndoDisabled===true"))throw Error('Grid expression looked editable while the rebuilt preview was still loading');
   const base='minmax(14rem, 2fr) minmax(30%, 1fr)';
   if(!await change(base))throw Error('Imported Grid base track control unavailable');
   await untilFrame("document.querySelector('.layout')?.style.gridTemplateColumns==="+JSON.stringify(base),8500);

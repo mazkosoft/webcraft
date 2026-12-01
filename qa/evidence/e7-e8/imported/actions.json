@@ -1,0 +1,77 @@
+{
+  "mode": "import",
+  "actions": [
+    {
+      "name": "打开现有 HTML 文件夹",
+      "detail": "ART STUDIO"
+    },
+    {
+      "name": "原始属性",
+      "detail": {
+        "radius": "0px",
+        "margin": "0px",
+        "inline": ""
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "[data-dom-select=\"#hero\"]"
+    },
+    {
+      "name": "画布快捷外观",
+      "detail": "hero"
+    },
+    {
+      "name": "改圆角",
+      "detail": 18
+    },
+    {
+      "name": "点击",
+      "detail": "#source-undo"
+    },
+    {
+      "name": "点击",
+      "detail": "#source-redo"
+    },
+    {
+      "name": "展开",
+      "detail": "1"
+    },
+    {
+      "name": "点击",
+      "detail": "#source-save"
+    },
+    {
+      "name": "点击",
+      "detail": "#source-close"
+    },
+    {
+      "name": "点击",
+      "detail": "#home-resume"
+    },
+    {
+      "name": "点击",
+      "detail": "#source-export-top"
+    },
+    {
+      "name": "选择",
+      "detail": {
+        "sel": "#source-export-mode",
+        "value": "static"
+      }
+    },
+    {
+      "name": "点击",
+      "detail": "#source-export-dialog [data-export-confirm]"
+    },
+    {
+      "name": "网站 ZIP",
+      "detail": "art-studio-edited.zip"
+    },
+    {
+      "name": "点击",
+      "detail": "#source-export-dialog [data-export-cancel]"
+    }
+  ],
+  "errors": []
+}

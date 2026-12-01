@@ -1,0 +1,208 @@
+[
+  {
+    "width": 1280,
+    "height": 720,
+    "name": "style-first",
+    "focus": "先设计网站的内容框"
+  },
+  {
+    "width": 1280,
+    "height": 720,
+    "name": "draw-demo",
+    "guide": {
+      "x": 314,
+      "y": 440,
+      "width": 212,
+      "height": 232.359375
+    },
+    "highlight": {
+      "x": 333,
+      "y": 215,
+      "width": 582,
+      "height": 366
+    }
+  },
+  {
+    "width": 1280,
+    "height": 720,
+    "name": "split",
+    "before": {
+      "x": 722,
+      "y": 120,
+      "width": 212,
+      "height": 232.359375
+    },
+    "keyMove": {
+      "x": 722,
+      "y": 108,
+      "width": 212,
+      "height": 232.359375
+    },
+    "after": {
+      "x": 722,
+      "y": 108,
+      "width": 212,
+      "height": 232.359375
+    },
+    "highlight": {
+      "x": 558.59375,
+      "y": 219.796875,
+      "width": 66.390625,
+      "height": 32.390625
+    },
+    "overlap": 0
+  },
+  {
+    "width": 1280,
+    "height": 720,
+    "name": "resumed",
+    "step": "split"
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "name": "style-first",
+    "focus": "先设计网站的内容框"
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "name": "draw-demo",
+    "guide": {
+      "x": 314,
+      "y": 620,
+      "width": 212,
+      "height": 232.359375
+    },
+    "highlight": {
+      "x": 333,
+      "y": 255,
+      "width": 742,
+      "height": 466
+    }
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "name": "split",
+    "before": {
+      "x": 882,
+      "y": 120,
+      "width": 212,
+      "height": 232.359375
+    },
+    "keyMove": {
+      "x": 882,
+      "y": 108,
+      "width": 212,
+      "height": 232.359375
+    },
+    "after": {
+      "x": 620.5,
+      "y": 241.796875,
+      "width": 212,
+      "height": 232.359375
+    },
+    "highlight": {
+      "x": 638.5,
+      "y": 259.796875,
+      "width": 66.5,
+      "height": 32.375
+    },
+    "overlap": 2152.9375
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "name": "resumed",
+    "step": "split"
+  },
+  {
+    "width": 1440,
+    "height": 900,
+    "name": "zoom-narrow",
+    "beforeZoom": {
+      "x": 336,
+      "y": 258,
+      "width": 736,
+      "height": 460
+    },
+    "afterZoom": {
+      "x": 264,
+      "y": 213,
+      "width": 880,
+      "height": 550
+    },
+    "inspector": {
+      "x": 1191,
+      "y": 143,
+      "width": 249,
+      "height": 722
+    },
+    "highlight": {
+      "x": 668.265625,
+      "y": 215.734375,
+      "width": 78.328125,
+      "height": 37.546875
+    }
+  },
+  {
+    "width": 1920,
+    "height": 1080,
+    "name": "style-first",
+    "focus": "先设计网站的内容框"
+  },
+  {
+    "width": 1920,
+    "height": 1080,
+    "name": "draw-demo",
+    "guide": {
+      "x": 314,
+      "y": 800,
+      "width": 212,
+      "height": 232.359375
+    },
+    "highlight": {
+      "x": 333,
+      "y": 195,
+      "width": 1222,
+      "height": 766
+    }
+  },
+  {
+    "width": 1920,
+    "height": 1080,
+    "name": "split",
+    "before": {
+      "x": 1362,
+      "y": 120,
+      "width": 212,
+      "height": 232.359375
+    },
+    "keyMove": {
+      "x": 1362,
+      "y": 108,
+      "width": 212,
+      "height": 232.359375
+    },
+    "after": {
+      "x": 1362,
+      "y": 108,
+      "width": 212,
+      "height": 232.359375
+    },
+    "highlight": {
+      "x": 878.5625,
+      "y": 199.703125,
+      "width": 66.421875,
+      "height": 32.5625
+    },
+    "overlap": 0
+  },
+  {
+    "width": 1920,
+    "height": 1080,
+    "name": "resumed",
+    "step": "split"
+  }
+]

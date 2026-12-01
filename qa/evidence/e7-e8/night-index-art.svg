@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="560" viewBox="0 0 1120 560">
+<defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#ece5ff" opacity=".2"/></pattern><linearGradient id="tape" x2="0" y2="1"><stop stop-color="#c9b5e6"/><stop offset="1" stop-color="#71659b"/></linearGradient></defs>
+<rect width="1120" height="560" fill="#181522"/><rect x="22" y="22" width="1076" height="516" fill="url(#grid)" stroke="#beb0d8"/>
+<g transform="translate(556 281) rotate(-13)" fill="none" stroke="#cec2ee">
+<ellipse rx="314" ry="169" stroke-width="2"/><ellipse rx="309" ry="121"/><ellipse rx="310" ry="81"/><ellipse rx="287" ry="38"/><ellipse rx="113" ry="169"/><ellipse rx="203" ry="169"/><path d="M-314 0H314M0-169V169"/>
+</g>
+<g font-family="monospace" fill="#ece3fc"><text x="60" y="106" font-size="32">NIGHT INDEX</text><text x="61" y="139" font-size="20">ELECTRONIC CULTURE / CH. 01</text><text x="817" y="466" font-size="28">00:12:40</text><text x="817" y="501" font-size="17">TRANSMISSION STILLS</text></g>
+<path d="M78 461H308M78 470H183M78 485H251M78 495H130" stroke="#c6b3ed" fill="none" stroke-width="2"/>
+<circle cx="556" cy="281" r="12" fill="#d0e88e"/>
+</svg>
