@@ -182,7 +182,7 @@ try{
   await page.mouse.move(source.x+source.width/2+12,source.y+source.height/2,{steps:4});
   await page.locator('.public-layout-drop-zone').waitFor();
   const stage=await page.locator('#source-frame').boundingBox();
-  const destination=blank?{x:stage.x+stage.width*.95,y:stage.y+stage.height*.9}:{x:target.x+target.width-18,y:target.y+target.height-12};
+  const destination=blank==='outside'?{x:stage.x-44,y:stage.y-14}:blank?{x:stage.x+stage.width*.95,y:stage.y+stage.height*.9}:{x:target.x+target.width-18,y:target.y+target.height-12};
   await page.mouse.move(destination.x,destination.y,{steps:10});
   await page.mouse.up();
   return page.getByRole('dialog',{name:'应用拖入的外观'});
@@ -195,9 +195,17 @@ try{
  await page.screenshot({path:resolve(out,'drop-appearance-preview.png')});
  await appearanceDrop.getByRole('button',{name:'取消'}).click();
  assert.equal(await pageCard.innerHTML(),originalCard);
- const invalidDrop=await dropSavedStyle(true);
- await page.locator('#toast').getByText('请将外观放到可编辑的网页对象上',{exact:true}).waitFor();
+ const detachedDrop=await dropSavedStyle(true);
+ const insertedLook=frame().locator('section.hs-style-浅灰作品卡片[data-studio-added]');
+ await insertedLook.waitFor();
+ assert.equal(await detachedDrop.isVisible(),false,'dropping on blank canvas inserts an editable linked frame without the existing-object dialog');
+ assert.equal(await insertedLook.evaluate(el=>getComputedStyle(el).position),'absolute');
+ assert.equal(await pageCard.innerHTML(),originalCard);
+ await click('#source-undo');await insertedLook.waitFor({state:'detached'});
+ const invalidDrop=await dropSavedStyle('outside');
  assert.equal(await invalidDrop.isVisible(),false);
+ assert.equal(await insertedLook.count(),0,'dropping outside the canvas must not commit an insertion');
+ assert.equal(await pageCard.innerHTML(),originalCard);
  appearanceDrop=await dropSavedStyle();
  await appearanceDrop.getByRole('radio',{name:/仅背景/}).check();
  await appearanceDrop.getByRole('button',{name:'应用外观'}).click();
