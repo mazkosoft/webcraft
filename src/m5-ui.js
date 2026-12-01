@@ -1,7 +1,8 @@
 import {componentContentFields,componentSlotCandidates,componentVariantFields,isNavigationLinkURL} from './m5-component-model.js';
 // M5 cohesive, project-owned component and two-level resource workbench.
 import {esc} from './render.js';
-import {captureLayerStyle,applyLayerStyle} from './style-clipboard.js';
+import {captureLayerStyle,applyLayerStyle,transferableStyleKeys} from './style-clipboard.js';
+import {siteStyleRules,siteStyleDefaults,portableSiteFontFamily} from './site-style-defaults.js';
 import {packProjectComponents,importComponentPack,inspectPackConflicts,
  m5MyLibraryKey,myLibraryEmpty,normalizeMyLibrary,addToMyLibrary,
  normalizeComponentPack} from './m5-resource-pack.js';
@@ -10,6 +11,8 @@ import {addNavigationMaster,promoteSelectedMaster,addInstance,addHTMLPage,hasPag
  saveProjectStyle,applyProjectStyle,moveHTMLPage,renameHTMLPage,saveComponentSlot,saveComponentVariant,applyInstanceVariant,addCapturedComponent,editNestedMaster} from './m5-project-ops.js';
 import {sourcePages} from './source-project.js';
 import {basicLayouts} from './basic-layouts.js';
+import {snapshotThumbnail} from './resource-thumbnail.js';
+import {rasterAssetURL} from './ux-control-model.js';
 const str=value=>String(value??'');
 const fileBytesLimit=8*1024*1024;
 const utf8=bytes=>new TextDecoder('utf-8',{fatal:true}).decode(bytes);
@@ -19,6 +22,8 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
  body.innerHTML='<header><div><h2>组件与资源</h2></div><button type="button" id="m5-close">关闭 ×</button></header>'+
  '<p class="m5-description">一个主件关联多页实例，局部覆盖不影响其他页面；解除关联后成为独立可编辑对象。资源包可在另一台设备离线恢复。</p>'+
  '<div class="m5-toolbar"><label>搜索 / 分类 <input id="m5-search" placeholder="导航、项目样式、作者…" autocomplete="off"></label><label>资源范围<select id="m5-type-filter"><option value="all">全部</option><option value="component">主组件</option><option value="style">样式</option><option value="mine">我的资源</option></select></label></div>'+
+ '<div class="m5-toolbar m5-selection-tools" aria-label="资源共享"><button type="button" id="m5-export-selection" disabled>导出选中资源</button><button type="button" id="m5-import-pack">导入资源包…</button><span id="m5-selection-count" role="status">未选择资源</span></div>'+
+ '<section class="m5-pack-review" id="m5-pack-review" hidden aria-labelledby="m5-review-title"><h3 id="m5-review-title" tabindex="-1">确认导入独立副本</h3><p id="m5-review-summary"></p><ul id="m5-review-content"></ul><div class="m5-toolbar"><button type="button" id="m5-review-confirm">导入副本</button><button type="button" id="m5-review-cancel">取消</button></div></section>'+
  '<section class="m5-section" data-m5-section="component"><h3>项目 · 共享组件</h3><div class="m5-fieldrow"><label>新组件名称<input id="m5-new-name" value="网站导航" maxlength="70"></label><label>许可证<input id="m5-new-license" value="原创" maxlength="100"></label></div><div class="m5-toolbar"><button id="m5-create-nav">创建共享导航主件</button><button id="m5-promote">将选中图层设为共享主件</button><button id="m5-capture" title="以当前宽度的显示为依据，复制容器的独立结构和外观">从容器创建组件副本</button></div><div id="m5-master-list"></div>'+
  '<details id="m5-slot-editor" hidden><summary>主组件内容插槽</summary><div class="m5-fieldrow"><label>组件内的内容<select id="m5-slot-candidate"></select></label><label>实例中显示的名称<input id="m5-slot-label" maxlength="70"></label></div><label id="m5-slot-text">所有未覆盖实例的默认内容<input id="m5-slot-value"></label><label id="m5-slot-image" hidden>所有未覆盖实例的默认图片<select id="m5-slot-image-value"></select></label><button id="m5-slot-save">保存并同步</button></details>'+
  '<details id="m5-variant-editor" hidden><summary>共享外观变体</summary><div class="m5-fieldrow"><label>变体<select id="m5-variant-definition"></select></label><label>名称<input id="m5-variant-name" maxlength="70"></label></div><div id="m5-variant-fields"></div><button type="button" id="m5-variant-save">保存变体</button></details>'+
@@ -27,16 +32,113 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
  '<section class="m5-section"><h3>实例 · 本页局部覆盖</h3><p id="m5-instance-status"></p><button id="m5-instance-visibility" type="button" hidden></button><div class="m5-fieldrow" id="m5-instance-variant-row" hidden><label>实例外观<select id="m5-instance-variant"></select></label><button type="button" id="m5-variant-apply">应用到此实例</button></div><div id="m5-instance-content"></div><div class="m5-fieldrow"><label>本页高度覆盖 px <input type="number" id="m5-local-height" min="1" max="5000" value="72"></label><button id="m5-height-apply">只覆盖当前实例高度</button><button id="m5-height-reset">重置高度覆盖</button><button id="m5-detach">解除关联（保留当前外观）</button><button id="m5-push-master">将此实例外观更新到主件</button></div></section>'+
  '<details class="m5-creation-disclosure"><summary>新建页面</summary><section class="m5-section m5-page-creation"><label>页面名称<input id="m5-page-name" maxlength="100" placeholder="例如 作品集"></label><label>从哪里开始<select id="m5-page-mode"><option value="blank">空白页</option><option value="layout">基础布局</option><option value="duplicate">复制当前页面</option><option value="shared" hidden>插入关联组件</option><option value="independent" hidden>复制独立组件</option></select></label><label id="m5-page-layout-row" hidden>布局<select id="m5-page-layout"></select></label><label id="m5-page-common-row"><input type="checkbox" id="m5-page-common" checked> 沿用公共导航和页脚</label><label hidden>公共版式<select id="m5-public-layout"></select></label><p id="m5-page-creation-hint"></p><details id="m5-page-advanced"><summary>高级设置</summary><label>页面路径<input id="m5-page-slug" placeholder="自动生成"></label><label id="m5-page-master-row" hidden>选择组件<select id="m5-page-master"></select></label></details><button id="m5-page-create">创建页面</button></section></details>'+
  '<section class="m5-section"><h3>页面管理 · 排序与更名</h3><div id="m5-page-list" class="m5-page-list"></div><div class="m5-fieldrow"><label>更名页面<select id="m5-rename-from"></select></label><label>新路径（不含 .html）<input id="m5-rename-slug" placeholder="portfolio"></label><button id="m5-page-rename">安全更名并修复共享导航链接</button></div><small>排序保留实际 URL；更名会更新共享组件的本地链接。若导入的源码/脚本直接引用旧路径，为防止坏链会阻止操作并说明原因。</small></section>'+
- '<section class="m5-section" data-m5-section="style"><h3>项目 · 可编辑样式</h3><div class="m5-fieldrow"><label>样式名<input id="m5-style-name" value="我的外观" maxlength="70"></label><label>分类<input id="m5-style-category" value="外观" maxlength="32"></label><label>许可证<input id="m5-style-license" value="原创" maxlength="100"></label></div><button id="m5-style-save">从选中图层保存到工程样式</button><div id="m5-style-list"></div><small>应用时复制独立的填充、描边与效果，不会把对象位置或尺寸关联起来。</small></section>'+
+ '<section class="m5-section" data-m5-section="style"><h3>项目 · 可编辑样式</h3><div class="m5-fieldrow"><label>样式名<input id="m5-style-name" value="我的外观" maxlength="70"></label><label>分类<input id="m5-style-category" value="外观" maxlength="32"></label><label>许可证<input id="m5-style-license" value="原创" maxlength="100"></label></div><button id="m5-style-save">从选中图层保存到工程样式</button><div id="m5-style-list"></div><h4>已保存网站外观</h4><p class="m5-website-look-note">复制常用外观用于分享，不会带走原项目的全站规则、状态或断点。</p><div id="m5-site-look-list"></div><small>应用时复制独立的填充、描边与效果，不会把对象位置或尺寸关联起来。</small></section>'+
  '<section class="m5-section" data-m5-section="mine"><h3>我的资源库 · 个人浏览器</h3><div id="m5-my-list"></div><div class="m5-toolbar"><button id="m5-my-backup">下载个人资源库备份</button><button id="m5-my-restore">从 JSON 恢复个人资源库</button></div><small>资源留在当前浏览器，导出备份或组件包后才能搬到其他设备。重复名称必须确认，不会覆盖旧资源。</small></section>'+
- '<section class="m5-section"><h3>可移植组件包</h3><label><input type="checkbox" id="m5-include-private"> 同时包含尚未在项目中使用的私有主件和样式（默认不包含）</label><div class="m5-toolbar"><button id="m5-export-pack">导出项目组件包 JSON</button><button id="m5-import-pack">导入组件包 JSON</button></div><small>自动收集所需资源及许可证。冲突创建独立 ID 和明确命名的新副本；导入前验证所有依赖和安全边界。</small></section>'+
+ '<section class="m5-section"><h3>可移植组件包</h3><label><input type="checkbox" id="m5-include-private"> 同时包含尚未在项目中使用的私有主件和样式（默认不包含）</label><div class="m5-toolbar"><button id="m5-export-pack">导出项目组件包 JSON</button></div><small>自动收集所需资源及许可证。冲突创建独立 ID 和明确命名的新副本；导入前验证所有依赖和安全边界。</small></section>'+
  '<section class="m5-section"><h3>公共版式</h3><div id="m5-public-layouts"></div></section>'+
 '<p id="m5-status" role="status"></p>'+
  '<input type="file" id="m5-pack-file" accept=".json,application/json" hidden>'+
+ '<input type="file" id="m5-pack-review-file" accept=".json,application/json" hidden>'+
  '<input type="file" id="m5-library-file" accept=".json,application/json" hidden>';
  root.append(body);
  const pageTools=body.querySelector('#m5-page-list').closest('section');
  const $=s=>body.querySelector(s)||pageTools.querySelector(s),project=()=>getProject();
+ const picks={component:new Set(),style:new Set(),look:new Set()};
+ let pickProject=null,pendingReview=null;
+ function updatePicks(){
+  const count=picks.component.size+picks.style.size+picks.look.size;
+  $('#m5-export-selection').disabled=!count;
+  $('#m5-selection-count').textContent=count?'已选 '+count+' 项 · 只包含选中资源及必需依赖':'未选择资源';
+ }
+ function shareSelect(row,item,type){
+  const label=document.createElement('label');
+  label.className='m5-pick-asset';
+  const box=document.createElement('input');box.type='checkbox';
+  box.setAttribute('aria-label','选择'+(type==='style'?'样式 ':type==='look'?'网站外观 ':'组件 ')+item.name);
+  box.checked=picks[type].has(item.id);row.classList.toggle('m5-resource-picked',box.checked);
+  box.onchange=()=>{
+   picks[type][box.checked?'add':'delete'](item.id);
+   row.classList.toggle('m5-resource-picked',box.checked);updatePicks();
+  };
+  label.append(box);row.prepend(label);
+ }
+ const lookStyle=()=>{
+  const rules=siteStyleRules(project()),defaults=siteStyleDefaults(project());
+  const roles=new Map(Object.entries(defaults).map(([role,id])=>[id,role]));
+  return Object.entries(rules).map(([id,css])=>{
+   const name=id.slice('hs-style-'.length),role=roles.get(id);
+   const sample=role==='button'||role==='secondary'||/按钮|button/i.test(name)?'按钮':
+    role==='frame'||/边框|内容框|card|frame/i.test(name)?'':role==='navigation'?'▤':undefined;
+   return {id,name,category:'网站外观',license:'未声明',style:{css},sample};
+  });
+ };
+ function portableLook(look,existing){
+  const raw=look.style.css;
+  // Import/export uses the existing M5 copy-of-appearance contract, not a new
+  // kind of shared rule. Reject unresolved author variables instead of faking it.
+  const declarations=Object.fromEntries(Object.entries(raw).map(([key,value])=>[key,
+   key==='font-family'?portableSiteFontFamily(value):value.replace(/(url\(\s*["']?)\/assets\//gi,'$1assets/')]));
+  const scratch=document.createElement('span').style;
+  for(const [key,value] of Object.entries(declarations))scratch.setProperty(key,value);
+  if(declarations.border){
+   for(const key of ['border-color','border-width','border-style']){
+    const resolved=scratch.getPropertyValue(key);if(resolved&&!(key in declarations))declarations[key]=resolved;
+   }
+  }
+  if(declarations.background){
+   for(const key of ['background-color','background-image']){
+    const resolved=scratch.getPropertyValue(key);if(resolved&&!(key in declarations))declarations[key]=resolved;
+   }
+  }
+  if(Object.entries(declarations).some(([key,value])=>transferableStyleKeys.has(key)&&/var\s*\(/i.test(value)))
+   throw Error('「'+look.name+'」依赖 CSS 变量；不能在脱离原项目时保证外观，未导出。');
+  const style=captureLayerStyle({css:declarations});
+  if(!Object.keys(style.css).length)throw Error('「'+look.name+'」没有可以独立分享的外观属性。');
+  const names=new Set(existing.map(x=>nameKey(x.name)));
+  const base=look.name.slice(0,60);
+  let name=base,n=2;
+  while(names.has(nameKey(name)))name=base.slice(0,43)+'（外观 '+n+++'）';
+  return {id:crypto.randomUUID(),name,category:look.category,license:look.license,style};
+ }
+ const nameKey=name=>name.toLocaleLowerCase();
+ const stylePreviewProps=/^(?:background|border|background-(?:color|image)|(?:border(?:-(?:top|right|bottom|left))?)-(?:color|width|style|radius)|color|box-shadow|opacity)$/;
+ function miniPreview(row,item,type,files=project().files||[]){
+  const node=document.createElement('span');node.className='m5-resource-thumbnail';node.setAttribute('aria-hidden','true');
+  const swatch=document.createElement('span');swatch.className='m5-resource-thumb-swatch';
+  let element=item.template?.element, href;
+  if(type==='component'&&element){
+   href=snapshotThumbnail(element,item.template?.css,files);
+   if(!href&&element.kind==='image'){
+    const file=files.find(file=>file.path===element.src);
+    if(file?.data?.length<180000)href=rasterAssetURL(file);
+   }
+  }
+  if(href){
+   const img=document.createElement('img');img.alt='';img.src=href;node.append(img);
+  }else{
+   node.classList.add('m5-resource-thumb-'+type);
+   const paints=item.style?.css||item.template?.css||{};
+   for(const [key,value] of Object.entries(paints)){
+    if(stylePreviewProps.test(key)&&typeof value==='string'&&!/(?:url|image-set|var|image)\s*\(/i.test(value)&&CSS.supports(key,value))swatch.style.setProperty(key,value);
+   }
+   swatch.textContent=type==='style'?(item.sample??(item.style?.css?.['font-family']||item.style?.css?.color?'Aa':'')):(type==='layout'?'▤':element?.kind==='vector'?'◇':'▦');
+   node.append(swatch);
+  }
+  const name=row.querySelector('b,strong');name?.before(node);
+ }
+ async function canvasMaster(id,isPublic=false){
+  if(!openMaster)return;
+  body.close();
+  await openMaster(id,isPublic);
+ }
+ function bindMasterRow(row,id,isPublic=false){
+  if(!openMaster)return;
+  const name=row.querySelector('b,strong');if(name){name.title='双击在画布中打开原版';name.classList.add('m5-master-name');}
+  row.ondblclick=event=>{
+   if(event.target.closest('button,select,input,label,details'))return;
+   void canvasMaster(id,isPublic).catch(failure);
+  };
+ }
  for(const [id,layout] of Object.entries(basicLayouts))$('#m5-page-layout').add(new Option(layout.name,id));
  const pageSettings=()=>{
   const mode=$('#m5-page-mode').value,manual=['shared','independent'].includes(mode);
@@ -237,12 +339,23 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
  }
  function render(){
   if(!body.open)return;
+  const context=project().id,siteLooks=lookStyle();
+  if(pickProject!==context){picks.component.clear();picks.style.clear();picks.look.clear();pickProject=context;clearReview();}
+  for(const [type,items] of Object.entries({component:project().components||[],style:project().componentStyles||[],look:siteLooks})){
+   const valid=new Set(items.map(item=>item.id));
+   for(const id of picks[type])if(!valid.has(id))picks[type].delete(id);
+  }
+  updatePicks();
   const layouts=$('#m5-public-layouts');layouts.replaceChildren();
   for(const layout of project().publicLayouts||[]){
    const row=document.createElement('div'),name=document.createElement('strong'),apply=document.createElement('button');
    row.className='m5-library-row';name.textContent=layout.name;
    apply.type='button';apply.textContent='应用到当前页面';apply.dataset.m5ApplyPublicLayout=layout.id;
-   row.append(name,apply);layouts.append(row);
+   row.append(name,apply);
+   if(openMaster){
+    const edit=document.createElement('button');edit.type='button';edit.textContent='在画布编辑公共版式';edit.dataset.m5CanvasPublic=layout.id;row.append(edit);
+   }
+   miniPreview(row,layout,'layout');bindMasterRow(row,layout.id,true);layouts.append(row);
   }
   layouts.parentElement.hidden=!layouts.childElementCount;
   const masters=project().components||[],styles=project().componentStyles||[],
@@ -272,7 +385,7 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
     select.onchange=()=>{apply.disabled=!select.value;};
     details.append(summary,select,apply);row.append(details);
    }
-   masterList.append(row);
+   shareSelect(row,item,'component');miniPreview(row,item,'component');bindMasterRow(row,item.id);masterList.append(row);
   }
   if(!masterList.childElementCount)masterList.textContent='暂无匹配的主件，可创建共享导航，或从普通图层建立主件。';
   fillMasterPicker();
@@ -328,9 +441,20 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
    row.innerHTML='<b>'+esc(item.name)+'</b><small>'+esc(item.category)+' · '+esc(item.license)+
     '</small><div class="m5-inline-actions"><button data-m5-apply-style="'+item.id+'">应用到选中图层</button>'+
     '<button data-m5-save-mine-style="'+item.id+'">保存到我的资源</button></div>';
-   styleList.append(row);
+   shareSelect(row,item,'style');miniPreview(row,item,'style');styleList.append(row);
   }
   if(!styleList.childElementCount)styleList.textContent='当前项目没有匹配样式。';
+  const siteList=$('#m5-site-look-list');siteList.replaceChildren();
+  for(const item of siteLooks.filter(x=>filtered(x,'style'))){
+   const row=document.createElement('div');row.className='m5-library-row';
+   const name=document.createElement('b');name.textContent=item.name;
+   const meta=document.createElement('small');meta.textContent='网站样式 · 分享为独立外观';
+   const personal=document.createElement('button');personal.type='button';personal.textContent='保存到我的资源';personal.dataset.m5SaveMineSiteLook=item.id;
+   row.append(name,meta,personal);shareSelect(row,item,'look');miniPreview(row,item,'style');siteList.append(row);
+  }
+  siteList.hidden=!siteList.childElementCount;
+  $('#m5-site-look-list').previousElementSibling.hidden=siteList.hidden;
+  $('#m5-site-look-list').previousElementSibling.previousElementSibling.hidden=siteList.hidden;
   const mine=$('#m5-my-list');mine.replaceChildren();
   try{
    for(const item of readMine().items.filter(x=>filtered(x,'mine'))){
@@ -339,10 +463,26 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
      '<div class="m5-inline-actions"><button data-m5-use-mine="'+item.id+'">导入到当前项目</button>'+
      '<button data-m5-export-mine="'+item.id+'">下载此资源包</button>'+
      '<button data-m5-delete-mine="'+item.id+'">删除我的副本</button></div>';
+    if(item.pack.components[0])miniPreview(row,item.pack.components[0],'component',item.pack.files);
+    else if(item.pack.styles[0])miniPreview(row,item.pack.styles[0],'style',item.pack.files);
     mine.append(row);
    }
    if(!mine.childElementCount)mine.textContent='个人资源库为空，可从项目组件或样式中保存。';
   }catch(error){mine.textContent='个人资源库损坏，已停止写入以保护数据：'+error.message;}
+ }
+ function clearReview(){pendingReview=null;$('#m5-pack-review').hidden=true;}
+ function showPackReview(data,label,source){
+  const valid=normalizeComponentPack(data),conflicts=inspectPackConflicts(project(),valid),review=$('#m5-pack-review');
+  const bytes=valid.files.reduce((total,file)=>total+Math.floor(file.data.length*3/4)-(file.data.endsWith('==')?2:file.data.endsWith('=')?1:0),0);
+  pendingReview={id:project().id,label,valid,source};
+  const conflictText=conflicts.length?'同名：'+conflicts.map(c=>c.type+'「'+c.name+'」').join('、')+'。将另建带“导入”后缀的副本，保留原资源。':'无同名资源；新建项目独立副本。';
+  $('#m5-review-summary').textContent=valid.components.length+' 个组件 · '+valid.styles.length+' 项样式 · '+valid.files.length+' 个依赖文件（'+bytes.toLocaleString()+' 字节）'+
+   (valid.siteStyles?' · '+Object.keys(valid.siteStyles).length+' 项共享外观依赖':'')+'。'+conflictText;
+  const list=$('#m5-review-content');list.replaceChildren();
+  for(const name of [valid.info.licenseNote,...valid.components.map(c=>c.name+' · 作者声明：'+c.license),...valid.styles.map(c=>c.name+' · 作者声明：'+c.license),...valid.files.map(f=>f.path)].filter(Boolean)){
+   const item=document.createElement('li');item.textContent=name;list.append(item);
+  }
+  review.hidden=false;$('#m5-review-title').focus();
  }
  const loadPackIntoProject=async(data,label)=>{
   const valid=normalizeComponentPack(data),conflicts=inspectPackConflicts(project(),valid);
@@ -355,7 +495,14 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
   if(!button||button.disabled)return;
   const id=button.id,sel=selection(),p=project();
   const newName=$('#m5-new-name').value.trim(),license=$('#m5-new-license').value.trim();
-  if(id==='m5-close'){body.close();return;}
+  if(id==='m5-close'){clearReview();body.close();return;}
+  if(id==='m5-review-cancel'){const source=pendingReview?.source;clearReview();source?.focus();return;}
+  if(id==='m5-review-confirm'){
+   const review=pendingReview;if(!review||review.id!==p.id){clearReview();failure(Error('项目已切换，请重新选择文件'));return;}
+   clearReview();
+   await wrap(review.label,project=>importComponentPack(project,review.valid,{allowRename:true}),{includeStyleDependencies:!!review.valid.siteStyles});return;
+  }
+  if(button.dataset.m5CanvasPublic){await canvasMaster(button.dataset.m5CanvasPublic,true);return;}
   if(button.dataset.m5ApplyPublicLayout){
    body.close();
    previewPublicLayout(p.entry,button.dataset.m5ApplyPublicLayout);
@@ -385,7 +532,7 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
    return;
   }
   if(button.dataset.m5CanvasMaster){
-   body.close();await openMaster(button.dataset.m5CanvasMaster);return;
+   await canvasMaster(button.dataset.m5CanvasMaster);return;
   }
   if(id==='m5-create-nav'){await wrap('创建共享导航',p=>addNavigationMaster(p,{name:newName,license}));return;}
   if(id==='m5-capture'){
@@ -515,7 +662,19 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
    }catch(error){failure(error);}
    return;
   }
-  if(id==='m5-import-pack'){$('#m5-pack-file').click();return;}
+  if(id==='m5-export-selection'){
+   try{
+    if(!picks.component.size&&!picks.style.size&&!picks.look.size)return;
+    const extra=[];
+    for(const look of lookStyle().filter(item=>picks.look.has(item.id)))extra.push(portableLook(look,[...(p.componentStyles||[]),...extra]));
+    const pack=packProjectComponents({...p,componentStyles:[...(p.componentStyles||[]),...extra]},
+     {components:[...picks.component],styles:[...picks.style,...extra.map(item=>item.id)]});
+    download(new Blob([JSON.stringify(pack,null,2)],{type:'application/json'}),'webcraft-selected-resources.m5.json');
+    success('已下载所选资源及必需依赖，未包含其他资源。');
+   }catch(error){failure(error);}
+   return;
+  }
+  if(id==='m5-import-pack'){$('#m5-pack-review-file').click();return;}
   if(id==='m5-my-backup'){
    try{download(new Blob([JSON.stringify(readMine(),null,2)],{type:'application/json'}),
     'webcraft-my-resources.json');success('已下载个人资源库备份');}
@@ -548,6 +707,17 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
    await wrap('应用可独立编辑的工程样式',p=>
     applyProjectStyle(p,sel.page,sel.key,applyStyle,applyLayerStyle));return;
   }
+  if(button.dataset.m5SaveMineSiteLook){
+   try{
+    const look=lookStyle().find(item=>item.id===button.dataset.m5SaveMineSiteLook);
+    if(!look)throw Error('源资源不存在');
+    const style=portableLook(look,[]);
+    const pack=packProjectComponents({...p,componentStyles:[style]},{components:[],styles:[style.id]});
+    saveMine(addToMyLibrary(readMine(),{id:crypto.randomUUID(),name:style.name,category:'样式',pack}));
+    render();success('已来源于网站原版保存独立外观到我的资源库：'+style.name);
+   }catch(error){failure(error);}
+   return;
+  }
   if(toMine||styleSave){
    try{
     const isMaster=!!toMine,entry=isMaster?
@@ -573,7 +743,7 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
      saveMine({...library,items:library.items.filter(x=>x.id!==entry.id)});
      render();success('个人资源已删除');return;
     }
-    await loadPackIntoProject(entry.pack,'从我的资源库导入');
+    showPackReview(entry.pack,'从我的资源库导入',button);
    }catch(error){failure(error);}
   }
  }
@@ -594,6 +764,18 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
   try{await loadPackIntoProject(await readJSON(file),'导入独立组件包');}
   catch(error){failure(error);}
  };
+ $('#m5-pack-review-file').onchange=async e=>{
+  const file=e.target.files?.[0];e.target.value='';if(!file)return;
+  clearReview();
+  try{showPackReview(await readJSON(file),'导入独立组件包',$('#m5-import-pack'));}
+  catch(error){failure(error);}
+ };
+ body.addEventListener('cancel',event=>{
+  if(!pendingReview)return;
+  event.preventDefault();
+  const source=pendingReview.source;clearReview();source?.focus();
+ });
+ body.addEventListener('close',clearReview);
  $('#m5-library-file').onchange=async e=>{
   const file=e.target.files?.[0];e.target.value='';if(!file)return;
   try{

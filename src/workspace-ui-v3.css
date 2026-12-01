@@ -3,9 +3,9 @@
    user-chosen docks continue to be owned by workspace-layout. */
 #source-workbench{
  --work-canvas:#191919;--work-dock:#272727;--work-header:#303030;
- --work-toolbar:#3a3a3a;--work-card:#2d2d2d;--work-hover:#404040;
- --work-selected:#505050;--work-line:#444;--work-text:#e3e3e3;
- --work-secondary:#b6b6b6;--work-outline:#bdbdbd;--work-radius:3px;
+ --work-toolbar:#343434;--work-card:#2d2d2d;--work-hover:#3d3d3d;
+ --work-selected:#464646;--work-selected-edge:#707070;--work-line:#444;--work-text:#e3e3e3;
+ --work-secondary:#b6b6b6;--work-outline:#bdbdbd;--work-focus:#e3e3e3;--work-guide:#e4e4e4;--work-drop:#c7a475;--work-radius:3px;
  --work-control:28px;--ui-field:var(--work-control);--ui-row:30px;--ui-font:12px;
  --chrome-text:13px;--chrome-line:18px;--chrome-meta:12px;--chrome-meta-line:16px;
  --chrome-tab:32px;--chrome-tool:36px;--chrome-command:26px;
@@ -18,7 +18,7 @@
  --s-accent:#858585;--s-accent-dim:#4b4b4b;--s-accent-strong:#eee;
  font-family:"Segoe UI","Microsoft YaHei UI",system-ui,sans-serif;font-size:var(--ui-font);
 }
-#source-workbench :is(button,summary,input,select):focus-visible{outline:1px solid #c9c9c9;outline-offset:1px}
+#source-workbench :is(button,summary,input,select):focus-visible{outline:2px solid var(--work-focus);outline-offset:1px}
 #source-workbench button:disabled{cursor:default}
 #source-workbench > .source-header{background:var(--work-header);gap:5px;border-bottom:1px solid #202020;padding-inline:8px}
 #source-workbench .workspace-menu-body>details>summary{padding:0 7px;min-height:28px;font-size:var(--chrome-text);line-height:var(--chrome-line);font-weight:400;background:transparent;border:0}
@@ -72,8 +72,14 @@
 #source-workbench .dom-tools{padding:5px 0;gap:2px}
 #source-workbench .dom-tools .tool-section{padding:3px 0;gap:2px}
 #source-workbench .dom-tools .tool-section+.tool-section{border-top:1px solid #454545}
-#source-workbench .dom-tools .tool-primary{height:36px;min-height:36px;width:36px;border:0;background:transparent;border-radius:3px;padding:6px;color:#cfcfcf}
-#source-workbench .dom-tools .tool-primary:is(.active,[aria-pressed=true]){background:#505050!important;color:#fff!important}
+/* Toggle tools are square, not command buttons. Highlight the actual hit region;
+   the separate menu corner still communicates a long-press family. */
+#source-workbench .dom-tools .tool-primary{height:var(--chrome-tool);min-height:var(--chrome-tool);width:var(--chrome-tool);border:0;background:transparent;border-radius:var(--work-radius);padding:6px;color:#cfcfcf}
+#source-workbench .dom-tools .tool-primary:hover:not(:disabled){background:var(--work-hover);color:#f4f4f4}
+#source-workbench .dom-tools .tool-primary:is(.active,[aria-pressed=true]){background:var(--work-selected)!important;color:#fff!important;box-shadow:inset 0 0 0 1px var(--work-selected-edge)}
+#source-workbench nav.dom-tools .tool-primary.active::before{content:none;display:none}
+#source-workbench .dom-tools .tool-primary:focus-visible{outline-offset:-3px}
+#source-workbench .dom-tools .tool-primary:disabled{color:#858585;background:transparent}
 #source-workbench .dom-tools .tool-primary svg{width:20px;height:20px;stroke-width:1.65}
 #source-workbench .dom-tools .tool-primary-label,#source-workbench .dom-tools .tool-primary small{display:none}
 #source-workbench .dom-tools .tool-family-popup .tool-primary-label,#source-workbench .dom-tools .tool-family-popup small{display:inline}
@@ -85,7 +91,7 @@
 #source-workbench .dock-tabs-bar.v3-dock-compact .dock-tab-actions button:hover{background:#454545;color:#fff}
 #source-workbench :is(.left-dock-upper,[data-panel=layers])>[role=tablist]{background:#3a3a3a;border:0;padding:0 4px;gap:0;min-height:34px;height:34px;flex:0 0 34px;align-items:stretch}
 #source-workbench :is(.left-dock-upper,[data-panel=layers])>[role=tablist] button{height:34px;min-height:34px;padding:0 11px;border:0;border-radius:0;background:transparent;color:#bfbfbf;font-size:13px;font-weight:400}
-#source-workbench :is(.left-dock-upper,[data-panel=layers])>[role=tablist] button[aria-selected=true]{background:#4a4a4a;color:#fff;box-shadow:inset 0 -2px 0 #aaa}
+#source-workbench :is(.left-dock-upper,[data-panel=layers])>[role=tablist] button[aria-selected=true]{background:var(--work-selected);color:#fff;box-shadow:inset 0 -1px 0 var(--work-selected-edge)}
 #source-workbench .left-dock-separator{flex-basis:4px;background:#1d1d1d;border-block:1px solid #444}
 #source-workbench .artboard-page-panel{display:flex;flex-direction:column;gap:5px;padding:8px 8px 6px;border:0;position:relative;min-height:0}
 #source-workbench #source-page-search,#source-workbench .layer-search-tools #dom-layer-search,#source-workbench .left-resources>input[type=search]{height:28px;min-height:28px;margin:0;border:1px solid #444;background:#363636;border-radius:3px;padding:0 8px;color:#ddd;font-size:12px}
@@ -104,7 +110,7 @@
 }
 #source-workbench :is(.v3-page-list>button,.left-paths>[data-path-layer]):hover:not(:disabled){background:var(--work-hover);color:#fff}
 #source-workbench :is(.v3-page-list>button[aria-selected=true],.left-paths>[data-path-layer][aria-pressed=true]){
- background:var(--work-selected);color:#fff;box-shadow:inset 2px 0 var(--list-accent);
+ background:var(--work-selected);color:#fff;box-shadow:inset 0 0 0 1px var(--work-selected-edge);
 }
 #source-workbench :is(.v3-page-list>button,.left-paths>[data-path-layer]):disabled{color:#959595}
 #source-workbench .left-paths .path-lock{display:grid;place-items:center;margin-inline-start:auto;flex:none}
@@ -132,7 +138,7 @@
 #source-workbench [data-panel=layers] .dom-layer{margin:0;border:0;border-radius:2px;gap:2px;box-shadow:inset 0 -1px #363636;
  padding-inline-start:calc(6px + min(var(--layer-depth,0) * 12px, 28cqi));
 }
-#source-workbench [data-panel=layers] .dom-layer.selected{background:var(--work-selected);color:#fff;box-shadow:inset 2px 0 var(--list-accent)}
+#source-workbench [data-panel=layers] .dom-layer.selected{background:var(--work-selected);color:#fff;box-shadow:inset 0 0 0 1px var(--work-selected-edge)}
 #source-workbench [data-panel=layers] .dom-layer [data-dom-select]{min-width:0;gap:6px;color:inherit;font-size:12px;font-weight:400}
 #source-workbench [data-panel=layers] .layer-role{display:none}
 #source-workbench [data-panel=layers] .layer-object-icon{width:24px;flex-basis:24px;height:22px}
@@ -161,21 +167,22 @@
 #source-workbench .source-inspector:has(>.inspector-category-tabs){scroll-padding-block-start:36px}
 #source-workbench .source-inspector .inspector-category-tabs{position:sticky;top:0;z-index:8;height:34px;min-height:34px;margin:0 -9px 5px;padding:0 5px;background:#3a3a3a;border-bottom:1px solid #454545;gap:0;overflow-x:auto;align-items:stretch}
 #source-workbench .source-inspector .inspector-category-tabs button{flex:1 0 auto;min-height:34px;height:34px;padding:0 8px;border:0;border-radius:0;background:transparent;color:#bfbfbf;font-size:13px;font-weight:400}
-#source-workbench .source-inspector .inspector-category-tabs button[aria-selected=true]{background:#484848;color:#fff;box-shadow:inset 0 -2px 0 #aaa}
+#source-workbench .source-inspector .inspector-category-tabs button[aria-selected=true]{background:var(--work-selected);color:#fff;box-shadow:inset 0 -1px 0 var(--work-selected-edge)}
 @media(min-width:1100px){
  #source-workbench .source-inspector:has(>.inspector-professional-rail){padding-inline-start:44px;}
  #source-workbench .source-inspector .inspector-professional-rail{position:sticky;top:0;float:left;width:35px;margin:0 0 0 -44px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;gap:5px;background:#343434;min-height:calc(100% - 4px);height:auto;box-sizing:border-box;border-right:1px solid #242424;z-index:10}
  #source-workbench .source-inspector .inspector-professional-rail button{width:30px;height:35px;min-height:35px;padding:0;background:transparent;border:0;color:#b8b8b8;border-radius:2px}
- #source-workbench .source-inspector .inspector-professional-rail button[aria-selected=true]{background:#505050;color:#fff}
- #source-workbench .source-inspector .inspector-professional-rail button svg{width:19px;height:19px;stroke-width:1.6}
+ #source-workbench .source-inspector .inspector-professional-rail button[aria-selected=true]{background:var(--work-selected);color:#fff;box-shadow:inset 0 0 0 1px var(--work-selected-edge)}
+ #source-workbench .source-inspector .inspector-professional-rail button svg{width:19px;height:19px;stroke-width:1.65}
 }
 #source-workbench .source-inspector>#source-selection{min-height:0;max-height:24px;padding:2px 1px;margin:3px 0 0;background:transparent;border:0;color:#bbb;font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #source-workbench .source-inspector .inspector-target-kind{font-size:var(--work-detail-font);line-height:1.4;color:var(--work-secondary);margin:2px 0 3px;padding:0}
 #source-workbench .source-inspector .selection-path{margin:0;padding:0 0 var(--work-step);min-height:0;gap:var(--work-step);font-size:var(--work-detail-font)}
 #source-workbench .source-inspector .selection-path button{min-height:20px;height:20px;padding:0 3px;border:0;background:transparent;color:var(--work-secondary);white-space:nowrap;font-size:var(--chrome-meta);line-height:var(--chrome-meta-line)}
 #source-workbench :is(.source-inspector,.professional-inspector) .parameter-module{margin:0;padding:0 3px;border-bottom:1px solid #414141;border-radius:0;background:transparent}
-#source-workbench :is(.source-inspector,.professional-inspector) .parameter-module>summary{min-height:33px;height:33px;line-height:1.25;padding:3px 0;gap:5px;color:#dedede;font-size:13px;font-weight:400;border:0;background:transparent}
-#source-workbench :is(.source-inspector,.professional-inspector) .parameter-module>summary>span:nth-of-type(2){font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#source-workbench :is(.source-inspector,.professional-inspector) .parameter-module>summary{min-height:33px;height:33px;line-height:1.25;padding:3px 0;gap:5px;color:var(--work-text);font-size:13px;font-weight:400;border:0;background:transparent;border-radius:2px}
+#source-workbench :is(.source-inspector,.professional-inspector) .parameter-module>summary:hover{background:var(--work-hover)}
+#source-workbench :is(.source-inspector,.professional-inspector) .parameter-module>summary>span:nth-of-type(2){font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #source-workbench :is(.source-inspector,.professional-inspector) .parameter-module>summary>button{opacity:0;height:19px;min-height:19px;min-width:15px;padding:0 3px;flex:none;}
 #source-workbench :is(.source-inspector,.professional-inspector) .parameter-module>summary:is(:hover,:focus-within)>button{opacity:1}
 #source-workbench :is(.source-inspector,.professional-inspector) .parameter-module>summary>.module-grip{opacity:.3}
@@ -326,16 +333,18 @@
 #source-workbench .canvas-layout-settings{background:transparent;border:0;border-radius:3px;top:10px;left:12px}
 #source-workbench .canvas-layout-settings>summary{background:#3c3c3c;color:#ccc;border:0;border-radius:3px;min-height:27px;padding:4px 10px}
 #source-workbench .canvas-layout-settings[open]{background:#303030;border:1px solid #5d5d5d}
-#source-workbench .canvas-taskbar:not([hidden]){background:#353535;border:1px solid #747474;border-radius:4px;padding:4px;gap:3px;box-shadow:0 3px 10px #0006}
+#source-workbench .canvas-taskbar:not([hidden]){background:var(--work-header);border:1px solid var(--work-selected-edge);border-radius:var(--work-radius);padding:3px;gap:3px;box-shadow:0 3px 9px #0006}
 #source-workbench .canvas-taskbar button{min-height:26px;padding:0 6px;border-radius:2px;border:1px solid transparent;background:transparent;color:#e2e2e2;font-size:12px}
-#source-workbench .canvas-taskbar button:hover:not(:disabled){background:#505050;color:#fff}
+#source-workbench .canvas-taskbar button:hover:not(:disabled){background:var(--work-hover);color:#fff}
+#source-workbench .canvas-taskbar button:disabled{color:#929292;cursor:default}
+#source-workbench .canvas-taskbar button[aria-pressed=true]{background:var(--work-selected);border-color:var(--work-selected-edge)}
 /* Device selector remains centred in the global status bar. */
 #source-workbench > .dom-canvas-bar{min-height:34px;height:34px;gap:5px;padding:0 8px;background:#303030;border-top:1px solid #1b1b1b;align-items:center;}
 #source-workbench .dom-canvas-bar button,#source-workbench .dom-canvas-bar summary{min-height:25px;height:25px;border:0;background:transparent;color:#bdbdbd;border-radius:2px;font-size:var(--chrome-meta)!important}
 #source-workbench .dom-canvas-bar button:hover,#source-workbench .dom-canvas-bar summary:hover{background:#474747;color:#fff}
 #source-workbench .dom-canvas-bar .canvas-settings{gap:5px;}
 #source-workbench .dom-canvas-bar .canvas-settings #canvas-device+.choice-buttons button{width:29px;height:25px;min-height:25px;padding:3px 4px;border:1px solid transparent;background:transparent;color:#bdbdbd;border-radius:3px}
-#source-workbench .dom-canvas-bar .canvas-settings #canvas-device+.choice-buttons button[aria-pressed=true]{background:#555;border-color:#666;color:#fff}
+#source-workbench .dom-canvas-bar .canvas-settings #canvas-device+.choice-buttons button[aria-pressed=true]{background:var(--work-selected);border-color:var(--work-selected-edge);color:#fff}
 #source-workbench .dom-canvas-bar .canvas-settings #canvas-width{width:64px;height:25px;min-height:25px;background:#242424;border:1px solid #484848;border-radius:3px;font-size:12px;padding:0 4px;color:#ddd}
 #source-workbench .dom-canvas-bar #source-save-state{font-size:11px;min-width:48px}
 #source-workbench .dom-canvas-bar [data-artboard-overview]{white-space:nowrap}
@@ -349,7 +358,7 @@
 #source-workbench .left-resources .resource-card:is(:hover,:focus-visible){border-color:#707070;background:var(--work-hover)}
 #source-workbench .left-resources .resource-card .resource-name{padding:0 3px;color:var(--work-text);font-size:var(--chrome-meta);line-height:var(--chrome-meta-line)}
 #source-workbench .left-resources .resource-type-tabs button{border:0;border-radius:2px;background:transparent;color:#bfbfbf;font-size:11px;padding:3px 5px}
-#source-workbench .left-resources .resource-type-tabs button[aria-pressed=true]{background:#505050;color:#fff}
+#source-workbench .left-resources .resource-type-tabs button[aria-pressed=true]{background:var(--work-selected);color:#fff}
 #source-workbench .artboard-overview{background:#191919;color:#ddd}
 #source-workbench .artboard-grid{gap:18px;padding:22px}
 #source-workbench .artboard-card{background:#303030;border-color:#4a4a4a;border-radius:3px}
@@ -645,6 +654,14 @@
 /* Icon-mode window groups belong to the icon rail, not the horizontal tab strip. */
 #source-workbench :is(.ws-left,.ws-right)[data-mode=icons]>.dock-group>.dock-tabs-bar{height:auto;min-height:0;flex-basis:auto}
 #source-workbench :is(.ws-left,.ws-right)[data-mode=icons]>.dock-group .dock-tabs button{height:var(--chrome-tool);min-height:var(--chrome-tool)}
+
+/* Transient guidance is not selection. Use one quiet target halo, and reserve a
+   muted amber insertion cue for a prospective drop rather than stateful tools. */
+#source-workbench .coach-target-highlight{border-color:var(--work-guide);border-radius:var(--work-radius);box-shadow:0 0 0 2px #ffffff20}
+#source-workbench [data-panel=layers] .dom-layer.drop-inside{outline:1px dashed var(--work-drop);outline-offset:-2px;background:#c7a47524}
+#source-workbench [data-panel=layers] .dom-layer:is(.drop-before,.drop-after,.drop-inside)::after{background:var(--work-header);border-color:var(--work-drop);color:#f2dcc0}
+#source-workbench [data-panel=layers] .dom-layer.drop-before{box-shadow:inset 0 1px var(--work-drop)}
+#source-workbench [data-panel=layers] .dom-layer.drop-after{box-shadow:inset 0 -1px var(--work-drop)}
 
 /* The same resources window is used in both docks. Only a wide bottom dock
    has space to place browsing controls beside each other. Keep natural tab

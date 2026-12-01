@@ -479,5 +479,21 @@ export function createSiteDesign({getProject,getState,commitFiles,commitSiteThem
   form.querySelector('[data-cancel]').onclick=()=>popup.close();
   popup.addEventListener('close',()=>{if(getProject()===project&&project.entry===path)send({type:'source-patches',patches:project.patches[path]||{}});popup.remove();},{once:true});
   root.append(popup);popup.showModal();form.onchange();
+ },insertNamedStyle(id,placement){
+  const project=getProject(),path=project.entry,rule=namedStyles().find(item=>item.id===id);
+  if(!rule||!stylePages(project,rule.key).includes(path))throw Error('此外观未连接到当前页面');
+  if(!/^\.hs-style-[\p{L}\p{N}_-]+$/u.test(rule.selector))throw Error('独立外观需要先应用到兼容对象，不能单独插入');
+  const {x,y}=placement||{};
+  if(!Number.isFinite(x)||!Number.isFinite(y))throw Error('未找到有效的画布落点');
+  const uuid=crypto.randomUUID(),key='[data-studio-added="'+uuid+'"]',before=structuredClone(project.patches[path]||{}),next=structuredClone(before);
+  const flow=placement.flow,parent=flow?.target==='body'?undefined:flow?.target;
+  next[key]={element:{kind:'snapshot',id:uuid,x,y,w:230,h:125,...(parent?{parent}:{}),snapshot:{tag:'section',attrs:{},styles:{},children:[]}},
+   attributes:{class:rule.selector.slice(1)},design:{name:'内容框 · '+rule.selector.slice('.hs-style-'.length),smart:false},
+   css:{'box-sizing':'border-box','min-height':'125px',...(flow?{position:'relative',left:'auto',top:'auto',width:'100%','max-width':'100%',height:'auto'}:{position:'absolute'})}};
+  if(flow?.order?.length>1)(next[flow.target]??={}).domOrder=flow.order.map(item=>item==='@resource-new'?key:item);
+  validateSourcePagePatchEdit(project,path,next);
+  project.patches[path]=next;const snapshots={files:[],bindings:structuredClone(project.editorBindings||{})};
+  commitFiles({...snapshots,pagePatches:{[path]:before}},{...snapshots,pagePatches:{[path]:next}},'插入带共享外观的内容框');
+  send({type:'source-patches',patches:next});status('已插入可编辑内容框；外观保持关联。');return key;
  },showStyles(){styleSignature='';refresh();},focusStyleName(){library.querySelector('.visual-style-create').open=true;requestAnimationFrame(()=>$('[data-site-style-name]').focus({preventScroll:true}));}};
 }

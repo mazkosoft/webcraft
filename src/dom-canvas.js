@@ -784,12 +784,31 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
   patch.visualMask.position=safe;patch.visualMaskCSS={...patch.visualMaskCSS,'mask-position':safe.map(v=>v+'px').join(' ')};return true;
  }
  function command(action,data={}){
+  if(action==='resource-drop-clear'){drawLayoutDrop(null);return;}
   if(action==='style-drop-target'){
-   const hit=editing&&!styleRuleEditing&&!activeAppearance&&document.elementsFromPoint(data.x,data.y)
-    .map(element=>pick(element)).find(Boolean);
-   const node=hit&&locate(hit);
-   if(node&&!locked(hit)&&node.namespaceURI==='http://www.w3.org/1999/xhtml')command('select',{key:hit});
-   send('source-style-drop-target',{request:data.request,key:node&&!locked(hit)&&node.namespaceURI==='http://www.w3.org/1999/xhtml'?hit:null});
+   const active=editing&&!styleRuleEditing&&!activeAppearance&&!localLayout;
+   const hits=active?document.elementsFromPoint(data.x,data.y).filter(element=>!element.closest('[data-studio-ui],[data-studio-paint]')):[];
+   const hit=hits.map(element=>pick(element)).find(Boolean),node=hit&&locate(hit);
+   const key=node&&!locked(hit)&&node.namespaceURI==='http://www.w3.org/1999/xhtml'?hit:null;
+   let plan=null,placement=null,mode='blocked';
+   if(active&&data.flow){
+    const point={x:data.x,y:data.y},nearest=hits[0]?.closest('main,section,article,aside,div,header,footer,nav');
+    const nested=nearest&&nearest!==document.body&&inScope(nearest)&&!smart(nearest)&&!locked(selector(nearest))&&!layoutDestination(nearest).problem;
+    const target=nested?nearest:document.body;
+    plan=planLayoutDrop({source:'@resource-new',sourceParent:null,target:layoutDestination(target),point,local:localLayout});
+    if(plan.ok){mode='flow';placement={x:0,y:0,flow:{target:plan.target,order:plan.order}};}
+   }else if(active&&key){
+    mode='apply';plan={ok:true,key,rect:rect(node),name:layoutName(node),side:'inside',layout:'只应用外观，不改变内容与位置'};
+   }else if(active&&!hit&&!scope){
+    const origin=frameFreeOrigin(null);
+    if(origin){mode='free';placement={x:Math.round(data.x-origin.x),y:Math.round(data.y-origin.y)};
+     plan={ok:true,key:'body',rect:{x:data.x,y:data.y,w:230,h:125},side:'inside',name:'自由内容框',layout:'以指针为左上角'};}
+   }
+   if(data.preview){drawLayoutDrop(plan,data.x,data.y);}
+   else{
+    drawLayoutDrop(null);if(mode==='apply')command('select',{key});
+    send('source-style-drop-target',{request:data.request,key:mode==='apply'?key:null,placement,mode});
+   }
    return;
   }
   if(action==='visual-mask-edit'){

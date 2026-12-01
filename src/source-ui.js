@@ -37,7 +37,7 @@ import {stageM5,m5NeedsPreviewReload,replaceComponentMasterArtwork,setHTMLPageGr
 import {createComponentMasterDraft,createPublicLayoutDraft,readComponentMasterArtwork} from './component-master-draft.js';
 import {stableStructureSelector} from './native-dom-reparent.js';
 import {mountGuidedCreation} from './guided-creation.js';
-import {showGuidedTemplates} from './guided-templates.js';
+import {mountQuickStarter,showGuidedTemplates} from './guided-templates.js';
 import {planSiteTheme} from './site-design-theme.js';
 import {planSiteCursor} from './site-cursor.js';
 import {starterSiteFiles} from './site-style-defaults.js';
@@ -114,6 +114,7 @@ export function bindSourceEditor({saveCanvas,toast}){
  const homeUX=mountUXPrototypeHome(home);
  const covers=mountProjectCovers(home,async id=>validateSource(await readRecord('project:'+id)));
  let stopTargetFeedback=null;let project=null,session=null,selected=null,history=[],redo=[],loadTicket=0,switching=false,dirty=false,documentPhase='saved',queue=Promise.resolve(),timer,revision=0,workspace=null,paletteKeyHandler=null,undoClickHandler=null,designFlow=null,commandPalette=null,codeBaseline=null,pendingSelection=null;
+ let pendingDocumentTool=null;
  let authorityToken=null; // Confirmed M1 and JSON-backup forks use one CAS source authority.
  let m5Workbench=null,m6Publish=null,guidedCreation=null,activeMaster=null;
  const $=s=>dialog.querySelector(s),status=message=>{if($('#source-status')){$('#source-status').textContent=message;$('#source-status').title=message;}};
@@ -121,8 +122,11 @@ export function bindSourceEditor({saveCanvas,toast}){
  function updateDocumentBadge(){const element=$('#source-save-state');if(!element)return;
   if(activeMaster){
    element.dataset.state=activeMaster.unsaved?'dirty':'saved';
-   element.textContent=activeMaster.unsaved?'母版有未保存的修改':'编辑母版';
-   element.title='保存母版后更新已关联的实例';
+   element.textContent=activeMaster.unsaved?'母版草稿未保存':'母版 · 已保存版本';
+   element.title='保存母版后更新已关联的实例；返回网页不会同步草稿。';
+   const state=$('[data-master-draft-state]');
+   if(state){state.dataset.masterDraftState=activeMaster.unsaved?'dirty':'clean';state.textContent=activeMaster.unsaved?'草稿 · 未同步':'已保存版本';}
+   const discard=$('[data-master-discard]');if(discard)discard.hidden=!activeMaster.unsaved;
    return;
   }
   const context=describeDocumentStatus({phase:documentPhase,pendingSource:sourceHasDraft()});
@@ -345,7 +349,7 @@ export function bindSourceEditor({saveCanvas,toast}){
   document.body.append(picker);picker.showModal();
  }
 
- function changed(){if(activeMaster){activeMaster.unsaved=true;updateHistory();updateDocumentBadge();return;}revision++;dirty=true;documentState('dirty');clearTimeout(timer);timer=setTimeout(save,600);status('有未保存的修改');updateHistory();$('#source-undo').disabled=!history.length;$('#source-redo').disabled=!redo.length;}
+ function changed(){if(activeMaster){activeMaster.unsaved=history.length>0;updateHistory();updateDocumentBadge();return;}revision++;dirty=true;documentState('dirty');clearTimeout(timer);timer=setTimeout(save,600);status('有未保存的修改');updateHistory();$('#source-undo').disabled=!history.length;$('#source-redo').disabled=!redo.length;}
  function record(change,creation){change.label??=change.kind==='file'?'修改源文件 '+change.path:change.kind==='precision'?'调整参考线':'编辑网页对象';const at=Date.now(),merged=coalesceAdjustment(history.at(-1),change,{at,redoCount:redo.length});if(merged)history[history.length-1]=merged;else{history.push({...change,at});if(history.length>60)history.shift();}redo=[];changed();if(change.kind!=='precision')guidedCreation?.observe(change.path,creation);}
  function updateHistory(){const undo=$('#source-undo'),next=$('#source-redo');if(undo)undo.title='撤销 · '+(history.at(-1)?.label||'没有可撤销修改');if(next)next.title='重做 · '+(redo.at(-1)?.label||'没有可重做修改');const list=$('#source-history ol');const summary=$('#source-history>summary');if(summary)summary.textContent='历史'+(history.length?' '+history.length:'');if(list){list.replaceChildren();const recent=[...history].reverse().slice(0,20);for(const [offset,item] of recent.entries()){const index=history.length-1-offset,li=document.createElement('li'),label=document.createElement('span');label.textContent=item.label||'编辑网页对象';li.append(label);if(index<history.length-1){const back=document.createElement('button');back.type='button';back.dataset.historyIndex=String(index);back.textContent='回到此处';back.title='撤销到这次修改之后';li.append(back);}list.append(li);}if(!history.length)list.textContent='尚无修改';}if(undo)undo.disabled=!history.length;if(next)next.disabled=!redo.length;}
  async function release(){if(session){const old=session;session=null;await fetch('/api/source-project/'+old.id,{method:'DELETE'}).catch(()=>{});}}
@@ -422,12 +426,13 @@ export function bindSourceEditor({saveCanvas,toast}){
  async function blank(options={}){if(switching||!safeFlushCodeEditor().ok)return false;switching=true;dialog.inert=true;try{await workspace?.flush();if(project&&!await save())return false;await release();project={id:crypto.randomUUID(),name:'未命名网页',entry:'index.html',runScripts:false,patches:{},files:[{path:'index.html',data:encode(new TextEncoder().encode('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>未命名网页</title><style>html{height:100%}html,body{margin:0;min-height:100%;font-family:Arial,sans-serif;background:#fff}*{box-sizing:border-box}</style></head><body></body></html>'))}]};if(basicLayouts[options.layout]){
     project.name=basicLayouts[options.layout].name+'网页';
     project.files[0].data=encode(new TextEncoder().encode(decode(project.files[0].data).replace('<title>未命名网页</title>','<title>'+project.name+'</title>')));
-    project.patches[project.entry]=buildBasicLayout(options.layout,{name:project.name,palette:options.palette});
+    project.patches[project.entry]=buildBasicLayout(options.layout,{name:project.name,palette:options.palette,structure:!!options.structure});
    }
    project.files=starterSiteFiles(project);
    history=[];redo=[];revision++;await save();if(!dialog.open)dialog.showModal();workbench();return true;}finally{switching=false;dialog.inert=false;}}
- let overview=null;
+ let overview=null,openPreparedStyleBoard=null;
  function workbench(){
+  pendingDocumentTool=null;
   const masterDocuments=new Map();
   let websiteDocument=null,changingDocument=false;
   overview?.close();overview=null;
@@ -854,6 +859,15 @@ export function bindSourceEditor({saveCanvas,toast}){
     if(action==='theme'&&project.entry!==project.editorStylePage)$('#source-style-board')?.click();
     if(action==='style-example')$('#source-style-example')?.click();
     if(action==='style-library')workspace?.showPanel('styles');
+    if(action==='style-edit'){
+     if(project.entry!==project.editorStylePage||!workspace)return false;
+     if(!selected){
+      const file=project.files.find(file=>file.path===project.entry);
+      if(file?.data!==styleBoardHTML(true))return false;
+      workspace.creationDispatch('select',{key:'#sample-primary'});
+     }
+     workspace.openGuideCategory('appearance');return true;
+    }
     if(action==='components')m5Workbench?.open();
     if(action==='appearance'||action==='interaction'){
      if($('#source-select-mode')?.checked===false)$('#source-preview-mode')?.click();
@@ -1714,12 +1728,12 @@ export function bindSourceEditor({saveCanvas,toast}){
    event.dataTransfer.setData(resourceMime,draggedResource.id);
    event.dataTransfer.effectAllowed='copy';
    layoutDropZone.dataset.resourceKind='style';
-   layoutDropZone.textContent='拖到要应用外观的对象';
+   layoutDropZone.textContent='拖到对象应用 · 空白处放置 · 按 Shift 流式插入';
    layoutDropZone.hidden=false;
   };
   stylePanel.addEventListener('dragstart',startStyleDrag);
   resourcePanel.addEventListener('dragstart',startStyleDrag);
-  const finishResourceDrag=()=>{draggedResource=null;layoutDropZone.hidden=true;layoutDropZone.removeAttribute('data-valid-drop');};
+  const finishResourceDrag=()=>{if(draggedResource?.kind==='style')workspace?.clearResourceDrop();draggedResource=null;layoutDropZone.hidden=true;layoutDropZone.removeAttribute('data-valid-drop');};
   resourcePanel.addEventListener('dragend',finishResourceDrag);
   stylePanel.addEventListener('dragend',finishResourceDrag);
   layoutDropZone.ondragover=event=>{
@@ -1728,6 +1742,7 @@ export function bindSourceEditor({saveCanvas,toast}){
    const point=workspace?.canvasDropPoint(event.clientX,event.clientY);
    event.dataTransfer.dropEffect=draggedResource.kind==='layout'||point?'copy':'none';
    layoutDropZone.toggleAttribute('data-valid-drop',!!point);
+   if(draggedResource.kind==='style'&&point)workspace?.previewStyleDrop(event.clientX,event.clientY,event.shiftKey);
    if(draggedResource.kind==='component'&&point){
     const canvas=$('#source-frame'),scale=canvas.getBoundingClientRect().width/canvas.offsetWidth;
     const box=layoutDropZone.getBoundingClientRect();
@@ -1745,7 +1760,7 @@ export function bindSourceEditor({saveCanvas,toast}){
    if(kind==='layout'){previewPublicLayout(path,id);return;}
    const point=workspace?.canvasDropPoint(event.clientX,event.clientY);
    if(!point)return;
-   if(kind==='style'){workspace.dropStyle(id,event.clientX,event.clientY);return;}
+   if(kind==='style'){workspace.dropStyle(id,event.clientX,event.clientY,event.shiftKey);return;}
    if(kind==='asset'){await workspace.insertAsset(id,point);return;}
    try{
     const {key}=await commitM5Change(independent?'放置独立结构副本':'放置共享组件',p=>addInstance(p,path,id,{...point,linked:!independent}));
@@ -1791,6 +1806,15 @@ export function bindSourceEditor({saveCanvas,toast}){
   returnToWebsite.type='button';returnToWebsite.textContent='返回网站';
   returnToWebsite.onclick=()=>void switchDocument(null);
   const masterImpact=document.createElement('span');
+  const masterDraftState=document.createElement('strong');
+  masterDraftState.dataset.masterDraftState='clean';
+  masterDraftState.setAttribute('aria-live','polite');
+  const discardMaster=document.createElement('button');
+  discardMaster.type='button';discardMaster.textContent='丢弃草稿';
+  discardMaster.dataset.masterDiscard='';discardMaster.hidden=true;
+  discardMaster.onclick=()=>void discardMasterDocument();
+  returnToWebsite.title='保留草稿标签，返回网页；不会同步未保存的修改。';
+  masterSave.title='将当前草稿作为一个项目操作保存并同步到引用实例。';
   const contentControls=document.createElement('details');
   contentControls.className='master-content-controls';
   contentControls.innerHTML='<summary>正文尺寸与边距</summary><div></div>';
@@ -1822,7 +1846,7 @@ export function bindSourceEditor({saveCanvas,toast}){
    if(name?.trim())void applyMasterDocument(name.trim());
   };
   contentControls.lastElementChild.append(saveVariant);
-  masterHeading.append(returnToWebsite,masterSave,masterImpact,contentControls);
+  masterHeading.append(returnToWebsite,masterSave,discardMaster,masterDraftState,masterImpact,contentControls);
   $('.source-header').prepend(masterHeading);
   function renderDocumentMatches(){
    const query=documentSearch.value.trim().toLocaleLowerCase();
@@ -1907,14 +1931,15 @@ export function bindSourceEditor({saveCanvas,toast}){
   }
   function activateDocument(draft){
    const departing=activeMaster||websiteDocument;
-   if(departing)Object.assign(departing,{history,redo});
+   if(departing)Object.assign(departing,{history,redo,tool:dialog.dataset.activeTool||'cursor'});
    if(draft){
-    if(!activeMaster)websiteDocument={project,history,redo};
+    if(!activeMaster)websiteDocument={project,history,redo,tool:dialog.dataset.activeTool||'cursor'};
     project=draft.branch;history=draft.history;redo=draft.redo;
    }else{
     ({project,history,redo}=websiteDocument);
    }
    activeMaster=draft;selected=null;
+   pendingDocumentTool={project,tool:(draft||websiteDocument)?.tool||'cursor'};
    pendingSelection=draft?{key:draft.key}:null;
    renderMasterDocuments();
    updateHistory();
@@ -1963,6 +1988,24 @@ export function bindSourceEditor({saveCanvas,toast}){
     await switchDocument(draft);
    }catch(error){onError(error);}
   }
+  async function discardMasterDocument(){
+   if(!activeMaster||changingDocument)return;
+   changingDocument=true;
+   try{
+    await workspace?.flush();
+    const draft=activeMaster,owner=websiteDocument.project,layout=!!draft.layoutId,id=draft.layoutId||draft.masterId;
+    if(!draft.unsaved&&!sourceHasDraft())return;
+    if(!confirm('丢弃「'+draft.name+'」的草稿？网页中的已保存版本不受影响。'))return;
+    const definition=masterDefinition(owner,id,layout);
+    if(!definition)throw Error('该母版已经从项目中移除');
+    const next=layout?createPublicLayoutDraft(owner,id):createComponentMasterDraft(owner,id);
+    Object.assign(draft,next,{sourceVersion:JSON.stringify(definition),history:[],redo:[],unsaved:false});
+    project=draft.branch;history=draft.history;redo=draft.redo;selected=null;
+    fileEditor(draft.page,{discard:true});renderMasterDocuments();updateHistory();
+    await refresh({preservePageView:false});
+    toast('已回到母版的已保存版本');
+   }catch(error){onError(error);}finally{changingDocument=false;}
+  }
   async function applyMasterDocument(variantName){
    if(!activeMaster||changingDocument)return;
    changingDocument=true;
@@ -1972,6 +2015,8 @@ export function bindSourceEditor({saveCanvas,toast}){
     const definition=masterDefinition(owner,draft.layoutId||draft.masterId,!!draft.layoutId);
     if(JSON.stringify(definition)!==draft.sourceVersion)
      throw Error('项目中的母版已变化，请重新打开母版后编辑');
+    if(sourceHasDraft()||history.some(change=>['m5','styles','file'].includes(change.kind)))
+     throw Error('母版只保存画布对象和正文区；源文件及项目资源请在网页文档修改。请撤销该项或丢弃草稿后重试。');
     const all=draft.branch.patches[draft.page],unassigned=new Set(Object.keys(all)),changes=[];
     for(const region of draft.regions||[draft]){
      const snapshot=region.baseline.element.kind==='snapshot';
@@ -2014,7 +2059,7 @@ export function bindSourceEditor({saveCanvas,toast}){
     draft.unsaved=false;
     activateDocument(null);
     if(changes.length||contentChanged)record({kind:'m5',label:variantName?'保存正文变体 '+variantName:'保存母版 '+draft.name,path:project.entry,before:transaction.before,after:transaction.after});
-    await save();
+    if(!await save()){await refresh();return;}
     await refresh();
     toast('母版已更新 · 同步 '+transaction.output+' 个实例');
    }catch(error){onError(error);}
@@ -2085,6 +2130,7 @@ export function bindSourceEditor({saveCanvas,toast}){
   sections.setAttribute('aria-label','编辑工作区');
   const styleBoardButton=document.createElement('button');styleBoardButton.type='button';styleBoardButton.id='source-style-board';styleBoardButton.textContent='网站样式';
   const webDesignButton=document.createElement('button');webDesignButton.type='button';webDesignButton.id='source-web-design';webDesignButton.textContent='网页设计';
+  openPreparedStyleBoard=async()=>{await switchWorkspace(true);await insertStyleBoardExample();};
   styleBoardButton.onclick=()=>void switchWorkspace(true);
   webDesignButton.onclick=()=>void switchWorkspace(false);
   sections.append(styleBoardButton,webDesignButton);
@@ -2339,7 +2385,7 @@ export function bindSourceEditor({saveCanvas,toast}){
   if(d.type==='source-interaction-checked'){if(d.page===project.entry&&$('#source-select-mode')?.checked===false)guidedCreation?.note('interaction',d.key);return;}
   if(d?.type==='source-selection'){guidedCreation?.coachViewport(d);designFlow?.updateCount(d.selected?.length||0);const capture=$('#source-style-capture');if(capture)capture.disabled=true;}
   if(d?.type==='source-selection'&&(d.selected.length!==1||d.selected[0].startsWith('@group:'))){selected=null;$('#source-properties').hidden=true;}
-  if(d?.type==='source-ready'){$('#source-frame').dataset.previewReady='true';m5Workbench?.refresh();updateDocumentBadge();send({type:'source-mode',selecting:$('#source-select-mode').checked});send({type:'canvas-command',action:'site-cursor',active:siteCursorOnCanvas});if(pendingSelection){send({type:'canvas-command',action:'select',...pendingSelection});pendingSelection=null;}const unresolved=project.bindingDiagnostics?.[project.entry]?.unresolved||[];status(unresolved.length?`⚠ ${unresolved.length} 个对象绑定需检查，未自动匹配`:dirty?'有未保存的修改':'已保存到本地 · 可继续编辑');$('#source-resources')?.remove();guidedCreation?.resume();}
+  if(d?.type==='source-ready'){$('#source-frame').dataset.previewReady='true';m5Workbench?.refresh();updateDocumentBadge();send({type:'source-mode',selecting:$('#source-select-mode').checked});send({type:'canvas-command',action:'site-cursor',active:siteCursorOnCanvas});if(pendingDocumentTool?.project===project){const {tool}=pendingDocumentTool;pendingDocumentTool=null;if([...dialog.querySelectorAll('[data-dom-tool]')].some(button=>button.dataset.domTool===tool))send({type:'canvas-command',action:'tool',tool});}if(pendingSelection){send({type:'canvas-command',action:'select',...pendingSelection});pendingSelection=null;}const unresolved=project.bindingDiagnostics?.[project.entry]?.unresolved||[];status(unresolved.length?`⚠ ${unresolved.length} 个对象绑定需检查，未自动匹配`:dirty?'有未保存的修改':'已保存到本地 · 可继续编辑');$('#source-resources')?.remove();guidedCreation?.resume();}
   if(d?.type==='source-resources'&&Array.isArray(d.missing)){
    let list=$('#source-resources');if(!list){list=document.createElement('details');list.id='source-resources';list.innerHTML='<summary>资源加载诊断</summary><ul></ul>';$('.source-inspector').append(list);}const ul=list.querySelector('ul');ul.replaceChildren();for(const path of d.missing.slice(0,50)){const li=document.createElement('li');li.textContent=String(path).slice(0,500);ul.append(li);}
   }
@@ -2731,7 +2777,7 @@ export function bindSourceEditor({saveCanvas,toast}){
 <h1 style="margin:0 0 16px;font-size:32px">网站样式练习</h1>
 <section id="sample-frame" style="border:1px solid #a0a9a0;border-radius:12px;padding:18px;background:#f0f3ed;margin-bottom:16px">
  <header id="sample-heading" style="color:#2b4336"><h2 style="margin:0;font-size:21px">组件与操作</h2></header>
- <p id="sample-copy">选择内容框或按钮，把需要复用的外观保存为样式。</p>
+ <p id="sample-copy">先选一个框或按钮，试着改填充或文字。满意后再保存为可复用的外观。</p>
  <button id="sample-primary" type="button" style="background:#2b4336;color:#fff;border:1px solid #2b4336;border-radius:5px;padding:8px 14px">主按钮</button>
  <button id="sample-secondary" type="button" style="background:#fff;color:#2b4336;border:1px solid #a0a9a0;border-radius:5px;padding:8px 14px">次按钮</button>
 </section>
@@ -2790,7 +2836,11 @@ export function bindSourceEditor({saveCanvas,toast}){
  }
  const guidedStart=home.querySelector('#home-guided');
  const templateStart=document.createElement('button');
- templateStart.id='home-guided-template';templateStart.type='button';templateStart.textContent='从模板开始';guidedStart.after(templateStart);
+ templateStart.id='home-guided-template';templateStart.type='button';templateStart.textContent='浏览布局与完整模板';guidedStart.after(templateStart);
+ mountQuickStarter(home,{
+  onLayout:async layout=>{try{if(await blank({layout,structure:true}))guidedCreation?.startSiteFromLayout({}, {direct:true});}catch(error){onError(error);}},
+  onStyles:async()=>{try{if(await blank()){guidedCreation?.start(undefined,undefined,true);await openPreparedStyleBoard?.();}}catch(error){onError(error);}}
+ });
  const startGuided=async (template,palette)=>{if(await blank())guidedCreation?.start(template,palette,true);};
  templateStart.onclick=async()=>{
   try{

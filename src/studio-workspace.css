@@ -604,3 +604,13 @@
 @media(max-width:730px){
  #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-controls:not([hidden]){grid-template-columns:64px minmax(0,1fr)}
 }
+
+/* The existing gradient editor gains a scoped live-preview transaction on the UI Kit canvas. */
+.style-gradient-actions{display:flex;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line,#4c4c4c);margin-bottom:8px}
+.style-gradient-actions small{flex:1;line-height:1.4}
+.gradient-container[data-style-gradient-draft] #dom-apply-gradient{display:none}
+
+/* Draft and published master document states use the neutral workspace palette. */
+#source-workbench .master-document-heading [data-master-draft-state]{color:var(--work-secondary);border:1px solid var(--work-border,#4a4a4a);border-radius:3px;font-size:12px;white-space:nowrap;padding:2px 6px}
+#source-workbench .master-document-heading [data-master-draft-state=dirty]{color:#e0c29a;border-color:#725f49}
+#source-workbench [data-resource-original][aria-pressed=true]{outline:1px solid var(--work-secondary,#b9b9b9);outline-offset:-1px}

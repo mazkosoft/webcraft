@@ -2,7 +2,7 @@ import {ordinaryTaskActions,taskbarPosition,scalarRadius} from './ux-control-mod
 import {gradientPaint} from './gradient-data.js';
 import {quickFieldsFor} from './quick-properties.js';
 /** Shortcuts delegate to the existing property inputs, sharing validation and undo. */
-export function createContextProperties({root,before,getState,command,openLayout,openAppearance,openText,openComponent,editPublicOriginal,editInteractionPaint,splitFrame,canSplit,canMerge,openGradient,reverseGradient,quickStyle,openCanvasGradient}){
+export function createContextProperties({root,before,getState,command,openLayout,openAppearance,openText,openComponent,editPublicOriginal,editInteractionPaint,openVisualGradient,openVisualEffects,openVisualType,openVisualAppearance,splitFrame,canSplit,canMerge,openGradient,reverseGradient,quickStyle,openCanvasGradient}){
  const element=document.createElement('section');element.className='context-quickbar';element.setAttribute('aria-label','所选对象快捷属性');
  const specs=[['x','X','[data-dom-prop=x]'],['y','Y','[data-dom-prop=y]'],['w','宽','[data-dom-prop=w]'],['h','高','[data-dom-prop=h]'],['opacity','不透明度','[data-css=opacity]'],['font-size','字号','[data-css=font-size]'],['font-family','字体','[data-css=font-family]'],['radius','圆角','[data-css=border-radius]'],['sides','边数','#shape-sides'],['layout-x','横距','[data-layout-input=column-gap]'],['layout-y','纵距','[data-layout-input=row-gap]'],['gradient-angle','角度','[data-grad-geometry=angle]'],['image-x','图片X','[data-mask-field=x]'],['image-y','图片Y','[data-mask-field=y]'],['image-scale','图片缩放','[data-mask-field=scale]']];
  const status=document.createElement('div');status.className='context-target';status.setAttribute('role','status');element.append(status);
@@ -43,6 +43,14 @@ export function createContextProperties({root,before,getState,command,openLayout
  const taskPaint=taskButton('paint','填充','打开已有填充编辑器',()=>paint.click());
  const taskText=taskButton('text','文字','打开文字与段落属性',()=>openText());
  const taskTextPaint=taskButton('text-color','文字颜色','打开文字颜色选择器',()=>textPaint.click());
+ const kitActions=[
+  taskButton('kit-appearance','外观','填写颜色、描边和圆角',()=>available()?openPalette(kitActions[0]):openVisualAppearance()),
+  taskButton('kit-gradient','渐变','打开可视渐变窗口，可增加和移动色标',()=>openVisualGradient()),
+  taskButton('kit-effects','ƒx','打开图层效果专业窗口',()=>openVisualEffects()),
+  taskButton('kit-text','字符','打开字符和段落专业窗口',()=>openVisualType())
+ ];
+ kitActions.forEach((b,i)=>b.setAttribute('aria-label',['打开外观编辑','打开可视渐变','打开图层效果','打开字符和段落'][i]));
+
  const taskModes=document.createElement('div');taskModes.className='ux-task-modes';
  const modes=new Map();
  for(const [mode,title] of [['row','横向排列'],['column','纵向排列'],['grid','网格排列']]){
@@ -236,7 +244,7 @@ export function createContextProperties({root,before,getState,command,openLayout
   else if(el.matches('[data-palette-radius]')&&el.value.trim()!==''&&Number.isFinite(Number(el.value)))applyQuick({'border-radius':Math.max(0,Math.min(500,Number(el.value)))+(el.dataset.radiusUnit||'px')});
   refreshPalette();
  });
- const dismissPalette=e=>{if(!palette.hidden&&!palette.contains(e.target)&&!paint.contains(e.target)&&!look.contains(e.target)&&!taskLook.contains(e.target))closePalette();};
+ const dismissPalette=e=>{if(!palette.hidden&&!palette.contains(e.target)&&!paint.contains(e.target)&&!look.contains(e.target)&&!taskLook.contains(e.target)&&!kitActions[0].contains(e.target))closePalette();};
  const escapePalette=e=>{if(!palette.hidden&&e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();closePalette(true);}};
  document.addEventListener('pointerdown',dismissPalette,true);window.addEventListener('keydown',escapePalette,true);palette.addEventListener('keydown',escapePalette,true);
  function refresh(){const s=getState();if(!palette.hidden){if(!available(s)||paletteKey!==s.targetKey)closePalette();else refreshPalette();}const part=s.stateEditing?' / '+s.stateEditing+'外观':s.imageEditing?' / 图片内容':s.pathMode&&s.anchor?' / 锚点 '+(s.anchor.index+1):s.part?(' / '+(s.part==='before'?'前置外观':'后置外观')):'',name=s.count>1?`${s.count} 个对象`:s.name||'未选择对象',scope=s.shared?`共享样式 · 当前页 ${s.matches??'…'} 处`:s.count>1?'仅所选对象':'仅此对象',range=s.conditions?.length?s.conditions.join(' / '):s.local?{mobile:'≤480 px',tablet:'481–991 px',desktop:'≥992 px'}[s.breakpoint]:'全尺寸';
@@ -261,7 +269,9 @@ componentActions.hidden=!(s.component||s.raster)||s.count!==1||s.shared||!!s.par
   textPaint.style.setProperty('--quick-paint',textColor?.value||'transparent');
   anchorActions.hidden=!s.pathMode;for(const b of anchorActions.children){const source=root.querySelector('[data-anchor-action="'+b.dataset.quickAnchor+'"]');b.disabled=!s.anchor||!source||source.disabled;b.title=source?.title||'';}imageActions.hidden=!s.imageFill;for(const b of imageActions.children)b.setAttribute('aria-pressed',String((b.dataset.quickMask==='content')===!!s.imageEditing));look.hidden=!s.container||!!s.stateEditing||s.imageEditing||s.count!==1;gradientActions.hidden=!s.gradient||s.imageEditing||s.imageFill||!s.gradientMode;owner.hidden=!s.part;usage.hidden=!s.shared;scopeHost.hidden=!!s.stateEditing||!s.count&&!s.shared;scopeHost.querySelector('[data-edit-local]')?.setAttribute('title','仅修改画布上选中的对象');const scopeButton=scopeHost.querySelector('[data-instance-styles]');if(scopeButton){scopeButton.disabled=s.count!==1;scopeButton.title=s.count===1?'选择要一起修改的外观，使用此外观的对象会同步更新':'选择一个对象后编辑它的共享样式';}paint.title=s.stateEditing?'修改当前访客状态的背景颜色':'打开填充颜色；右键或长按打开外观快调';look.title=available(s)?'打开填充、描边和圆角快调，可切换详细外观':'在属性栏编辑外观';paint.textContent=s.stateEditing?'状态填充':s.paintTarget==='stroke'?'描边':'填充';layout.hidden=!!s.stateEditing||s.imageEditing||!!s.part||!!s.vector||!!s.nativeSVG||s.count!==1;paint.hidden=s.imageEditing||s.count!==1;paint.disabled=!!s.locked;const chip=root.querySelector(s.vector?'#dom-vector-fill':'[data-css=background-color]');paint.style.setProperty('--quick-paint',s.stateEditing?s.stateColor||'transparent':s.gradient?gradientPaint(s.gradient,30,20):chip?.value||'transparent');
   const special=!componentActions.hidden;
-  const actions=ordinaryTaskActions(s),ordinary=actions.length>0&&!special&&!narrow.matches&&!ordinaryHidden;
+  const kit=!!s.styleBoard&&!!s.htmlVisual&&s.count===1&&!special&&!s.locked&&!s.part&&!s.shared&&!s.stateEditing&&!s.imageEditing&&!ordinaryHidden;
+  for(const action of kitActions)action.hidden=!kit;
+  const actions=ordinaryTaskActions(s),ordinary=!kit&&actions.length>0&&!special&&!narrow.matches&&!ordinaryHidden;
   taskLook.hidden=!ordinary||!actions.includes('appearance');
   taskLayout.hidden=!ordinary||!actions.includes('layout')||layout.hidden||layout.disabled;
   taskPaint.hidden=!ordinary||!actions.includes('paint')||paint.hidden||paint.disabled;
@@ -270,9 +280,9 @@ componentActions.hidden=!(s.component||s.raster)||s.count!==1||s.shared||!!s.par
   taskModes.hidden=!ordinary||!actions.includes('layout');
   for(const [mode,b]of modes){const source=root.querySelector('[data-layout-edit=mode][data-value='+mode+']');b.disabled=!source||source.disabled;b.setAttribute('aria-pressed',String(source?.getAttribute('aria-pressed')==='true'));}
   const hasOrdinary=ordinary&&[taskLook,taskLayout,taskPaint,taskText,taskTextPaint].some(b=>!b.hidden);
-  taskShortcuts.hidden=!hasOrdinary;componentActions.dataset.uxOrdinary=String(hasOrdinary);
-  taskPin.hidden=taskHide.hidden=!hasOrdinary;showTask.hidden=!ordinaryHidden||!actions.length||narrow.matches;
-  componentActions.hidden=!(special||hasOrdinary);
+  taskShortcuts.hidden=!(hasOrdinary||kit);componentActions.dataset.uxOrdinary=String(hasOrdinary||kit);
+  taskPin.hidden=taskHide.hidden=!(hasOrdinary||kit);showTask.hidden=!ordinaryHidden||!actions.length||narrow.matches;
+  componentActions.hidden=!(special||hasOrdinary||kit);
   taskLook.setAttribute('aria-haspopup',available(s)?'dialog':'false');
   placeTaskbar(s);const width=availableWidth();placeScope(width);pack(s,width);
  }

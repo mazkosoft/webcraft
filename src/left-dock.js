@@ -6,7 +6,7 @@ import {namedSiteStyle} from './site-style-defaults.js';
 import {vectorSVG} from './drawing.js';
 import {m5MyLibraryKey,normalizeMyLibrary} from './m5-resource-pack.js';
 
-export function mountLeftDock({files,layers,styles,onShowStyles,onLeaveStyles,getProject,openResources,onPathPanel,applyNamedStyle,insertAsset,workspace}){
+export function mountLeftDock({files,layers,styles,onShowStyles,onLeaveStyles,getProject,openResources,openResourceOriginal,onPathPanel,applyNamedStyle,insertAsset,workspace}){
  const pages=document.createElement('div'),resources=document.createElement('div'),paths=document.createElement('div');
  paths.className='left-paths';
  resources.className='left-resources';
@@ -184,19 +184,32 @@ export function mountLeftDock({files,layers,styles,onShowStyles,onLeaveStyles,ge
   if(signature===resourceSignature)return;
   resourceSignature=signature;
   resourceSummary.textContent=independent?(entries.length?entries.length+' 个结构模板 · 拖入生成独立副本':'暂无结构模板。可从容器捕获可复用结构。'):entries.length||layouts.length||looks.length||assets.length?[looks.length+' 个外观',entries.length+' 个组件',layouts.length+' 个版式',assets.length+' 张图片'].join(' · '):query?'没有匹配的资源':'项目中还没有已保存的资源';
+  function originalCard(button,id,layout){
+   const label=button.textContent;
+   if(!openResourceOriginal)return;
+   button.setAttribute('aria-pressed','false');
+   button.onclick=event=>{
+    if(!event.detail){openResourceOriginal(id,layout);return;}
+    for(const card of components.querySelectorAll('[data-resource-original]'))card.setAttribute('aria-pressed',String(card===button));
+   };
+   button.ondblclick=event=>{event.preventDefault();openResourceOriginal(id,layout);};
+   button.dataset.resourceOriginal='';
+   button.title+='；双击或 Enter 编辑原版';
+   button.setAttribute('aria-label',label+' · 双击或 Enter 编辑原版');
+  }
   components.replaceChildren(...assets.map(item=>{const row=document.createElement('li'),button=document.createElement('button');button.type='button';button.title='图片素材 · 单击置入或拖入画布';button.draggable=true;button.dataset.assetDrag=item.asset.path;button.onclick=()=>insertAsset?.(item.asset.path);card(row,button,item);return row;}),...looks.map(item=>{const row=document.createElement('li'),button=document.createElement('button');button.type='button';button.title='外观 · 单击应用到选择对象，拖入画布选择目标';button.draggable=!item.rule.selector.includes('::');if(button.draggable)button.dataset.styleDrag=item.id;button.onclick=()=>applyNamedStyle?.(item.id);card(row,button,item);return row;}),...layouts.map(layout=>{
    const row=document.createElement('li'),button=document.createElement('button');
    button.type='button';button.textContent=layout.name;button.draggable=true;
    button.dataset.publicLayoutDrag=layout.id;
    button.title='公共版式 · 拖入页面画布';
-   button.onclick=()=>openResources();card(row,button,layout);return row;
+   button.onclick=()=>openResources();originalCard(button,layout.id,true);card(row,button,layout);return row;
   }),...entries.map(component=>{
    const row=document.createElement('li'),button=document.createElement('button');
    button.type='button';button.textContent=component.name;button.draggable=true;
    button.dataset.componentDrag=component.id;
    if(independent)button.dataset.componentPlacement='copy';
    button.title=independent?'结构模板 · 拖入生成独立副本，不会跟随母版':'共享组件 · 拖入画布放置关联实例';
-   button.onclick=()=>openResources(component.id);card(row,button,component);return row;
+   button.onclick=()=>openResources(component.id);originalCard(button,component.id,false);card(row,button,component);return row;
   }));
  }
  // These are the original live view elements, registered as independent windows.

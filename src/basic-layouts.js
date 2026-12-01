@@ -16,7 +16,7 @@ const content={
  主体内容:'用这一栏展开网站的主要内容。',目录:'把作品类别或章节放在这里。',辅助内容:'在这里放补充介绍、图像或链接。'
 };
 
-export function buildBasicLayout(id,{name='未命名网页',palette={},standalone=true}={}){
+export function buildBasicLayout(id,{name='未命名网页',palette={},standalone=true,structure=false}={}){
  const layout=basicLayouts[id];
  if(!layout)throw Error('所选基础布局不可用');
  const patches={};
@@ -29,24 +29,24 @@ export function buildBasicLayout(id,{name='未命名网页',palette={},standalon
  }
  const edge='clamp(20px, 5vw, 72px)',rhythm='clamp(16px, 3vw, 36px)';
  const bar={'padding-inline':edge,'padding-block':'20px',color:tones.ink,'font-family':tones.font};
- if(standalone)add('header','页头',undefined,{...bar,'background-color':tones.surface, 'border-bottom':'1px solid #d2d5da'},plain(name));
- const main=add('main','页面主体',undefined,{'padding-inline':edge,'padding-block':rhythm,'background-color':tones.surface,color:tones.ink,'font-family':tones.font});
- add('h1','页面标题',main,{margin:'0 0 12px','font-size':'clamp(2rem, 6vw, 4rem)','line-height':'1.08'},plain(name));
- add('p','页面介绍',main,{'margin':'0 0 24px','line-height':'1.6','max-width':'65ch'},plain('介绍这个页面，以及访客能在这里看到什么。'));
+ if(standalone)add('header','页头',undefined,{...bar,'background-color':tones.surface, 'border-bottom':'1px solid #d2d5da',...(structure?{'min-height':'68px'}:{})},structure?[]:plain(name));
+ const main=add('main','页面主体',undefined,{'padding-inline':edge,'padding-block':rhythm,...(structure?{}:{'background-color':tones.surface,color:tones.ink,'font-family':tones.font})});
+ if(!structure){add('h1','页面标题',main,{margin:'0 0 12px','font-size':'clamp(2rem, 6vw, 4rem)','line-height':'1.08'},plain(name));
+ add('p','页面介绍',main,{'margin':'0 0 24px','line-height':'1.6','max-width':'65ch'},plain('介绍这个页面，以及访客能在这里看到什么。'));}
  function section(label,columns,items){
-  const grid=add('section',label,main,{display:'grid','grid-template-columns':columns,gap:rhythm,'margin-bottom':rhythm});
+  const grid=add('section',label,main,{display:'grid','grid-template-columns':columns,gap:rhythm,'margin-bottom':rhythm,...(structure?{'max-width':'1200px','margin-inline':'auto'}:{})});
   patches[grid].variants={mobile:{css:{'grid-template-columns':'minmax(0, 1fr)'}}};
   if(['three','gallery'].includes(id))patches[grid].variants.tablet={css:{'grid-template-columns':'repeat(2, minmax(0, 1fr))'}};
   for(const [i,label] of items.entries()){
    const block=add('article',label,grid,{'border-radius':'4px',padding:'clamp(16px, 2.5vw, 32px)','min-height':id==='fullscreen'?'72vh':'144px','background-color':tones.accent});
    if(id==='magazine'&&i===0){patches[block].css['grid-row']='span 2';patches[block].variants={mobile:{css:{'grid-row':'auto'}}};}
-   add('h2',label,block,{margin:'0 0 10px','font-size':'1.25em'},plain(label));
-   add('p','说明',block,{margin:'0','line-height':'1.55'},plain(content[label]||'在这里加入自己的文字、链接或图片。'));
+   if(!structure){add('h2',label,block,{margin:'0 0 10px','font-size':'1.25em'},plain(label));
+   add('p','说明',block,{margin:'0','line-height':'1.55'},plain(content[label]||'在这里加入自己的文字、链接或图片。'));}
   }
  }
  if(id==='mixed'){section('开场',layout.columns,layout.items.slice(0,2));section('内容列表',layouts.three[2],layout.items.slice(2));}
  else section(layout.name+'布局',layout.columns,layout.items);
- if(standalone)add('footer','页脚',undefined,{...bar,'background-color':tones.accent},plain('联系与站点信息'));
+ if(standalone)add('footer','页脚',undefined,{...bar,'background-color':tones.accent,...(structure?{'min-height':'56px'}:{})},structure?[]:plain('联系与站点信息'));
  return patches;
 }
 

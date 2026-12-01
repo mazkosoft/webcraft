@@ -1,3 +1,4 @@
+@import url("./m5-resource-ui.css");
 /* Homepage Studio 0.42 — one workbench, one context toolbar, a neutral charcoal UI.
    Legacy tool geometry is preserved; repeated global task navigation has been removed. */
 #source-workbench {

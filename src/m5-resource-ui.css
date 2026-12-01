@@ -1,0 +1,18 @@
+/* Native M5 resource browser: small role-based additions, shared project and personal stores. */
+#source-workbench .m5-selection-tools{align-items:center;row-gap:6px}
+#source-workbench #m5-selection-count{font-size:11px;color:var(--s-muted,#bcbcbc);line-height:1.35}
+#source-workbench .m5-pack-review{margin:8px 0 15px;border:1px solid var(--s-line,#4f4f4f);border-radius:4px;background:var(--s-sunken,#232323);padding:12px}
+#source-workbench .m5-pack-review p{font-size:12px;margin:0;color:var(--s-text,#e8e8e8)}
+#source-workbench .m5-pack-review ul{list-style:none;margin:8px 0;padding:0;max-height:8em;overflow:auto;font-size:11px;color:var(--s-muted,#bcbcbc);overflow-wrap:anywhere}
+#source-workbench .m5-pack-review :is(.m5-toolbar){margin-bottom:0}
+#source-workbench .m5-library-row .m5-pick-asset{flex:0 0 auto;min-width:0;padding:3px}
+#source-workbench .m5-library-row.m5-resource-picked{border-color:var(--s-accent,#777);background:var(--s-raised,#303030)}
+#source-workbench .m5-library-row .m5-master-name{cursor:pointer}
+#source-workbench .m5-resource-thumbnail{width:52px;height:34px;flex:0 0 52px;display:inline-grid;place-items:center;overflow:hidden;box-sizing:border-box;background:var(--s-sunken,#232323);border:1px solid var(--s-line-soft,#484848);border-radius:4px}
+#source-workbench .m5-resource-thumbnail img{display:block;width:100%;height:100%;object-fit:contain}
+#source-workbench .m5-resource-thumb-swatch{display:grid;place-items:center;min-width:24px;min-height:16px;border:1px solid #a7a7a7;border-radius:3px;color:#e1e1e1;font-size:12px}
+#source-workbench .m5-resource-thumb-layout .m5-resource-thumb-swatch,#source-workbench .m5-resource-thumb-component .m5-resource-thumb-swatch{border:none}
+@media(max-width:650px){#source-workbench .m5-library-row:has(.m5-pick-asset){display:flex;gap:7px}#source-workbench .m5-library-row:has(.m5-resource-thumbnail) .m5-inline-actions{flex:1 0 100%}}
+#source-workbench .m5-website-look-note{margin:0;color:var(--s-muted,#bcbcbc);font-size:11px}
+#source-workbench .m5-library-dialog .m5-selection-tools{position:sticky;top:-18px;z-index:2;margin-top:0;padding:7px 0;background:var(--ui-panel,#242424);box-shadow:0 5px 8px rgba(0,0,0,.11)}
+@media(max-width:650px){#source-workbench .m5-library-dialog .m5-selection-tools{top:-12px}}

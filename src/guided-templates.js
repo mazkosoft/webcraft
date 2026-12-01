@@ -25,6 +25,37 @@ export const guidedTemplateContent=Object.freeze({
  editorial:['专题报道','编辑手记','栏目索引']
 });
 
+const quickStarts=[
+ ['single','单栏','作品或介绍，从上到下'],
+ ['two','双栏','图与文字等宽并排'],
+ ['sidebar','侧栏','目录在左，正文在右'],
+ ['gallery','作品网格','图片与卡片的集合']
+];
+function starterPreview(id,layout){
+ const preview=document.createElement('span');preview.className='guided-template-preview structure-template-preview';preview.dataset.template=id;preview.setAttribute('aria-hidden','true');
+ preview.style.setProperty('--layout-columns',layout.columns);
+ const bar=document.createElement('i'),grid=document.createElement('i'),foot=document.createElement('i');
+ bar.className='template-masthead';grid.className='template-contents';foot.className='template-footer';
+ for(const _ of layout.items)grid.append(document.createElement('i'));
+ preview.append(bar,grid,foot);return preview;
+}
+export function mountQuickStarter(home,{onLayout,onStyles}){
+ const intro=home.querySelector('.ux-intro');if(!intro)return;
+ const section=document.createElement('section');section.className='ux-quick-starter';section.setAttribute('aria-labelledby','quick-starter-title');
+ section.innerHTML='<div class="quick-starter-heading"><h2 id="quick-starter-title">从这里开始</h2><p>选一套结构直接编辑，或先设计自己的样式。</p></div><div class="quick-starter-grid" role="group" aria-label="选择起点"></div>';
+ const group=section.querySelector('.quick-starter-grid');
+ function choice(name,description,preview,run){
+  const button=document.createElement('button');button.type='button';button.className='quick-starter-card';
+  const copy=document.createElement('span');const title=document.createElement('strong');title.textContent=name;const note=document.createElement('small');note.textContent=description;
+  copy.append(title,note);button.append(preview,copy);button.onclick=run;group.append(button);return button;
+ }
+ for(const [id,name,description] of quickStarts)choice(name,description,starterPreview(id,basicLayouts[id]),()=>onLayout(id));
+ const preview=document.createElement('span');preview.className='quick-starter-kit';preview.setAttribute('aria-hidden','true');
+ for(const label of ['Aa','按钮','']){const tile=document.createElement('i');tile.textContent=label;preview.append(tile);}
+ choice('样式先行','先设计内容框与按钮',preview,onStyles).classList.add('quick-starter-style');
+ intro.after(section);
+}
+
 export function showGuidedTemplates({onChoose,onWebsite,websites=[]}){
  const dialog=document.createElement('dialog');dialog.className='guided-template-picker';
  dialog.setAttribute('aria-labelledby','guided-template-heading');
@@ -34,14 +65,8 @@ export function showGuidedTemplates({onChoose,onWebsite,websites=[]}){
  let tab='layout';
  for(const [id,look] of Object.entries(guidedPalettes))palette.add(new Option(look.name,id));
  for(const [id,layout] of Object.entries(basicLayouts)){
-  const label=document.createElement('label'),input=document.createElement('input'),preview=document.createElement('span'),name=document.createElement('strong'),description=document.createElement('small');
+  const label=document.createElement('label'),input=document.createElement('input'),preview=starterPreview(id,layout),name=document.createElement('strong'),description=document.createElement('small');
   input.type='radio';input.name='starter';input.value=id;input.checked=id==='single';
-  preview.className='guided-template-preview structure-template-preview';preview.dataset.template=id;preview.setAttribute('aria-hidden','true');
-  preview.style.setProperty('--layout-columns',layout.columns);
-  const bar=document.createElement('i'),grid=document.createElement('i'),foot=document.createElement('i');
-  bar.className='template-masthead';grid.className='template-contents';foot.className='template-footer';
-  for(const _ of layout.items){const item=document.createElement('i');grid.append(item);}
-  preview.append(bar,grid,foot);
   name.textContent=layout.name;description.textContent=layout.description;
   label.append(input,preview,name,description);options.append(label);
  }

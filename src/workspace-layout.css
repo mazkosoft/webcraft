@@ -20,3 +20,8 @@
   .workspace-layout .splitter-left {left:calc(var(--dock-tools,44px) + var(--m0-left-width) - 3px)}
   .workspace-layout .splitter-right {right:calc(var(--m0-right-width) - 3px)}
 }
+
+/* The inspector stays an ordinary tablist; each category also grips its real
+   window. Do not start a browser pan instead of a touch tear-out. */
+[data-dock-handle]{cursor:grab;touch-action:none}
+[data-dock-handle]:active{cursor:grabbing}

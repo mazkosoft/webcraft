@@ -15,7 +15,7 @@ const instructions={
 
 const siteInstructions={
  theme:['设计统一的内容框','在网站样式画板画框，或插入示例。选中框和主按钮，分别保存外观并选为默认。','打开样式画板'],
- appearance:['设计一个有识别度的板块','选中首个内容区，添加填充、渐变、圆角或阴影。选中其他内容仍可使用完整专业工具。','选择内容区并打开外观'],
+ appearance:['给内容区做一个自己的设计','选中首个内容区，添加填充、渐变、圆角或阴影。选中其他内容仍可使用完整专业工具。','选中内容区，打开外观'],
  components:['把重复的元素变成共享组件','创建一个共享导航或把选中图层设为主件。插入当前页，再创建关联页面。选中一个实例，只覆盖此处高度。','打开组件与资源'],
  responsive:['检查桌面、平板与手机','在响应式检查中切换宽度，查看哪些对象超出页面。需要局部调整时，可打开「仅当前宽度档」。','打开响应式检查'],
  interaction:['制作并测试一处交互','选中可编辑对象，添加悬停样式或点击行为。点击「测试交互」，在真实网页上操作。','打开交互属性'],
@@ -353,18 +353,20 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
  const planning=()=>planningPage===project()?.entry;
  const siteActive=()=>state()?.phase==='site'&&!!state().site;
  const styleActive=()=>state()?.phase==='styles';
- const styleTargets={'style-start':'#source-style-board','style-author':'#source-style-example:not([hidden]),[data-save-look]:not([hidden])','style-use':'#source-web-design'};
+ const styleTargets={'style-start':'#source-style-board','style-author':'#source-style-example:not([hidden]),[data-quick-paint],button[data-category=appearance]','style-use':'#source-web-design'};
  const styleReady=()=>{const defaults=siteStyleDefaults(project(),state()?.page);return !!(defaults.frame&&defaults.button&&defaults.frame!==starterSiteStyleNames.frame&&defaults.button!==starterSiteStyleNames.button);};
+ function showStyleAppearanceAction(visible){let action=$('[data-creation-style-edit]');if(!action){action=document.createElement('button');action.type='button';action.dataset.creationStyleEdit='';action.textContent='打开外观';action.onclick=()=>{const opened=openSiteAction?.('style-edit',state());feedback(opened?'先改填充、边框或圆角，再保存需要复用的外观。':'先在画布上选一个要调整的框或按钮。');};primary.before(action);}action.hidden=!visible;}
  function renderStyleIntro(){
   const onBoard=project().entry===project().editorStylePage;
   const step=!onBoard?'style-start':styleReady()?'style-use':'style-author';
   showStep(step);showIntent(step);
   const hasExample=root.querySelector('#source-style-example:not([hidden])');
   const messages={
-   'style-start':['先设计网站的内容框','打开样式画板，画一个框或从现成的示例开始。','打开样式画板'],
-   'style-author':['保存框和主按钮的外观','选中框或按钮，点「保存当前外观」，保存后设为对应的默认外观。',hasExample?'插入示例框':'打开样式库'],
+   'style-start':['先做一套自己的样式','选样式画板开始设计，也可以先搭页面版式。','打开样式画板'],
+   'style-author':hasExample?['从画布设计框和按钮','先插入可编辑示例，也可直接用画框工具。选中对象后试一次填充或描边。','插入示例框']:['先设计，再保存','在画布上选框或按钮，改填充、描边或圆角。满意后再保存默认外观。','打开样式库'],
    'style-use':['回到网页，画出带外观的框','新建的框和主按钮会自动使用刚才保存的外观。','返回网页设计']
   };
+  showStyleAppearanceAction(step==='style-author'&&!hasExample);
   const [title,copy,go]=messages[step];
   $('[data-creation-progress]').textContent='网站样式';
   $('[data-creation-title]').textContent=title;instruction.textContent=copy;
@@ -440,6 +442,7 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
   resumeButton.hidden=!panel.hidden||s?.mode!=='paused';
   resumeButton.title=siteActive()?'回到网站创作':styleActive()?'回到网站样式':'回到版式规划';
   instruction.textContent='';
+  showStyleAppearanceAction(false);
   phonePreview.hidden=true;deviceChecks.hidden=testPreview.hidden=deliveryStatus.hidden=true;
   panel.setAttribute('aria-label',standalone?'版式规划':'引导创作');
   $('[data-creation-nested]').hidden=!standalone;
@@ -494,10 +497,13 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
   if(!state()||state().page!==p.entry&&!siteActive()&&!styleActive())write({...createGuideProgress(p.entry),...(styles&&!template?{phase:'styles'}:{}),...(template&&template!=='blank'&&Object.hasOwn(guidedTemplates,template)?{template,...(palette&&Object.hasOwn(guidedPalettes,palette)?{palette}:{})}:{})});
   setMode('active');$('[data-creation-title]').focus({preventScroll:true});
  }
- function startSiteFromLayout(diy={}){
+ function startSiteFromLayout(diy={}, {direct=false}={}){
   const p=project();if(!p)return;
-  const region=Object.entries(p.patches?.[p.entry]||{}).find(([,patch])=>['main','section','article'].includes(patch.element?.snapshot?.tag))?.[0];
-  write({...createGuideProgress(p.entry),region,phase:'site',site:createSiteGuide(),diy});
+  const entries=Object.entries(p.patches?.[p.entry]||{});
+  const region=entries.find(([,patch])=>patch.element?.snapshot?.tag==='main')?.[0]||entries.find(([,patch])=>['section','article'].includes(patch.element?.snapshot?.tag))?.[0];
+  const site=createSiteGuide();
+  if(direct){site.index=1;site.skipped=['theme'];}
+  write({...createGuideProgress(p.entry),region,phase:'site',site,diy});
   start();
  }
  function exitPlanning(){

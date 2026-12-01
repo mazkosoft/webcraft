@@ -1,0 +1,71 @@
+name: Webcraft unified UX candidate
+on:
+  push:
+    branches: ['feat/webcraft-unified-ux-candidate']
+permissions:
+  contents: read
+jobs:
+  unit-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run build
+      - run: npm test
+  targeted-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Playwright for QA only
+        run: |
+          npm install --no-save --package-lock=false playwright jszip
+          npx playwright --version
+          if ! command -v google-chrome >/dev/null; then npx playwright install --with-deps chrome; fi
+      - name: Current targeted Chrome suites
+        env:
+          STUDIO_SUITES: ux05-docking,v3-left-dock,p2-style-visual,p2-style-drop,unified-onboarding,night-resource-sharing,night-visual-chrome,professional-rail-gesture,ux-master-return
+          WEBCRAFT_CHANNEL: chrome
+        run: npm run test:e2e
+      - name: Save QA evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: webcraft-targeted-${{ github.sha }}
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+  full-windows-workbench:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Locate installed Chrome and Edge
+        shell: pwsh
+        run: |
+          $chrome = @("$env:ProgramFiles\Google\Chrome\Application\chrome.exe", "${env:ProgramFiles(x86)}\Google\Chrome\Application\chrome.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (!$chrome -or !$edge) { throw 'Installed Chrome and Edge executables are required for full acceptance.' }
+          "WEBCRAFT_CHROME=$chrome" >> $env:GITHUB_ENV
+          "WEBCRAFT_EDGE=$edge" >> $env:GITHUB_ENV
+      - name: Full workbench GUI on both browsers
+        env:
+          WEBCRAFT_GUI_OUTPUT: test-results/full-windows
+        run: npm run test:e2e
+      - name: Preserve GUI reports and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: webcraft-full-windows-${{ github.sha }}
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 14
