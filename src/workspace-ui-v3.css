@@ -120,7 +120,7 @@
 #source-workbench [data-panel=layers] .dom-file-details{flex:none;margin:0 6px 4px;max-height:35%;overflow:auto}
 #source-workbench [data-panel=layers] .dom-file-details>summary{font-size:11px;color:#aaa;padding:4px 0;cursor:pointer}
 /* Right inspector: short tab bar, stable geometry first, compact visual fields. */
-#source-workbench .source-inspector{position:relative;box-sizing:border-box;padding:0 9px 12px;scrollbar-width:thin;background:var(--work-dock)}
+#source-workbench .source-inspector{position:relative;box-sizing:border-box;padding:0 9px 12px;scrollbar-width:thin;background:var(--work-dock);container:inspector-body / inline-size}
 /* The category strip is 34px tall. Keep focused/revealed controls out
    from underneath it when the properties pane scrolls. */
 #source-workbench .source-inspector:has(>.inspector-category-tabs){scroll-padding-block-start:36px}
@@ -151,32 +151,32 @@
 #source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields{
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--work-step) 6px;margin:0;
 }
-#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields>label:has(input[type=number]){
+#source-workbench :is(.source-inspector,.professional-inspector) :is(.transform-parameters>.dom-fields,.transform-rotation)>label:has(input[type=number]){
  display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:3px;position:relative;
  box-sizing:border-box;min-width:0;min-height:var(--work-control);height:var(--work-control);
  padding:0 5px;margin:0;border:0;border-radius:var(--work-radius);box-shadow:inset 0 0 0 1px var(--work-field-line);
  background:var(--work-field);color:var(--work-text);
 }
-#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields>label:has(input[type=number]):hover{
+#source-workbench :is(.source-inspector,.professional-inspector) :is(.transform-parameters>.dom-fields,.transform-rotation)>label:has(input[type=number]):hover{
  box-shadow:inset 0 0 0 1px var(--work-field-hover);
 }
-#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields>label:has(input:focus){
+#source-workbench :is(.source-inspector,.professional-inspector) :is(.transform-parameters>.dom-fields,.transform-rotation)>label:has(input:focus){
  box-shadow:inset 0 0 0 1px var(--work-outline);background:var(--work-field-active);
 }
-#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields>label:has(input[type=number])>.numeric-caption{
+#source-workbench :is(.source-inspector,.professional-inspector) :is(.transform-parameters>.dom-fields,.transform-rotation)>label:has(input[type=number])>.numeric-caption{
  grid-area:1/1;position:static;z-index:auto;height:auto;line-height:var(--chrome-line);padding:0;
  color:var(--work-secondary);font-size:var(--chrome-meta);white-space:nowrap;
 }
-#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields>label:has(input[type=number])>.scrub-mark{display:none}
-#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields>label:has(input[type=number])>input{
+#source-workbench :is(.source-inspector,.professional-inspector) :is(.transform-parameters>.dom-fields,.transform-rotation)>label:has(input[type=number])>.scrub-mark{display:none}
+#source-workbench :is(.source-inspector,.professional-inspector) :is(.transform-parameters>.dom-fields,.transform-rotation)>label:has(input[type=number])>input{
  grid-area:1/2;box-sizing:border-box;width:100%;min-width:0;height:100%;min-height:0;
  background:transparent;border:0;border-radius:0;box-shadow:none;padding:0!important;
  text-align:right;font-size:var(--chrome-text);line-height:var(--chrome-line);color:var(--work-text);font-variant-numeric:tabular-nums;
  appearance:textfield;
 }
-#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields>label:has(input[type=number])>input:focus-visible{outline:none}
+#source-workbench :is(.source-inspector,.professional-inspector) :is(.transform-parameters>.dom-fields,.transform-rotation)>label:has(input[type=number])>input:focus-visible{outline:none}
 #source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields>label:has(input[data-dom-prop=rotation]){grid-column:1/-1}
-#source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields .field-unit{
+#source-workbench :is(.source-inspector,.professional-inspector) :is(.transform-parameters>.dom-fields,.transform-rotation) .field-unit{
  grid-area:1/3;position:static;transform:none;width:auto;right:auto;top:auto;line-height:var(--chrome-line);
  font-size:var(--chrome-meta);color:var(--work-secondary);white-space:nowrap;
 }
@@ -214,7 +214,7 @@
  text-align:right;appearance:textfield;background:transparent;border:0;border-radius:0;box-shadow:none;padding:0!important;
 }
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-corner-diagram>label:has(>input[type=number])>.field-unit{
- position:static;grid-area:1/2;transform:none;min-width:0;width:auto;padding-inline:0;font-size:10px;white-space:nowrap;
+ position:static;grid-area:1/2;transform:none;min-width:max-content;width:auto;padding-inline:2px;font-size:var(--chrome-meta);white-space:nowrap;
 }
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-settings{gap:var(--work-step)}
 /* Short numeric fields span the full inspector under the color controls.
@@ -250,14 +250,14 @@
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-stroke-line select[data-css=border-style]{
  height:var(--work-control);min-height:var(--work-control);width:100%;min-width:0;
 }
-#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .local-background-disclosure>summary{
+#source-workbench :is(.source-inspector,.professional-inspector) .local-background-disclosure>summary{
  min-height:var(--work-control);display:flex;align-items:center;gap:var(--work-step);color:var(--work-secondary);cursor:pointer;
 }
-#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .local-background-disclosure>summary::before{
+#source-workbench :is(.source-inspector,.professional-inspector) .local-background-disclosure>summary::before{
  content:'▸';width:10px;flex:none;text-align:center;
 }
-#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .local-background-disclosure[open]>summary::before{content:'▾'}
-#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-background-count{
+#source-workbench :is(.source-inspector,.professional-inspector) .local-background-disclosure[open]>summary::before{content:'▾'}
+#source-workbench :is(.source-inspector,.professional-inspector) .ux-background-count{
  margin-inline-start:auto;font-size:var(--chrome-meta);color:var(--work-secondary);
 }
 #source-workbench :is(.source-inspector,.professional-inspector) .ux-corner-sample{height:43px;border:1.5px solid #a4a4a4;background:transparent}
@@ -269,6 +269,18 @@
 #source-workbench[data-editing-scope=instance]:not([data-style-document=true]) .source-inspector .style-edit-context > *{grid-column:1/-1}
 #source-workbench[data-editing-scope=instance]:not([data-style-document=true]) .source-inspector .style-edit-context > .edit-target-summary{grid-area:1/1;min-width:0;min-height:var(--work-control);padding-block:0;margin:0}
 #source-workbench[data-editing-scope=instance]:not([data-style-document=true]) .source-inspector .style-edit-context > .style-provenance-entry{grid-area:1/2;margin:0;min-height:var(--work-control)}
+#source-workbench[data-editing-scope=instance]:not([data-style-document=true]) .source-inspector .inspector-object-head{
+ gap:0 var(--work-gap);padding-block:2px var(--work-step);
+}
+#source-workbench[data-editing-scope=instance]:not([data-style-document=true]) .source-inspector .inspector-object-head>.selection-path{
+ grid-area:2/1;align-self:center;margin:0;padding:0;min-width:0;min-height:0;
+}
+#source-workbench[data-editing-scope=instance]:not([data-style-document=true]) .source-inspector .inspector-object-head>.inspector-target-kind{
+ grid-area:2/2;align-self:center;justify-self:end;margin:0;
+}
+#source-workbench[data-editing-scope=instance]:not([data-style-document=true]) .source-inspector .inspector-object-head>.edit-target-summary{
+ border:0;align-content:center;font-weight:550;
+}
 #source-workbench[data-editing-scope=instance]:not([data-style-document=true]) .source-inspector .style-edit-context:not(:has(.style-appearance-sources>*)) .style-match-summary:empty{display:none}
 #source-workbench .source-inspector .module-reset{min-height:22px;margin:6px 0;color:#aaa}
 /* Actual canvas, not a decorative replica. */
@@ -371,15 +383,18 @@
 @container transform-panel (max-width:220px){
  #source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.dom-fields{grid-column:1/-1}
  #source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters .v3-reference-grid{grid-area:2/1;justify-self:start}
- #source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters .v3-transform-actions{grid-area:2/2;align-self:center;justify-content:flex-end}
+ #source-workbench :is(.source-inspector,.professional-inspector) .transform-parameters>.v3-transform-reference .v3-transform-actions{grid-area:2/2;align-self:center;justify-content:flex-end;width:105px}
 }
 #source-workbench .v3-transform-reference{display:flex;gap:var(--work-gap);align-items:center;margin:0 0 var(--work-step);padding:0}
 #source-workbench .v3-reference-grid{display:grid;grid-template-columns:repeat(3,var(--work-ref-edge));grid-template-rows:repeat(3,var(--work-ref-edge));gap:2px;flex:none;padding:2px;border:1px solid var(--work-line);border-radius:var(--work-radius)}
 #source-workbench :is(.source-inspector,.professional-inspector) .v3-reference-grid button[data-reference]{min-width:0;min-height:var(--work-ref-edge);width:var(--work-ref-edge);height:var(--work-ref-edge);padding:0;position:relative;border:1px solid #666;background:#292929;border-radius:1px}
 #source-workbench :is(.source-inspector,.professional-inspector) .v3-reference-grid button[data-reference][aria-pressed=true]{border-color:#ddd;background:#bdbdbd}
 #source-workbench .v3-reference-grid button:disabled{opacity:.4}
-#source-workbench .v3-transform-actions{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+#source-workbench .v3-transform-actions{display:flex;align-items:center;gap:var(--work-step);flex-wrap:wrap}
 #source-workbench .v3-transform-actions button{min-width:var(--work-control);min-height:var(--work-control);padding:0 6px}
+#source-workbench .transform-rotation{flex:1 1 92px;min-width:0;margin:0}
+#source-workbench .transform-rotation>label{width:100%}
+
 #source-workbench .v3-transform-actions button[aria-pressed=true]{background:var(--work-selected);border-color:var(--work-outline)}
 
 #source-workbench .resource-layout-preview{display:flex;flex-direction:column;align-items:stretch;gap:1px;width:92%;height:90%;overflow:hidden;background:#eee;padding:2px;box-sizing:border-box}
@@ -447,7 +462,18 @@
 #source-workbench .professional-inspector .parameter-module.category-excluded{display:block}
 
 /* Independent base panels reuse the existing geometry and appearance controls. */
-#source-workbench .professional-inspector .object-appearance{margin:0 0 6px}
+#source-workbench :is(.source-inspector,.professional-inspector) .object-appearance{margin:0;padding:0;border:0}
+#source-workbench .source-inspector .inspector-appearance-detail:not([hidden]){
+ border-bottom:1px solid var(--work-line);margin:0;padding:0 5px;
+}
+#source-workbench .source-inspector .inspector-appearance-detail>summary{
+ min-height:var(--work-control);align-content:center;color:var(--work-secondary);font-size:var(--chrome-meta);cursor:pointer;
+}
+#source-workbench .source-inspector .inspector-appearance-detail>summary:focus-visible{outline:1px solid var(--work-outline)}
+#source-workbench .source-inspector .inspector-appearance-detail .object-appearance>header{display:none}
+#source-workbench .professional-inspector[data-professional=appearance] .object-appearance>header{
+ border-top:1px solid var(--work-line);font-size:var(--chrome-text);font-weight:550;margin-top:var(--work-step);padding-block:var(--work-gap);
+}
 
 /* Exact CSS is an optional local editor, not a new permanent property section. */
 #source-workbench label>button.field-unit.css-exact-trigger{pointer-events:auto!important;z-index:2;cursor:pointer;border:0;background:transparent;color:#b9b9b9;font-size:10px;padding:0 2px;width:auto;min-width:18px;min-height:16px;line-height:16px}
@@ -621,25 +647,39 @@
 #source-workbench .artboard-card[aria-pressed=true]{border-color:var(--work-outline)}
 #source-workbench .artboard-card[aria-pressed=true] > span:first-child{color:#fff;font-weight:600}
 
-/* Short desktop: show the shared radius next to the per-corner diagram.
-   Controls keep their normal hitboxes; only the vertical stacking changes. */
-@media(min-width:1100px) and (max-height:800px){
+/* Action icons stay keyboard-reachable in a narrow dock without taking
+   the title's full-width scan line until the user navigates to them. */
+@container inspector-body (max-width:229px){
+ #source-workbench .source-inspector .parameter-module>summary{
+  display:flex;flex-wrap:wrap;position:relative;height:auto;
+ }
+ #source-workbench .source-inspector .parameter-module>summary>span:nth-of-type(2){
+  flex:1 0 calc(100% - 24px);
+ }
+ #source-workbench .source-inspector .parameter-module>summary:not(:hover):not(:focus-within)>button{
+  position:absolute;inset-inline-end:0;clip-path:inset(50%);
+ }
+}
+
+/* A short group uses two tracks only when both numeric cells fit.
+   Very narrow docks keep the whole width for the four-corner diagram. */
+@container inspector-body (min-width:230px){
  #source-workbench .source-inspector[data-category=common] [data-module=effects] .ux-corner-controls:not([hidden]){
-  grid-template-columns:minmax(52px,1fr) minmax(0,2fr);align-items:center;
+  grid-template-columns:minmax(96px,1fr) minmax(0,1.8fr);align-items:center;
  }
  #source-workbench .source-inspector[data-category=common] [data-module=effects] .ux-radius-uniform:has([data-css=border-radius]){
-  grid-area:1/1;grid-template-columns:minmax(0,1fr) auto;
+  grid-area:1/1;grid-template-columns:minmax(0,1fr) auto auto;
   grid-template-rows:auto var(--work-control);column-gap:3px;
  }
- #source-workbench .source-inspector[data-category=common] [data-module=effects] .ux-radius-uniform > input{grid-area:2/1;min-width:0}
- #source-workbench .source-inspector[data-category=common] [data-module=effects] .ux-radius-uniform > .field-unit{grid-area:2/1;justify-self:end;right:4px}
- #source-workbench .source-inspector[data-category=common] [data-module=effects] .ux-radius-uniform > [data-parameter-source]{grid-area:2/2}
- #source-workbench .source-inspector[data-category=common] [data-module=effects] .ux-radius-uniform>.numeric-caption:first-child{
-  grid-column:1/-1;
- }
+ #source-workbench .source-inspector[data-category=common] [data-module=effects] .ux-radius-uniform>input[type=number]{grid-area:2/1;min-width:0;padding-inline:2px!important}
+ #source-workbench .source-inspector[data-category=common] [data-module=effects] .ux-radius-uniform>.field-unit{grid-area:2/2;position:static;transform:none;justify-self:end;min-width:max-content;width:auto;padding-inline:2px}
+ #source-workbench .source-inspector[data-category=common] [data-module=effects] .ux-radius-uniform>[data-parameter-source]{grid-area:2/3;min-width:0;padding-inline:4px}
+ #source-workbench .source-inspector[data-category=common] [data-module=effects] .ux-radius-uniform>.numeric-caption:first-child{grid-column:1/-1}
  #source-workbench .source-inspector[data-category=common] [data-module=effects] .ux-corner-diagram{
-  grid-area:1/2;column-gap:4px;grid-template-columns:minmax(0,1fr) minmax(22px,30px) minmax(0,1fr);
+  grid-area:1/2;column-gap:4px;grid-template-columns:minmax(0,1fr) minmax(28px,38px) minmax(0,1fr);
  }
+}
+@media(min-width:1100px) and (max-height:800px){
  #source-workbench .source-inspector[data-category=common][data-focus-kind=text] [data-module=type] label:has(>[data-css=font-family]){
   grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 6px;
  }

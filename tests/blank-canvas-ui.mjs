@@ -3071,7 +3071,7 @@ async function canvasCreate(tool,{drag=false}={}){
    return {name:field.getAttribute('aria-label'),height:b.height,
     grouped:a.bottom<=b.top+1&&b.bottom<=c.top+1,
     overflow:host.scrollWidth-host.clientWidth,
-    details:scope.querySelector('.local-background-disclosure > summary')?.textContent};
+    details:host.querySelector('.local-background-disclosure > summary')?.textContent};
   })()`);
   if(paint.name!=='描边线型'||paint.height!==28||!paint.grouped||paint.overflow>1||!/多层背景.*0 层/.test(paint.details))
    throw Error('1280px appearance inspector should preserve its compact grouped controls: '+JSON.stringify(paint));

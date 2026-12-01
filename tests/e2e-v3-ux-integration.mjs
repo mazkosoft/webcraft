@@ -200,7 +200,7 @@ try{
  // The native selector remains keyboard-editable, and Undo affects only it.
  const strokeLine=page.locator('.source-inspector .ux-stroke-line').locator('select');
  const paints=page.locator('.source-inspector [data-module=effects]');
- const localDetails=paints.locator('.local-background-disclosure');
+ const localDetails=page.locator('.source-inspector .local-background-disclosure');
  await strokeLine.focus();
  const position=await strokeLine.evaluate(el=>{
   const r=el.getBoundingClientRect(),y=r.top+r.height/2,x=r.left+r.width/2;
@@ -220,6 +220,8 @@ try{
  await waitStyle('#other','border-top-style',savedLine);
  assert.equal(await frame.locator('#other').evaluate(el=>getComputedStyle(el).borderTopRightRadius),'32px');
  await clickCanvas('#card');
+ const appearanceDetail=page.locator('.source-inspector .inspector-appearance-detail');
+ if(!await appearanceDetail.evaluate(el=>el.open))await appearanceDetail.locator(':scope>summary').click();
  const layers=localDetails.locator(':scope>summary');
  assert.equal(await layers.locator('.ux-background-count').textContent(),'0 层');
  await layers.click();
