@@ -1,0 +1,1370 @@
+{
+  "version": "151.0.7922.34",
+  "scenes": {
+    "1280-dock": {
+      "viewport": [
+        1280,
+        720
+      ],
+      "scale": 1,
+      "dpr": 1,
+      "scroll": [
+        0,
+        335,
+        335
+      ],
+      "host": {
+        "x": 999,
+        "y": 469.796875,
+        "w": 267,
+        "h": 418.96875,
+        "font": "12px",
+        "display": "grid",
+        "text": "文字颜色\n#284457\n来源\n字体\n来源\n字号\npx\n来源\n字重\n保持原样\n常规\n加粗\n默认\n常规\n加粗\n行距\nCSS\n字距\nCSS\n文字对齐\n保持原样\n左对齐\n居中\n右对齐\n默",
+        "hit": true
+      },
+      "module": {
+        "x": 994,
+        "y": 430.796875,
+        "w": 277,
+        "h": 471.96875,
+        "font": "12px",
+        "display": "block",
+        "text": "字符与段落\n重置\n?\n文字颜色\n#284457\n来源\n字体\n来源\n字号\npx\n来源\n字重\n保持原样\n常规\n加粗\n默认\n常规\n加粗\n行距\nCSS\n字距\nCSS\n文字对齐\n保持原样\n左",
+        "hit": true
+      },
+      "clip": {
+        "x": 945,
+        "y": 143,
+        "w": 335,
+        "h": 542,
+        "font": "12px",
+        "display": "block",
+        "text": "布局\n字符与段落\n图层效果\n交互与动画\n高级\n属性\n外观\n变换\nbrand\n样式详情\nmain\nbrand\n内容\n?\n文字内容\n\n应用文字 / 图片\n字符与段落\n重置\n?\n文字颜色",
+        "hit": true
+      },
+      "selectors": {
+        "[data-css=font-family]": {
+          "x": 999,
+          "y": 545.984375,
+          "w": 128.5,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        "[data-css=font-size]": {
+          "x": 1076,
+          "y": 614.984375,
+          "w": 149,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        "[data-exact-css=font-size]": {
+          "x": 1201,
+          "y": 614.984375,
+          "w": 18,
+          "h": 28,
+          "font": "10px",
+          "display": "flex",
+          "text": "px",
+          "hit": true
+        },
+        "[data-parameter-source=font-size]": {
+          "x": 1230,
+          "y": 614.984375,
+          "w": 36,
+          "h": 28,
+          "font": "11px",
+          "display": "flex",
+          "text": "来源",
+          "hit": true
+        },
+        "[data-css=line-height]": {
+          "x": 1076,
+          "y": 709.578125,
+          "w": 190,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": false
+        },
+        "[data-css=letter-spacing]": {
+          "x": 1076,
+          "y": 749.578125,
+          "w": 190,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": false
+        },
+        "[data-css=text-align]": {
+          "x": 999,
+          "y": 787.578125,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n左对齐\n居中\n右对齐",
+          "hit": false
+        },
+        "[data-css=text-decoration]": {
+          "x": 999,
+          "y": 842.171875,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n无\n下划线\n删除线",
+          "hit": false
+        }
+      },
+      "controls": [
+        {
+          "x": 999,
+          "y": 493.59375,
+          "w": 2,
+          "h": 2,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 1230,
+          "y": 489.390625,
+          "w": 36,
+          "h": 30,
+          "font": "11px",
+          "display": "flex",
+          "text": "来源",
+          "hit": true
+        },
+        {
+          "x": 999,
+          "y": 545.984375,
+          "w": 128.5,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        {
+          "x": 999,
+          "y": 576.984375,
+          "w": 128.5,
+          "h": 28,
+          "font": "11px",
+          "display": "flex",
+          "text": "来源",
+          "hit": true
+        },
+        {
+          "x": 1076,
+          "y": 614.984375,
+          "w": 149,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        {
+          "x": 1201,
+          "y": 614.984375,
+          "w": 18,
+          "h": 28,
+          "font": "10px",
+          "display": "flex",
+          "text": "px",
+          "hit": true
+        },
+        {
+          "x": 1230,
+          "y": 614.984375,
+          "w": 36,
+          "h": 28,
+          "font": "11px",
+          "display": "flex",
+          "text": "来源",
+          "hit": true
+        },
+        {
+          "x": 999,
+          "y": 652.984375,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n常规\n加粗",
+          "hit": false
+        },
+        {
+          "x": 1076,
+          "y": 709.578125,
+          "w": 190,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 1242,
+          "y": 709.578125,
+          "w": 18,
+          "h": 28,
+          "font": "10px",
+          "display": "flex",
+          "text": "CSS",
+          "hit": false
+        },
+        {
+          "x": 1076,
+          "y": 749.578125,
+          "w": 190,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 1242,
+          "y": 749.578125,
+          "w": 18,
+          "h": 28,
+          "font": "10px",
+          "display": "flex",
+          "text": "CSS",
+          "hit": false
+        },
+        {
+          "x": 999,
+          "y": 787.578125,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n左对齐\n居中\n右对齐",
+          "hit": false
+        },
+        {
+          "x": 999,
+          "y": 842.171875,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n无\n下划线\n删除线",
+          "hit": false
+        }
+      ],
+      "canvas": {
+        "x": 420,
+        "y": 234,
+        "width": 408,
+        "height": 55.203125
+      }
+    },
+    "249-dock": {
+      "viewport": [
+        1280,
+        720
+      ],
+      "scale": 1,
+      "dpr": 1,
+      "scroll": [
+        0,
+        249,
+        249
+      ],
+      "host": {
+        "x": 1085,
+        "y": 487.796875,
+        "w": 181,
+        "h": 447.96875,
+        "font": "12px",
+        "display": "grid",
+        "text": "文字颜色\n#284457\n来源\n字体\n来源\n字号\npx\n来源\n字重\n保持原样\n常规\n加粗\n默认\n常规\n加粗\n行距\nCSS\n字距\nCSS\n文字对齐\n保持原样\n左对齐\n居中\n右对齐\n默",
+        "hit": false
+      },
+      "module": {
+        "x": 1080,
+        "y": 439.796875,
+        "w": 191,
+        "h": 509.96875,
+        "font": "12px",
+        "display": "block",
+        "text": "字符与段落\n重置\n?\n文字颜色\n#284457\n来源\n字体\n来源\n字号\npx\n来源\n字重\n保持原样\n常规\n加粗\n默认\n常规\n加粗\n行距\nCSS\n字距\nCSS\n文字对齐\n保持原样\n左",
+        "hit": false
+      },
+      "clip": {
+        "x": 1031,
+        "y": 143,
+        "w": 249,
+        "h": 542,
+        "font": "12px",
+        "display": "block",
+        "text": "布局\n字符与段落\n图层效果\n交互与动画\n高级\n属性\n外观\n变换\nbrand\n样式详情\nmain\nbrand\n内容\n?\n文字内容\n\n应用文字 / 图片\n字符与段落\n重置\n?\n文字颜色",
+        "hit": true
+      },
+      "selectors": {
+        "[data-css=font-family]": {
+          "x": 1085,
+          "y": 563.984375,
+          "w": 85.5,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        "[data-css=font-size]": {
+          "x": 1162,
+          "y": 632.984375,
+          "w": 63,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        "[data-exact-css=font-size]": {
+          "x": 1201,
+          "y": 632.984375,
+          "w": 18,
+          "h": 28,
+          "font": "10px",
+          "display": "flex",
+          "text": "px",
+          "hit": true
+        },
+        "[data-parameter-source=font-size]": {
+          "x": 1230,
+          "y": 632.984375,
+          "w": 36,
+          "h": 28,
+          "font": "11px",
+          "display": "flex",
+          "text": "来源",
+          "hit": true
+        },
+        "[data-css=line-height]": {
+          "x": 1162,
+          "y": 756.578125,
+          "w": 104,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": false
+        },
+        "[data-css=letter-spacing]": {
+          "x": 1162,
+          "y": 796.578125,
+          "w": 104,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": false
+        },
+        "[data-css=text-align]": {
+          "x": 1085,
+          "y": 834.578125,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n左对齐\n居中\n右对齐",
+          "hit": false
+        },
+        "[data-css=text-decoration]": {
+          "x": 1085,
+          "y": 889.171875,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n无\n下划线\n删除线",
+          "hit": false
+        }
+      },
+      "controls": [
+        {
+          "x": 1085,
+          "y": 511.59375,
+          "w": 2,
+          "h": 2,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 1230,
+          "y": 507.390625,
+          "w": 36,
+          "h": 30,
+          "font": "11px",
+          "display": "flex",
+          "text": "来源",
+          "hit": true
+        },
+        {
+          "x": 1085,
+          "y": 563.984375,
+          "w": 85.5,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        {
+          "x": 1085,
+          "y": 594.984375,
+          "w": 85.5,
+          "h": 28,
+          "font": "11px",
+          "display": "flex",
+          "text": "来源",
+          "hit": true
+        },
+        {
+          "x": 1162,
+          "y": 632.984375,
+          "w": 63,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        {
+          "x": 1201,
+          "y": 632.984375,
+          "w": 18,
+          "h": 28,
+          "font": "10px",
+          "display": "flex",
+          "text": "px",
+          "hit": true
+        },
+        {
+          "x": 1230,
+          "y": 632.984375,
+          "w": 36,
+          "h": 28,
+          "font": "11px",
+          "display": "flex",
+          "text": "来源",
+          "hit": true
+        },
+        {
+          "x": 1085,
+          "y": 670.984375,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n常规\n加粗",
+          "hit": false
+        },
+        {
+          "x": 1162,
+          "y": 756.578125,
+          "w": 104,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 1242,
+          "y": 756.578125,
+          "w": 18,
+          "h": 28,
+          "font": "10px",
+          "display": "flex",
+          "text": "CSS",
+          "hit": false
+        },
+        {
+          "x": 1162,
+          "y": 796.578125,
+          "w": 104,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 1242,
+          "y": 796.578125,
+          "w": 18,
+          "h": 28,
+          "font": "10px",
+          "display": "flex",
+          "text": "CSS",
+          "hit": false
+        },
+        {
+          "x": 1085,
+          "y": 834.578125,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n左对齐\n居中\n右对齐",
+          "hit": false
+        },
+        {
+          "x": 1085,
+          "y": 889.171875,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n无\n下划线\n删除线",
+          "hit": false
+        }
+      ],
+      "canvas": {
+        "x": 432.546875,
+        "y": 212.390625,
+        "width": 468.90625,
+        "height": 63.4375
+      }
+    },
+    "floating": {
+      "viewport": [
+        1280,
+        720
+      ],
+      "scale": 1,
+      "dpr": 1,
+      "scroll": [
+        0,
+        318,
+        318
+      ],
+      "host": {
+        "x": 95,
+        "y": 246,
+        "w": 290,
+        "h": 418.96875,
+        "font": "12px",
+        "display": "grid",
+        "text": "文字颜色\n#284457\n来源\n字体\n来源\n字号\npx\n来源\n字重\n保持原样\n常规\n加粗\n默认\n常规\n加粗\n行距\nCSS\n字距\nCSS\n文字对齐\n保持原样\n左对齐\n居中\n右对齐\n默",
+        "hit": true
+      },
+      "module": {
+        "x": 90,
+        "y": 207,
+        "w": 300,
+        "h": 471.96875,
+        "font": "12px",
+        "display": "block",
+        "text": "字符与段落\n重置\n?\n文字颜色\n#284457\n来源\n字体\n来源\n字号\npx\n来源\n字重\n保持原样\n常规\n加粗\n默认\n常规\n加粗\n行距\nCSS\n字距\nCSS\n文字对齐\n保持原样\n左",
+        "hit": true
+      },
+      "clip": {
+        "x": 81,
+        "y": 201,
+        "w": 318,
+        "h": 328,
+        "font": "12px",
+        "display": "block",
+        "text": "字符与段落\n重置\n?\n文字颜色\n#284457\n来源\n字体\n来源\n字号\npx\n来源\n字重\n保持原样\n常规\n加粗\n默认\n常规\n加粗\n行距\nCSS\n字距\nCSS\n文字对齐\n保持原样\n左",
+        "hit": true
+      },
+      "selectors": {
+        "[data-css=font-family]": {
+          "x": 95,
+          "y": 322.1875,
+          "w": 140,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        "[data-css=font-size]": {
+          "x": 172,
+          "y": 391.1875,
+          "w": 167.984375,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        "[data-exact-css=font-size]": {
+          "x": 315.984375,
+          "y": 391.1875,
+          "w": 18,
+          "h": 28,
+          "font": "10px",
+          "display": "flex",
+          "text": "px",
+          "hit": true
+        },
+        "[data-parameter-source=font-size]": {
+          "x": 344.984375,
+          "y": 391.1875,
+          "w": 40.015625,
+          "h": 28,
+          "font": "13px",
+          "display": "flex",
+          "text": "来源",
+          "hit": true
+        },
+        "[data-css=line-height]": {
+          "x": 172,
+          "y": 485.78125,
+          "w": 213,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        "[data-css=letter-spacing]": {
+          "x": 172,
+          "y": 525.78125,
+          "w": 213,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": false
+        },
+        "[data-css=text-align]": {
+          "x": 95,
+          "y": 563.78125,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n左对齐\n居中\n右对齐",
+          "hit": false
+        },
+        "[data-css=text-decoration]": {
+          "x": 95,
+          "y": 618.375,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n无\n下划线\n删除线",
+          "hit": false
+        }
+      },
+      "controls": [
+        {
+          "x": 95,
+          "y": 269.796875,
+          "w": 36,
+          "h": 2,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 344.984375,
+          "y": 265.59375,
+          "w": 40.015625,
+          "h": 30,
+          "font": "13px",
+          "display": "flex",
+          "text": "来源",
+          "hit": true
+        },
+        {
+          "x": 95,
+          "y": 322.1875,
+          "w": 140,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        {
+          "x": 95,
+          "y": 353.1875,
+          "w": 140,
+          "h": 28,
+          "font": "13px",
+          "display": "flex",
+          "text": "来源",
+          "hit": true
+        },
+        {
+          "x": 172,
+          "y": 391.1875,
+          "w": 167.984375,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        {
+          "x": 315.984375,
+          "y": 391.1875,
+          "w": 18,
+          "h": 28,
+          "font": "10px",
+          "display": "flex",
+          "text": "px",
+          "hit": true
+        },
+        {
+          "x": 344.984375,
+          "y": 391.1875,
+          "w": 40.015625,
+          "h": 28,
+          "font": "13px",
+          "display": "flex",
+          "text": "来源",
+          "hit": true
+        },
+        {
+          "x": 95,
+          "y": 429.1875,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n常规\n加粗",
+          "hit": false
+        },
+        {
+          "x": 172,
+          "y": 485.78125,
+          "w": 213,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        {
+          "x": 361,
+          "y": 485.78125,
+          "w": 18,
+          "h": 28,
+          "font": "10px",
+          "display": "flex",
+          "text": "CSS",
+          "hit": true
+        },
+        {
+          "x": 172,
+          "y": 525.78125,
+          "w": 213,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 361,
+          "y": 525.78125,
+          "w": 18,
+          "h": 28,
+          "font": "10px",
+          "display": "flex",
+          "text": "CSS",
+          "hit": false
+        },
+        {
+          "x": 95,
+          "y": 563.78125,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n左对齐\n居中\n右对齐",
+          "hit": false
+        },
+        {
+          "x": 95,
+          "y": 618.375,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n无\n下划线\n删除线",
+          "hit": false
+        }
+      ],
+      "canvas": {
+        "x": 432.546875,
+        "y": 212.390625,
+        "width": 468.90625,
+        "height": 63.4375
+      }
+    },
+    "1440-dock": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "scale": 1,
+      "dpr": 1,
+      "scroll": [
+        0,
+        335,
+        335
+      ],
+      "host": {
+        "x": 1159,
+        "y": 469.796875,
+        "w": 267,
+        "h": 418.96875,
+        "font": "12px",
+        "display": "grid",
+        "text": "文字颜色\n#284457\n来源\n字体\n来源\n字号\npx\n来源\n字重\n保持原样\n常规\n加粗\n默认\n常规\n加粗\n行距\nCSS\n字距\nCSS\n文字对齐\n保持原样\n左对齐\n居中\n右对齐\n默",
+        "hit": true
+      },
+      "module": {
+        "x": 1154,
+        "y": 430.796875,
+        "w": 277,
+        "h": 471.96875,
+        "font": "12px",
+        "display": "block",
+        "text": "字符与段落\n重置\n?\n文字颜色\n#284457\n来源\n字体\n来源\n字号\npx\n来源\n字重\n保持原样\n常规\n加粗\n默认\n常规\n加粗\n行距\nCSS\n字距\nCSS\n文字对齐\n保持原样\n左",
+        "hit": true
+      },
+      "clip": {
+        "x": 1105,
+        "y": 143,
+        "w": 335,
+        "h": 722,
+        "font": "12px",
+        "display": "block",
+        "text": "布局\n字符与段落\n图层效果\n交互与动画\n高级\n属性\n外观\n变换\nbrand\n样式详情\nmain\nbrand\n内容\n?\n文字内容\n\n应用文字 / 图片\n字符与段落\n重置\n?\n文字颜色",
+        "hit": true
+      },
+      "selectors": {
+        "[data-css=font-family]": {
+          "x": 1159,
+          "y": 545.984375,
+          "w": 128.5,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        "[data-css=font-size]": {
+          "x": 1236,
+          "y": 614.984375,
+          "w": 149,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        "[data-exact-css=font-size]": {
+          "x": 1361,
+          "y": 614.984375,
+          "w": 18,
+          "h": 28,
+          "font": "10px",
+          "display": "flex",
+          "text": "px",
+          "hit": true
+        },
+        "[data-parameter-source=font-size]": {
+          "x": 1390,
+          "y": 614.984375,
+          "w": 36,
+          "h": 28,
+          "font": "11px",
+          "display": "flex",
+          "text": "来源",
+          "hit": true
+        },
+        "[data-css=line-height]": {
+          "x": 1236,
+          "y": 709.578125,
+          "w": 190,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        "[data-css=letter-spacing]": {
+          "x": 1236,
+          "y": 749.578125,
+          "w": 190,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        "[data-css=text-align]": {
+          "x": 1159,
+          "y": 787.578125,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n左对齐\n居中\n右对齐",
+          "hit": false
+        },
+        "[data-css=text-decoration]": {
+          "x": 1159,
+          "y": 842.171875,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n无\n下划线\n删除线",
+          "hit": false
+        }
+      },
+      "controls": [
+        {
+          "x": 1159,
+          "y": 493.59375,
+          "w": 2,
+          "h": 2,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 1390,
+          "y": 489.390625,
+          "w": 36,
+          "h": 30,
+          "font": "11px",
+          "display": "flex",
+          "text": "来源",
+          "hit": true
+        },
+        {
+          "x": 1159,
+          "y": 545.984375,
+          "w": 128.5,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        {
+          "x": 1159,
+          "y": 576.984375,
+          "w": 128.5,
+          "h": 28,
+          "font": "11px",
+          "display": "flex",
+          "text": "来源",
+          "hit": true
+        },
+        {
+          "x": 1236,
+          "y": 614.984375,
+          "w": 149,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        {
+          "x": 1361,
+          "y": 614.984375,
+          "w": 18,
+          "h": 28,
+          "font": "10px",
+          "display": "flex",
+          "text": "px",
+          "hit": true
+        },
+        {
+          "x": 1390,
+          "y": 614.984375,
+          "w": 36,
+          "h": 28,
+          "font": "11px",
+          "display": "flex",
+          "text": "来源",
+          "hit": true
+        },
+        {
+          "x": 1159,
+          "y": 652.984375,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n常规\n加粗",
+          "hit": false
+        },
+        {
+          "x": 1236,
+          "y": 709.578125,
+          "w": 190,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        {
+          "x": 1402,
+          "y": 709.578125,
+          "w": 18,
+          "h": 28,
+          "font": "10px",
+          "display": "flex",
+          "text": "CSS",
+          "hit": true
+        },
+        {
+          "x": 1236,
+          "y": 749.578125,
+          "w": 190,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        {
+          "x": 1402,
+          "y": 749.578125,
+          "w": 18,
+          "h": 28,
+          "font": "10px",
+          "display": "flex",
+          "text": "CSS",
+          "hit": true
+        },
+        {
+          "x": 1159,
+          "y": 787.578125,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n左对齐\n居中\n右对齐",
+          "hit": false
+        },
+        {
+          "x": 1159,
+          "y": 842.171875,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n无\n下划线\n删除线",
+          "hit": false
+        }
+      ],
+      "canvas": {
+        "x": 443.328125,
+        "y": 278.4375,
+        "width": 521.34375,
+        "height": 70.546875
+      }
+    },
+    "1920-dock": {
+      "viewport": [
+        1920,
+        1080
+      ],
+      "scale": 1,
+      "dpr": 1,
+      "scroll": [
+        0,
+        335,
+        335
+      ],
+      "host": {
+        "x": 1639,
+        "y": 469.796875,
+        "w": 267,
+        "h": 418.96875,
+        "font": "12px",
+        "display": "grid",
+        "text": "文字颜色\n#284457\n来源\n字体\n来源\n字号\npx\n来源\n字重\n保持原样\n常规\n加粗\n默认\n常规\n加粗\n行距\nCSS\n字距\nCSS\n文字对齐\n保持原样\n左对齐\n居中\n右对齐\n默",
+        "hit": true
+      },
+      "module": {
+        "x": 1634,
+        "y": 430.796875,
+        "w": 277,
+        "h": 471.96875,
+        "font": "12px",
+        "display": "block",
+        "text": "字符与段落\n重置\n?\n文字颜色\n#284457\n来源\n字体\n来源\n字号\npx\n来源\n字重\n保持原样\n常规\n加粗\n默认\n常规\n加粗\n行距\nCSS\n字距\nCSS\n文字对齐\n保持原样\n左",
+        "hit": true
+      },
+      "clip": {
+        "x": 1585,
+        "y": 143,
+        "w": 335,
+        "h": 902,
+        "font": "12px",
+        "display": "block",
+        "text": "布局\n字符与段落\n图层效果\n交互与动画\n高级\n属性\n外观\n变换\nbrand\n样式详情\nmain\nbrand\n内容\n?\n文字内容\n\n应用文字 / 图片\n字符与段落\n重置\n?\n文字颜色",
+        "hit": true
+      },
+      "selectors": {
+        "[data-css=font-family]": {
+          "x": 1639,
+          "y": 545.984375,
+          "w": 128.5,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        "[data-css=font-size]": {
+          "x": 1716,
+          "y": 614.984375,
+          "w": 149,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        "[data-exact-css=font-size]": {
+          "x": 1841,
+          "y": 614.984375,
+          "w": 18,
+          "h": 28,
+          "font": "10px",
+          "display": "flex",
+          "text": "px",
+          "hit": true
+        },
+        "[data-parameter-source=font-size]": {
+          "x": 1870,
+          "y": 614.984375,
+          "w": 36,
+          "h": 28,
+          "font": "11px",
+          "display": "flex",
+          "text": "来源",
+          "hit": true
+        },
+        "[data-css=line-height]": {
+          "x": 1716,
+          "y": 709.578125,
+          "w": 190,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        "[data-css=letter-spacing]": {
+          "x": 1716,
+          "y": 749.578125,
+          "w": 190,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        "[data-css=text-align]": {
+          "x": 1639,
+          "y": 787.578125,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n左对齐\n居中\n右对齐",
+          "hit": false
+        },
+        "[data-css=text-decoration]": {
+          "x": 1639,
+          "y": 842.171875,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n无\n下划线\n删除线",
+          "hit": false
+        }
+      },
+      "controls": [
+        {
+          "x": 1639,
+          "y": 493.59375,
+          "w": 2,
+          "h": 2,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 1870,
+          "y": 489.390625,
+          "w": 36,
+          "h": 30,
+          "font": "11px",
+          "display": "flex",
+          "text": "来源",
+          "hit": true
+        },
+        {
+          "x": 1639,
+          "y": 545.984375,
+          "w": 128.5,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        {
+          "x": 1639,
+          "y": 576.984375,
+          "w": 128.5,
+          "h": 28,
+          "font": "11px",
+          "display": "flex",
+          "text": "来源",
+          "hit": true
+        },
+        {
+          "x": 1716,
+          "y": 614.984375,
+          "w": 149,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        {
+          "x": 1841,
+          "y": 614.984375,
+          "w": 18,
+          "h": 28,
+          "font": "10px",
+          "display": "flex",
+          "text": "px",
+          "hit": true
+        },
+        {
+          "x": 1870,
+          "y": 614.984375,
+          "w": 36,
+          "h": 28,
+          "font": "11px",
+          "display": "flex",
+          "text": "来源",
+          "hit": true
+        },
+        {
+          "x": 1639,
+          "y": 652.984375,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n常规\n加粗",
+          "hit": false
+        },
+        {
+          "x": 1716,
+          "y": 709.578125,
+          "w": 190,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        {
+          "x": 1882,
+          "y": 709.578125,
+          "w": 18,
+          "h": 28,
+          "font": "10px",
+          "display": "flex",
+          "text": "CSS",
+          "hit": true
+        },
+        {
+          "x": 1716,
+          "y": 749.578125,
+          "w": 190,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        {
+          "x": 1882,
+          "y": 749.578125,
+          "w": 18,
+          "h": 28,
+          "font": "10px",
+          "display": "flex",
+          "text": "CSS",
+          "hit": true
+        },
+        {
+          "x": 1639,
+          "y": 787.578125,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n左对齐\n居中\n右对齐",
+          "hit": false
+        },
+        {
+          "x": 1639,
+          "y": 842.171875,
+          "w": 2,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "保持原样\n无\n下划线\n删除线",
+          "hit": false
+        }
+      ],
+      "canvas": {
+        "x": 513.328125,
+        "y": 231.78125,
+        "width": 861.34375,
+        "height": 116.53125
+      }
+    }
+  }
+}

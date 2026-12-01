@@ -1195,9 +1195,10 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
     focused.focus({preventScroll:true});
    }
   }
-  const textFirst=compact&&shortDesktop.matches&&inspectorKind==='text';
+  const textCategory=inspector.dataset.category==='text';
+  const textFirst=textCategory||compact&&shortDesktop.matches&&inspectorKind==='text';
   if(!textFirst||!inspector.querySelector('[data-module=type]')?.contains(document.activeElement))
-   parameterModules.prioritize(textFirst?'type':null,'transform');
+   parameterModules.prioritize(textFirst?'type':null,textCategory?'content':'transform');
 
  }
  shortDesktop.addEventListener('change',syncInspectorPriority);

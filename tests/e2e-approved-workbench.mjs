@@ -9,6 +9,80 @@ const url=process.env.STUDIO_URL||process.env.WEBCRAFT_TEST_URL;
 const open=async()=>{const page=await browser.newPage({viewport:{width:1500,height:940}});page.setDefaultTimeout(8000);await page.goto(url);return page};
 const make=page=>{const p=s=>page.locator(s),f=()=>page.frameLocator('#source-frame'),ready=()=>p('#source-frame[data-preview-ready=true]').waitFor();return {p,f,ready}};
 const tests=[
+ ['E4: text and paragraph controls read in the same order and retain real editing across the professional window',async()=>{
+  const page=await open(),{p,f,ready}=make(page);
+  try{
+   await page.setViewportSize({width:1280,height:720});await p('#source-folder').setInputFiles(resolve('qa/evidence/e0-e1/art-studio'));
+   await ready();await p('[data-dom-select="#brand"]').click();await p('.edit-target-summary[data-target-key="#brand"]').waitFor();
+   await p('button[data-category=text]').click();
+   const type=p('[data-module=type]'), font=type.locator('[data-css=font-family]'), familySource=type.locator('[data-parameter-source=font-family]');
+   await font.waitFor();
+   const first=await type.evaluate(el=>{
+    const scope=el.closest('.source-inspector'),content=scope.querySelector('[data-module=content]'),font=el.querySelector('[data-css=font-family]'),src=el.querySelector('[data-parameter-source=font-family]');
+    const a=el.getBoundingClientRect(),b=content.getBoundingClientRect(),r=font.getBoundingClientRect(),s=src.getBoundingClientRect();
+    return {typeY:a.top,contentY:b.top,faculty:r.y,sourceY:s.y,canvasBottom:scope.getBoundingClientRect().bottom,hit:font.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};
+   });
+   assert.ok(first.typeY<first.contentY&&first.hit&&Math.abs(first.faculty-first.sourceY)<=.5,'typography first with inline source: '+JSON.stringify(first));
+   const sp=await p('.splitter-right').boundingBox();assert(sp);
+   const x=sp.x+sp.width/2,y=sp.y+62;await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+86,y,{steps:8});await page.mouse.up();
+   assert.ok(await type.evaluate(el=>el.closest('.source-inspector').clientWidth<=255));
+   const live=f().locator('#brand'), readCSS=(prop,expected)=>live.evaluate((el,[prop,expected])=>new Promise((ok,no)=>{let i=0;const tick=()=>{const value=getComputedStyle(el).getPropertyValue(prop);if(value===expected)ok(value);else if(++i>120)no(Error(prop+': '+value+' != '+expected));else requestAnimationFrame(tick);};tick();}),[prop,expected]);
+   const raw=name=>type.locator('[data-css='+name+']');
+   const exact=async(name,expression)=>{await type.locator('[data-exact-css='+name+']').click();const input=type.locator('[data-exact-value='+name+']');await input.fill(expression);await input.press('Enter');await page.waitForFunction(([key,value])=>document.querySelector('[data-module=type] [data-css='+key+']').dataset.rawCssValue===value,[name,expression]);};
+   await exact('font-size','2rem');await readCSS('font-size','32px');
+   await exact('line-height','1.25');await readCSS('line-height','40px');
+   await exact('letter-spacing','0.1em');await readCSS('letter-spacing','3.2px');
+   const checkTracks=async name=>{
+    const control=raw(name);await control.scrollIntoViewIfNeeded();
+    const metrics=await control.evaluate(input=>{
+     const row=input.closest('label'),ctx=document.createElement('canvas').getContext('2d'),items=[input,row.querySelector('.field-unit'),row.querySelector('[data-parameter-source]')].filter(Boolean);
+     return items.map(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e),pad=['paddingLeft','paddingRight','borderLeftWidth','borderRightWidth'].reduce((m,k)=>m+parseFloat(s[k]),0);
+      ctx.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;return {x:r.x,right:r.right,y:r.y,h:r.height,width:r.width-pad,ink:ctx.measureText(e.value||e.textContent.trim()||e.placeholder).width,hit:e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};});
+    });
+    assert.ok(metrics.every((i,k)=>i.h>=26&&i.hit&&i.width>=i.ink&&(!k||metrics[k-1].right<=i.x+.5)),name+': '+JSON.stringify(metrics));
+   };
+   for(const name of ['font-size','line-height','letter-spacing'])await checkTracks(name);
+   const decoration=type.locator('label:has([data-css=text-decoration]) .choice-buttons');
+   await decoration.scrollIntoViewIfNeeded();
+   assert.ok(await decoration.evaluate(el=>[...el.children].every(btn=>{
+    const r=btn.getBoundingClientRect(),s=getComputedStyle(btn),range=document.createRange();range.selectNodeContents(btn);
+    const ink=range.getBoundingClientRect().width,pad=['paddingLeft','paddingRight','borderLeftWidth','borderRightWidth'].reduce((m,k)=>m+parseFloat(s[k]),0);
+    return r.height>=26&&r.width-pad>=ink&&btn.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+   })),'paragraph decoration labels must fit inside their real hit areas');
+
+   await familySource.click();const popup=p('.property-style-popover:popover-open');await popup.waitFor();
+   assert.equal(await popup.locator('[data-provenance-property]').inputValue(),'font-family');
+   await popup.locator('[data-property-close]').click();assert.ok(await familySource.evaluate(el=>el===document.activeElement));
+   const align=type.locator('label:has([data-css=text-align]) .choice-buttons button[data-value=center]');
+   await align.click();await readCSS('text-align','center');
+   const module=await type.elementHandle();
+   await p('button[data-category=text]').click({button:'right'});
+   const dock=p('[data-panel=professional-text]'),group=dock.locator('xpath=ancestor::*[contains(concat(" ",normalize-space(@class)," ")," dock-group ")][1]');
+   await dock.locator('[data-module=type]').waitFor();
+   assert.ok(await module.evaluate(el=>el.closest('[data-professional]')?.dataset.professional==='text'));
+   await group.locator('.dock-group-position').click();await dock.getByRole('button',{name:'浮动窗口',exact:true}).click();
+   await p('.ws-float [data-panel=professional-text] [data-module=type]').waitFor();
+   assert.equal(await p('[data-css=font-size]').count(),1);
+   assert.equal(await raw('font-size').getAttribute('data-raw-css-value'),'2rem');
+   await checkTracks('font-size');
+   await familySource.click();await popup.waitFor();
+   assert.equal(await popup.locator('[data-provenance-property]').inputValue(),'font-family');
+   await popup.locator('[data-property-close]').click();
+   const content=p('[data-module=content]'),body=content.locator('#source-text');
+   if(!await content.evaluate(el=>el.open))await content.locator(':scope>summary').click();
+   await body.fill('ART STUDIO E4');await content.locator('#source-apply-element').click();
+   await live.filter({hasText:'ART STUDIO E4'}).waitFor();
+   await p('#source-undo').click();
+   await live.evaluate(el=>new Promise((ok,no)=>{let i=0;const tick=()=>{if(el.textContent.trim()==='ART STUDIO')ok();else if(++i>120)no(Error('Original content not restored'));else requestAnimationFrame(tick);};tick();}));
+   const out=resolve('test-results/e4');await mkdir(out,{recursive:true});await page.screenshot({path:resolve(out,'real-text-professional.png')});
+   const windows=p('.ws-window-menu').filter({has:p('[data-workspace-reset]')});
+   await windows.locator('summary').click();await windows.locator('[data-panel-toggle=professional-text]').uncheck();await windows.locator('summary').click();
+   await p('.source-inspector [data-module=type]').waitFor();
+   assert.ok(await module.evaluate(el=>!!el.closest('.source-inspector')));
+   assert.equal(await raw('font-size').getAttribute('data-raw-css-value'),'2rem');
+
+  }finally{await page.close()}
+ }],
  ['E3: arrange, align and act directly from the layout workbench without duplicate controls',async()=>{
   const page=await open(),{p,f,ready}=make(page);
   try{

@@ -631,7 +631,11 @@ async function canvasCreate(tool,{drag=false}={}){
   const count=await frameEval("document.querySelectorAll('[data-studio-added]').length");
   await canvasCreate('text');
   await untilFrame("document.querySelectorAll('[data-studio-added]').length>"+count,11000);
+  await click('button[data-category=text]');
+  const textLayout=await evaluate("(()=>{const box=document.querySelector('.source-inspector'),type=box.querySelector('[data-module=type]'),content=box.querySelector('[data-module=content]'),font=type.querySelector('[data-css=font-family]'),source=type.querySelector('[data-parameter-source=font-family]'),a=font.getBoundingClientRect(),b=source.getBoundingClientRect();return {typeFirst:type.getBoundingClientRect().top<content.getBoundingClientRect().top,fontSourceTracks:a.width>0&&b.width>0&&Math.abs(a.y-b.y)<.5&&a.right<=b.left+.5,icon:!!type.querySelector('[data-paragraph-icon] svg')};})()");
+  if(!textLayout.typeFirst||!textLayout.fontSourceTracks||!textLayout.icon)throw Error('Character/paragraph and source should be grouped beside each other: '+JSON.stringify(textLayout));
   await screenshot('blank-click-text');
+  await click('button[data-category=common]');
   return {before:count,after:await frameEval("document.querySelectorAll('[data-studio-added]').length")};
  });
  await run('blank shapes survive save and reopen',async()=>{

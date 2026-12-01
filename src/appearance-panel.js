@@ -80,6 +80,12 @@ export function createAppearancePanel(root,{get,set,notice,background=()=>{},sha
   if(!available||multiple||vector||svgCSS||shared())return;
   try{if(!CSS.supports('box-shadow',next['box-shadow']))throw Error('不支持的阴影');validateCSS(next);set(next);}catch(error){notice(error.message);}
  }});
+}if(group.id==='type'){
+ const fields=section.querySelector('.appearance-fields');
+ const item=key=>fields.querySelector('[data-css='+key+']').closest('label');
+ const heading=(className,text)=>{const caption=document.createElement('h4');caption.className='type-group-caption '+className;caption.textContent=text;return caption;};
+ fields.append(heading('type-character-caption','字符'),...['font-family','font-weight','font-size','line-height','letter-spacing','color'].map(item),
+  heading('type-paragraph-caption','段落'),item('text-align'),item('text-decoration'));
 }root.append(section);modules.push({...group,element:section,reset:section.querySelector('button.appearance-reset'),inputs:[...section.querySelectorAll('[data-css]')]});}
  // Each numeric control keeps its fast scrub/input path, with an explicit inline
  // CSS-value editor for exact units, shorthand values, calc() and variables.

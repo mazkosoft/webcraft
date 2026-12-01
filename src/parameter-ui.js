@@ -1,3 +1,4 @@
+import {icon} from './icons.js';
 export function installChoices(root){
  const document=root.ownerDocument;const labels={none:'无',solid:'纯色',gradient:'渐变',linear:'线性',radial:'径向',fill:'填充',stroke:'描边',butt:'平头',round:'圆角',square:'方头',miter:'尖角',bevel:'斜角',dashed:'虚线',dotted:'点线',custom:'自定',desktop:'桌面',tablet:'平板',mobile:'手机',landscape:'横屏',left:'左对齐',center:'居中',right:'右对齐',normal:'正常',load:'进入',hover:'悬停',click:'点击',scroll:'滚入'};
  const selector='.source-inspector select,.professional-inspector select,.gradient-container select,#canvas-device';
@@ -31,6 +32,11 @@ export function installChoices(root){
      const b=document.createElement('button');b.type='button';b.dataset.value=option.value;
      b.textContent=option.value===''?'默认':(option.textContent===option.value||/vector-(fill|stroke)-type/.test(select.id)||select.id==='gradient-target'||select.hasAttribute('data-grad-type'))?(labels[option.value]||option.textContent):option.textContent;
      b.title=option.textContent;
+     if(select.dataset.css==='text-align'&&['left','center','right'].includes(option.value)){
+      const name=b.textContent;const caption=document.createElement('span');caption.textContent=name;
+      b.dataset.paragraphIcon='';b.setAttribute('aria-label',name);
+      b.innerHTML=icon('paragraph-'+option.value,15);b.append(caption);
+     }
      b.onclick=()=>{
       const current=select.options[options.indexOf(option)];
       if(select.matches(':disabled')||!current||current.value!==b.dataset.value||current.matches(':disabled')){refresh();return;}
@@ -61,7 +67,7 @@ export function inspectorModules(root,modules){const document=root.ownerDocument
  // Contextual priority does not overwrite the user's saved module order.
  function prioritize(id,before){
   const element=elements.get(id),target=elements.get(before);
-  if(promoted?.element===element)return;
+  if(promoted?.element===element&&promoted?.target===target)return;
   if(promoted){
    const {home,element:previous,id:previousId}=promoted;
    const current=previous.parentElement===root?previous:[...root.children].find(n=>n.dataset.modulePlaceholder===previousId);
@@ -70,7 +76,7 @@ export function inspectorModules(root,modules){const document=root.ownerDocument
   }
   if(!element||!target||element.parentElement!==root||target.parentElement!==root)return;
   const home=document.createComment('module home');element.before(home);
-  promoted={id,home,element};target.before(element);
+  promoted={id,home,element,target};target.before(element);
  }
  return {prioritize,destroy(){prioritize();for(const module of modules)module.observer.disconnect();}};
 }
