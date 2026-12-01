@@ -1,0 +1,39 @@
+[
+  {
+    "name": "在已打开布局的所选 Grid 上使子项居中",
+    "start": 0,
+    "presses": [
+      {
+        "step": "展开对齐与分布",
+        "visibleWithoutScroll": false,
+        "scrollAfter": 384
+      },
+      {
+        "step": "点九宫格中心",
+        "visibleWithoutScroll": true,
+        "scrollAfter": 384
+      }
+    ],
+    "pointerActions": 2,
+    "computed": [
+      "center",
+      "center"
+    ]
+  },
+  {
+    "name": "在已打开布局的所选 Grid 上设统一间距 24px",
+    "start": 0,
+    "presses": [
+      {
+        "step": "点 24 预设",
+        "visibleWithoutScroll": false,
+        "scrollAfter": 614
+      }
+    ],
+    "pointerActions": 1,
+    "computed": [
+      "24px",
+      "24px"
+    ]
+  }
+]

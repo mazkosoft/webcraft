@@ -1068,6 +1068,15 @@ async function canvasCreate(tool,{drag=false}={}){
   await until("document.querySelector('[data-grid-expression=columns]')?.disabled===false",9000);
   const change=async value=>evaluate("(()=>{const field=document.querySelector('[data-grid-expression=columns]');if(!field||field.disabled)return false;field.value="+JSON.stringify(value)+";field.dispatchEvent(new Event('change',{bubbles:true}));return true})()");
   const layout=()=>frameEval("(()=>{const e=document.querySelector('.layout'),c=getComputedStyle(e);return {inline:e.style.gridTemplateColumns,computed:c.gridTemplateColumns,position:c.position,overflowX:c.overflowX,scroll:document.documentElement.scrollWidth,viewport:innerWidth}})()");
+  // E3: an imported layout presents alignment ahead of exact tracks, and
+  // the actual alignment control updates the original canvas reversibly.
+  const oldAlignment=await frameEval("(()=>{const s=getComputedStyle(document.querySelector('.layout'));return [s.justifyItems,s.alignItems].join('/')})()");
+  const layoutOrder=await evaluate("(()=>{const p=document.querySelector('.visual-layout-panel'),m=p.querySelector('[data-layout-align=\"4\"]'),g=p.querySelector('[data-layout-input=column-gap]'),r=p.querySelector('.layout-grid-detail');return m.getBoundingClientRect().height>=26 && (m.compareDocumentPosition(g)&Node.DOCUMENT_POSITION_FOLLOWING)!==0 && (g.compareDocumentPosition(r)&Node.DOCUMENT_POSITION_FOLLOWING)!==0})()");
+  if(!layoutOrder)throw Error('Layout workbench should expose alignment and spacing before grid detail');
+  await click('[data-layout-align="4"]');
+  await untilFrame("(()=>{const s=getComputedStyle(document.querySelector('.layout'));return s.justifyItems==='center'&&s.alignItems==='center'})()");
+  await click('#source-undo');
+  await untilFrame("(()=>{const s=getComputedStyle(document.querySelector('.layout'));return [s.justifyItems,s.alignItems].join('/')==="+JSON.stringify(oldAlignment)+"})()");
   const base='minmax(14rem, 2fr) minmax(30%, 1fr)';
   if(!await change(base))throw Error('Imported Grid base track control unavailable');
   await untilFrame("document.querySelector('.layout')?.style.gridTemplateColumns==="+JSON.stringify(base),8500);

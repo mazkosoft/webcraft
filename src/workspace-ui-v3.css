@@ -659,6 +659,10 @@
  #source-workbench .source-inspector .parameter-module>summary:not(:hover):not(:focus-within)>button{
   position:absolute;inset-inline-end:0;clip-path:inset(50%);
  }
+ /* The active layout heading should scan as one row even in the 249px dock. */
+ #source-workbench .source-inspector[data-category=layout] [data-module=layout]>summary{flex-wrap:nowrap;align-items:center}
+ #source-workbench .source-inspector[data-category=layout] [data-module=layout]>summary>span:nth-of-type(2){flex:1 1 auto;min-width:0}
+
 }
 
 /* Uniform radius owns three controls: the numeric field, the exact CSS

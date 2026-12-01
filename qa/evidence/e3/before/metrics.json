@@ -1,0 +1,1920 @@
+{
+  "version": "151.0.7922.34",
+  "scenes": {
+    "1280-dock": {
+      "viewport": [
+        1280,
+        720
+      ],
+      "scale": 1,
+      "dpr": 1,
+      "scroll": [
+        0,
+        335,
+        335
+      ],
+      "host": {
+        "x": 999,
+        "y": 283,
+        "w": 267,
+        "h": 1073.203125,
+        "font": "12px",
+        "display": "block",
+        "text": "直接调整所选容器的子项排列\n\n2 个子项\n\n修改范围\n\n所有屏幕\n仅桌面档\n调整项目\n宽度\n高度\n最小宽度\n最大宽度\n最小高度\n最大高度\n尺寸\n应用\n›\n排列\n当前对象 · 所有宽",
+        "hit": false
+      },
+      "module": {
+        "x": 994,
+        "y": 248,
+        "w": 277,
+        "h": 1118.203125,
+        "font": "12px",
+        "display": "block",
+        "text": "布局\n?\n\n直接调整所选容器的子项排列\n\n2 个子项\n\n修改范围\n\n所有屏幕\n仅桌面档\n调整项目\n宽度\n高度\n最小宽度\n最大宽度\n最小高度\n最大高度\n尺寸\n应用\n›\n排列\n当前对象",
+        "hit": false
+      },
+      "clip": {
+        "x": 945,
+        "y": 143,
+        "w": 335,
+        "h": 542,
+        "font": "12px",
+        "display": "block",
+        "text": "布局\n字符与段落\n图层效果\n交互与动画\n高级\n属性\n外观\n变换\nhero\n样式详情\nmain\nhero\n布局\n?\n\n直接调整所选容器的子项排列\n\n2 个子项\n\n修改范围\n\n所有屏幕",
+        "hit": true
+      },
+      "selectors": {
+        ".layout-intro": {
+          "x": 999,
+          "y": 283,
+          "w": 267,
+          "h": 39.5,
+          "font": "12px",
+          "display": "flex",
+          "text": "直接调整所选容器的子项排列\n\n2 个子项",
+          "hit": true
+        },
+        ".layout-primary-size": {
+          "x": 999,
+          "y": 322.5,
+          "w": 267,
+          "h": 141.296875,
+          "font": "12px",
+          "display": "block",
+          "text": "修改范围\n\n所有屏幕\n仅桌面档\n调整项目\n宽度\n高度\n最小宽度\n最大宽度\n最小高度\n最大高度\n尺寸\n应用",
+          "hit": true
+        },
+        ".layout-mode-buttons": {
+          "x": 1004,
+          "y": 504.796875,
+          "w": 257,
+          "h": 42,
+          "font": "12px",
+          "display": "grid",
+          "text": "常规\n横向\n纵向\n网格",
+          "hit": true
+        },
+        ".layout-order-details": {
+          "x": 1004,
+          "y": 555.796875,
+          "w": 257,
+          "h": 38.640625,
+          "font": "12px",
+          "display": "block",
+          "text": "子项顺序\n拖动排序 · Alt + 方向键",
+          "hit": true
+        },
+        ".layout-alignment-section": {
+          "x": 999,
+          "y": 911.015625,
+          "w": 267,
+          "h": 43,
+          "font": "12px",
+          "display": "block",
+          "text": "›\n对齐与分布\n对齐网格单元格内容",
+          "hit": false
+        },
+        ".layout-align-matrix": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "grid",
+          "text": "",
+          "hit": false
+        },
+        ".layout-align-help": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "block",
+          "text": "九宫格定位直接点选位置，同时调整横向与纵向对齐。主轴分布起点居中末端两端",
+          "hit": false
+        },
+        ".layout-gap-presets": {
+          "x": 1004,
+          "y": 995.015625,
+          "w": 257,
+          "h": 28,
+          "font": "12px",
+          "display": "grid",
+          "text": "0\n8\n16\n24\n32",
+          "hit": false
+        },
+        ".layout-fields": {
+          "x": 1004,
+          "y": 1032.015625,
+          "w": 257,
+          "h": 66.796875,
+          "font": "12px",
+          "display": "grid",
+          "text": "横向间距\nCSS\n纵向间距\nCSS",
+          "hit": false
+        },
+        ".layout-padding-box": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "grid",
+          "text": "上\n   右\n   内容区域\n   下\n   左",
+          "hit": false
+        },
+        ".layout-track-editor": {
+          "x": 1004,
+          "y": 738.625,
+          "w": 257,
+          "h": 156.390625,
+          "font": "12px",
+          "display": "block",
+          "text": "调整行列大小\n列\n行\n拖动分界线 / 方向键微调\n709 px\n295 px\n\n拖动会调整当前对象的行列。 支持撤销。",
+          "hit": false
+        },
+        ".layout-advanced": {
+          "x": 999,
+          "y": 1157.8125,
+          "w": 267,
+          "h": 49,
+          "font": "12px",
+          "display": "block",
+          "text": "尺寸适应与高级转换",
+          "hit": false
+        }
+      },
+      "controls": [
+        {
+          "x": 1004,
+          "y": 354,
+          "w": 126,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "所有屏幕",
+          "hit": true
+        },
+        {
+          "x": 1135,
+          "y": 354,
+          "w": 126,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "仅桌面档",
+          "hit": true
+        },
+        {
+          "x": 1113.484375,
+          "y": 408.796875,
+          "w": 104.5,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        {
+          "x": 1001,
+          "y": 470.796875,
+          "w": 170.109375,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "›\n排列",
+          "hit": true
+        },
+        {
+          "x": 1004,
+          "y": 504.796875,
+          "w": 60.5,
+          "h": 42,
+          "font": "11px",
+          "display": "flex",
+          "text": "常规",
+          "hit": true
+        },
+        {
+          "x": 1069.5,
+          "y": 504.796875,
+          "w": 60.5,
+          "h": 42,
+          "font": "11px",
+          "display": "flex",
+          "text": "横向",
+          "hit": true
+        },
+        {
+          "x": 1135,
+          "y": 504.796875,
+          "w": 60.5,
+          "h": 42,
+          "font": "11px",
+          "display": "flex",
+          "text": "纵向",
+          "hit": true
+        },
+        {
+          "x": 1200.5,
+          "y": 504.796875,
+          "w": 60.5,
+          "h": 42,
+          "font": "11px",
+          "display": "flex",
+          "text": "网格",
+          "hit": true
+        },
+        {
+          "x": 1001,
+          "y": 918.015625,
+          "w": 168,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "›\n对齐与分布",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 1001,
+          "y": 961.015625,
+          "w": 168,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "›\n间距",
+          "hit": false
+        },
+        {
+          "x": 1005,
+          "y": 1054.8125,
+          "w": 93.5,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 1001,
+          "y": 1121.8125,
+          "w": 204,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "›\n内边距",
+          "hit": false
+        }
+      ],
+      "canvas": {
+        "x": 420,
+        "y": 328.40625,
+        "width": 408,
+        "height": 96
+      }
+    },
+    "249-dock": {
+      "viewport": [
+        1280,
+        720
+      ],
+      "scale": 1,
+      "dpr": 1,
+      "scroll": [
+        0,
+        249,
+        249
+      ],
+      "host": {
+        "x": 1085,
+        "y": 292,
+        "w": 181,
+        "h": 1149.28125,
+        "font": "12px",
+        "display": "block",
+        "text": "直接调整所选容器的子项排列\n\n2 个子项\n\n修改范围\n\n所有屏幕\n仅桌面档\n调整项目\n宽度\n高度\n最小宽度\n最大宽度\n最小高度\n最大高度\n尺寸\n应用\n›\n排列\n当前对象 · 所有宽",
+        "hit": false
+      },
+      "module": {
+        "x": 1080,
+        "y": 248,
+        "w": 191,
+        "h": 1203.28125,
+        "font": "12px",
+        "display": "block",
+        "text": "布局\n?\n\n直接调整所选容器的子项排列\n\n2 个子项\n\n修改范围\n\n所有屏幕\n仅桌面档\n调整项目\n宽度\n高度\n最小宽度\n最大宽度\n最小高度\n最大高度\n尺寸\n应用\n›\n排列\n当前对象",
+        "hit": false
+      },
+      "clip": {
+        "x": 1031,
+        "y": 143,
+        "w": 249,
+        "h": 542,
+        "font": "12px",
+        "display": "block",
+        "text": "布局\n字符与段落\n图层效果\n交互与动画\n高级\n属性\n外观\n变换\nhero\n样式详情\nmain\nhero\n布局\n?\n\n直接调整所选容器的子项排列\n\n2 个子项\n\n修改范围\n\n所有屏幕",
+        "hit": true
+      },
+      "selectors": {
+        ".layout-intro": {
+          "x": 1085,
+          "y": 292,
+          "w": 181,
+          "h": 60.34375,
+          "font": "12px",
+          "display": "flex",
+          "text": "直接调整所选容器的子项排列\n\n2 个子项",
+          "hit": true
+        },
+        ".layout-primary-size": {
+          "x": 1085,
+          "y": 352.34375,
+          "w": 181,
+          "h": 174.296875,
+          "font": "12px",
+          "display": "block",
+          "text": "修改范围\n\n所有屏幕\n仅桌面档\n调整项目\n宽度\n高度\n最小宽度\n最大宽度\n最小高度\n最大高度\n尺寸\n应用",
+          "hit": true
+        },
+        ".layout-mode-buttons": {
+          "x": 1090,
+          "y": 567.640625,
+          "w": 171,
+          "h": 42,
+          "font": "12px",
+          "display": "grid",
+          "text": "常规\n横向\n纵向\n网格",
+          "hit": true
+        },
+        ".layout-order-details": {
+          "x": 1090,
+          "y": 618.640625,
+          "w": 171,
+          "h": 45.875,
+          "font": "12px",
+          "display": "block",
+          "text": "子项顺序\n拖动排序 · Alt + 方向键",
+          "hit": true
+        },
+        ".layout-alignment-section": {
+          "x": 1085,
+          "y": 996.09375,
+          "w": 181,
+          "h": 43,
+          "font": "12px",
+          "display": "block",
+          "text": "›\n对齐与分布\n对齐网格单元格内容",
+          "hit": false
+        },
+        ".layout-align-matrix": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "grid",
+          "text": "",
+          "hit": false
+        },
+        ".layout-align-help": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "block",
+          "text": "九宫格定位直接点选位置，同时调整横向与纵向对齐。主轴分布起点居中末端两端",
+          "hit": false
+        },
+        ".layout-gap-presets": {
+          "x": 1090,
+          "y": 1080.09375,
+          "w": 171,
+          "h": 28,
+          "font": "12px",
+          "display": "grid",
+          "text": "0\n8\n16\n24\n32",
+          "hit": false
+        },
+        ".layout-fields": {
+          "x": 1090,
+          "y": 1117.09375,
+          "w": 171,
+          "h": 66.796875,
+          "font": "12px",
+          "display": "grid",
+          "text": "横向间距\nCSS\n纵向间距\nCSS",
+          "hit": false
+        },
+        ".layout-padding-box": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "grid",
+          "text": "上\n   右\n   内容区域\n   下\n   左",
+          "hit": false
+        },
+        ".layout-track-editor": {
+          "x": 1090,
+          "y": 808.703125,
+          "w": 171,
+          "h": 171.390625,
+          "font": "12px",
+          "display": "block",
+          "text": "调整行列大小\n列\n行\n拖动分界线 / 方向键微调\n709 px\n295 px\n\n拖动会调整当前对象的行列。 支持撤销。",
+          "hit": false
+        },
+        ".layout-advanced": {
+          "x": 1085,
+          "y": 1242.890625,
+          "w": 181,
+          "h": 49,
+          "font": "12px",
+          "display": "block",
+          "text": "尺寸适应与高级转换",
+          "hit": false
+        }
+      },
+      "controls": [
+        {
+          "x": 1090,
+          "y": 383.84375,
+          "w": 83,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "所有屏幕",
+          "hit": true
+        },
+        {
+          "x": 1178,
+          "y": 383.84375,
+          "w": 83,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "仅桌面档",
+          "hit": true
+        },
+        {
+          "x": 1178,
+          "y": 438.640625,
+          "w": 83,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        {
+          "x": 1087,
+          "y": 533.640625,
+          "w": 84.109375,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "›\n排列",
+          "hit": true
+        },
+        {
+          "x": 1090,
+          "y": 567.640625,
+          "w": 39,
+          "h": 42,
+          "font": "11px",
+          "display": "flex",
+          "text": "常规",
+          "hit": true
+        },
+        {
+          "x": 1134,
+          "y": 567.640625,
+          "w": 39,
+          "h": 42,
+          "font": "11px",
+          "display": "flex",
+          "text": "横向",
+          "hit": true
+        },
+        {
+          "x": 1178,
+          "y": 567.640625,
+          "w": 39,
+          "h": 42,
+          "font": "11px",
+          "display": "flex",
+          "text": "纵向",
+          "hit": true
+        },
+        {
+          "x": 1222,
+          "y": 567.640625,
+          "w": 39,
+          "h": 42,
+          "font": "11px",
+          "display": "flex",
+          "text": "网格",
+          "hit": true
+        },
+        {
+          "x": 1087,
+          "y": 1003.09375,
+          "w": 83.53125,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "›\n对齐与分布",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 1087,
+          "y": 1046.09375,
+          "w": 82,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "›\n间距",
+          "hit": false
+        },
+        {
+          "x": 1091,
+          "y": 1139.890625,
+          "w": 50.5,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 1087,
+          "y": 1206.890625,
+          "w": 118,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "›\n内边距",
+          "hit": false
+        }
+      ],
+      "canvas": {
+        "x": 432.546875,
+        "y": 320.890625,
+        "width": 468.90625,
+        "height": 110.328125
+      }
+    },
+    "floating": {
+      "viewport": [
+        1280,
+        720
+      ],
+      "scale": 1,
+      "dpr": 1,
+      "scroll": [
+        0,
+        318,
+        318
+      ],
+      "host": {
+        "x": 95,
+        "y": 242,
+        "w": 290,
+        "h": 1014.234375,
+        "font": "12px",
+        "display": "block",
+        "text": "直接调整所选容器的子项排列\n\n2 个子项\n\n修改范围\n\n所有屏幕\n仅桌面档\n调整项目\n宽度\n高度\n最小宽度\n最大宽度\n最小高度\n最大高度\n尺寸\n应用\n›\n排列\n当前对象 · 所有宽",
+        "hit": false
+      },
+      "module": {
+        "x": 90,
+        "y": 207,
+        "w": 300,
+        "h": 1059.234375,
+        "font": "12px",
+        "display": "block",
+        "text": "布局\n?\n\n直接调整所选容器的子项排列\n\n2 个子项\n\n修改范围\n\n所有屏幕\n仅桌面档\n调整项目\n宽度\n高度\n最小宽度\n最大宽度\n最小高度\n最大高度\n尺寸\n应用\n›\n排列\n当前对象",
+        "hit": false
+      },
+      "clip": {
+        "x": 81,
+        "y": 201,
+        "w": 318,
+        "h": 328,
+        "font": "12px",
+        "display": "block",
+        "text": "布局\n?\n\n直接调整所选容器的子项排列\n\n2 个子项\n\n修改范围\n\n所有屏幕\n仅桌面档\n调整项目\n宽度\n高度\n最小宽度\n最大宽度\n最小高度\n最大高度\n尺寸\n应用\n›\n排列\n当前对象",
+        "hit": true
+      },
+      "selectors": {
+        ".layout-intro": {
+          "x": 95,
+          "y": 242,
+          "w": 290,
+          "h": 39.5,
+          "font": "12px",
+          "display": "flex",
+          "text": "直接调整所选容器的子项排列\n\n2 个子项",
+          "hit": true
+        },
+        ".layout-primary-size": {
+          "x": 95,
+          "y": 281.5,
+          "w": 290,
+          "h": 125.4375,
+          "font": "12px",
+          "display": "block",
+          "text": "修改范围\n\n所有屏幕\n仅桌面档\n调整项目\n宽度\n高度\n最小宽度\n最大宽度\n最小高度\n最大高度\n尺寸\n应用",
+          "hit": true
+        },
+        ".layout-mode-buttons": {
+          "x": 100,
+          "y": 447.9375,
+          "w": 280,
+          "h": 54,
+          "font": "12px",
+          "display": "grid",
+          "text": "常规\n横向\n纵向\n网格",
+          "hit": true
+        },
+        ".layout-order-details": {
+          "x": 100,
+          "y": 510.9375,
+          "w": 280,
+          "h": 38.640625,
+          "font": "12px",
+          "display": "block",
+          "text": "子项顺序\n拖动排序 · Alt + 方向键",
+          "hit": false
+        },
+        ".layout-alignment-section": {
+          "x": 95,
+          "y": 826.90625,
+          "w": 290,
+          "h": 43,
+          "font": "12px",
+          "display": "block",
+          "text": "›\n对齐与分布\n对齐网格单元格内容",
+          "hit": false
+        },
+        ".layout-align-matrix": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "grid",
+          "text": "",
+          "hit": false
+        },
+        ".layout-align-help": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "block",
+          "text": "九宫格定位直接点选位置，同时调整横向与纵向对齐。主轴分布起点居中末端两端",
+          "hit": false
+        },
+        ".layout-gap-presets": {
+          "x": 100,
+          "y": 910.90625,
+          "w": 280,
+          "h": 28,
+          "font": "12px",
+          "display": "grid",
+          "text": "0\n8\n16\n24\n32",
+          "hit": false
+        },
+        ".layout-fields": {
+          "x": 100,
+          "y": 947.90625,
+          "w": 280,
+          "h": 50.9375,
+          "font": "12px",
+          "display": "grid",
+          "text": "横向间距\nCSS\n纵向间距\nCSS",
+          "hit": false
+        },
+        ".layout-padding-box": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "grid",
+          "text": "上\n   右\n   内容区域\n   下\n   左",
+          "hit": false
+        },
+        ".layout-track-editor": {
+          "x": 100,
+          "y": 677.90625,
+          "w": 280,
+          "h": 133,
+          "font": "12px",
+          "display": "block",
+          "text": "调整行列大小\n列\n行\n拖动分界线 / 方向键微调\n709 px\n295 px\n\n拖动会调整当前对象的行列。 支持撤销。",
+          "hit": false
+        },
+        ".layout-advanced": {
+          "x": 95,
+          "y": 1057.84375,
+          "w": 290,
+          "h": 49,
+          "font": "12px",
+          "display": "block",
+          "text": "尺寸适应与高级转换",
+          "hit": false
+        }
+      },
+      "controls": [
+        {
+          "x": 100,
+          "y": 313,
+          "w": 137.5,
+          "h": 28,
+          "font": "11px",
+          "display": "flex",
+          "text": "所有屏幕",
+          "hit": true
+        },
+        {
+          "x": 242.5,
+          "y": 313,
+          "w": 137.5,
+          "h": 28,
+          "font": "11px",
+          "display": "flex",
+          "text": "仅桌面档",
+          "hit": true
+        },
+        {
+          "x": 222,
+          "y": 366.9375,
+          "w": 117,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        {
+          "x": 97,
+          "y": 413.9375,
+          "w": 193.109375,
+          "h": 28,
+          "font": "11px",
+          "display": "flex",
+          "text": "›\n排列",
+          "hit": true
+        },
+        {
+          "x": 100,
+          "y": 447.9375,
+          "w": 66.25,
+          "h": 54,
+          "font": "11px",
+          "display": "flex",
+          "text": "常规",
+          "hit": true
+        },
+        {
+          "x": 171.25,
+          "y": 447.9375,
+          "w": 66.25,
+          "h": 54,
+          "font": "11px",
+          "display": "flex",
+          "text": "横向",
+          "hit": true
+        },
+        {
+          "x": 242.5,
+          "y": 447.9375,
+          "w": 66.25,
+          "h": 54,
+          "font": "11px",
+          "display": "flex",
+          "text": "纵向",
+          "hit": true
+        },
+        {
+          "x": 313.75,
+          "y": 447.9375,
+          "w": 66.25,
+          "h": 54,
+          "font": "11px",
+          "display": "flex",
+          "text": "网格",
+          "hit": true
+        },
+        {
+          "x": 97,
+          "y": 833.90625,
+          "w": 191,
+          "h": 28,
+          "font": "11px",
+          "display": "flex",
+          "text": "›\n对齐与分布",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "11px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "11px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "11px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "11px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "11px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "11px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "11px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "11px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "11px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 97,
+          "y": 876.90625,
+          "w": 191,
+          "h": 28,
+          "font": "11px",
+          "display": "flex",
+          "text": "›\n间距",
+          "hit": false
+        },
+        {
+          "x": 101,
+          "y": 969.84375,
+          "w": 105,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 97,
+          "y": 1021.84375,
+          "w": 227,
+          "h": 28,
+          "font": "11px",
+          "display": "flex",
+          "text": "›\n内边距",
+          "hit": false
+        }
+      ],
+      "canvas": {
+        "x": 432.546875,
+        "y": 320.890625,
+        "width": 468.90625,
+        "height": 110.328125
+      }
+    },
+    "1440-dock": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "scale": 1,
+      "dpr": 1,
+      "scroll": [
+        0,
+        335,
+        335
+      ],
+      "host": {
+        "x": 1159,
+        "y": 283,
+        "w": 267,
+        "h": 1073.203125,
+        "font": "12px",
+        "display": "block",
+        "text": "直接调整所选容器的子项排列\n\n2 个子项\n\n修改范围\n\n所有屏幕\n仅桌面档\n调整项目\n宽度\n高度\n最小宽度\n最大宽度\n最小高度\n最大高度\n尺寸\n应用\n›\n排列\n当前对象 · 所有宽",
+        "hit": true
+      },
+      "module": {
+        "x": 1154,
+        "y": 248,
+        "w": 277,
+        "h": 1118.203125,
+        "font": "12px",
+        "display": "block",
+        "text": "布局\n?\n\n直接调整所选容器的子项排列\n\n2 个子项\n\n修改范围\n\n所有屏幕\n仅桌面档\n调整项目\n宽度\n高度\n最小宽度\n最大宽度\n最小高度\n最大高度\n尺寸\n应用\n›\n排列\n当前对象",
+        "hit": true
+      },
+      "clip": {
+        "x": 1105,
+        "y": 143,
+        "w": 335,
+        "h": 722,
+        "font": "12px",
+        "display": "block",
+        "text": "布局\n字符与段落\n图层效果\n交互与动画\n高级\n属性\n外观\n变换\nhero\n样式详情\nmain\nhero\n布局\n?\n\n直接调整所选容器的子项排列\n\n2 个子项\n\n修改范围\n\n所有屏幕",
+        "hit": true
+      },
+      "selectors": {
+        ".layout-intro": {
+          "x": 1159,
+          "y": 283,
+          "w": 267,
+          "h": 39.5,
+          "font": "12px",
+          "display": "flex",
+          "text": "直接调整所选容器的子项排列\n\n2 个子项",
+          "hit": true
+        },
+        ".layout-primary-size": {
+          "x": 1159,
+          "y": 322.5,
+          "w": 267,
+          "h": 141.296875,
+          "font": "12px",
+          "display": "block",
+          "text": "修改范围\n\n所有屏幕\n仅桌面档\n调整项目\n宽度\n高度\n最小宽度\n最大宽度\n最小高度\n最大高度\n尺寸\n应用",
+          "hit": true
+        },
+        ".layout-mode-buttons": {
+          "x": 1164,
+          "y": 504.796875,
+          "w": 257,
+          "h": 42,
+          "font": "12px",
+          "display": "grid",
+          "text": "常规\n横向\n纵向\n网格",
+          "hit": true
+        },
+        ".layout-order-details": {
+          "x": 1164,
+          "y": 555.796875,
+          "w": 257,
+          "h": 38.640625,
+          "font": "12px",
+          "display": "block",
+          "text": "子项顺序\n拖动排序 · Alt + 方向键",
+          "hit": true
+        },
+        ".layout-alignment-section": {
+          "x": 1159,
+          "y": 911.015625,
+          "w": 267,
+          "h": 43,
+          "font": "12px",
+          "display": "block",
+          "text": "›\n对齐与分布\n对齐网格单元格内容",
+          "hit": false
+        },
+        ".layout-align-matrix": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "grid",
+          "text": "",
+          "hit": false
+        },
+        ".layout-align-help": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "block",
+          "text": "九宫格定位直接点选位置，同时调整横向与纵向对齐。主轴分布起点居中末端两端",
+          "hit": false
+        },
+        ".layout-gap-presets": {
+          "x": 1164,
+          "y": 995.015625,
+          "w": 257,
+          "h": 28,
+          "font": "12px",
+          "display": "grid",
+          "text": "0\n8\n16\n24\n32",
+          "hit": false
+        },
+        ".layout-fields": {
+          "x": 1164,
+          "y": 1032.015625,
+          "w": 257,
+          "h": 66.796875,
+          "font": "12px",
+          "display": "grid",
+          "text": "横向间距\nCSS\n纵向间距\nCSS",
+          "hit": false
+        },
+        ".layout-padding-box": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "grid",
+          "text": "上\n   右\n   内容区域\n   下\n   左",
+          "hit": false
+        },
+        ".layout-track-editor": {
+          "x": 1164,
+          "y": 738.625,
+          "w": 257,
+          "h": 156.390625,
+          "font": "12px",
+          "display": "block",
+          "text": "调整行列大小\n列\n行\n拖动分界线 / 方向键微调\n709 px\n295 px\n\n拖动会调整当前对象的行列。 支持撤销。",
+          "hit": true
+        },
+        ".layout-advanced": {
+          "x": 1159,
+          "y": 1157.8125,
+          "w": 267,
+          "h": 49,
+          "font": "12px",
+          "display": "block",
+          "text": "尺寸适应与高级转换",
+          "hit": false
+        }
+      },
+      "controls": [
+        {
+          "x": 1164,
+          "y": 354,
+          "w": 126,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "所有屏幕",
+          "hit": true
+        },
+        {
+          "x": 1295,
+          "y": 354,
+          "w": 126,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "仅桌面档",
+          "hit": true
+        },
+        {
+          "x": 1273.484375,
+          "y": 408.796875,
+          "w": 104.5,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        {
+          "x": 1161,
+          "y": 470.796875,
+          "w": 170.109375,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "›\n排列",
+          "hit": true
+        },
+        {
+          "x": 1164,
+          "y": 504.796875,
+          "w": 60.5,
+          "h": 42,
+          "font": "11px",
+          "display": "flex",
+          "text": "常规",
+          "hit": true
+        },
+        {
+          "x": 1229.5,
+          "y": 504.796875,
+          "w": 60.5,
+          "h": 42,
+          "font": "11px",
+          "display": "flex",
+          "text": "横向",
+          "hit": true
+        },
+        {
+          "x": 1295,
+          "y": 504.796875,
+          "w": 60.5,
+          "h": 42,
+          "font": "11px",
+          "display": "flex",
+          "text": "纵向",
+          "hit": true
+        },
+        {
+          "x": 1360.5,
+          "y": 504.796875,
+          "w": 60.5,
+          "h": 42,
+          "font": "11px",
+          "display": "flex",
+          "text": "网格",
+          "hit": true
+        },
+        {
+          "x": 1161,
+          "y": 918.015625,
+          "w": 168,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "›\n对齐与分布",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 1161,
+          "y": 961.015625,
+          "w": 168,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "›\n间距",
+          "hit": false
+        },
+        {
+          "x": 1165,
+          "y": 1054.8125,
+          "w": 93.5,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 1161,
+          "y": 1121.8125,
+          "w": 204,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "›\n内边距",
+          "hit": false
+        }
+      ],
+      "canvas": {
+        "x": 443.328125,
+        "y": 399.0625,
+        "width": 521.34375,
+        "height": 122.671875
+      }
+    },
+    "1920-dock": {
+      "viewport": [
+        1920,
+        1080
+      ],
+      "scale": 1,
+      "dpr": 1,
+      "scroll": [
+        0,
+        335,
+        335
+      ],
+      "host": {
+        "x": 1639,
+        "y": 283,
+        "w": 267,
+        "h": 1073.203125,
+        "font": "12px",
+        "display": "block",
+        "text": "直接调整所选容器的子项排列\n\n2 个子项\n\n修改范围\n\n所有屏幕\n仅桌面档\n调整项目\n宽度\n高度\n最小宽度\n最大宽度\n最小高度\n最大高度\n尺寸\n应用\n›\n排列\n当前对象 · 所有宽",
+        "hit": true
+      },
+      "module": {
+        "x": 1634,
+        "y": 248,
+        "w": 277,
+        "h": 1118.203125,
+        "font": "12px",
+        "display": "block",
+        "text": "布局\n?\n\n直接调整所选容器的子项排列\n\n2 个子项\n\n修改范围\n\n所有屏幕\n仅桌面档\n调整项目\n宽度\n高度\n最小宽度\n最大宽度\n最小高度\n最大高度\n尺寸\n应用\n›\n排列\n当前对象",
+        "hit": true
+      },
+      "clip": {
+        "x": 1585,
+        "y": 143,
+        "w": 335,
+        "h": 902,
+        "font": "12px",
+        "display": "block",
+        "text": "布局\n字符与段落\n图层效果\n交互与动画\n高级\n属性\n外观\n变换\nhero\n样式详情\nmain\nhero\n布局\n?\n\n直接调整所选容器的子项排列\n\n2 个子项\n\n修改范围\n\n所有屏幕",
+        "hit": true
+      },
+      "selectors": {
+        ".layout-intro": {
+          "x": 1639,
+          "y": 283,
+          "w": 267,
+          "h": 39.5,
+          "font": "12px",
+          "display": "flex",
+          "text": "直接调整所选容器的子项排列\n\n2 个子项",
+          "hit": true
+        },
+        ".layout-primary-size": {
+          "x": 1639,
+          "y": 322.5,
+          "w": 267,
+          "h": 141.296875,
+          "font": "12px",
+          "display": "block",
+          "text": "修改范围\n\n所有屏幕\n仅桌面档\n调整项目\n宽度\n高度\n最小宽度\n最大宽度\n最小高度\n最大高度\n尺寸\n应用",
+          "hit": true
+        },
+        ".layout-mode-buttons": {
+          "x": 1644,
+          "y": 504.796875,
+          "w": 257,
+          "h": 42,
+          "font": "12px",
+          "display": "grid",
+          "text": "常规\n横向\n纵向\n网格",
+          "hit": true
+        },
+        ".layout-order-details": {
+          "x": 1644,
+          "y": 555.796875,
+          "w": 257,
+          "h": 38.640625,
+          "font": "12px",
+          "display": "block",
+          "text": "子项顺序\n拖动排序 · Alt + 方向键",
+          "hit": true
+        },
+        ".layout-alignment-section": {
+          "x": 1639,
+          "y": 911.015625,
+          "w": 267,
+          "h": 43,
+          "font": "12px",
+          "display": "block",
+          "text": "›\n对齐与分布\n对齐网格单元格内容",
+          "hit": true
+        },
+        ".layout-align-matrix": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "grid",
+          "text": "",
+          "hit": false
+        },
+        ".layout-align-help": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "block",
+          "text": "九宫格定位直接点选位置，同时调整横向与纵向对齐。主轴分布起点居中末端两端",
+          "hit": false
+        },
+        ".layout-gap-presets": {
+          "x": 1644,
+          "y": 995.015625,
+          "w": 257,
+          "h": 28,
+          "font": "12px",
+          "display": "grid",
+          "text": "0\n8\n16\n24\n32",
+          "hit": true
+        },
+        ".layout-fields": {
+          "x": 1644,
+          "y": 1032.015625,
+          "w": 257,
+          "h": 66.796875,
+          "font": "12px",
+          "display": "grid",
+          "text": "横向间距\nCSS\n纵向间距\nCSS",
+          "hit": false
+        },
+        ".layout-padding-box": {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "grid",
+          "text": "上\n   右\n   内容区域\n   下\n   左",
+          "hit": false
+        },
+        ".layout-track-editor": {
+          "x": 1644,
+          "y": 738.625,
+          "w": 257,
+          "h": 156.390625,
+          "font": "12px",
+          "display": "block",
+          "text": "调整行列大小\n列\n行\n拖动分界线 / 方向键微调\n709 px\n295 px\n\n拖动会调整当前对象的行列。 支持撤销。",
+          "hit": true
+        },
+        ".layout-advanced": {
+          "x": 1639,
+          "y": 1157.8125,
+          "w": 267,
+          "h": 49,
+          "font": "12px",
+          "display": "block",
+          "text": "尺寸适应与高级转换",
+          "hit": false
+        }
+      },
+      "controls": [
+        {
+          "x": 1644,
+          "y": 354,
+          "w": 126,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "所有屏幕",
+          "hit": true
+        },
+        {
+          "x": 1775,
+          "y": 354,
+          "w": 126,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "仅桌面档",
+          "hit": true
+        },
+        {
+          "x": 1753.484375,
+          "y": 408.796875,
+          "w": 104.5,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": true
+        },
+        {
+          "x": 1641,
+          "y": 470.796875,
+          "w": 170.109375,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "›\n排列",
+          "hit": true
+        },
+        {
+          "x": 1644,
+          "y": 504.796875,
+          "w": 60.5,
+          "h": 42,
+          "font": "11px",
+          "display": "flex",
+          "text": "常规",
+          "hit": true
+        },
+        {
+          "x": 1709.5,
+          "y": 504.796875,
+          "w": 60.5,
+          "h": 42,
+          "font": "11px",
+          "display": "flex",
+          "text": "横向",
+          "hit": true
+        },
+        {
+          "x": 1775,
+          "y": 504.796875,
+          "w": 60.5,
+          "h": 42,
+          "font": "11px",
+          "display": "flex",
+          "text": "纵向",
+          "hit": true
+        },
+        {
+          "x": 1840.5,
+          "y": 504.796875,
+          "w": 60.5,
+          "h": 42,
+          "font": "11px",
+          "display": "flex",
+          "text": "网格",
+          "hit": true
+        },
+        {
+          "x": 1641,
+          "y": 918.015625,
+          "w": 168,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "›\n对齐与分布",
+          "hit": true
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 0,
+          "y": 0,
+          "w": 0,
+          "h": 0,
+          "font": "12px",
+          "display": "flex",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 1641,
+          "y": 961.015625,
+          "w": 168,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "›\n间距",
+          "hit": true
+        },
+        {
+          "x": 1645,
+          "y": 1054.8125,
+          "w": 93.5,
+          "h": 28,
+          "font": "12px",
+          "display": "block",
+          "text": "",
+          "hit": false
+        },
+        {
+          "x": 1641,
+          "y": 1121.8125,
+          "w": 204,
+          "h": 28,
+          "font": "12px",
+          "display": "flex",
+          "text": "›\n内边距",
+          "hit": false
+        }
+      ],
+      "canvas": {
+        "x": 513.328125,
+        "y": 431.0625,
+        "width": 861.34375,
+        "height": 202.671875
+      }
+    }
+  }
+}

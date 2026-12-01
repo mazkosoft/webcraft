@@ -23,17 +23,17 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
  const element=document.createElement('section');element.className='visual-layout-panel';
  element.innerHTML=`
  <div class="layout-intro"><p class="layout-target-note" role="status"></p><button type="button" class="layout-parent-link" data-layout-parent hidden>选择父容器</button><span class="layout-target-count" aria-live="polite"></span></div>
- <section class="layout-block"><div class="layout-block-heading"><strong>排列</strong><small class="layout-impact">当前对象</small></div>
+ <section class="layout-block"><div class="layout-block-heading"><strong>排列</strong><small class="layout-placement">跟随父级</small></div>
   <div class="layout-mode-buttons" role="group" aria-label="容器排列方式">
    ${Object.keys(modeNames).map(mode=>`<button type="button" data-layout-edit="mode" data-value="${mode}" title="${{flow:'按页面阅读顺序排列',row:'子项左右排列',column:'子项上下排列',grid:'子项按行列排列'}[mode]}"><span class="layout-mode-symbol" data-mode="${mode}" aria-hidden="true">${visual[mode]}</span><span>${modeNames[mode]}</span></button>`).join('')}
   </div>
   <div class="layout-preview-card"><div class="layout-preview-header"><span>子项顺序</span><small class="layout-preview-caption">拖动排列 · 点击选择</small></div><div class="layout-diagram" aria-label="容器内的直接子项"></div><p class="layout-order-note" role="status"></p></div>
-  <div class="layout-grid-options"><label>固定列数<input type="number" data-layout-input="columns" min="1" max="24" step="1" placeholder="自动"></label><label>最小列宽<input type="number" data-layout-input="auto-columns" min="20" max="2000" step="1" value="220"><small>px</small></label><button type="button" data-layout-auto title="根据容器宽度自动调整列数">使用自适应列</button></div>
+  <div class="layout-grid-options"><label>固定列数<input type="number" data-layout-input="columns" min="1" max="24" step="1" placeholder="自动"></label><label>最小列宽<div class="layout-value"><input type="number" data-layout-input="auto-columns" min="20" max="2000" step="1" value="220"><small>px</small></div></label><button type="button" data-layout-auto title="根据容器宽度自动调整列数">使用自适应列</button></div>
   <details data-layout-grid-expressions hidden><summary>高级网格设置</summary><div class="layout-grid-expressions"><label>列宽 CSS（原样保留单位）<input type="text" data-grid-expression="columns" spellcheck="false" autocomplete="off" placeholder="minmax(12rem, 2fr) minmax(30%, 1fr)" aria-label="Grid 列宽原始 CSS"></label><label>行高 CSS（可选）<input type="text" data-grid-expression="rows" spellcheck="false" autocomplete="off" placeholder="auto minmax(5rem, 1fr)" aria-label="Grid 行高原始 CSS"></label><small>直接输入 rem / % / fr / repeat() / minmax() 等原始 CSS；修改前确认上方的响应式生效范围。</small></div></details><div class="layout-track-editor" hidden><div class="layout-preview-header"><span>调整行列大小</span><div class="layout-track-axis" role="group" aria-label="行列方向"><button type="button" data-track-axis="column" aria-pressed="true">列</button><button type="button" data-track-axis="row" aria-pressed="false">行</button></div><small>拖动分界线 / 方向键微调</small></div><div class="layout-track-diagram" data-axis="column" role="group" aria-label="调整每行或列的大小"><div class="layout-track-bars"></div><div class="layout-track-dividers"></div></div><p class="layout-track-note" role="status"></p></div>
  </section>
  <section class="layout-block layout-alignment-section"><div class="layout-block-heading"><strong>对齐与分布</strong><small class="layout-align-context">请选择排列方式</small></div>
   <div class="layout-align-workspace"><div class="layout-align-matrix" role="group" aria-label="可视化九宫格对齐">${positionNames.map((name,i)=>`<button type="button" data-layout-align="${i}" title="${name}对齐" aria-label="${name}对齐"><span></span></button>`).join('')}</div>
-   <div class="layout-align-help"><b>九宫格定位</b><p>直接点选位置，同时调整横向与纵向对齐。</p><div class="layout-axis" data-layout-axis="justify"><span>主轴分布</span><div>${[['flex-start','起点'],['center','居中'],['flex-end','末端'],['space-between','两端']].map(([v,n])=>`<button type="button" data-layout-edit="justify-content" data-value="${v}">${n}</button>`).join('')}</div></div></div>
+   <div class="layout-align-help"><div class="layout-axis" data-layout-axis="justify"><span>主轴分布</span><div>${[['flex-start','起点'],['center','居中'],['flex-end','末端'],['space-between','两端']].map(([v,n])=>`<button type="button" data-layout-edit="justify-content" data-value="${v}">${n}</button>`).join('')}</div></div></div>
   </div>
   <div class="layout-wrap"><label><input data-layout-wrap type="checkbox"> 空间不足时自动换行</label></div>
  </section>
@@ -67,7 +67,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
  // Fold preferences are local UI state, never CSS or project undo history.
  const preferenceKey='homepage-studio:layout-inspector-040';
  const orderPreferenceKey='homepage-studio:layout-order-preview-040';
- let folds=normalizeLayoutSections((()=>{try{return localStorage.getItem(preferenceKey);}catch{return null;}})());
+ let folds=normalizeLayoutSections((()=>{try{return localStorage.getItem(preferenceKey);}catch{return null;}})()??{alignment:true});
  const sectionNodes=new Map();
  function storeFolds(){try{localStorage.setItem(preferenceKey,JSON.stringify(folds));}catch{}}
  function syncFolds(){
@@ -104,8 +104,8 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   try{order.open=localStorage.getItem(orderPreferenceKey)==='open';}catch{}
   order.addEventListener('toggle',()=>{try{localStorage.setItem(orderPreferenceKey,order.open?'open':'closed');}catch{}});
  }
- // Keep scope and exact size together; advanced presets and reset actions
- // retain their existing implementation without cluttering the primary row.
+ // Use the same controls in the dock and independent window. The canvas
+ // remains the primary editing surface; exact sizing no longer gates layout.
  const responsive=element.querySelector('.layout-responsive'),intro=element.querySelector('.layout-intro');
  const primary=document.createElement('section');primary.className='layout-primary-size';
  const scopeHeading=document.createElement('p');scopeHeading.className='layout-primary-caption';
@@ -114,14 +114,23 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
  const constraint=element.querySelector('.layout-dimension-limits');
  const exact=document.createElement('div');exact.className='layout-exact-size';
  exact.append(...[...constraint.children].filter(child=>child.tagName!=='SUMMARY'));
- primary.append(exact);intro.after(primary);
+ intro.after(primary);
+ const sizing=document.createElement('section');sizing.className='layout-precise-size';
+ const sizeTitle=document.createElement('h4');sizeTitle.textContent='精确尺寸';sizing.append(sizeTitle,exact);
+ sectionNodes.get('spacing').section.after(sizing);
  constraint.remove();
  const responsiveDisclosure=document.createElement('details');
  responsiveDisclosure.className='layout-advanced layout-scope-disclosure';
  responsiveDisclosure.innerHTML='<summary>其它响应式操作</summary>';
  responsive.before(responsiveDisclosure);responsiveDisclosure.append(responsive);
  const size=element.querySelector('.layout-size-group')?.closest('.layout-block');
- if(size){const more=document.createElement('details');more.className='layout-advanced';more.innerHTML='<summary>尺寸适应与高级转换</summary>';size.before(more);more.append(size);}
+ if(size){const more=document.createElement('details');more.className='layout-advanced';more.innerHTML='<summary>尺寸适应与高级转换</summary>';sizing.append(more);more.append(size);}
+ // Advanced track controls retain their existing handlers and visibility.
+ const gridDetail=document.createElement('section');gridDetail.className='layout-grid-detail';
+ const gridTitle=document.createElement('h4');gridTitle.textContent='网格与轨道';gridDetail.append(gridTitle);
+ for(const selector of ['.layout-grid-options','[data-layout-grid-expressions]','.layout-track-editor'])gridDetail.append(element.querySelector(selector));
+ const orderDetails=element.querySelector('.layout-order-details');
+ sectionNodes.get('padding').section.after(orderDetails,gridDetail);
  let state=null,signature='',trackSignature='',trackAxis='column',linked=true,lastTarget=null,draggingChild=null,pendingFocusKey=null,pendingTrackFocus=null,trackDrag=null;
  const valid=()=>{const s=getState();return s.enabled?s:null;};
  const sizeProperty=element.querySelector('[data-size-constraint]'),sizeValue=element.querySelector('[data-size-constraint-value]'),sizeApply=element.querySelector('[data-apply-size-constraint]');
@@ -133,8 +142,8 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   const own=s.own?.[property],computed=s.css?.[property];
   sizeProperty.disabled=sizeValue.disabled=sizeApply.disabled=!s.enabled||!!s.locked;
   if(!constraintDirty)sizeValue.value=own??'';
-  sizeValue.placeholder=computed!==undefined&&computed!==''?'当前计算值：'+computed:'如 60%、320px、auto、none';
-  sizeValue.title=own!==undefined?'当前编辑范围的 CSS 声明':'未明确设置覆盖；输入新值才会修改 CSS';
+  sizeValue.placeholder=computed!==undefined&&computed!==''?computed:'如 60%、auto';
+  sizeValue.title=own!==undefined?'当前编辑范围的 CSS 声明':(computed?'当前计算值：'+computed+'。':'')+'输入新值才会修改 CSS';
  }
  sizeValue.addEventListener('input',()=>{constraintDirty=true;});
  sizeProperty.addEventListener('change',()=>{syncConstraint(getState());});
@@ -321,7 +330,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   syncConstraint(s);
   const paddingContext=JSON.stringify([s.targetKey,!!s.shared,!!s.local,s.local?breakpointFor(s.width||1440):null]);
   if(paddingContext!==lastTarget){lastTarget=paddingContext;linked=paddingLinkDefault(css);const link=element.querySelector('[data-layout-padding-link]');link.setAttribute('aria-pressed',String(linked));link.textContent=linked?'四边联动':'分别编辑';}
-  element.querySelector('.layout-impact').textContent=s.shared?'共享样式 · 多对象生效':s.local?'当前对象 · 仅此宽度档':'当前对象 · 所有宽度';
+  element.querySelector('.layout-placement').textContent=s.shared?'共享规则':s.enabled?(['absolute','fixed'].includes(css.position)?'自由摆放':'跟随父级'):'—';
   const overflowControls=element.querySelector('.layout-overflow-controls');
   for(const field of overflowControls.querySelectorAll('[data-layout-overflow]')){
    const prop='overflow-'+field.dataset.layoutOverflow;
@@ -338,7 +347,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
     :'设置水平、垂直的超出内容处理；请先确认断点作用范围。';
   const current=breakpointFor(s.width||1440),range={mobile:'≤ 480 px',tablet:'481–991 px',desktop:'≥ 992 px'}[current];
   element.dataset.layoutMode=d.mode;element.dataset.layoutEnabled=String(!!s.enabled);
-  element.querySelector('.layout-target-note').textContent=s.enabled?'直接调整所选容器的子项排列':'请选择 HTML 容器；图片或文字需先选择父容器';
+  element.querySelector('.layout-target-note').textContent=s.enabled?'所选容器的子项':'请选择 HTML 容器；图片或文字需先选择父容器';
   if(!s.enabled&&s.reason)element.querySelector('.layout-target-note').textContent=s.reason;
   const parentButton=element.querySelector('[data-layout-parent]');parentButton.hidden=!!s.enabled||!s.parentKey;
   const fillSpace=element.querySelector('[data-layout-fill-space]');fillSpace.hidden=!s.enabled||!s.flexItemAxis;fillSpace.setAttribute('aria-pressed',String(css['flex-grow']==='1'&&css['flex-basis']==='0px'&&css['min-'+s.flexItemAxis]==='0px'));
@@ -358,7 +367,9 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   const relevance=relevantLayoutSections(d.mode);
   const alignmentSection=sectionNodes.get('alignment')?.section;if(alignmentSection)alignmentSection.hidden=!relevance.alignment;
   const wrapRow=element.querySelector('.layout-wrap');if(wrapRow)wrapRow.hidden=!relevance.wrap;
-  const help=element.querySelector('.layout-align-context');help.textContent=d.mode==='flow'?'常规流不可对齐':d.mode==='grid'?'对齐网格单元格内容':d.mode==='column'?'竖向为主轴 · 横向为交叉轴':'横向为主轴 · 纵向为交叉轴';
+  const help=element.querySelector('.layout-align-context');
+  help.textContent={flow:'不适用',grid:'单元格内',column:'纵向主轴',row:'横向主轴'}[d.mode];
+  help.title={flow:'常规流不可对齐',grid:'对齐网格单元格内容',column:'竖向为主轴 · 横向为交叉轴',row:'横向为主轴 · 纵向为交叉轴'}[d.mode];
   for(const button of element.querySelectorAll('[data-layout-gap-preset]')){
    button.disabled=!s.enabled||d.mode==='flow';const n=Number(button.dataset.layoutGapPreset);button.setAttribute('aria-pressed',String(d.columnGap===n&&d.rowGap===n));
   }
@@ -372,6 +383,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
    else if(key.startsWith('padding-')){const index=['top','right','bottom','left'].indexOf(key.slice(8));input.value=d.paddingRawSides[index]??'';input.placeholder='0';}
   }
   const wrap=element.querySelector('[data-layout-wrap]');wrap.checked=d.wrap;wrap.disabled=!s.enabled||!['row','column'].includes(d.mode);
+  gridDetail.hidden=d.mode!=='grid';
   element.querySelector('.layout-grid-options').hidden=d.mode!=='grid';
   const expressions=element.querySelector('[data-layout-grid-expressions]');
   expressions.hidden=d.mode!=='grid';
@@ -428,7 +440,7 @@ export function createLayoutPanel({getState,apply,command,insert,scope,reset,reo
   element.querySelector('[data-layout-range]').textContent=layoutImpactLabel(s)+(s.hasOverride?' · 已有布局覆盖':'');
   const scopeSummary=element.querySelector('[data-layout-scope-summary]');
   const deviceName={mobile:'手机',tablet:'平板',desktop:'桌面'}[current];
-  scopeSummary.textContent=(s.local?range:'')+(s.local&&s.hasOverride?' · 已有覆盖':'');
+  scopeSummary.textContent=[s.shared?'共享样式':'',s.local?range:'',s.local&&s.hasOverride?'已有覆盖':''].filter(Boolean).join(' · ');
   element.querySelector('[data-layout-scope=device]').textContent='仅'+deviceName+'档';
   scopeSummary.dataset.local=String(!!s.local);
   for(const button of element.querySelectorAll('[data-layout-scope]')){button.setAttribute('aria-pressed',String((button.dataset.layoutScope==='device')===!!s.local));button.disabled=!s.enabled;}

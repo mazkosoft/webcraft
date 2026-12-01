@@ -9,6 +9,55 @@ const url=process.env.STUDIO_URL||process.env.WEBCRAFT_TEST_URL;
 const open=async()=>{const page=await browser.newPage({viewport:{width:1500,height:940}});page.setDefaultTimeout(8000);await page.goto(url);return page};
 const make=page=>{const p=s=>page.locator(s),f=()=>page.frameLocator('#source-frame'),ready=()=>p('#source-frame[data-preview-ready=true]').waitFor();return {p,f,ready}};
 const tests=[
+ ['E3: arrange, align and act directly from the layout workbench without duplicate controls',async()=>{
+  const page=await open(),{p,f,ready}=make(page);
+  try{
+   await page.setViewportSize({width:1440,height:900});
+   await p('#source-folder').setInputFiles(resolve('qa/evidence/e0-e1/art-studio'));
+   await ready();await p('[data-dom-select="#hero"]').click();
+   await p('.edit-target-summary[data-target-key="#hero"]').waitFor();
+   await p('button[data-category=layout]').click();
+   const panel=p('.visual-layout-panel'), center=panel.locator('[data-layout-align="4"]');
+   await panel.locator('[data-layout-edit=mode][data-value=grid]').waitFor();
+   await page.evaluate(()=>new Promise(requestAnimationFrame));
+   const first=await panel.evaluate(el=>{
+    const clip=el.closest('.source-inspector').getBoundingClientRect();
+    const list=['[data-layout-edit=mode][data-value=grid]','[data-layout-align="4"]','[data-layout-input=column-gap]','[data-layout-scope=device]'];
+    return Object.fromEntries(list.map(s=>{const n=el.querySelector(s),b=n.getBoundingClientRect(),hit=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);return [s,{visible:b.width>0&&b.height>=26&&b.top>=clip.top&&b.bottom<=clip.bottom+.5&&n.contains(hit),y:b.y}]}));
+   });
+   assert.ok(Object.values(first).every(x=>x.visible),'core layout controls in first view: '+JSON.stringify(first));
+   assert.ok(first['[data-layout-edit=mode][data-value=grid]'].y<first['[data-layout-align="4"]'].y);
+   const doc=f().locator('#hero');
+   await center.click();
+   await doc.evaluate(el=>new Promise((ok,no)=>{let i=0;const tick=()=>{const s=getComputedStyle(el);if(s.justifyItems==='center'&&s.alignItems==='center')ok();else if(++i>120)no(Error('Grid alignment did not reach live canvas'));else requestAnimationFrame(tick);};tick();}));
+   assert.equal(await center.getAttribute('aria-pressed'),'true');
+   const gap=panel.locator('[data-layout-input=column-gap]');await gap.fill('1.5rem');await gap.press('Tab');
+   await doc.evaluate(el=>new Promise((ok,no)=>{let i=0;const tick=()=>{if(getComputedStyle(el).columnGap==='24px')ok();else if(++i>120)no(Error('Authored rem gap did not reach canvas'));else requestAnimationFrame(tick);};tick();}));
+   assert.equal(await gap.inputValue(),'1.5rem');
+   await p('#source-undo').click();
+   await page.waitForFunction(()=>document.querySelector('[data-layout-input=column-gap]').value==='16px');
+   await p('[data-layout-fold=padding]').click();
+   const padding=panel.locator('[data-layout-input=padding-top]');await padding.fill('1rem');await padding.press('Tab');
+   await doc.evaluate(el=>new Promise((ok,no)=>{let i=0;const tick=()=>{if(getComputedStyle(el).paddingTop==='16px')ok();else if(++i>120)no(Error('Padding not applied to live canvas'));else requestAnimationFrame(tick);};tick();}));
+   const handle=await panel.elementHandle();
+   await p('button[data-category=layout]').click({button:'right'});
+   const professional=p('.professional-inspector[data-professional=layout]');
+   await professional.locator('.visual-layout-panel').waitFor();
+   assert.equal(await panel.count(),1);
+   assert.ok(await handle.evaluate(el=>el.closest('[data-professional]')?.dataset.professional==='layout'));
+   assert.equal(await professional.locator('[data-layout-input=padding-top]').inputValue(),'1rem');
+   const rowMode=panel.locator('[data-layout-edit=mode][data-value=row]'),review=p('.layout-intent-review[open]');
+   await rowMode.click();await review.waitFor();
+   await review.locator('[data-layout-intent-cancel]').click();await review.waitFor({state:'hidden'});
+   assert.equal(await doc.evaluate(el=>getComputedStyle(el).display),'grid');
+   await rowMode.click();await review.waitFor();await review.locator('[data-layout-intent-apply]').click();
+   const waitDisplay=mode=>doc.evaluate((el,mode)=>new Promise((ok,no)=>{let i=0;const tick=()=>{if(getComputedStyle(el).display===mode)ok();else if(++i>120)no(Error('Layout mode did not become '+mode));else requestAnimationFrame(tick);};tick();}),mode);
+   await waitDisplay('flex');await p('#source-undo').click();await waitDisplay('grid');
+
+   const out=resolve('test-results/e3');await mkdir(out,{recursive:true});
+   await page.screenshot({path:resolve(out,'real-layout-professional.png')});
+  }finally{await page.close()}
+ }],
  ['E2-R2: uniform radius roles remain readable and actionable in every workbench arrangement',async()=>{
   const page=await open(),{p,ready,f}=make(page);
   try{
