@@ -48,7 +48,11 @@ jobs:
           retention-days: 7
   full-windows-workbench:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, edge]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -62,15 +66,16 @@ jobs:
           if (!$chrome -or !$edge) { throw 'Installed Chrome and Edge executables are required for full acceptance.' }
           "WEBCRAFT_CHROME=$chrome" >> $env:GITHUB_ENV
           "WEBCRAFT_EDGE=$edge" >> $env:GITHUB_ENV
-      - name: Full workbench GUI on both browsers
+      - name: Full workbench GUI (${{ matrix.browser }})
         env:
           WEBCRAFT_GUI_OUTPUT: test-results/full-windows
+          WEBCRAFT_WINDOWS_BROWSER: ${{ matrix.browser }}
         run: npm run test:e2e
       - name: Preserve GUI reports and screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: webcraft-full-windows-${{ github.sha }}
+          name: webcraft-full-windows-${{ github.sha }}-${{ matrix.browser }}
           path: test-results/
           if-no-files-found: warn
           retention-days: 14

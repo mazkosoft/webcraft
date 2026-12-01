@@ -51,7 +51,9 @@ try{
    // actual layer for this next, independent FX-and-docking interaction.
    await l('[data-dom-select="#sample-primary"]').click();
    await l('.edit-target-summary[data-target-key="#sample-primary"]').waitFor();
-   await l('.quick-component-actions [data-ux-task-action=kit-effects]:visible').click();
+   // The independent FX/window test deliberately uses the permanent
+   // professional rail, not the ephemeral contextual bar from the prior task.
+   await l('.inspector-professional-rail [data-category=layer-effects]').click({button:'right'});
    const fx=l('[data-panel=professional-layer-effects]:visible');await fx.waitFor();
    const bar=fx.locator('xpath=ancestor::*[contains(concat(" ",normalize-space(@class)," ")," dock-group ")][1]').locator('.dock-group-position').first();
    await bar.click();await p.getByRole('button',{name:'浮动窗口',exact:true}).click();

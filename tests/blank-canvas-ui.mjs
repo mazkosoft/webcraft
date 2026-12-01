@@ -80,7 +80,7 @@ async function openGlobalStyles({create=false}={}){
  if(create&&!await evaluate("document.querySelector('.visual-style-create')?.open===true"))await click('.visual-style-create>summary');
 }
 const presetCard=id=>'[data-site-apply-style='+JSON.stringify(id)+']';
-const presetByName=name=>evaluate("[...document.querySelectorAll('[data-site-apply-style]')].find(b=>b.lastElementChild?.textContent==="+JSON.stringify(name)+")?.dataset.siteApplyStyle");
+const presetByName=name=>evaluate("[...document.querySelectorAll('[data-site-apply-style]')].find(b=>b.dataset.styleLabel==="+JSON.stringify(name)+")?.dataset.siteApplyStyle");
 async function fileInput(selector,paths){const d=await send('DOM.getDocument',{depth:1});const n=await send('DOM.querySelector',{nodeId:d.root.nodeId,selector});if(!n.nodeId)throw Error('Missing file input '+selector);await send('DOM.setFileInputFiles',{nodeId:n.nodeId,files:paths});}
 async function screenshot(name){const r=await send('Page.captureScreenshot',{format:'png'});await writeFile(join(out,name+'.png'),Buffer.from(r.data,'base64'));}
 async function run(name,task){

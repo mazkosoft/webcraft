@@ -26,12 +26,15 @@ if(process.env.STUDIO_LIST_SUITES==='1'){
 }
 const chrome=process.env.WEBCRAFT_CHROME||'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const edge=process.env.WEBCRAFT_EDGE||'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+const browserChoice=process.env.WEBCRAFT_WINDOWS_BROWSER;
+if(browserChoice&&(!['chrome','edge'].includes(browserChoice)||selected))throw new Error('Invalid WEBCRAFT_WINDOWS_BROWSER for full Windows pack');
+const windowsJobs=[{name:'current Chrome workbench',file:'tests/blank-canvas-ui.mjs',browser:chrome,engine:'chrome'},
+ {name:'current Edge workbench',file:'tests/blank-canvas-ui.mjs',browser:edge,engine:'edge'},
+ {name:'S1 Chrome layout intent',file:'tests/e2e-s1-layout-intent.mjs',browser:chrome,engine:'chrome'},
+ {name:'S1 Edge layout intent',file:'tests/e2e-s1-layout-intent.mjs',browser:edge,engine:'edge'}];
 const jobs=selected
  ?selected.map(name=>({name,file:'tests/e2e-'+name+'.mjs'}))
- :[{name:'current Chrome workbench',file:'tests/blank-canvas-ui.mjs',browser:chrome},
-   {name:'current Edge workbench',file:'tests/blank-canvas-ui.mjs',browser:edge},
-   {name:'S1 Chrome layout intent',file:'tests/e2e-s1-layout-intent.mjs',browser:chrome},
-   {name:'S1 Edge layout intent',file:'tests/e2e-s1-layout-intent.mjs',browser:edge}];
+ :windowsJobs.filter(job=>!browserChoice||job.engine===browserChoice);
 const failed=[];
 for(const {name,file,browser} of jobs){
  let server,url=process.env.STUDIO_URL;
