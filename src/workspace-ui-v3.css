@@ -177,8 +177,8 @@
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-measures>label>.field-unit{grid-area:2/2;position:relative;right:auto;top:auto;transform:none;justify-self:end;margin-right:2px}
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-measures>label>.scrub-mark{display:none}
 #source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-measures .ux-fill-alpha>.numeric-caption:not(:first-child){grid-area:2/2;z-index:1;position:static;padding-right:5px;font-size:var(--work-detail-font);pointer-events:none}
-#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-settings>label:has(>[data-css=border-style]){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--work-step);margin:0}
-#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-paint-settings [data-css=border-style]{height:var(--work-control);min-height:var(--work-control);width:100%;min-width:0}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-stroke-line{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:var(--work-step);margin:0}
+#source-workbench :is(.source-inspector,.professional-inspector) [data-module=effects] .ux-stroke-line [data-css=border-style]{height:var(--work-control);min-height:var(--work-control);width:100%;min-width:0}
 #source-workbench :is(.source-inspector,.professional-inspector) .ux-corner-sample{height:43px;border:1.5px solid #a4a4a4;background:transparent}
 #source-workbench .source-inspector .inspector-scope-feedback{border:0;border-bottom:1px solid #444;background:transparent;padding:4px 1px;margin:3px 0;gap:4px}
 #source-workbench .source-inspector .inspector-scope-feedback #inspector-scope-badge{background:#3d3d3d;border:0;border-radius:2px;min-width:0;padding:2px 4px;font-size:10px}
@@ -265,6 +265,12 @@
  #source-workbench > .dom-canvas-bar .canvas-settings{position:static;left:auto;transform:none;flex:1 1 auto;min-width:0;justify-content:center;overflow-x:auto;width:auto}
  #source-workbench > .dom-canvas-bar #source-save-state{margin-right:0}
  #source-workbench > .dom-canvas-bar .v3-canvas-views{flex-shrink:0}
+}
+/* This desktop band still has room for one row. Keep the primary group
+   anchored, and use the otherwise empty space at the left for precision. */
+@media(min-width:1200px) and (max-width:1366px){
+ #source-workbench > .dom-canvas-bar .canvas-settings{position:absolute;left:50%;transform:translateX(-50%);width:max-content;margin:0;overflow:visible;z-index:2}
+ #source-workbench > .dom-canvas-bar #source-save-state{margin-right:auto}
 }
 @media(max-width:650px){
  #source-workbench > .dom-canvas-bar{height:auto;min-height:56px;flex-wrap:wrap;gap:2px 4px;justify-content:center}
@@ -431,7 +437,7 @@
  .v3-layer-look input,
  .source-inspector .transform-parameters > .dom-fields > label > input,
  .professional-inspector .transform-parameters > .dom-fields > label > input,
- .source-inspector .ux-paint-settings [data-css=border-style],
+ .source-inspector .ux-stroke-line [data-css=border-style],
  .source-inspector .ux-paint-settings .ux-paint-measures input,
  .source-inspector .ux-paint-settings .ux-fill-alpha input,
  .dom-canvas-bar .canvas-settings #canvas-width
@@ -533,3 +539,33 @@
 #source-workbench .source-inspector[data-inspecting-page]::after{content:none}
 #source-workbench .artboard-card[aria-pressed=true]{border-color:var(--work-outline)}
 #source-workbench .artboard-card[aria-pressed=true] > span:first-child{color:#fff;font-weight:600}
+
+/* Short desktop: show the shared radius next to the per-corner diagram.
+   Controls keep their normal hitboxes; only the vertical stacking changes. */
+@media(min-width:1100px) and (max-height:800px){
+ #source-workbench .source-inspector[data-category=common] [data-module=effects] .ux-corner-controls:not([hidden]){
+  grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;
+ }
+ #source-workbench .source-inspector[data-category=common] [data-module=effects] .ux-radius-uniform:has([data-css=border-radius]){
+  grid-area:1/1;grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto var(--work-control);column-gap:3px;
+ }
+ #source-workbench .source-inspector[data-category=common] [data-module=effects] .ux-radius-uniform > input{grid-area:2/1;min-width:0}
+ #source-workbench .source-inspector[data-category=common] [data-module=effects] .ux-radius-uniform > .field-unit{grid-area:2/1;justify-self:end;right:4px}
+ #source-workbench .source-inspector[data-category=common] [data-module=effects] .ux-radius-uniform > [data-parameter-source]{grid-area:2/2}
+ #source-workbench .source-inspector[data-category=common] [data-module=effects] .ux-radius-uniform>.numeric-caption:first-child{
+  grid-column:1/-1;
+ }
+ #source-workbench .source-inspector[data-category=common] [data-module=effects] .ux-corner-diagram{
+  grid-area:1/2;grid-template-columns:minmax(0,1fr) minmax(24px,36px) minmax(0,1fr);
+ }
+ #source-workbench .source-inspector[data-category=common][data-focus-kind=text] [data-module=type] label:has(>[data-css=font-family]){
+  grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 6px;
+ }
+ #source-workbench .source-inspector[data-category=common][data-focus-kind=text] [data-module=type] [data-css=font-family]{
+  grid-area:2/1;min-width:0;width:100%;height:var(--work-control);
+ }
+ #source-workbench .source-inspector[data-category=common][data-focus-kind=text] [data-module=type] label:has(>[data-css=font-family])>[data-parameter-source]{
+  grid-area:2/2;min-height:var(--work-control);
+ }
+}

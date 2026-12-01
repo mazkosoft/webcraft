@@ -2999,6 +2999,20 @@ async function canvasCreate(tool,{drag=false}={}){
   await untilFrame("document.querySelector('#qa-original')?.textContent==='Unchanged original'");
   if(await evaluate("document.querySelectorAll('.project-document-tab').length")!==tabs)
    throw Error('Changing workspaces must not add project document tabs');
+  // At common laptop dimensions, the status row keeps devices near the
+  // canvas center rather than allocating every remaining pixel to the right.
+  await send('Emulation.setDeviceMetricsOverride',{width:1280,height:720,deviceScaleFactor:1,mobile:false});
+  await until('innerWidth===1280 && innerHeight===720');
+  await until(`(()=>{
+   const b=s=>document.querySelector(s).getBoundingClientRect();
+   const canvas=b('.source-preview'),keys=b('.canvas-settings #canvas-device+.choice-buttons'),field=b('#canvas-width'),bar=document.querySelector('.dom-canvas-bar');
+   const settings=b('.canvas-settings'),neighbors=[b('.precision-quick'),b('.v3-canvas-views')];
+   return Math.abs((keys.left+field.right-canvas.left-canvas.right)/2)<=40 &&
+    neighbors.every(rect=>rect.right<=settings.left+.6||rect.left>=settings.right-.6) &&
+    bar.scrollWidth<=bar.clientWidth+1;
+  })()`,5000);
+  await screenshot('v3-style-switch-compact-footer');
+  await send('Emulation.clearDeviceMetricsOverride');
   await screenshot('v3-style-switch-return');
   return {stylesLibraryVisible:true,blankStyleBoard:true,originalPageIntact:true,documentCount:tabs};
  });

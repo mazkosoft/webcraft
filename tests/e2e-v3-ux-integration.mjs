@@ -52,7 +52,7 @@ try{
  // Border style uses the visible native choice in the common appearance pane.
  // Check both directions: selection reads authored CSS and control changes
  // reach the physical canvas without moving focus to another object.
- const border=page.locator('.source-inspector .ux-paint-settings select[data-css="border-style"]');
+ const border=page.locator('.source-inspector .ux-stroke-line select[data-css="border-style"]');
  await border.waitFor({state:'visible'});
  assert.equal(await border.inputValue(),'solid');
  await border.selectOption('dashed');
@@ -102,7 +102,7 @@ try{
  const afterSelection=await viewState();console.log('view after selection click',JSON.stringify(afterSelection));
  assert(Math.abs(afterMode.frameX-afterSelection.frameX)<=2&&Math.abs(afterMode.frameY-afterSelection.frameY)<=2,'Clicking the visible object moved the design frame');
  await page.waitForFunction(()=>document.querySelector('[data-fill-alpha]')?.value==='100');
- await page.waitForFunction(()=>{const select=document.querySelector('.source-inspector .ux-paint-settings select[data-css="border-style"]');return select&&select.selectedIndex>=0&&select.value!=='solid';});
+ await page.waitForFunction(()=>{const select=document.querySelector('.source-inspector .ux-stroke-line select[data-css="border-style"]');return select&&select.selectedIndex>=0&&select.value!=='solid';});
  assert.equal(await frame.locator('#other').evaluate(el=>getComputedStyle(el).borderTopStyle),'none');
  assert.equal(await frame.locator('#card').evaluate(el=>getComputedStyle(el).borderTopStyle),'solid');
  // UX10: detach the exact existing appearance controls; change a real value and restore.

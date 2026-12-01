@@ -44,7 +44,7 @@ export function createAppearancePanel(root,{get,set,notice,background=()=>{},sha
  alphaLabel.append(fillAlpha,'%');
  const measures=document.createElement('div');measures.className='ux-paint-measures';
  measures.append(alphaLabel,field('border-width'));
- settings.append(paintPreview,modes,measures,field('border-style'));
+ settings.append(paintPreview,modes,measures);
  paintControls.append(swatches,settings);fields.prepend(paintControls);
  cornerControls=document.createElement('div');cornerControls.className='ux-corner-controls';
  const uniform=field('border-radius');uniform.classList.add('ux-radius-uniform');
@@ -55,7 +55,9 @@ export function createAppearancePanel(root,{get,set,notice,background=()=>{},sha
   diagram.append(label);
  }
  const sample=document.createElement('div');sample.className='ux-corner-sample';sample.setAttribute('aria-hidden','true');diagram.append(sample);
- cornerControls.append(uniform,diagram);fields.append(cornerControls);
+ cornerControls.append(uniform,diagram);
+ const strokeLine=field('border-style');strokeLine.classList.add('ux-stroke-line');
+ fields.append(cornerControls,strokeLine);
  localBackgroundDetails=document.createElement('details');localBackgroundDetails.className='local-background-disclosure';localBackgroundDetails.innerHTML='<summary>多层背景</summary>';
  localBackgroundRoot=document.createElement('div');localBackgroundRoot.className='css-paint-stack local-background-stack';localBackgroundDetails.append(localBackgroundRoot);section.append(localBackgroundDetails);
  localBackgroundPanel=createCSSPaintPanel(localBackgroundRoot,{properties:['background-image'],get,getComputed:()=>computed,getIdentity:paintIdentity,onError:notice,onGradient:onBackgroundGradient,set:next=>{
