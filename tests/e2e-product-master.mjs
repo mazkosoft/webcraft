@@ -174,7 +174,8 @@ try{
  await pageCard.click({position:{x:8,y:8}});
  await click('[data-source-mode=styles]');await click('[data-style-shelf=project]');
  async function dropSavedStyle(blank=false){
-  const thumbnail=page.locator(savedStyle);
+  // The card selection/drag affordance is distinct from explicit Apply.
+  const thumbnail=page.locator('.visual-style-card').filter({has:page.locator(savedStyle)}).locator('.site-style-item[draggable=true][data-style-drag]');
   await thumbnail.scrollIntoViewIfNeeded();
   const source=await thumbnail.boundingBox(),target=await pageCard.boundingBox();
   await page.mouse.move(source.x+source.width/2,source.y+source.height/2);

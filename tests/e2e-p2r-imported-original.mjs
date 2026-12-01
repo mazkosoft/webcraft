@@ -50,7 +50,7 @@ try{
  await select(frame);await fill('24');await select(frame);await publish(frameLabel,'frame');
  const frameOriginal=pick(frameLabel).locator('.site-style-item');
  await frameOriginal.dblclick();
- const master=()=>l('#source-workbench[data-master-document=true] #source-frame[data-preview-ready=true]').waitFor();
+ const master=()=>l('#source-workbench[data-master-document=true] #source-frame[src*="/webcraft-component-draft-"][data-preview-ready=true]').waitFor();
  await master();assert.equal(await l('[data-master-tab]').count(),1);
  await p.getByRole('button',{name:'返回网站',exact:true}).click();await ready();
  await click('#source-web-design');await ready();await quick('button');
@@ -59,6 +59,8 @@ try{
  await click('#left-tab-pages');await click('#m5-new-page');
  await l('#m5-page-name').fill('作品');await l('#m5-page-mode').selectOption('blank');await click('#m5-page-create');
  await l('#source-frame:not([src*="/index.html"])[data-preview-ready=true]').waitFor();
+ const secondPage=await l('#source-entry').inputValue();
+ const secondReady=()=>l('#source-workbench[data-master-document=false] #source-frame[src*='+JSON.stringify('/'+secondPage)+'][data-preview-ready=true]').waitFor();
  await quick('button');const second=f.locator('button.hs-style-'+buttonLabel).first();await second.waitFor();await select(second);
  await click('button[data-category=appearance]:visible');await field(border,'31');
  assert.equal(await cmp(second,'border-radius'),'31px');
@@ -66,13 +68,13 @@ try{
  await pick(buttonLabel).locator('.site-style-item').dblclick();await master();
  const original=f.locator('button.hs-style-'+buttonLabel).first();await original.waitFor();assert.equal(await cmp(original,'border-radius'),'16px');
  await select(original);await click('button[data-category=appearance]:visible');await field(border,'26');
- await p.getByRole('button',{name:'返回网站',exact:true}).click();await ready();
+ await p.getByRole('button',{name:'返回网站',exact:true}).click();await secondReady();
  assert.equal(await cmp(second,'border-radius'),'31px');
  await l('[data-master-tab]').filter({hasText:buttonLabel}).locator('button').first().click();await master();
  assert.equal(await cmp(original,'border-radius'),'26px');
  await shot('01-button-draft');
  await p.getByRole('button',{name:'保存母版',exact:true}).click();
- await l('#source-workbench[data-master-document=false] #source-frame:not([src*="/webcraft-component-draft-"])[data-preview-ready=true]').waitFor();
+ await secondReady();
  assert.equal(await cmp(second,'border-radius'),'31px');
  await click('[data-artboard-overview]');await l('[data-artboard-page="index.html"]').dblclick();await l('#source-frame[src*="/index.html"][data-preview-ready=true]').waitFor();await index.waitFor();
  assert.equal(await cmp(index,'border-radius'),'26px');
@@ -99,7 +101,7 @@ try{
  const importedFrame=clean.frameLocator('#source-frame');
  await importedFrame.locator('button.hs-style-'+buttonLabel).waitFor();
  await row.locator('[data-m5-canvas-master]').click();
- await ql('#source-workbench[data-master-document=true] #source-frame[data-preview-ready=true]').waitFor();
+ await ql('#source-workbench[data-master-document=true] #source-frame[src*="/webcraft-component-draft-"][data-preview-ready=true]').waitFor();
  const imported=clean.frameLocator('#source-frame').locator('button.hs-style-'+buttonLabel);await imported.waitFor();
  assert.equal(await cmp(imported,'border-radius'),'26px');
  const importedKey=await imported.evaluate(n=>'[data-studio-added="'+n.dataset.studioAdded+'"]');

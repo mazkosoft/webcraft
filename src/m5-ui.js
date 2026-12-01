@@ -44,7 +44,7 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
  const pageTools=body.querySelector('#m5-page-list').closest('section');
  const reviewPanel=body.querySelector('#m5-pack-review');
  const $=s=>body.querySelector(s)||pageTools.querySelector(s)||(reviewPanel.matches(s)?reviewPanel:reviewPanel.querySelector(s)),project=()=>getProject();
- let compactImport=null;
+ let compactImport=null,reviewEpoch=0;
  const formatPack=pack=>new Blob([JSON.stringify(pack,null,2)],{type:'application/json'});
  const picks={component:new Set(),style:new Set(),look:new Set()};
  let pickProject=null,pendingReview=null;
@@ -477,6 +477,7 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
   pendingReview=null;reviewPanel.hidden=true;
   if(reviewPanel.parentElement!==body)body.insertBefore(reviewPanel,body.querySelector('[data-m5-section=component]'));
  }
+ function dismissResourceReview(){reviewEpoch++;compactImport=null;clearReview();}
  function selectionPack(p,items){
   const components=new Set(),styles=new Set(),extra=[];
   const looks=new Map(lookStyle().map(item=>[item.id,item]));
@@ -521,7 +522,8 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
  async function compactAction(event){
   const {name,items=[],host,trigger}=event.detail||{},p=project();if(!p)return;
   if(name==='import'){
-   compactImport={projectId:p.id,host,trigger};$('#m5-pack-review-file').click();return;
+   if(root.dataset.masterDocument==='true')throw Error('请先返回网站文档，再导入项目资源。');
+   compactImport={owner:p,host,trigger,epoch:reviewEpoch};$('#m5-pack-review-file').click();return;
   }
   if(name==='apply'&&items.length===1){
    if(root.hasAttribute('data-artboard-active')&&items[0].kind!=='layout'){failure(Error('先双击画板进入单页，再应用或插入资源。'));return;}
@@ -530,6 +532,7 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
    else if(item.kind==='project-style')await applyProjectLook(item.id);
    else if(item.kind==='layout')previewPublicLayout(p.entry,item.id);
    else if(item.kind==='personal'){
+    if(root.dataset.masterDocument==='true')throw Error('请先返回网站文档，再导入个人库资源。');
     const entry=readMine().items.find(c=>c.id===item.id);
     if(!entry)throw Error('资源已变化，请重新选择');
     showPackReview(entry.pack,'从我的资源库导入',trigger,host);
@@ -552,7 +555,7 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
   const valid=normalizeComponentPack(data),conflicts=inspectPackConflicts(project(),valid),review=$('#m5-pack-review');
   const bytes=valid.files.reduce((total,file)=>total+Math.floor(file.data.length*3/4)-(file.data.endsWith('==')?2:file.data.endsWith('=')?1:0),0);
   clearReview();if(host?.isConnected)host.append(review);
-  pendingReview={id:project().id,label,valid,source};
+  pendingReview={owner:project(),epoch:reviewEpoch,label,valid,source};
   const conflictText=conflicts.length?'同名：'+conflicts.map(c=>c.type+'「'+c.name+'」').join('、')+'。将另建带“导入”后缀的副本，保留原资源。':'无同名资源；新建项目独立副本。';
   $('#m5-review-summary').textContent=valid.components.length+' 个组件 · '+valid.styles.length+' 项样式 · '+valid.files.length+' 个依赖文件（'+bytes.toLocaleString()+' 字节）'+
    (valid.siteStyles?' · '+Object.keys(valid.siteStyles).length+' 项共享外观依赖':'')+'。'+conflictText;
@@ -576,9 +579,12 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
   if(id==='m5-close'){clearReview();body.close();return;}
   if(id==='m5-review-cancel'){const source=pendingReview?.source;clearReview();source?.focus();return;}
   if(id==='m5-review-confirm'){
-   const review=pendingReview;if(!review||review.id!==p.id){clearReview();failure(Error('项目已切换，请重新选择文件'));return;}
+   const review=pendingReview;if(!review||review.owner!==p){clearReview();failure(Error('项目已切换，请重新选择文件'));return;}
    clearReview();
-   await wrap(review.label,project=>importComponentPack(project,review.valid,{allowRename:true}),{includeStyleDependencies:!!review.valid.siteStyles});review.source?.focus();return;
+   await wrap(review.label,owner=>{
+    if(owner!==review.owner||reviewEpoch!==review.epoch)throw Error('项目已切换，请重新选择文件');
+    return importComponentPack(owner,review.valid,{allowRename:true});
+   },{includeStyleDependencies:!!review.valid.siteStyles});review.source?.focus();return;
   }
   if(button.dataset.m5CanvasPublic){await canvasMaster(button.dataset.m5CanvasPublic,true);return;}
   if(button.dataset.m5ApplyPublicLayout){
@@ -836,11 +842,12 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
  $('#m5-pack-review-file').onchange=async e=>{
   const file=e.target.files?.[0];e.target.value='';if(!file)return;
   const request=compactImport;compactImport=null;
-  const projectId=request?.projectId||project()?.id;
+  if(!request&&!body.open)return;
+  const owner=request?.owner||project(),epoch=request?.epoch??reviewEpoch;
   clearReview();
   try{
    const data=await readJSON(file);
-   if(project()?.id!==projectId||(!body.open&&!request?.host?.isConnected))return;
+   if(project()!==owner||reviewEpoch!==epoch||(!body.open&&!request?.host?.isConnected))return;
    showPackReview(data,'导入独立组件包',request?.trigger||$('#m5-import-pack'),request?.host);
   }
   catch(error){failure(error);}
@@ -885,5 +892,5 @@ export function installM5Workbench({root,getProject,getSelection,capture,commit,
   }
  };
  root.querySelector('#m5-open').onclick=open;
- return {open,mountPageTools(host){host.append(pageTools);renderPages();},refresh(){renderPages();if(body.open)render();},destroy(){window.removeEventListener('keydown',reviewKeydown,true);root.removeEventListener('webcraft:resources-action',handleCompactAction);reviewPanel.remove();pageTools.remove();body.remove();}};
+ return {open,dismissResourceReview,mountPageTools(host){host.append(pageTools);renderPages();},refresh(){renderPages();if(body.open)render();},destroy(){dismissResourceReview();window.removeEventListener('keydown',reviewKeydown,true);root.removeEventListener('webcraft:resources-action',handleCompactAction);reviewPanel.remove();pageTools.remove();body.remove();}};
 }

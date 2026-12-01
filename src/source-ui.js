@@ -116,7 +116,7 @@ export function bindSourceEditor({saveCanvas,toast}){
  const homeUX=mountUXPrototypeHome(home);
  const covers=mountProjectCovers(home,async id=>validateSource(await readRecord('project:'+id)));
  let stopTargetFeedback=null;let project=null,session=null,selected=null,history=[],redo=[],loadTicket=0,switching=false,dirty=false,documentPhase='saved',queue=Promise.resolve(),timer,revision=0,workspace=null,paletteKeyHandler=null,undoClickHandler=null,designFlow=null,commandPalette=null,codeBaseline=null,pendingSelection=null;
- let pendingDocumentTool=null;
+ let pendingDocumentTool=null,hasUnpublishedMasterDrafts=()=>false;
  let authorityToken=null; // Confirmed M1 and JSON-backup forks use one CAS source authority.
  let m5Workbench=null,m6Publish=null,guidedCreation=null,activeMaster=null;
  const $=s=>dialog.querySelector(s),status=message=>{if($('#source-status')){$('#source-status').textContent=message;$('#source-status').title=message;}};
@@ -438,6 +438,7 @@ export function bindSourceEditor({saveCanvas,toast}){
  function workbench(){
   pendingDocumentTool=null;
   const masterDocuments=new Map();
+  hasUnpublishedMasterDrafts=()=>[...masterDocuments.values()].some(draft=>draft.unsaved);
   let websiteDocument=null,changingDocument=false;
   overview?.close();overview=null;
   stopTargetFeedback?.();stopTargetFeedback=null;m5Workbench?.destroy();m5Workbench=null;guidedCreation?.destroy();guidedCreation=null;m6Publish?.destroy();m6Publish=null;designFlow?.destroy();workspace?.destroy();covers.clear();home.hidden=true;if(!dialog.open)dialog.showModal();
@@ -453,7 +454,7 @@ export function bindSourceEditor({saveCanvas,toast}){
   dialog.append(exitDialog);
   async function leaveProject(close){
    if(leaving||switching||activeMaster)return;
-   if([...masterDocuments.values()].some(draft=>draft.unsaved)&&!confirm('仍有母版草稿未保存。放弃草稿并离开项目？'))return;
+   if(hasUnpublishedMasterDrafts()&&!confirm('仍有母版草稿未保存。放弃草稿并离开项目？'))return;
    leaving=true;
    try{
     const hadUnsavedChanges=dirty||documentPhase==='failed';
@@ -470,11 +471,12 @@ export function bindSourceEditor({saveCanvas,toast}){
     if(!safeFlushCodeEditor().ok)return;
     const viewChanged=workspace?.capturePageView();
     if((dirty||draft||viewChanged||documentPhase!=='saved')&&!await save())return;
+    m5Workbench?.dismissResourceReview();
     overview?.close();overview=null;await release();designFlow?.destroy();designFlow=null;workspace?.destroy();workspace=null;
     $('#source-frame').src='about:blank';
     stopTargetFeedback?.();stopTargetFeedback=null;designSession.clear('html');
     if(close){project=null;history=[];redo=[];authorityToken=null;dirty=false;pendingSelection=null;}
-    dialog.close();
+    dialog.close();hasUnpublishedMasterDrafts=()=>false;
     if(new URLSearchParams(location.search).get('legacy')!=='1'){
      document.querySelector('#app').hidden=true;home.hidden=false;
      home.querySelector('#home-resume').hidden=false;void refreshM6Recent();
@@ -1991,6 +1993,7 @@ export function bindSourceEditor({saveCanvas,toast}){
    }
   }
   function activateDocument(draft){
+   m5Workbench?.dismissResourceReview();
    const departing=activeMaster||websiteDocument;
    if(departing)Object.assign(departing,{history,redo,tool:dialog.dataset.activeTool||'cursor'});
    if(draft){
@@ -2064,6 +2067,7 @@ export function bindSourceEditor({saveCanvas,toast}){
     if(!definition)throw Error('该母版已经从项目中移除');
     const next=layout?createPublicLayoutDraft(owner,id):createComponentMasterDraft(owner,id);
     Object.assign(draft,next,{sourceVersion:JSON.stringify(definition),history:[],redo:[],unsaved:false});
+    m5Workbench?.dismissResourceReview();
     project=draft.branch;history=draft.history;redo=draft.redo;selected=null;
     fileEditor(draft.page,{discard:true});renderMasterDocuments();updateHistory();
     await refresh({preservePageView:false});
@@ -2831,7 +2835,7 @@ export function bindSourceEditor({saveCanvas,toast}){
  setInterval(()=>{void renewPreviewLease();},20e3);
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void renewPreviewLease();});
  window.addEventListener('pagehide',()=>{if(session){fetch('/api/source-project/'+session.id,{method:'DELETE',keepalive:true}).catch(()=>{});session=null;}});window.addEventListener('pageshow',e=>{if(e.persisted&&project&&dialog.open)refresh();});
- window.addEventListener('beforeunload',e=>{if(dirty||workspace?.pending()||$('#source-code')?.closest('.source-code-panel')?.classList.contains('has-unapplied-code')){e.preventDefault();e.returnValue='';}});
+ window.addEventListener('beforeunload',e=>{if(dirty||workspace?.pending()||sourceHasDraft()||(dialog.open&&hasUnpublishedMasterDrafts())){e.preventDefault();e.returnValue='';}});
 
  let pageNavigationTicket=0,siteCursorOnCanvas=false;
  try{siteCursorOnCanvas=localStorage.getItem('webcraft:canvas-site-cursor')==='true';}catch{}

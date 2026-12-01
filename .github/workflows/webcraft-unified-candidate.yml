@@ -34,7 +34,7 @@ jobs:
           if ! command -v google-chrome >/dev/null; then npx playwright install --with-deps chrome; fi
       - name: Current targeted Chrome suites (shard ${{ matrix.shard }} of 4)
         env:
-          STUDIO_SUITES: ux05-docking,v3-left-dock,p2-style-visual,p2-style-drop,unified-onboarding,night-resource-sharing,night-visual-chrome,professional-rail-gesture,ux-master-return,p2r-style-original,p2r-resources,p2r-windows,p2r-kit-state-cursor,p2r-creation-bridge,p2r-master-bitmaps,p2r-imported-original,p2r-compact-properties
+          STUDIO_SUITES: ux05-docking,v3-left-dock,p2-style-visual,p2-style-drop,unified-onboarding,night-resource-sharing,night-visual-chrome,professional-rail-gesture,ux-master-return,p2r-style-original,p2r-resources,p2r-windows,p2r-kit-state-cursor,p2r-creation-bridge,p2r-master-bitmaps,p2r-imported-original,p2r-compact-properties,p2r-draft-safety
           STUDIO_SHARD: ${{ matrix.shard }}/4
           WEBCRAFT_CHANNEL: chrome
         run: npm run test:e2e

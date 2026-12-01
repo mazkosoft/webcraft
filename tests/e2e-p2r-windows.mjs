@@ -28,7 +28,18 @@ try{
   assert.match(await target.evaluate(n=>getComputedStyle(n).backgroundImage),/gradient/);
   await p.keyboard.press('Escape');await panel.waitFor({state:'hidden'});assert.equal(await target.evaluate(n=>getComputedStyle(n).backgroundImage),'none');
   if(!baseline)await l('[data-dom-layer].selected [data-dom-select="#sample-primary"]').waitFor();await target.click({position:{x:12,y:13}});await action.click();await panel.locator('[data-style-gradient-apply]').click();assert.match(await target.evaluate(n=>getComputedStyle(n).backgroundImage),/gradient/);
-  await p.keyboard.press('Control+z');await target.evaluate(n=>new Promise((res,rej)=>{let count=0;const t=setInterval(()=>{if(getComputedStyle(n).backgroundImage==='none'){clearInterval(t);res();}else if(++count>40){clearInterval(t);rej(Error('Undo did not restore fill'));}},50);}));
+  await p.keyboard.press('Control+z');
+  // Undo can reload the native document. Re-resolve the locator after
+  // the old iframe execution context is destroyed, then assert real paint.
+  const until=Date.now()+7000;
+  let restored=null;
+  while(Date.now()<until){
+   try{restored=await target.evaluate(n=>getComputedStyle(n).backgroundImage,undefined,{timeout:750});}
+   catch(error){if(!/context was destroyed|not attached|detached|Timeout/i.test(error.message))throw error;}
+   if(restored==='none')break;
+   await p.waitForTimeout(35);
+  }
+  assert.equal(restored,'none','Undo restored real fill after any native iframe navigation');
   if(width===1440){
    const splitter=l('.splitter-right'),sr=await splitter.boundingBox();await p.mouse.move(sr.x+sr.width/2,sr.y+120);await p.mouse.down();await p.mouse.move(width-249,sr.y+120,{steps:12});await p.mouse.up();
    const prop=await l('.source-inspector').boundingBox();assert.ok(Math.abs(prop.width-249)<=6,JSON.stringify(prop));
