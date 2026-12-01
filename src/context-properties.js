@@ -103,7 +103,7 @@ export function createContextProperties({root,before,getState,command,openLayout
   event.preventDefault();placeTaskbar();
  };
  taskGrip.title='拖动或按方向键移动，Esc 恢复默认位置';
- const updateTaskbarPosition=()=>placeTaskbar();
+ const updateTaskbarPosition=()=>{placeTaskbar();pack();};
  canvas?.addEventListener('scroll',updateTaskbarPosition,{passive:true});
  const fields=document.createElement('div');fields.className='context-quick-fields';fields.setAttribute('aria-label','快捷参数');element.append(fields);
  for(const [id,label]of specs){const el=document.createElement('label');el.dataset.quickField=id;const caption=document.createElement('span');caption.textContent=label;el.append(caption);const input=document.createElement('input');input.dataset.quick=id;input.type=['font-family','layout-x','layout-y'].includes(id)?'text':'number';if(['layout-x','layout-y'].includes(id))input.inputMode='decimal';input.step='1';if(id==='opacity'){input.min='0';input.max='100';}if(id==='sides'){input.min='3';input.max='100';}input.setAttribute('aria-label','快捷 '+label);el.append(input);const host=document.createElement('div');host.className='quick-field-wrapper';host.append(el);fields.append(host);}
@@ -143,10 +143,12 @@ export function createContextProperties({root,before,getState,command,openLayout
  function pack(state=getState(),free=availableWidth()){
   const limit=free<480?0:free<740?1:free<1100?2:3;
   let index=0;
-  const preferred=!showTask.hidden?showTask:state.container?look:state.text?textPaint:paint;
-  for(const control of [preferred,...controls.filter(item=>item!==preferred)]){
+  const floatingOrdinary=componentActions.classList.contains('canvas-taskbar')&&!taskShortcuts.hidden;
+  const secondary=control=>floatingOrdinary&&(control===look&&!taskLook.hidden||control===textPaint&&!taskTextPaint.hidden);
+  const preferred=state.container&&!secondary(look)?look:state.text&&!secondary(textPaint)?textPaint:paint;
+  for(const control of new Set([preferred,showTask,...controls])){
    if(control.hidden)continue;
-   const host=index++<limit?fields:overflow;
+   const host=!secondary(control)&&index++<limit?fields:overflow;
    if(control.parentElement!==host&&!control.contains(document.activeElement))host.append(control);
   }
   more.hidden=!controls.some(control=>!control.hidden&&control.parentElement===overflow);

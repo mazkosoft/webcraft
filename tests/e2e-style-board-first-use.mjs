@@ -25,6 +25,9 @@ try{
  await step('style-author');
  await click('[data-creation-action]');
  await f.locator('#sample-frame').waitFor();
+ assert.equal(await f.locator('#sample-color-palette [data-style-swatch]').count(),3,'opt-in sample groups three selectable color references');
+ await f.locator('#sample-type-scale').getByRole('heading',{name:'文字层级'}).waitFor();
+ assert.equal(await f.locator('#sample-primary').evaluate(el=>el.tagName),'BUTTON','sample action still uses native button semantics');
  for(const [selector,name,role] of [['#sample-frame','验收内容框','frame'],['#sample-primary','验收主按钮','button']]){
   await f.locator(selector).click({position:{x:5,y:5}});
   await click('[data-save-look]');

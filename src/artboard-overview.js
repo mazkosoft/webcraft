@@ -1,4 +1,4 @@
-export function mountArtboardOverview({center,footer,getProject,getPages,navigate,flush,notice,savePositions}){
+export function mountArtboardOverview({center,footer,getProject,getPages,navigate,flush,notice,savePositions,onSelection=()=>{}}){
  const canvas=center.querySelector('.source-preview');
  const panel=document.createElement('section');
  panel.className='artboard-overview';
@@ -126,12 +126,14 @@ export function mountArtboardOverview({center,footer,getProject,getPages,navigat
   }
   const entry=getProject()?.entry;
   for(const [path,button] of cards)button.setAttribute('aria-pressed',String(path===entry));
+  onSelection(active&&cards.has(entry)?entry:null);
  }
  function close(){
   generation++;active=false;catalog=null;panel.hidden=true;
   panel.removeAttribute('aria-busy');
   center.classList.remove('is-artboard-overview');
   canvas.inert=false;
+  onSelection(null);
   toggle.textContent='总览';toggle.setAttribute('aria-pressed','false');
   observer.disconnect();resize.disconnect();
   drag=null;positions.clear();visible.clear();frames.clear();cards.clear();tiles.clear();grid.replaceChildren();arrange();

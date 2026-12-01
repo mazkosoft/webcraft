@@ -486,3 +486,50 @@
 /* Icon-mode window groups belong to the icon rail, not the horizontal tab strip. */
 #source-workbench :is(.ws-left,.ws-right)[data-mode=icons]>.dock-group>.dock-tabs-bar{height:auto;min-height:0;flex-basis:auto}
 #source-workbench :is(.ws-left,.ws-right)[data-mode=icons]>.dock-group .dock-tabs button{height:var(--chrome-tool);min-height:var(--chrome-tool)}
+
+/* The same resources window is used in both docks. Only a wide bottom dock
+   has space to place browsing controls beside each other. Keep natural tab
+   order and native dragging; do not turn the sidebar into a squeezed grid. */
+#source-workbench .ws-bottom [data-panel=resources] > .dock-content{container:resource-dock / inline-size}
+@container resource-dock (min-width:760px){
+ #source-workbench .ws-bottom [data-panel=resources] .left-resources{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(235px,1fr);
+  align-items:center;align-content:start;gap:4px 12px;padding:6px 9px;
+ }
+ #source-workbench .ws-bottom [data-panel=resources] .left-resources > :is(ul,[role=status],button){grid-column:1/-1}
+ #source-workbench .ws-bottom [data-panel=resources] .left-resources > [role=status]{
+  margin:2px 0;font-size:var(--chrome-meta);line-height:var(--chrome-meta-line);color:var(--work-secondary)
+ }
+ #source-workbench .ws-bottom [data-panel=resources] .resource-browse-controls{margin:0;flex-wrap:nowrap}
+ #source-workbench .ws-bottom [data-panel=resources] .resource-group-controls{flex-wrap:nowrap}
+ #source-workbench .ws-bottom [data-panel=resources] .left-resources .resource-type-tabs button,
+ #source-workbench .ws-bottom [data-panel=resources] :is(.resource-browse-controls,.resource-group-controls) :is(button,select){
+  box-sizing:border-box;block-size:var(--work-control);min-block-size:var(--work-control);
+  font-size:var(--chrome-text);line-height:var(--chrome-line);padding-block:0;white-space:nowrap
+ }
+ #source-workbench .ws-bottom [data-panel=resources] .left-resources ul:not(.resource-list-view){
+  grid-template-columns:repeat(auto-fill,minmax(136px,1fr));
+ }
+}
+
+/* Overview selection edits page metadata, not a disabled copy of object fields. */
+#source-workbench .source-inspector[data-inspecting-page] > :not(.overview-page-properties){display:none!important}
+#source-workbench .source-inspector[data-inspecting-page]{padding:0 10px 12px}
+#source-workbench .source-inspector > .overview-page-properties[hidden]{display:none}
+#source-workbench .overview-page-properties h3{
+ display:flex;align-items:center;min-height:var(--chrome-tab);margin:0 -10px 8px;
+ padding:0 10px;background:var(--work-toolbar);border-bottom:1px solid var(--work-line);
+ font-size:var(--chrome-text);line-height:var(--chrome-line);font-weight:500;
+}
+#source-workbench .overview-page-properties dl{
+ display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:baseline;gap:8px 10px;margin:0 0 12px;
+ font-size:var(--chrome-text);line-height:var(--chrome-line);
+}
+#source-workbench .overview-page-properties dt{color:var(--work-secondary)}
+#source-workbench .overview-page-properties dd{margin:0;overflow-wrap:anywhere}
+#source-workbench .overview-page-properties button{
+ height:var(--work-control);min-height:var(--work-control);font-size:var(--chrome-text);padding-block:0
+}
+#source-workbench .source-inspector[data-inspecting-page]::after{content:none}
+#source-workbench .artboard-card[aria-pressed=true]{border-color:var(--work-outline)}
+#source-workbench .artboard-card[aria-pressed=true] > span:first-child{color:#fff;font-weight:600}

@@ -2011,8 +2011,30 @@ export function bindSourceEditor({saveCanvas,toast}){
    $('#left-panel-resources input[type="search"]')?.focus({preventScroll:true});
   };
   footer.querySelector('.dom-quick-add').before(resourcesButton);
+  const objectInspector=$('.source-inspector'),pageInspector=document.createElement('section');
+  pageInspector.className='overview-page-properties';
+  pageInspector.hidden=true;
+  pageInspector.setAttribute('aria-label','页面属性');
+  pageInspector.innerHTML='<h3>页面属性</h3><dl><dt>显示名称</dt><dd data-page-name></dd><dt>网页路径</dt><dd data-page-path></dd><dt>公共版式</dt><dd data-page-layout></dd></dl><button type="button">修改页面显示名称</button>';
+  pageInspector.querySelector('button').onclick=()=>void renameDisplayedPage(pageInspector.dataset.entry);
+  objectInspector.prepend(pageInspector);
+  const pageProperty=(name,value)=>{
+   const field=pageInspector.querySelector('[data-page-'+name+']');
+   if(field.textContent!==value)field.textContent=value;
+  };
+  function showOverviewPage(path){
+   pageInspector.hidden=!path;
+   objectInspector.toggleAttribute('data-inspecting-page',!!path);
+   if(!path){delete pageInspector.dataset.entry;return;}
+   if(pageInspector.dataset.entry!==path)objectInspector.scrollTop=0;
+   pageInspector.dataset.entry=path;
+   const layout=project.publicLayouts?.find(item=>item.id===project.pagePublicLayouts?.[path]);
+   pageProperty('name',pageLabel(project,path));
+   pageProperty('path',path);
+   pageProperty('layout',layout?.name||'独立版式');
+  }
   overview=mountArtboardOverview({
-   center:$('.source-center'),footer,getProject:()=>project,
+   center:$('.source-center'),footer,getProject:()=>project,onSelection:showOverviewPage,
    savePositions:editorArtboards=>{project.editorArtboards=editorArtboards;changed();},
    getPages:()=>sourcePages(project).map(path=>({path,name:pageLabel(project,path)})),
    navigate:path=>{
@@ -2127,14 +2149,14 @@ export function bindSourceEditor({saveCanvas,toast}){
   };
   const renamePage=document.createElement('button');
   renamePage.type='button';renamePage.textContent='修改页面显示名称';
-  renamePage.onclick=async()=>{
-   const path=pageSelect.value;
-   if(!path)return;
+  renamePage.onclick=()=>void renameDisplayedPage(pageSelect.value);
+  async function renameDisplayedPage(path){
+   if(!path||path!==project.entry)return;
    const name=prompt('页面显示名称（留空恢复网页标题）',pageLabel(project,path));
    if(name===null)return;
    try{await commitM5Change('修改页面显示名称',p=>setHTMLPageName(p,path,name));}
    catch(error){onError(error);}
-  };
+  }
   const groupLabel=document.createElement('label');groupLabel.textContent='当前页面所属分组';
   const groupName=document.createElement('input');
   groupName.maxLength=60;groupName.placeholder='留空则移出分组';
@@ -2666,8 +2688,31 @@ export function bindSourceEditor({saveCanvas,toast}){
   const capture=$('#source-style-capture');if(capture){capture.hidden=!active;capture.disabled=true;}
  }
  function styleBoardHTML(example=false){
-  const content=example?'<main style="max-width:560px;margin:36px auto;padding:20px"><section id="sample-frame" style="border:1px solid #84919c;border-radius:12px;padding:20px;background:#f4f6f8"><header id="sample-heading" style="background:#354657;border-radius:6px;color:white;padding:12px"><h2 style="margin:0">内容框标题</h2></header><p id="sample-copy">这里是正文，可以选择文字并尝试调整排版。</p><button id="sample-primary" type="button" style="background:#354657;color:white;border:1px solid #354657;border-radius:5px;padding:8px 14px">主按钮</button> <button id="sample-secondary" type="button" style="background:white;color:#354657;border:1px solid #84919c;border-radius:5px;padding:8px 14px">次按钮</button></section></main>':'';
-  const markup=content.replace(/(<[a-z]+ id="([a-z-]+)") style="([^"]+)"/g,'$1');
+  // This optional exercise is authored like any other editable HTML page.
+  // Keep the empty document byte-for-byte stable for existing projects.
+  const content=example?`<main id="sample-board" style="max-width:720px;margin:22px auto;padding:20px;font:16px/1.5 system-ui,sans-serif;color:#202521">
+<h1 style="margin:0 0 16px;font-size:32px">网站样式练习</h1>
+<section id="sample-frame" style="border:1px solid #a0a9a0;border-radius:12px;padding:18px;background:#f0f3ed;margin-bottom:16px">
+ <header id="sample-heading" style="color:#2b4336"><h2 style="margin:0;font-size:21px">组件与操作</h2></header>
+ <p id="sample-copy">选择内容框或按钮，把需要复用的外观保存为样式。</p>
+ <button id="sample-primary" type="button" style="background:#2b4336;color:#fff;border:1px solid #2b4336;border-radius:5px;padding:8px 14px">主按钮</button>
+ <button id="sample-secondary" type="button" style="background:#fff;color:#2b4336;border:1px solid #a0a9a0;border-radius:5px;padding:8px 14px">次按钮</button>
+</section>
+<section id="sample-color-palette" style="border-top:1px solid #b1b8ad;padding:10px 0 16px">
+ <h2 style="margin:0 0 8px;font-size:21px">颜色角色</h2>
+ <div id="sample-swatches" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px">
+  <div data-style-swatch id="sample-accent" style="background:#2b4336;color:#fff;padding:12px">强调色</div>
+  <div data-style-swatch id="sample-tint" style="background:#ceddcd;color:#202521;padding:12px">辅助色</div>
+  <div data-style-swatch id="sample-surface" style="background:#eef0e9;color:#202521;padding:12px">底色</div>
+ </div>
+</section>
+<section id="sample-type-scale" style="border-top:1px solid #b1b8ad;padding:10px 0">
+ <h2 id="sample-type-title" style="font-size:25px;font-weight:700;margin:0 0 6px">文字层级</h2>
+ <p id="sample-type-body" style="font-size:16px;margin:0 0 4px">正文用来说明主要内容。</p>
+ <p id="sample-type-note" style="font-size:13px;color:#505b51;margin:0">注释说明细节，不抢主要内容。</p>
+</section>
+</main>`:'';
+  const markup=content.replace(/(<[a-z]+(?: data-style-swatch)? id="([a-z-]+)") style="([^"]+)"/g,'$1');
   const rules=[...content.matchAll(/id="([a-z-]+)" style="([^"]+)"/g)].map(([,id,css])=>`:where(#${id}){${css}}`).join('');
   return encode(new TextEncoder().encode('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>网站样式画板</title>'+(rules?'<style>'+rules+'</style>':'')+'</head><body>'+markup+'</body></html>'));
  }
