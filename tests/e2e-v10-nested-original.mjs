@@ -37,8 +37,8 @@ async function watchRadius(el,selector){
     add('patch',d.patches?.[selector]?.css?.['border-radius']||null);
    }
   });
-  if(label==='canvas')document.addEventListener('pointerdown',function hit(e){
-   if(window.__nestedRadiusTrace!==trace){document.removeEventListener('pointerdown',hit,true);return;}
+  if(label==='canvas')window.addEventListener('pointerdown',function hit(e){
+   if(window.__nestedRadiusTrace!==trace){window.removeEventListener('pointerdown',hit,true);return;}
    const element=document.querySelector(selector);
    add('physical hit',e.target.localName,e.composedPath()[0]===element?selector:null);
   },true);
