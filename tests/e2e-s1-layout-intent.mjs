@@ -52,21 +52,33 @@ async function check(label,fn){
  await fn();console.log('PASS '+label);
 }
 try{
- chrome=spawn(exe,['--headless=new','--no-first-run','--disable-extensions','--disable-background-networking',
-  '--remote-debugging-port=0','--user-data-dir='+profile,'--window-size=1440,900','about:blank'],{stdio:'ignore',windowsHide:true});
+ // Launch the actual local site, then attach to its target rather than
+ // asking Edge's first listed page (which may be a startup tab) to navigate.
+ const origin=new URL(base).origin;
+ chrome=spawn(exe,['--headless=new','--no-first-run','--no-default-browser-check','--disable-extensions','--disable-background-networking',
+  '--remote-debugging-port=0','--user-data-dir='+profile,'--window-size=1440,900',base],{stdio:'ignore',windowsHide:true});
  let port;
  for(let i=0;i<75;i++){try{port=Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split(/\r?\n/)[0]);if(port)break;}catch{}await sleep(180);}
  if(!port)throw Error('Chrome debugger did not start');
- let page;
+ let page,seen=[];
  for(let n=0;n<35;n++){
-  try{const r=await fetch('http://127.0.0.1:'+port+'/json/list');const list=await r.json();page=list.find(x=>x.type==='page');if(page)break;}catch{}await sleep(200);
+  try{
+   const r=await fetch('http://127.0.0.1:'+port+'/json/list',{signal:AbortSignal.timeout(1000)});
+   if(r.ok){
+    const list=await r.json();
+    seen=list.filter(x=>x.type==='page').map(x=>x.url);
+    page=list.find(x=>x.type==='page'&&x.webSocketDebuggerUrl&&
+      (x.url===origin||x.url.startsWith(origin+'/')));
+    if(page)break;
+   }
+  }catch{}
+  await sleep(200);
  }
- if(!page)throw Error('No Chrome page');
+ if(!page)throw Error('No debugger page for '+origin+'; observed '+JSON.stringify(seen));
  ws=new WebSocket(page.webSocketDebuggerUrl);
  await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject;});
  ws.onmessage=e=>{const m=JSON.parse(e.data);if(!m.id)return;const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);};
  await send('Runtime.enable');await send('Page.enable');
- await send('Page.navigate',{url:base});
  await until("document.querySelector('#studio-home')?.hidden===false");
  await click('#home-new');
  // The real chooser is constructed only after the async template-store read.

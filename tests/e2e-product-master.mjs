@@ -243,8 +243,13 @@ try{
  await navRow.locator('[data-m5-pick]').click();
  await page.locator('#m5-nav-editor[open]').waitFor();
  await page.locator('#m5-nav-links').fill('首页|index.html\n案例研究|page.html');
- await click('#m5-nav-save');await click('#m5-close');
+ await click('#m5-nav-save');
+ // Saving refreshes the preview and can reflow the scrollable resource dialog.
+ // Close from the committed state, then require the real modal to be gone.
+ await page.locator('#m5-status').getByText('更新导航主件已完成，可撤销',{exact:true}).waitFor();
  await frame().locator('nav a[href="page.html"]').waitFor();
+ await click('#m5-close');
+ await page.locator('#m5-dialog').waitFor({state:'hidden'});
  await click('#left-tab-pages');
  await page.locator('#source-entry').selectOption('index.html');
  await frame().locator('nav a[href="page.html"]').waitFor();
