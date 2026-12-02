@@ -111,7 +111,19 @@ export function createContextProperties({root,before,getState,command,openLayout
   event.preventDefault();placeTaskbar();
  };
  taskGrip.title='拖动或按方向键移动，Esc 恢复默认位置';
- const updateTaskbarPosition=()=>{placeTaskbar();pack();};
+ // An iframe selection reports multiple updates before paint. The quick controls
+ // remain current synchronously; only measure/place their floating chrome once
+ // per frame, rather than repeatedly flushing the layer list's layout.
+ let taskbarFrame=0;
+ const updateTaskbarPosition=()=>{
+  if(taskbarFrame)return;
+  taskbarFrame=requestAnimationFrame(()=>{
+   taskbarFrame=0;
+   if(!element.isConnected)return;
+   const state=getState(),width=availableWidth();
+   placeTaskbar(state);placeScope(width);pack(state,width);
+  });
+ };
  canvas?.addEventListener('scroll',updateTaskbarPosition,{passive:true});
  const fields=document.createElement('div');fields.className='context-quick-fields';fields.setAttribute('aria-label','快捷参数');element.append(fields);
  for(const [id,label]of specs){const el=document.createElement('label');el.dataset.quickField=id;const caption=document.createElement('span');caption.textContent=label;el.append(caption);const input=document.createElement('input');input.dataset.quick=id;input.type=['font-family','layout-x','layout-y'].includes(id)?'text':'number';if(['layout-x','layout-y'].includes(id))input.inputMode='decimal';input.step='1';if(id==='opacity'){input.min='0';input.max='100';}if(id==='sides'){input.min='3';input.max='100';}input.setAttribute('aria-label','快捷 '+label);el.append(input);const host=document.createElement('div');host.className='quick-field-wrapper';host.append(el);fields.append(host);}
@@ -250,7 +262,7 @@ export function createContextProperties({root,before,getState,command,openLayout
  function refresh(){const s=getState();if(!palette.hidden){if(!available(s)||paletteKey!==s.targetKey)closePalette();else refreshPalette();}const part=s.stateEditing?' / '+s.stateEditing+'外观':s.imageEditing?' / 图片内容':s.pathMode&&s.anchor?' / 锚点 '+(s.anchor.index+1):s.part?(' / '+(s.part==='before'?'前置外观':'后置外观')):'',name=s.count>1?`${s.count} 个对象`:s.name||'未选择对象',scope=s.shared?`共享样式 · 当前页 ${s.matches??'…'} 处`:s.count>1?'仅所选对象':'仅此对象',range=s.conditions?.length?s.conditions.join(' / '):s.local?{mobile:'≤480 px',tablet:'481–991 px',desktop:'≥992 px'}[s.breakpoint]:'全尺寸';
   const signature=name+part+'|'+scope+'|'+range+'|'+s.count;if(status.dataset.signature!==signature){status.dataset.signature=signature;status.replaceChildren();const strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=name+part;small.textContent=s.count||s.shared?scope+' · '+range:'选择对象，或用画框工具添加区域';status.append(strong,small);status.title=small.textContent;}
   for(const [id]of specs){const label=labels.get(id),input=label.querySelector('input'),source=proxy(id,s);label.hidden=!quickFieldsFor(s).includes(id);label.closest('.quick-field-wrapper').hidden=label.hidden;input.disabled=!s.count||!!s.locked||!source||source.disabled;for(const attr of ['min','max','step']){if(source?.hasAttribute(attr))input.setAttribute(attr,source.getAttribute(attr));else input.removeAttribute(attr);}input.placeholder=source?.placeholder||'';input.title=source?.title||'';if(input!==document.activeElement&&!root.classList.contains('is-scrubbing'))input.value=source?.value||'';}
-componentActions.hidden=!(s.component||s.raster)||s.count!==1||s.shared||!!s.part||!!s.stateEditing;split.hidden=!!s.stateEditing||!canSplit();if(split.hidden)split.open=false;
+const special=(s.component||s.raster)&&s.count===1&&!s.shared&&!s.part&&!s.stateEditing;split.hidden=!!s.stateEditing||!canSplit();if(split.hidden)split.open=false;
  instanceAction.hidden=masterAction.hidden=!s.component;
  replacePicture.hidden=!s.raster;
  replacePicture.disabled=!!s.locked;
@@ -268,7 +280,6 @@ componentActions.hidden=!(s.component||s.raster)||s.count!==1||s.shared||!!s.par
   textPaint.disabled=!!s.locked||!textColor||textColor.disabled;
   textPaint.style.setProperty('--quick-paint',textColor?.value||'transparent');
   anchorActions.hidden=!s.pathMode;for(const b of anchorActions.children){const source=root.querySelector('[data-anchor-action="'+b.dataset.quickAnchor+'"]');b.disabled=!s.anchor||!source||source.disabled;b.title=source?.title||'';}imageActions.hidden=!s.imageFill;for(const b of imageActions.children)b.setAttribute('aria-pressed',String((b.dataset.quickMask==='content')===!!s.imageEditing));look.hidden=!s.container||!!s.stateEditing||s.imageEditing||s.count!==1;gradientActions.hidden=!s.gradient||s.imageEditing||s.imageFill||!s.gradientMode;owner.hidden=!s.part;usage.hidden=!s.shared;scopeHost.hidden=!!s.stateEditing||!s.count&&!s.shared;scopeHost.querySelector('[data-edit-local]')?.setAttribute('title','仅修改画布上选中的对象');const scopeButton=scopeHost.querySelector('[data-instance-styles]');if(scopeButton){scopeButton.disabled=s.count!==1;scopeButton.title=s.count===1?'选择要一起修改的外观，使用此外观的对象会同步更新':'选择一个对象后编辑它的共享样式';}paint.title=s.stateEditing?'修改当前访客状态的背景颜色':'打开填充颜色；右键或长按打开外观快调';look.title=available(s)?'打开填充、描边和圆角快调，可切换详细外观':'在属性栏编辑外观';paint.textContent=s.stateEditing?'状态填充':s.paintTarget==='stroke'?'描边':'填充';layout.hidden=!!s.stateEditing||s.imageEditing||!!s.part||!!s.vector||!!s.nativeSVG||s.count!==1;paint.hidden=s.imageEditing||s.count!==1;paint.disabled=!!s.locked;const chip=root.querySelector(s.vector?'#dom-vector-fill':'[data-css=background-color]');paint.style.setProperty('--quick-paint',s.stateEditing?s.stateColor||'transparent':s.gradient?gradientPaint(s.gradient,30,20):chip?.value||'transparent');
-  const special=!componentActions.hidden;
   const kit=!!s.styleBoard&&!!s.htmlVisual&&s.count===1&&!special&&!s.locked&&!s.part&&!s.shared&&!s.stateEditing&&!s.imageEditing&&!ordinaryHidden;
   for(const action of kitActions)action.hidden=!kit;
   const actions=ordinaryTaskActions(s),ordinary=!kit&&actions.length>0&&!special&&!narrow.matches&&!ordinaryHidden;
@@ -284,7 +295,7 @@ componentActions.hidden=!(s.component||s.raster)||s.count!==1||s.shared||!!s.par
   taskPin.hidden=taskHide.hidden=!(hasOrdinary||kit);showTask.hidden=!ordinaryHidden||!actions.length||narrow.matches;
   componentActions.hidden=!(special||hasOrdinary||kit);
   taskLook.setAttribute('aria-haspopup',available(s)?'dialog':'false');
-  placeTaskbar(s);const width=availableWidth();placeScope(width);pack(s,width);
+  updateTaskbarPosition();
  }
- return {element,refresh,mountScope(controls){scopeControls=controls;controls.classList.add('context-scope-controls');placeScope();},destroy(){canvas?.removeEventListener('scroll',updateTaskbarPosition);narrow.removeEventListener('change',onViewportChange);document.removeEventListener('pointerdown',dismissPalette,true);window.removeEventListener('keydown',escapePalette,true);clearTimeout(longPress);observer.disconnect();palette.remove();componentActions.remove();element.remove();}};
+ return {element,refresh,mountScope(controls){scopeControls=controls;controls.classList.add('context-scope-controls');placeScope();},destroy(){cancelAnimationFrame(taskbarFrame);canvas?.removeEventListener('scroll',updateTaskbarPosition);narrow.removeEventListener('change',onViewportChange);document.removeEventListener('pointerdown',dismissPalette,true);window.removeEventListener('keydown',escapePalette,true);clearTimeout(longPress);observer.disconnect();palette.remove();componentActions.remove();element.remove();}};
 }

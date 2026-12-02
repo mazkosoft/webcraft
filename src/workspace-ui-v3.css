@@ -545,10 +545,16 @@
 /* Module ordering is a workspace preference, not a detached property action. */
 #source-workbench .professional-inspector .parameter-module>summary>.module-grip,#source-workbench .professional-inspector .parameter-module>summary>[data-module-up],#source-workbench .professional-inspector .parameter-module>summary>[data-module-down]{display:none}
 
-/* The fixed-height layer rows keep stable scroll geometry even when their
-   offscreen labels and thumbnails do not need layout or paint. */
-#source-workbench [data-panel=layers] #dom-layers[data-many-layers] .dom-layer{
+/* Large layer trees keep their ordered DOM and keyboard targets while skipping
+   layout of offscreen groups. The explicit row height makes scroll geometry
+   independent of browser lazy rendering, including reveals across groups. */
+#source-workbench [data-panel=layers] #dom-layers .dom-layer-chunk{
+ --layer-row-height:34px;
  content-visibility:auto;
+ contain-intrinsic-block-size:calc(var(--layer-row-height) * var(--layer-count));
+}
+#source-workbench [data-panel=layers] #dom-layers .dom-layer-chunk>.dom-layer{
+ box-sizing:border-box;height:var(--layer-row-height);min-height:var(--layer-row-height);
 }
 
 /* The workbench uses a single density scale. Share dimensions by role, not

@@ -16,7 +16,64 @@ async function constraint(property,value){
  await l('[data-size-constraint]:visible').first().selectOption(property);
  await l('[data-size-constraint-value]:visible').first().fill(value);await click('[data-apply-size-constraint]:visible');
 }
-const radius=v=>input('[data-module=effects] input[data-css=border-radius]',v);
+const field='[data-module=effects] input[data-css=border-radius]';
+const radius=v=>input(field,v);
+async function watchRadius(el,selector){
+ const frame=await (await el.elementHandle()).ownerFrame();
+ // Read-only observers: the physical click/blur still drives the editor. A
+ // panel input commits in the host; the sandboxed canvas applies the patch
+ // later, then reports the computed value back with the exact selected ID.
+ const observe=(context,label)=>context.evaluate(({label,selector})=>{
+  const trace=window.__nestedRadiusTrace=[];
+  const add=(event,value,target=selector)=>{trace.push({event,value,target});if(trace.length>32)trace.shift();};
+  window.addEventListener('message',function observe(e){
+   if(window.__nestedRadiusTrace!==trace){window.removeEventListener('message',observe);return;}
+   const d=e.data;
+   if(label==='host'&&e.source===document.querySelector('#source-frame')?.contentWindow){
+    if(d?.type==='source-selection')add('selection',null,d.selected);
+    if(d?.type==='source-select')add('computed',d.css?.['border-radius'],d.selector);
+   }
+   if(label==='canvas'&&e.source===parent&&d?.type==='source-patches'){
+    add('patch',d.patches?.[selector]?.css?.['border-radius']||null);
+   }
+  });
+  if(label==='canvas')document.addEventListener('pointerdown',function hit(e){
+   if(window.__nestedRadiusTrace!==trace){document.removeEventListener('pointerdown',hit,true);return;}
+   const element=document.querySelector(selector);
+   add('physical hit',e.target.localName,e.composedPath()[0]===element?selector:null);
+  },true);
+  if(label==='host')document.addEventListener('change',function commit(e){
+   if(window.__nestedRadiusTrace!==trace){document.removeEventListener('change',commit,true);return;}
+   if(e.target.dataset?.css==='border-radius')add('input commit',e.target.value,document.querySelector('.edit-target-summary')?.dataset.targetKey);
+  },true);
+ },{selector,label});
+ await observe(p,'host');await observe(frame,'canvas');
+ return {frame,trace:async()=>({host:await p.evaluate(()=>window.__nestedRadiusTrace),canvas:await frame.evaluate(()=>window.__nestedRadiusTrace)})};
+}
+async function expectRenderedRadius(el,selector,before,after){
+ const watcher=await watchRadius(el,selector);
+ try{
+  await el.click({position:{x:18,y:9},modifiers:['Control']});
+  await row(selector).locator('..').and(l('[aria-selected=true]')).waitFor();
+  await click('button[data-category=appearance]:visible');
+  await p.waitForFunction(({field,selector,before})=>{
+   const summary=document.querySelector('.edit-target-summary'),control=document.querySelector(field);
+   return summary?.dataset.targetKey===selector&&control&&!control.disabled&&control.value===before;
+  },{field,selector,before},{timeout:7500});
+  await radius(after);
+  await watcher.frame.waitForFunction(({selector,after})=>{
+   const element=document.querySelector(selector);
+   return !!element&&getComputedStyle(element).borderRadius===after+'px';
+  },{selector,after},{timeout:7500});
+  assert.equal(await el.evaluate(e=>getComputedStyle(e).borderRadius),after+'px');
+  await p.waitForFunction(({selector,after})=>window.__nestedRadiusTrace.some(x=>x.event==='computed'&&x.target===selector&&x.value===after+'px'),{selector,after},{timeout:7500});
+  const trace=await watcher.trace();
+  assert.ok(trace.canvas.some(x=>x.event==='physical hit'&&x.target===selector),'physical click hit the exact child element');
+  assert.ok(trace.host.some(x=>x.event==='input commit'&&x.target===selector&&x.value===after),'numeric edit committed on the physically selected child');
+  assert.ok(trace.canvas.some(x=>x.event==='patch'&&x.target===selector&&x.value===after+'px'),'canvas received expected CSS patch for the child ID');
+  console.log('PASS child selection → numeric commit → CSS patch → rendered radius',JSON.stringify({selector,before,after,trace}));
+ }catch(e){console.error('Child radius trace',JSON.stringify(await watcher.trace().catch(()=>({unavailable:true}))));throw e;}
+}
 const root=()=>f.locator('body > section[data-studio-added]').first();
 p.setDefaultTimeout(7500);
 try{
@@ -73,12 +130,12 @@ try{
  assert.deepEqual(await instance.evaluate(e=>[e.offsetWidth,e.offsetHeight]),[290,103]);
  await p.screenshot({path:out+'/v10-nested-drop-second-page.png'});
  const instanceChild=()=>instance.locator(':scope > section');
- await instanceChild().click({position:{x:18,y:9},modifiers:['Control']});
- await click('button[data-category=appearance]:visible');await radius('44');
- assert.equal(await instanceChild().evaluate(e=>getComputedStyle(e).borderRadius),'44px');
+ const instanceChildKey=(await key(instance))+ ' > section:nth-of-type(1)';
+ await expectRenderedRadius(instanceChild(),instanceChildKey,'17','44');
+ await p.screenshot({path:out+'/v10-nested-child-local-44.png'});
+ assert.equal(await instance.locator('section > p').evaluate(e=>getComputedStyle(e).borderRadius),'31px');
  await click('#left-tab-resources');await card().dblclick();await master.locator('#source-frame[data-preview-ready=true]').waitFor();
- await inside.click({position:{x:18,y:9},modifiers:['Control']});await click('button[data-category=appearance]:visible');await radius('25');
- assert.equal(await inside.evaluate(e=>getComputedStyle(e).borderRadius),'25px');
+ await expectRenderedRadius(inside,(await key(root()))+' > section:nth-of-type(1)','17','25');
  await p.getByRole('button',{name:'保存母版',exact:true}).click();
  await l('#source-workbench[data-master-document=false] #source-frame[data-preview-ready=true]').waitFor();
  assert.equal(await instanceChild().evaluate(e=>getComputedStyle(e).borderRadius),'44px');
