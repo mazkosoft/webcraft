@@ -4,13 +4,43 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
 import {readStoredZip} from '../src/zip.js';
+import {createCdpClient,evaluationError,isNavigationRace,isTransportFailure,openCdpSocket,sameWorkbenchTarget,waitForCondition} from './gui-cdp.mjs';
 const url=process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:43118';
 const exe=process.env.WEBCRAFT_CHROME||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const out=process.env.WEBCRAFT_GUI_OUTPUT?resolve(process.env.WEBCRAFT_GUI_OUTPUT):resolve('test-results/ui-blank-canvas',exe.toLowerCase().includes('msedge')?'edge':'chrome');await mkdir(out,{recursive:true});
 const profiles=[];
-let child,ws,id=0;const pending=new Map(),steps=[],logs=[];
-const send=(method,params={})=>new Promise((resolve,reject)=>{const key=++id;pending.set(key,{resolve,reject});ws.send(JSON.stringify({id:key,method,params}));setTimeout(()=>{if(pending.has(key)){pending.delete(key);reject(Error('CDP timeout '+method));}},14000);});
-const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result?.value;};
+let child,ws,client,debuggerTarget,browserVersion,debuggerPort;
+const steps=[],logs=[],timeline=[],network=new Map();
+function trace(event,data){
+ timeline.push({at:new Date().toISOString(),event,...data});
+ if(timeline.length>80)timeline.shift();
+}
+const onEvent=({method,params:p})=>{
+ if(['Log.entryAdded','Runtime.exceptionThrown'].includes(method))
+  logs.push(p?.entry?.text||p?.exceptionDetails?.exception?.description||method);
+ if(method==='Network.requestWillBeSent'){
+  let target;try{target=new URL(p.request.url);}catch{return;}
+  if(target.hostname!=='127.0.0.1'||!(p.type==='Document'||target.pathname.startsWith('/api/source-project')))return;
+  const request={url:target.href,method:p.request.method,type:p.type};
+  if(network.size>=80)network.delete(network.keys().next().value);
+  network.set(p.requestId,request);trace('request',request);
+ }
+ if(method==='Network.responseReceived'||method==='Network.loadingFailed'){
+  const request=network.get(p.requestId);if(!request)return;
+  network.delete(p.requestId);
+  trace(method==='Network.responseReceived'?'response':'request-failed',{...request,status:p.response?.status,error:p.errorText});
+ }
+ if(method==='Page.javascriptDialogOpening')trace('page-dialog',{type:p.type});
+ if(method==='Inspector.targetCrashed'||method==='Inspector.detached')trace(method,{reason:p?.reason});
+};
+const pageState=()=>evaluate(`(()=>{const iframe=document.querySelector('#source-frame');return {
+ href:location.href,documentReady:document.readyState,homeHidden:document.querySelector('#studio-home')?.hidden,
+ project:document.querySelector('#source-project-name')?.textContent,entry:document.querySelector('#source-entry')?.value,
+ iframeURL:iframe?.getAttribute('src'),previewReady:iframe?.dataset.previewReady==='true',
+ status:document.querySelector('#source-status')?.textContent,modals:[...document.querySelectorAll('dialog[open]')].map(el=>el.id)
+};})()`);
+const send=(method,params)=>client.send(method,params);
+const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw evaluationError(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result?.value;};
 const frameEval=async expression=>{
  for(let attempt=0;attempt<3;attempt++){
   const src=await evaluate("document.querySelector('#source-frame')?.src");
@@ -20,17 +50,17 @@ const frameEval=async expression=>{
   try{
    const world=await send('Page.createIsolatedWorld',{frameId:preview.id,worldName:'m0-acceptance'});
    const r=await send('Runtime.evaluate',{expression,contextId:world.executionContextId,returnByValue:true,awaitPromise:true});
-   if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);
+   if(r.exceptionDetails)throw evaluationError(r.exceptionDetails.exception?.description||r.exceptionDetails.text);
    return r.result?.value;
   }catch(error){
-   if(attempt===2||!/context with specified id|frame with the given id|context was destroyed/i.test(error.message))throw error;
+   if(attempt===2||!isNavigationRace(error))throw error;
    await sleep(80);
   }
  }
- throw Error('Active canvas frame has not loaded');
+ return null; // The replacement iframe isn't attached yet.
 };
-const untilFrame=async(expr,ms=12000)=>{for(let n=0;n<ms/250;n++){try{if(await frameEval(expr))return;}catch{}await sleep(250);}throw Error('Timed out preview condition '+expr);};
-const until=async(expr,ms=12000)=>{for(let n=0;n<ms/250;n++){try{if(await evaluate(expr))return;}catch{}await sleep(250);}throw Error('Timed out condition '+expr);};
+const untilFrame=(expr,ms=12000)=>waitForCondition(()=>frameEval(expr),{description:'preview condition '+expr,timeoutMs:ms});
+const until=(expr,ms=12000)=>waitForCondition(()=>evaluate(expr),{description:'condition '+expr,timeoutMs:ms});
 async function click(selector,modifiers=0){
  const flyout=await evaluate("(()=>{const panel=document.querySelector("+JSON.stringify(selector)+")?.closest('.tool-family-popup[popover]');return panel&&!panel.matches(':popover-open')?panel.id:null;})()");
  if(flyout){
@@ -92,9 +122,27 @@ async function run(name,task){
  const dialogs=await evaluate("[...document.querySelectorAll('dialog[open]')].map(el=>el.id)");
  try{const data=await task();steps.push({name,status:'PASS',data:data??null});console.log('PASS '+name);}
  catch(error){
-  const recovery=await evaluate("(()=>{const previous="+JSON.stringify(dialogs)+",closed=[];for(const dialog of [...document.querySelectorAll('dialog[open]')].reverse()){if(dialog.id!=='source-workbench'&&!previous.includes(dialog.id)){dialog.close();closed.push(dialog.id||dialog.className);}}return closed;})()").catch(()=>[]);
-  steps.push({name,status:'FAIL',error:error.message,recovery});
+  const diagnostic={code:error.code??null,method:error.method??null,browserVersion,
+   target:debuggerTarget&&{id:debuggerTarget.id,url:debuggerTarget.url},
+   process:{pid:child?.pid,exit:child?.exitCode,signal:child?.signalCode},timeline:[...timeline]};
+  if(isTransportFailure(error)&&debuggerPort){
+   // Independent browser HTTP endpoint, not a second renderer command.
+   try{
+    const r=await fetch('http://127.0.0.1:'+debuggerPort+'/json/list',{signal:AbortSignal.timeout(1000)});
+    diagnostic.browserTargets=r.ok?(await r.json()).map(({id,type,url})=>({id,type,url})):r.status;
+   }catch(e){diagnostic.browserTargetsError=e.name;}
+  }
+  let recovery=[];
+  if(!isTransportFailure(error)&&client?.available){
+   diagnostic.page=await pageState().catch(()=>null);
+   if(client.available)diagnostic.frames=await send('Page.getFrameTree').catch(()=>null);
+   if(client.available){
+    recovery=await evaluate("(()=>{const previous="+JSON.stringify(dialogs)+",closed=[];for(const dialog of [...document.querySelectorAll('dialog[open]')].reverse()){if(dialog.id!=='source-workbench'&&!previous.includes(dialog.id)){dialog.close();closed.push(dialog.id||dialog.className);}}return closed;})()").catch(()=>[]);
+   }
+  }
+  steps.push({name,status:'FAIL',error:error.message,recovery,diagnostic});
   console.error('FAIL '+name+': '+error.message+(recovery.length?' | released '+recovery.join(', '):'')+(process.env.WEBCRAFT_TEST_ONLY?'\n'+(error.stack||''):''));
+  if(isTransportFailure(error)||!client?.available)throw error;
  }
 }
 // Retry only startup, not any failed product assertion. Chrome and Edge
@@ -106,7 +154,7 @@ async function launchForDebugging(){
   child=spawn(exe,['--headless=new','--no-first-run','--no-default-browser-check','--disable-extensions',
    '--disable-background-networking','--disable-gpu','--enable-logging=stderr','--remote-debugging-port=0',
    '--remote-debugging-address=127.0.0.1','--user-data-dir='+profile,
-   '--window-size='+(process.env.WEBCRAFT_VIEWPORT||'1440,900'),'about:blank'],
+   '--window-size='+(process.env.WEBCRAFT_VIEWPORT||'1440,900'),url],
    {stdio:['ignore','ignore','pipe'],windowsHide:true});
   let launchError='',stderr='';
   child.on('error',error=>{launchError=String(error.message||error);});
@@ -116,17 +164,22 @@ async function launchForDebugging(){
    try{port=Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split(/\r?\n/)[0]);if(port)break;}catch{}
    await sleep(180);
   }
+  let observed=[];
   if(port){
    for(let n=0;n<40;n++){
     try{
      const response=await fetch('http://127.0.0.1:'+port+'/json/list',{signal:AbortSignal.timeout(1000)});
-     if(response.ok){const pages=await response.json();if(pages.some(x=>x.type==='page'))return pages;}
+     if(response.ok){
+      const pages=await response.json();observed=pages.map(({type,url})=>({type,url}));
+      const target=pages.find(x=>sameWorkbenchTarget(x,url));
+      if(target)return {target,port};
+     }
     }catch{}
     if(launchError||child.exitCode!==null||child.signalCode!==null)break;
     await sleep(150);
    }
   }
-  const detail='attempt '+(attempt+1)+' '+(port?'debugger has no page':'no CDP port')+
+  const detail='attempt '+(attempt+1)+' '+(port?'debugger has no matching workbench page '+JSON.stringify(observed):'no CDP port')+
    ', exit '+String(child.exitCode)+(child.signalCode?' / '+child.signalCode:'')+(launchError?' / '+launchError:'')+
    (stderr?' — '+stderr.trim():'');
   failures.push(detail);console.warn('Browser startup '+detail);
@@ -136,12 +189,17 @@ async function launchForDebugging(){
  throw Error('Browser debugger unavailable after two starts: '+failures.join(' | '));
 }
 try{
- const list=await launchForDebugging();
- ws=new WebSocket(list.find(x=>x.type==='page').webSocketDebuggerUrl);
- await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject;});
- ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result);}else if(['Log.entryAdded','Runtime.exceptionThrown'].includes(m.method))logs.push(m.params?.entry?.text||m.params?.exceptionDetails?.exception?.description||m.method);};
- await send('Runtime.enable');await send('Page.enable');await send('Log.enable');await send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:out});
- await send('Page.navigate',{url});await until("!!document.querySelector('#studio-home')&&!document.querySelector('#studio-home').hidden",20000);
+ const {target,port}=await launchForDebugging();
+ debuggerTarget=target;debuggerPort=port;
+ ws=new WebSocket(target.webSocketDebuggerUrl);
+ await openCdpSocket(ws);
+ client=createCdpClient(ws,{onEvent});
+ browserVersion=await send('Browser.getVersion');
+ trace('attached',{target:{id:target.id,url:target.url},browserVersion,pid:child.pid});
+ await send('Runtime.enable');await send('Page.enable');await send('Log.enable');
+ await send('Network.enable');await send('Inspector.enable');
+ await send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:out});
+ await until("!!document.querySelector('#studio-home')&&!document.querySelector('#studio-home').hidden",20000);
  await run('fresh visit opens project home before entering editor',async()=>{const state=await evaluate("({homeVisible:!document.querySelector('#studio-home').hidden,appHidden:document.querySelector('#app').hidden,editorOpen:!!document.querySelector('#source-workbench')?.open})");await screenshot('01-startup');if(!state.homeVisible||!state.appHidden||state.editorOpen)throw Error('Unexpected startup '+JSON.stringify(state));return state;});
  await run('project home offers new and open actions',async()=>{const state=await evaluate("({new:!!document.querySelector('#home-new'),open:!!document.querySelector('#home-open'),saved:!!document.querySelector('#home-saved')})");await screenshot('02-home');if(!state.new||!state.open||!state.saved)throw Error('Project home actions missing');return state;});
  await run('M7 UX home presents normal imports before optional legacy recovery',async()=>{
@@ -1072,8 +1130,10 @@ async function canvasCreate(tool,{drag=false}={}){
   if(await evaluate("document.querySelector('#studio-home')?.hidden===true"))
    await click('#source-close');
   await until("document.querySelector('#studio-home')?.hidden===false",9000);
+  trace('M3 before folder upload',await pageState());
   await fileInput('#source-folder',[resolve('tests/fixtures/m0/site-b')]);
   await untilFrame("!!document.querySelector('.layout')&&!!document.querySelector('aside.window')",15000);
+  trace('M3 preview DOM matched',await pageState());
   const layoutId=await frameEval("document.querySelector('.layout')?.dataset.studioNode");
   if(!layoutId)throw Error('Stable imported Grid identity not assigned');
   const key='[data-studio-node="'+layoutId+'"]';
@@ -3207,4 +3267,4 @@ async function canvasCreate(tool,{drag=false}={}){
  });
 
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}
-finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(0,30)},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(ws){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await Promise.all(profiles.map(profile=>rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{})));if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}
+finally{await writeFile(join(out,'interactive-report.json'),JSON.stringify({url,browser:exe,time:new Date().toISOString(),steps,events:logs.slice(-30),debugger:{browserVersion,target:debuggerTarget&&{id:debuggerTarget.id,url:debuggerTarget.url},timeline}},null,2)).catch(()=>{});console.log('RESULT '+JSON.stringify({pass:steps.filter(x=>x.status==='PASS').length,fail:steps.filter(x=>x.status==='FAIL').length,checks:steps.map(x=>[x.name,x.status,x.error])}));try{if(client?.available){await evaluate("(()=>{const dialog=document.querySelector('#source-export-dialog');if(dialog?.open)dialog.close();document.querySelector('#source-close')?.click();return true})()");await sleep(800);}}catch{}try{ws?.close();}catch{}try{child?.kill();}catch{}await sleep(200);await Promise.all(profiles.map(profile=>rm(profile,{recursive:true,force:true,maxRetries:4,retryDelay:150}).catch(()=>{})));if(steps.some(x=>x.status==='FAIL'))process.exitCode=1;}

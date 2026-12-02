@@ -134,3 +134,9 @@ The approved Figure 01 reference sets the visual hierarchy for the live editor, 
 优先试跑了与本轮有关的 contents、direct-editing，只在临时副本把“加载即出现 iframe”前置换成当前首页入口，不动历史业务断言。contents 到达并通过原“原生语义容器进入嵌套编辑及改子文字”“嵌套副本仍能选子项”，随后阻于已迁入工具组的旧矩形按钮；direct-editing 通过旧服务拒绝检查后，阻于旧指针按钮。**这两条不是整套 PASS。** 现行 e8r-text 新覆盖画布输入生命周期、中文组合事件、纯/富文本边界、保存/导出和视觉图片尺寸；e8r-visibility + native-behavior-export + interaction 覆盖本次真实显隐缺陷。历史未测内容继续保留，不以此替代。
 
 原运行逐项退出状态见 [legacy-status.tsv](evidence/e8-r/legacy-status.tsv)，相关试跑保留原始日志。V40 发布门禁仍未签收。
+
+### V10 导入预览与历史 contents 复验
+
+- **V36 / V39（本地 Chromium）**：真实目录 `活动 %20/100% 完成.html` 在 49ff741 中可导入但无法打开该页，画布返回 `Invalid request`。预览 URL 现按路径片段编码：相对样式、标准编辑选区、预览模式及来回切页均已用真实浏览器验证。并入现行专项包，原导入断言不变。
+- **历史 `contents`（本地 Chromium）**：按当期界面进入导入、形状工具组和专业窗口，使用任务栏自身的关闭键后再真实命中画布。原嵌套文字、独立副本、零尺寸父容器、850+ 图层两次定位、单位中心对齐和切换属性不重载画布的检查均通过；其余历史条目不由此改判。
+- **Windows Edge 仍未验收**：现行 GUI 回归只连接实际工作台标签；分别记录 CDP 断开/命令超时、预览 HTTP／iframe／ready 和条件失败。不会把调试连接失效算成产品条件通过，也不放宽任何原业务断言。M3 FIX-B 原夹具不含百分号；上述产品修复不等同于解决旧 Edge 失败。Linux 版 Edge 在当前环境无法启动；未触发远端 CI，等获得可用的 Windows Edge 环境再独立复现。

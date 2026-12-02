@@ -364,7 +364,9 @@ export function bindSourceEditor({saveCanvas,toast}){
   // postMessages below. The edit URL has nonce-only CSP, so site JS stays off.
   frame?.setAttribute('sandbox','allow-scripts allow-same-origin');
   if(testing)untrustedPreviewSession=session.id;
-  return session.url+'/'+project.entry+(testing?'?webcraft_mode=test':'?webcraft_mode=edit');
+  // A literal '%' or '%20' in a file name is not already a URL escape.
+  const path=project.entry.split('/').map(encodeURIComponent).join('/');
+  return session.url+'/'+path+(testing?'?webcraft_mode=test':'?webcraft_mode=edit');
  }
  dialog.addEventListener('studio:compare-responsive',()=>{
   if(!project||!workspace)return;

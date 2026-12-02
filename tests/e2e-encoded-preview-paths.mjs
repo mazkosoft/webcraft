@@ -1,0 +1,46 @@
+import {createRequire} from 'node:module';
+import {mkdir,writeFile} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import assert from 'node:assert/strict';
+
+const require=createRequire(import.meta.url);
+const {chromium}=require(process.env.STUDIO_PLAYWRIGHT||'playwright');
+const out=resolve(process.env.WEBCRAFT_GUI_OUTPUT||'test-results/encoded-preview-paths');
+const folder=resolve(out,'fixture'), nested='活动 %20';
+const nestedEntry=nested+'/100% 完成.html';
+await mkdir(resolve(folder,nested),{recursive:true});
+await writeFile(resolve(folder,'index.html'),'<!doctype html><meta charset="utf-8"><h1 id="home-title">首页</h1>');
+await writeFile(resolve(folder,nestedEntry),'<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="theme.css"><h1 id="nested-title">活动预览</h1>');
+await writeFile(resolve(folder,nested,'theme.css'),'#nested-title {color: rgb(17, 45, 73)}');
+const browser=await chromium.launch({headless:true,channel:process.env.WEBCRAFT_CHANNEL||'chrome'});
+const page=await browser.newPage({viewport:{width:1440,height:900}});
+page.setDefaultTimeout(8000);
+const iframe=page.locator('#source-frame'), frame=page.frameLocator('#source-frame');
+try{
+ await page.goto(process.env.STUDIO_URL);
+ await page.locator('#home-open').waitFor();
+ await page.locator('#source-folder').setInputFiles(folder);
+ await frame.locator('#home-title').waitFor();
+ await page.locator('#source-entry').selectOption(nestedEntry);
+ const title=frame.locator('#nested-title');
+ await title.waitFor();
+ await page.locator('#source-frame[data-preview-ready=true]').waitFor();
+ const getURL=async()=>new URL(await iframe.getAttribute('src'));
+ assert.equal(decodeURIComponent((await getURL()).pathname),'/'+nestedEntry);
+ assert.equal((await getURL()).searchParams.get('webcraft_mode'),'edit');
+ assert.equal(await title.evaluate(el=>getComputedStyle(el).color),'rgb(17, 45, 73)');
+ await page.locator('[data-dom-select="#nested-title"]').click();
+ await page.locator('.dom-layer.selected [data-dom-select="#nested-title"]').waitFor();
+ await page.screenshot({path:resolve(out,'01-nested-page-edits.png')});
+ await page.locator('#source-preview-mode').click();
+ await frame.locator('html:not([data-studio-editing]) #nested-title').waitFor();
+ assert.equal(await title.evaluate(el=>getComputedStyle(el).color),'rgb(17, 45, 73)');
+ await page.locator('#source-preview-mode').click();
+ await page.locator('#source-frame[data-preview-ready=true]').waitFor();
+ await page.locator('#source-entry').selectOption('index.html');
+ await frame.locator('#home-title').waitFor();
+ await page.locator('#source-entry').selectOption(nestedEntry);
+ await frame.locator('#nested-title').waitFor();
+ await page.locator('#source-frame[data-preview-ready=true]').waitFor();
+ console.log('PASS editable and visible nested page with a literal percent path, Unicode and spaces keeps its relative stylesheet across preview and page switches');
+}finally{await page.screenshot({path:resolve(out,'last.png')}).catch(()=>{});await browser.close();}
