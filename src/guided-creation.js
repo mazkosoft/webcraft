@@ -1,4 +1,4 @@
-import {createGuideProgress,creationSteps,guideFacts,reconcileGuide} from './guided-creation-model.js';
+import {createGuideProgress,creationSteps,styleLessons,nextStyleLesson,guideFacts,reconcileGuide} from './guided-creation-model.js';
 import {createSiteGuide,interactionStamp,reconcileSiteGuide,siteGuideFacts,siteGuideStepsFor} from './guided-site-model.js';
 import {guidedTemplates,guidedPalettes} from './guided-templates.js';
 import {breakpointFor} from './document-model.js';
@@ -353,13 +353,54 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
  const planning=()=>planningPage===project()?.entry;
  const siteActive=()=>state()?.phase==='site'&&!!state().site;
  const styleActive=()=>state()?.phase==='styles';
- const styleTargets={'style-start':'#source-style-board','style-author':'#source-style-example:not([hidden]),[data-quick-paint],button[data-category=appearance]','style-use':'#source-web-design'};
+ const styleLessonsVisible={
+  draw:['画一个可编辑内容框','按 F 在网站样式画板绘制一个框，也可以先插入示例。','插入示例框','#dom-frame-tool'],
+  paint:['给框或按钮设计外观','选中对象，调整填充、描边或圆角。','打开外观','button[data-category=appearance]'],
+  save:['保存为可用的资源','在样式库为外观命名。普通可移植对象可生成原版，是否关联由你决定。','打开样式库','#left-tab-styles'],
+  original:['双击缩略图编辑原版','资源中双击刚保存的外观。进入原版后，修改不会自动传到网页。','打开资源','#left-tab-resources'],
+  layers:['为原版加入一层','选中原版容器，用快速插入加入一个段落或子内容区；检查图层选中与右侧属性。','打开快速插入','.dom-quick-add>summary'],
+  sync:['保存原版并同步','点击工作台上的「保存母版」。未保存的草稿不会传播。','定位保存母版','[data-master-save]'],
+  drop:['把原版拖入网页','转到网页设计，从资源把原版拖到空白处。拖上已有对象，则是应用外观，不替换内容。','返回网页设计','#source-web-design'],
+  live:['试一次实时运行','点「实时」运行网页；按 Alt 点击对象还能调整属性。','进入实时','#source-live-mode'],
+  complete:['样式创作链路已走通','你可以切回编辑，继续搭页面，或用基础版式开始多页网站。','继续网站创作','#source-edit-mode']
+ };
+ let draftStyleTrail=new Set();
+ function noteStyle(action,{renderNow=true}={}){
+  const s=state();if(s?.phase!=='styles'||!Array.isArray(s.styleTrail)||!styleLessons.includes(action))return;
+  if(root.dataset.masterDocument==='true')draftStyleTrail.add(action);
+  else{
+   const styleTrail=styleLessons.filter(step=>s.styleTrail.includes(step)||step===action||draftStyleTrail.has(step));
+   draftStyleTrail.clear();write({...s,styleTrail});
+  }
+  if(renderNow)render();
+ }
+ const styleTargets=Object.assign(Object.fromEntries(Object.entries(styleLessonsVisible).map(([key,value])=>['lesson-'+key,value[3]])),{'style-start':'#source-style-board','style-author':'#source-style-example:not([hidden]),[data-quick-paint],button[data-category=appearance]','style-use':'#source-web-design'});
  const styleReady=()=>{const defaults=siteStyleDefaults(project(),state()?.page);return !!(defaults.frame&&defaults.button&&defaults.frame!==starterSiteStyleNames.frame&&defaults.button!==starterSiteStyleNames.button);};
  function showStyleAppearanceAction(visible){let action=$('[data-creation-style-edit]');if(!action){action=document.createElement('button');action.type='button';action.dataset.creationStyleEdit='';action.textContent='打开外观';action.onclick=()=>{const opened=openSiteAction?.('style-edit',state());feedback(opened?'先改填充、边框或圆角，再保存需要复用的外观。':'先在画布上选一个要调整的框或按钮。');};primary.before(action);}action.hidden=!visible;}
  const styleLayoutAction=document.createElement('button');styleLayoutAction.type='button';styleLayoutAction.dataset.creationStyleLayout='';
  styleLayoutAction.textContent='选基础版式';styleLayoutAction.hidden=true;primary.before(styleLayoutAction);
  styleLayoutAction.onclick=()=>{if(!openSiteAction?.('style-layout',state()))feedback('这张网页已有内容。请从版式规划添加区域。');};
  function renderStyleIntro(){
+  const s=state(),v10=Array.isArray(s?.styleTrail);
+  const activeTrail=v10?new Set([...s.styleTrail,...draftStyleTrail]):null;
+  const lesson=v10?(nextStyleLesson([...activeTrail])||'complete'):null;
+  if(v10&&project().entry===project().editorStylePage||v10&&lesson!=='draw'){
+   const [title,copy,label,target]=styleLessonsVisible[lesson];
+   const step=['draw','paint'].includes(lesson)?'style-author':'lesson-'+lesson;
+   styleTargets[step]=target;
+   panel.dataset.styleLesson=lesson;
+   showStep(step);showIntent(step);
+   $('[data-creation-progress]').textContent='网站样式 · '+activeTrail.size+' / '+styleLessons.length+' 步完成';
+   $('[data-creation-title]').textContent=title;instruction.textContent=copy;$('[data-creation-description]').textContent=copy;
+   $('[data-creation-action]').textContent=label;$('[data-creation-action]').hidden=false;
+   $('[data-creation-content]').hidden=true;$('[data-creation-back]').hidden=true;$('[data-creation-next]').hidden=true;
+   $('[data-creation-skip]').hidden=false;$('[data-creation-skip]').textContent='先搭版式';
+   showStyleAppearanceAction(lesson==='paint');
+   if(lesson==='paint')primary.hidden=true;
+   styleLayoutAction.hidden=!canStyleToLayout?.(state()?.page);primary.after(styleLayoutAction);
+   return;
+  }
+  delete panel.dataset.styleLesson;
   const onBoard=project().entry===project().editorStylePage;
   const step=!onBoard?'style-start':styleReady()?'style-use':'style-author';
   showStep(step);showIntent(step);
@@ -496,11 +537,11 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
   if(mode!=='active')stopDemo();
   write({...s,mode});setWorkspace(mode==='active'&&!siteActive()&&!styleActive());render({activate:mode==='active'});
  }
- function start(template,palette,styles=false){
+ function start(template,palette,styles=false,v10=false){
   const p=project();if(!p)return;
   reviewing=false;planningPage=null;drawInside=false;roleSelect.value='section';
   returnFocus=document.activeElement;
-  if(!state()||state().page!==p.entry&&!siteActive()&&!styleActive())write({...createGuideProgress(p.entry),...(styles&&!template?{phase:'styles'}:{}),...(template&&template!=='blank'&&Object.hasOwn(guidedTemplates,template)?{template,...(palette&&Object.hasOwn(guidedPalettes,palette)?{palette}:{})}:{})});
+  if(!state()||state().page!==p.entry&&!siteActive()&&!styleActive())write({...createGuideProgress(p.entry),...(styles&&!template?{phase:'styles',...(v10?{styleTrail:[]}:{})}:{}),...(template&&template!=='blank'&&Object.hasOwn(guidedTemplates,template)?{template,...(palette&&Object.hasOwn(guidedPalettes,palette)?{palette}:{})}:{})});
   setMode('active');$('[data-creation-title]').focus({preventScroll:true});
  }
  function startSiteFromLayout(diy={}, {direct=false}={}){
@@ -556,7 +597,17 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
  }
  function observe(page,meta){
   const s=state();if(!s)return;
-  if(styleActive()){render();return;}
+  if(styleActive()){
+   if(Array.isArray(s.styleTrail)){
+    const p=project(),patches=p.patches?.[page]||{},items=Object.values(patches);
+    if(root.dataset.masterDocument==='true'&&items.filter(item=>item.element&&!item.design?.deleted).length>1)noteStyle('layers',{renderNow:false});
+    else if(page===p.editorStylePage){
+     if(items.some(item=>item.element&&!item.design?.deleted))noteStyle('draw',{renderNow:false});
+     if(items.some(item=>item.design?.gradient||item.element?.shape?.radii?.some(radius=>radius>0)||Object.keys(item.css||{}).some(key=>/^(?:background|border-|box-shadow|color)/.test(key))))noteStyle('paint',{renderNow:false});
+    }else if(items.some(item=>p.components?.some(c=>c.lookClass&&c.id===item.componentRef?.masterId)))noteStyle('drop',{renderNow:false});
+   }
+   render();return;
+  }
   if(siteActive()&&s.template&&s.page===page&&factsFor(s).some(done=>!done)){
    const layout={...s,site:{...s.site,delivery:{}}};delete layout.phase;
    write(reconcileGuide(layout,patches()));setWorkspace(s.mode==='active');render();return;
@@ -617,6 +668,14 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
  $('[data-creation-action]').onclick=()=>{
   if(planning()){drawInside=false;feedback('');arm();return;}
   if(styleActive()){
+   const lesson=panel.dataset.styleLesson;
+   if(lesson){
+    if(lesson==='complete')finishStyleIntro();
+    else if(lesson==='draw'&&!root.querySelector('#source-style-example:not([hidden])'))root.querySelector('#dom-frame-tool')?.click();
+    else if(lesson==='paint'){if(!openSiteAction?.('style-edit',state()))feedback('先选中一个对象，再打开外观。');}
+    else openSiteAction?.(({draw:'style-example',save:'style-library',original:'style-resources',layers:'style-layers',sync:'style-sync-focus',drop:'style-return-web',live:'style-live'})[lesson],state());
+    return;
+   }
    const step=panel.dataset.creationStep;
    if(step==='style-use')finishStyleIntro();
    else if(step==='style-start')openSiteAction?.('theme',state());
@@ -671,5 +730,5 @@ export function mountGuidedCreation({root,getProject,saveProgress,dispatch,setWo
  $('[data-coach-close]').onclick=closeCoach;
  $('[data-creation-pause]').onclick=closeCoach;$('[data-creation-free]').onclick=()=>planning()?exitPlanning():setMode('free');
  panel.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeCoach();}});
- return {start,startSiteFromLayout,openPlanning,resume,observe,note,receiveGap,receiveDemo,coachSelection,coachViewport,stopDemo,needsViewportCheck:()=>siteActive()&&state().mode==='active'&&siteGuideStepsFor(state())[state().site.index]==='responsive',showDraft,feedback,destroy(){stopDemo();modeWatch.disconnect();resize.disconnect();cancelAnimationFrame(pendingFrame);panel.remove();resumeButton.remove();demo.remove();highlight.remove();root.removeEventListener('scroll',moveCoach,true);root.removeEventListener('transitionend',schedulePlace);root.removeEventListener('pointermove',followDock,true);geometryObserver.disconnect();cancelAnimationFrame(handleFrame);review.remove();delete root.dataset.creationWorkspace;}};
+ return {start,startSiteFromLayout,openPlanning,resume,observe,note,noteStyle,receiveGap,receiveDemo,coachSelection,coachViewport,stopDemo,needsViewportCheck:()=>siteActive()&&state().mode==='active'&&siteGuideStepsFor(state())[state().site.index]==='responsive',showDraft,feedback,destroy(){stopDemo();modeWatch.disconnect();resize.disconnect();cancelAnimationFrame(pendingFrame);panel.remove();resumeButton.remove();demo.remove();highlight.remove();root.removeEventListener('scroll',moveCoach,true);root.removeEventListener('transitionend',schedulePlace);root.removeEventListener('pointermove',followDock,true);geometryObserver.disconnect();cancelAnimationFrame(handleFrame);review.remove();delete root.dataset.creationWorkspace;}};
 }

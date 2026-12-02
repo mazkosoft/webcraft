@@ -85,7 +85,9 @@ export function showGuidedTemplates({onChoose,onWebsite,websites=[],startMode=nu
   styleRow.append(styles,'先设计网站样式（可随时切换）');
   const guideRow=document.createElement('label');guideRow.className='create-project-style';guideRow.dataset.optionalTemplateGuide='';
   const guide=document.createElement('input');guide.type='checkbox';guide.name='template-guide';guideRow.append(guide,'打开建站指引');
-  dialog.querySelector('footer').before(styleRow,guideRow);
+  const sampleRow=document.createElement('label');sampleRow.className='create-project-style';sampleRow.dataset.optionalLayoutSample='';
+  const sample=document.createElement('input');sample.type='checkbox';sample.name='layout-samples';
+  sampleRow.append(sample,'添加可编辑示例文字');dialog.querySelector('footer').before(styleRow,guideRow,sampleRow);
   submit.textContent='创建';
 
  }
@@ -110,6 +112,7 @@ export function showGuidedTemplates({onChoose,onWebsite,websites=[],startMode=nu
  }
  function update(){
   options.hidden=tab!=='layout';complete.hidden=tab!=='website';
+  const sample=dialog.querySelector('[data-optional-layout-sample]');if(sample)sample.hidden=tab!=='layout';
   palette.closest('label').hidden=tab!=='layout';submit.disabled=tab==='website'&&!websites.length;
   for(const button of dialog.querySelectorAll('[data-template-tab]'))button.setAttribute('aria-pressed',String(button.dataset.templateTab===tab));
   const look=guidedPalettes[palette.value]||{surface:'#fff',ink:'#262626',accent:'#e1e5ea'};
@@ -122,7 +125,7 @@ export function showGuidedTemplates({onChoose,onWebsite,websites=[],startMode=nu
   const confirmed=dialog.returnValue==='start';
   dialog.remove();
   if(!confirmed)return;
-  const options={name:dialog.querySelector('[name=project-name]')?.value.trim(),styleFirst:!!dialog.querySelector('[name=style-first]')?.checked,guide:!!dialog.querySelector('[data-optional-template-guide]:not([hidden]) input:checked')};
+  const options={name:dialog.querySelector('[name=project-name]')?.value.trim(),styleFirst:!!dialog.querySelector('[name=style-first]')?.checked,example:!!dialog.querySelector('[data-optional-layout-sample]:not([hidden]) input:checked'),guide:!!dialog.querySelector('[data-optional-template-guide]:not([hidden]) input:checked')};
   if(tab==='blank')onBlank?.(options);
   else if(choice){if(tab==='layout')onChoose(choice,guidedPalettes[palette.value],options);else onWebsite(choice,options);}
  },{once:true});

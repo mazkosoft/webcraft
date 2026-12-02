@@ -109,7 +109,8 @@ try{
  console.log('PASS nested named slots sync defaults, migrate implicit overrides and undo one instance');
  for(const [key,action,trigger]of [['#show-trigger','show','click'],['#hide-trigger','hide','click'],['#focus-trigger','show','focus']]){
   await page.locator('[data-dom-select='+JSON.stringify(key)+']').click();
-  await page.locator('button[data-category=interaction]').click();
+  if(await page.locator('[data-professional-more]:visible').count())await page.locator('[data-professional-more]:visible').click();
+ await page.locator('button[data-category=interaction]').click();
   await page.locator('[data-behavior-trigger]').selectOption(trigger);
   await page.locator('[data-behavior-layer]').selectOption('#demo-target');
   await page.locator('[data-behavior-action]').selectOption(action);

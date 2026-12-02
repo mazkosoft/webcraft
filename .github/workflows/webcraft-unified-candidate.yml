@@ -40,7 +40,7 @@ jobs:
           WEBCRAFT_CHANNEL: chrome
         run: |
           if [[ "$GITHUB_REF" == refs/heads/feat/webcraft-v10-integration-candidate ]]; then
-            export STUDIO_SUITES="$STUDIO_SUITES,v10-home,v10-original-selection,v10-save-only-original,v10-canvas-modes,v10-nested-original,v10-resource-entry"
+            export STUDIO_SUITES="$STUDIO_SUITES,v10-home,v10-original-selection,v10-save-only-original,v10-canvas-modes,v10-nested-original,v10-resource-entry,v10-inspector-rail,v10-context-menu,v10-style-guide"
           fi
           npm run test:e2e
       - name: Save QA evidence

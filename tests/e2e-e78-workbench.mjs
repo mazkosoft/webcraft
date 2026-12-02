@@ -78,7 +78,8 @@ const {chromium}=createRequire(import.meta.url)(process.env.STUDIO_PLAYWRIGHT||'
    await l('#source-image-row:not([hidden])').waitFor({state:'attached'});
    assert.equal(await l('#source-text-row').evaluate(row=>row.hidden),true);
    assert.equal(await l('#source-apply-element').textContent(),'应用图片属性');
-   await l('button[data-category=interaction]:visible').first().click();
+   if(await l('[data-professional-more]:visible').count())await l('[data-professional-more]:visible').click();
+ await l('button[data-category=interaction]:visible').first().click();
    const properties=l('[data-panel=professional-interaction] .state-color-value');
    await properties.first().waitFor();
    const inline=await properties.first().evaluate(row=>{

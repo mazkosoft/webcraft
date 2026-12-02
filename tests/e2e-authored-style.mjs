@@ -51,6 +51,7 @@ try{
  const topLeft=p('[data-module=effects] input[data-css=border-top-left-radius]');
  await value(topLeft,'22');
  await matching(sourceKey,'border-top-left-radius','22px');
+ if(await p('[data-professional-more]:visible').count())await p('[data-professional-more]:visible').click();
  await p('button[data-category=layer-effects]').click();
  await p('.local-shadow-stack [data-css-paint-add=box-shadow]').click();
  await p('.local-shadow-stack [data-shadow-inset]').check();

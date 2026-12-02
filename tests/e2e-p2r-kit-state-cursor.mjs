@@ -4,7 +4,7 @@ import {mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 const {chromium}=createRequire(import.meta.url)(process.env.STUDIO_PLAYWRIGHT||'playwright');
 const url=process.env.STUDIO_URL||process.env.WEBCRAFT_TEST_URL;
-const browser=await chromium.launch({channel:process.env.WEBCRAFT_CHANNEL||'chrome'});
+const browser=await chromium.launch({...(process.env.WEBCRAFT_CHROME?{executablePath:process.env.WEBCRAFT_CHROME,args:['--no-sandbox']}:{channel:process.env.WEBCRAFT_CHANNEL||'chrome'})});
 const out=resolve('test-results/p2r-kit-state-cursor');
 await mkdir(out,{recursive:true});
 const page=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true});
@@ -33,6 +33,7 @@ try{
  await button.waitFor();
  const prior=await button.evaluate(b=>getComputedStyle(b).backgroundColor);
  await l('[data-dom-select="#sample-primary"]').click();
+ if(await l('[data-professional-more]:visible').count())await l('[data-professional-more]:visible').click();
  await l('[data-category=interaction]').click();
  const control=l('.visual-interaction-panel'),picker=control.locator('[data-state-picker]');
  for(const [mode,[value,expected]] of Object.entries(colors)){
@@ -46,7 +47,9 @@ try{
  await l('#source-site-cursor-file').setInputFiles({name:'kit-cursor.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAGUlEQVR4nGOQUND4TwlmGDVg1IBRA4aLAQDHOV8QRlMVywAAAABJRU5ErkJggg==','base64')});
  await ready();await menu(l('#source-site-cursor-mode'));
  await f.locator('html[data-studio-site-cursor]').waitFor();
- await l('[data-dom-select="#sample-primary"]').click();await l('[data-category=interaction]').click();
+ await l('[data-dom-select="#sample-primary"]').click();
+ if(await l('[data-professional-more]:visible').count())await l('[data-professional-more]:visible').click();
+ await l('[data-category=interaction]').click();
  await picker.selectOption('hover');await control.locator('[data-preview-state]').click();
  await inspect(colors.hover[1]);
  await page.screenshot({path:resolve(out,'01-kit-authored-hover.png')});
@@ -56,6 +59,7 @@ try{
  await l('#source-close').click();await l('#home-resume').click();await ready();
  if(!(await button.count()))await l('#source-style-board').click();
  await button.waitFor();await l('[data-dom-select="#sample-primary"]').click();
+ if(await l('[data-professional-more]:visible').count())await l('[data-professional-more]:visible').click();
  await l('[data-category=interaction]').click();await picker.selectOption('pressed');
  await control.locator('[data-preview-state]').click();await inspect(colors.pressed[1]);
  // Site-level cursor belongs to the actual webpage, not the synthetic Kit

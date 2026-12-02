@@ -51,6 +51,7 @@ try{
  const buttons=region.getByRole('button'),button=buttons.first();await button.waitFor();await select(region);
  await p('.dom-quick-add > summary').click();await p('[data-quick-add=button]').click();
  await buttons.nth(1).waitFor();await select(button);
+ if(await p('[data-professional-more]:visible').count())await p('[data-professional-more]:visible').click();
  await p('button[data-category=interaction]').click();
  const panel=p('.visual-interaction-panel');
  for(const [state,hex] of variants){
@@ -91,6 +92,7 @@ try{
   await region.dblclick({position:{x:rect.width*.7,y:rect.height*.75}});
  }
  await picked.click();
+ if(await p('[data-professional-more]:visible').count())await p('[data-professional-more]:visible').click();
  await p('button[data-category=interaction]').click();
  await panel.locator('[data-state-picker]').selectOption('hover');
  const masterPaint=panel.locator('[data-state-prop="background-color"]');

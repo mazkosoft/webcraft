@@ -35,6 +35,7 @@ try{
  await page.locator('[data-background-mode=gradient]').click();
  await page.locator('[data-grad-type]:visible').selectOption('radial');
  await live().waitForFunction(key=>getComputedStyle(document.querySelector(key),'::before').backgroundImage.startsWith('radial-gradient('),key);
+ if(await page.locator('[data-professional-more]:visible').count())await page.locator('[data-professional-more]:visible').click();
  await click('button[data-category=layer-effects]');
  await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='layer-effects');
  assert.equal(await page.locator('.source-inspector .local-shadow-stack').count(),1);

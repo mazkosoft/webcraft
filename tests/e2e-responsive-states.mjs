@@ -20,6 +20,7 @@ try{
  await p('#source-folder').setInputFiles(input);
  await f.locator('#play').waitFor();
  await p('[data-dom-select="#play"]').click();
+ if(await p('[data-professional-more]:visible').count())await p('[data-professional-more]:visible').click();
  await p('button[data-category=interaction]').click();
  const inspector=p('.visual-interaction-panel');
  const picker=inspector.locator('[data-state-picker]');

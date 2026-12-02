@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {mkdir,readFile} from 'node:fs/promises';
 const {chromium}=createRequire(import.meta.url)(process.env.STUDIO_PLAYWRIGHT||'playwright');
-const b=await chromium.launch({channel:process.env.WEBCRAFT_CHANNEL||'chrome'}),p=await b.newPage({viewport:{width:1600,height:1000},acceptDownloads:true});
+const b=await chromium.launch({...(process.env.WEBCRAFT_CHROME?{executablePath:process.env.WEBCRAFT_CHROME,args:['--no-sandbox']}:{channel:process.env.WEBCRAFT_CHANNEL||'chrome'})}),p=await b.newPage({viewport:{width:1600,height:1000},acceptDownloads:true});
 const url=process.env.WEBCRAFT_TEST_URL||process.env.STUDIO_URL;
 const l=s=>p.locator(s),f=p.frameLocator('#source-frame'),out='test-results/p2r-imported-original';
 const errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -38,6 +38,7 @@ try{
  await quick('button');
  const button=f.locator('button[data-studio-added]').first();await button.waitFor();
  await select(button);await fill('16');
+ if(await l('[data-professional-more]:visible').count())await l('[data-professional-more]:visible').click();
  await click('button[data-category=interaction]:visible');
  await l('.visual-interaction-panel [data-state-picker]:visible').selectOption('hover');
  await field('.visual-interaction-panel [data-state-prop="color"]','#aa3456');

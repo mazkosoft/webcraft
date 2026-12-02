@@ -103,6 +103,8 @@ try{
  assert.equal(await page.locator('[data-template-layout] input').count(),9);
  await capture('basic-layout-picker','.guided-template-picker');
  await page.locator('input[name=starter][value=asymmetric]').check();
+ await page.locator('[name=layout-samples]').check();
+ await page.locator('[name=template-guide]').check();
  await click('.guided-template-picker [value=start]');
  await frame().locator('main h1').waitFor();
  assert.match(await frame().locator('main h1').textContent(),/非对称/);

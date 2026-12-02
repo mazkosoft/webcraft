@@ -132,6 +132,7 @@ try{
  await ql('[data-dom-select='+JSON.stringify(importedKey)+']').click();
  await ql('button[data-category=appearance]:visible').click();
  const radius=ql(border+':visible').first();await radius.fill('38');await radius.press('Tab');
+ for(let i=0;i<30&&await cmp(imported,'border-radius')!=='38px';i++)await clean.waitForTimeout(80);
  assert.equal(await cmp(imported,'border-radius'),'38px');
  await clean.screenshot({path:out+'/05-reediting-imported-original.png'});
  await clean.getByRole('button',{name:'保存母版',exact:true}).click();

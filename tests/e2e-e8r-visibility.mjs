@@ -37,7 +37,9 @@ const JSZip=require(process.env.STUDIO_JSZIP||'jszip');
     await selectedFrame.waitForFunction(([id,display])=>getComputedStyle(document.getElementById(id)).display===display,[id,display]);
     assert.equal(await f.locator('#'+id).evaluate(e=>e.style.getPropertyPriority('display')),'important');
    }
-   await l('[data-dom-select="#t-'+id+'"]').click();await l('button[data-category=interaction]:visible').first().click();
+   await l('[data-dom-select="#t-'+id+'"]').click();
+ if(await l('[data-professional-more]:visible').count())await l('[data-professional-more]:visible').click();
+ await l('button[data-category=interaction]:visible').first().click();
    await l('[data-behavior-layer]').selectOption('#'+id);await l('[data-behavior-action]').selectOption('toggle-hidden');await l('[data-apply-behavior]').click();
    const close=l('[data-panel=professional-interaction] .dock-hide:visible,[data-panel=professional-interaction] .dock-group-close:visible').first();if(await close.isVisible())await close.click();
   }

@@ -611,6 +611,7 @@ export function bindSourceEditor({saveCanvas,toast}){
     delete $('#source-frame').dataset.previewReady;
     $('#source-frame').src=isolatedPreviewURL();
    }else sendCanvasMode();
+   if(next==='live')guidedCreation?.noteStyle('live');
   };
   function chooseCanvasMode(mode){
    if(activeMaster&&mode!=='edit')return;
@@ -783,6 +784,7 @@ export function bindSourceEditor({saveCanvas,toast}){
    throw e;
   }
   record({kind:'m5',label:'保存外观原版 '+name,path:page,before:transaction.before,after:transaction.after});
+  guidedCreation?.noteStyle('save');
   synchronizeM5PageLists();await refresh();
   return true;
  }
@@ -947,6 +949,11 @@ export function bindSourceEditor({saveCanvas,toast}){
     if(action==='theme'&&project.entry!==project.editorStylePage)$('#source-style-board')?.click();
     if(action==='style-example')$('#source-style-example')?.click();
     if(action==='style-library')workspace?.showPanel('styles');
+    if(action==='style-resources')$('#left-tab-resources')?.click();
+    if(action==='style-layers'){const quick=$('.dom-quick-add');if(quick)quick.open=true;quick?.querySelector('summary')?.focus();}
+    if(action==='style-sync-focus')$('[data-master-save]')?.focus();
+    if(action==='style-return-web')$('#source-web-design')?.click();
+    if(action==='style-live')$('#source-live-mode')?.click();
     if(action==='style-edit'){
      if(project.entry!==project.editorStylePage||!workspace)return false;
      if(!selected){
@@ -1717,6 +1724,7 @@ export function bindSourceEditor({saveCanvas,toast}){
    if(!file||file.data!==styleBoardHTML())return;
    const before=file.data,after=styleBoardHTML(true);file.data=after;
    record({kind:'file',path:file.path,before,after,label:'插入样式示例框'});
+   guidedCreation?.noteStyle('draw');
    fileEditor(file.path,{discard:true});await refresh();
   }catch(error){onError(error);}
  }
@@ -1888,7 +1896,7 @@ export function bindSourceEditor({saveCanvas,toast}){
   projectTab.append(nameAction,closeAction);
   projectTabs.append(projectTab);
   const masterSave=document.createElement('button');
-  masterSave.type='button';masterSave.textContent='保存母版';masterSave.hidden=true;
+  masterSave.type='button';masterSave.dataset.masterSave='';masterSave.textContent='保存母版';masterSave.hidden=true;
   masterSave.onclick=()=>void applyMasterDocument();
   const documentListButton=document.createElement('button');
   documentListButton.type='button';documentListButton.className='project-document-list-button';
@@ -2073,6 +2081,7 @@ export function bindSourceEditor({saveCanvas,toast}){
     if(!activeMaster&&!await save())return false;
     overview?.close();
     activateDocument(draft);
+    if(draft&&!draft.layoutId)guidedCreation?.noteStyle('original');
     await refresh();
     return true;
    }catch(error){onError(error);return false;}
@@ -2183,6 +2192,7 @@ export function bindSourceEditor({saveCanvas,toast}){
     activateDocument(null);
     if(changes.length||contentChanged)record({kind:'m5',label:variantName?'保存正文变体 '+variantName:'保存母版 '+draft.name,path:project.entry,before:transaction.before,after:transaction.after});
     if(!await save()){await refresh();return;}
+    if(definition?.lookClass&&changes.length)guidedCreation?.noteStyle('sync');
     await refresh();
     toast(definition?.lookClass?'原版已发布 · 关联外观已更新，局部样式不变':'母版已更新 · 同步 '+transaction.output+' 个实例');
    }catch(error){onError(error);}
@@ -2986,11 +2996,11 @@ export function bindSourceEditor({saveCanvas,toast}){
    await storage('readonly');
    showGuidedTemplates({startMode,websites:await readWebsiteTemplates(db),
     onBlank:async options=>{
-     try{if(!await blank(options))return;if(options.guide)guidedCreation?.start(undefined,undefined,true);if(options.styleFirst)await openPreparedStyleBoard?.();}
+     try{if(!await blank(options))return;if(options.guide)guidedCreation?.start(undefined,undefined,true,true);if(options.styleFirst)await openPreparedStyleBoard?.();}
      catch(error){onError(error);}
     },
     onChoose:async(layout,palette,options)=>{
-    try{if(!await blank({...options,layout,palette,structure:true}))return;if(options.guide)guidedCreation?.startSiteFromLayout({}, {direct:true});if(options.styleFirst)await openPreparedStyleBoard?.();}
+    try{if(!await blank({...options,layout,palette,structure:!options.example}))return;if(options.guide)guidedCreation?.startSiteFromLayout({}, {direct:true});if(options.styleFirst)await openPreparedStyleBoard?.();}
     catch(error){onError(error);}
    },onWebsite:async (id,options)=>{
     if(switching)return;

@@ -9,7 +9,7 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
  document.head.append(sampleCursorStyle);
  const apply=applyEffects(patches,true),send=(type,data={})=>parent.postMessage({type:type==='source-scope'&&styleDesignSession?'source-style-scope':type,page,...data},parentOrigin),copy=v=>structuredClone(v);
  let layoutOverlay=false,canvasViewMode="design";let layoutKeyboardFocus=null;let polygonSides=5;const gridTracks=createGridTrackEditor();
- let styleRuleEditing=false,styleDesignSession=false,styleDesignIsolated=true,styleDesignKeys=[],styleDesignBase=null,styleOriginalScroll=null,styleOriginalScope=null,styleOriginalSelection=[];let activeAppearance=null;let editContext=null;let selected=[],tool='cursor',editing=true,liveSelecting=false,space=false,gesture=null,transformStart=null,textEdit=null,treeTimer,pen=[],clipboard=[],scope=null,rawStructure=false,adjustStart=null,gradientView=null,gradientTarget='fill',gradientPath=0,lastTree=[],resizeMode='bounds';let sampleColorRequest=null,sampleMode='color';let precision={snap:true,objects:true,canvas:true,guideSnap:true,gridSnap:false,grid:false,gridSize:8,subdivisions:4,guides:[]},viewScale=1,snapLines=[],distanceHint=null,guideClick=null;
+ let styleRuleEditing=false,styleDesignSession=false,styleDesignIsolated=true,styleDesignKeys=[],styleDesignBase=null,styleOriginalScroll=null,styleOriginalScope=null,styleOriginalSelection=[];let activeAppearance=null;let editContext=null;let selected=[],tool='cursor',editing=true,liveSelecting=false,hostContextMenu=false,space=false,gesture=null,transformStart=null,textEdit=null,treeTimer,pen=[],clipboard=[],scope=null,rawStructure=false,adjustStart=null,gradientView=null,gradientTarget='fill',gradientPath=0,lastTree=[],resizeMode='bounds';let sampleColorRequest=null,sampleMode='color';let precision={snap:true,objects:true,canvas:true,guideSnap:true,gridSnap:false,grid:false,gridSize:8,subdivisions:4,guides:[]},viewScale=1,snapLines=[],distanceHint=null,guideClick=null;
  const host=document.createElement('studio-overlay');host.dataset.studioUi='true';host.style.cssText='position:fixed!important;inset:0!important;z-index:2147483647!important;pointer-events:none!important;display:block!important;';document.documentElement.append(host);
  const shadow=host.attachShadow({mode:'open'});shadow.innerHTML=`<style>:host{all:initial}.box,.marquee{position:fixed;border:1px solid #a4b4d1;box-sizing:border-box;pointer-events:none}.marquee{background:#9cb9ff22}.handle{position:absolute;width:8px;height:8px;border:1px solid #91a3c0;background:#222a35;box-sizing:border-box;pointer-events:auto;padding:0}.rotate{position:absolute;left:calc(50% - 5px);top:-28px;width:10px;height:10px;border:1px solid #91a3c0;border-radius:50%;background:#222a35;pointer-events:auto;cursor:grab}.hint{position:absolute;left:0;top:-19px;font:10px system-ui;background:#25282e;color:#eee;padding:1px 4px;white-space:nowrap}</style><div id="frames"></div>`;const frames=shadow.querySelector('#frames');
  let localLayout=false,structureGripFocus=null,creationHandle=null,creationRegionTool=false,creationQuick=false,creationRegionParent,creationRegionSnapshot=null,creationRegionPreset=null,creationRegionRole='页面区域';
@@ -784,6 +784,7 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
   patch.visualMask.position=safe;patch.visualMaskCSS={...patch.visualMaskCSS,'mask-position':safe.map(v=>v+'px').join(' ')};return true;
  }
  function command(action,data={}){
+  if(action==='host-context-menu'){hostContextMenu=data.open===true;return;}
   if(action==='resource-drop-clear'){drawLayoutDrop(null);return;}
   if(action==='style-drop-target'){
    const active=editing&&!styleRuleEditing&&!activeAppearance&&!localLayout;
@@ -1281,6 +1282,13 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
  document.addEventListener('click',e=>{
   if(liveSelecting&&e.altKey&&e.button===0){e.preventDefault();e.stopImmediatePropagation();}
  },true);
+ document.addEventListener('contextmenu',event=>{
+  if(!editing||textEdit||event.target.closest?.('input,textarea,[contenteditable=true]'))return;
+  event.preventDefault();event.stopImmediatePropagation();
+  const key=pick(event.target,true);
+  if(key)command('select',{key});
+  send('source-context-menu',{key,x:event.clientX,y:event.clientY});
+ },true);
  document.addEventListener('dblclick',e=>{if(!editing)return;if(styleDesignSession&&tool==='text'){send('source-notice',{message:'文字内容请在网页标签修改'});return;}const guideId=e.composedPath()[0]?.dataset?.guideId;if(guideId){e.preventDefault();e.stopImmediatePropagation();send('source-guide',{id:guideId,remove:true});return;}e.preventDefault();e.stopImmediatePropagation();if(styleDesignSession){const key=pick(e.target,true),el=key&&locate(key);if(el?.children.length)command('scope',{key});else if(key){selected=[key];announce(true);}return;}if(tool==='pen'){command('confirm');return;}if(!['cursor','path','text'].includes(tool))return;let key=pick(e.target,rawStructure);const caret=document.caretPositionFromPoint?.(e.clientX,e.clientY),range=!caret&&document.caretRangeFromPoint?.(e.clientX,e.clientY),node=caret?.offsetNode||range?.startContainer;if(node?.nodeType===3&&node.parentElement?.children.length&&!outerSmart(node.parentElement)){key=textKey(node.parentElement,[...node.parentElement.childNodes].indexOf(node));selected=[key];announce(true);send('source-edit-content');return;}if(key){const el=locate(key);if(key!==scope&&(patches[key]?.element?.kind==='group'||el&&(el.querySelector(tags)||hasTextStructure(el)))){command('scope',{key});return;}selected=[key];announce();editText(el);}},true);
  document.addEventListener('compositionstart',e=>{if(textEdit?.el===e.target)textEdit.composing=true;},true);
  document.addEventListener('compositionend',e=>{if(textEdit?.el===e.target)textEdit.composing=false;},true);
@@ -1290,6 +1298,7 @@ export function installDOMCanvas(patches,parentOrigin,applyEffects,page,shortcut
   setTimeout(()=>{if(textEdit===session&&document.activeElement!==session.el)finishText();},0);
  },true);
  document.addEventListener('keydown',e=>{
+  if(hostContextMenu&&e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();hostContextMenu=false;send('source-dismiss-context-menu');return;}
   if(e.composedPath()[0]?.hasAttribute?.('data-frame-split-canvas')&&['Enter',' '].includes(e.key))return;
   if(sampleColorRequest){if(e.key==='Escape'){const request=sampleColorRequest,mode=sampleMode;sampleColorRequest=null;sampleMode='color';delete document.documentElement.dataset.studioSampling;send(mode==='style'?'source-style-sample':'source-color-sample',{request,canceled:true});}if(e.key!=='Control'&&e.key!=='Shift'&&e.key!=='Alt'&&e.key!=='Meta'){e.preventDefault();e.stopImmediatePropagation();}return;}
   if(textEdit&&(e.isComposing||e.keyCode===229||textEdit.composing))return;

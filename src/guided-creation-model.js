@@ -1,6 +1,8 @@
 import {guidedTemplates,guidedPalettes} from './guided-templates.js';
 import {normalizeSiteGuide,siteGuideSteps} from './guided-site-model.js';
 
+export const styleLessons=Object.freeze(['draw','paint','save','original','layers','sync','drop','live']);
+export const nextStyleLesson=trail=>styleLessons.find(item=>!trail.includes(item))||null;
 export const creationSteps=Object.freeze(['region','split','proportion','gap','content']);
 export const initialGuideColumns='minmax(0, 1fr) minmax(0, 1fr)';
 export const initialGuideGap='24px';
@@ -22,7 +24,10 @@ export function normalizeCreationProgress(value,pages){
  if(value.diy&&typeof value.diy==='object'&&!Array.isArray(value.diy))normalized.diy=Object.fromEntries(siteGuideSteps.filter(key=>typeof value.diy[key]==='string'&&value.diy[key].trim()).map(key=>[key,value.diy[key].trim().slice(0,260)]));
  if(value.site!==undefined)normalized.site=normalizeSiteGuide(value.site);
  if(normalized.site&&value.phase==='site')normalized.phase='site';
- if(value.phase==='styles')normalized.phase='styles';
+ if(value.phase==='styles'){
+  normalized.phase='styles';
+  if(Array.isArray(value.styleTrail))normalized.styleTrail=styleLessons.filter(step=>value.styleTrail.includes(step));
+ }
  return normalized;
 }
 export function guideFacts(state,patches,measuredGap=null){

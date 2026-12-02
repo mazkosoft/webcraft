@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {mkdir} from 'node:fs/promises';
 const {chromium}=createRequire(import.meta.url)(process.env.STUDIO_PLAYWRIGHT||'playwright');
-const b=await chromium.launch({channel:'chrome'}),out=process.env.STUDIO_QA_DIR||'test-results/p2r-windows';
+const b=await chromium.launch({...(process.env.WEBCRAFT_CHROME?{executablePath:process.env.WEBCRAFT_CHROME,args:['--no-sandbox']}:{channel:process.env.WEBCRAFT_CHANNEL||'chrome'})}),out=process.env.STUDIO_QA_DIR||'test-results/p2r-windows';
 const baseline=process.env.VISUAL_CAPTURES_ONLY;
 await mkdir(out,{recursive:true});
 const overlap=(a,b)=>Math.max(0,Math.min(a.x+a.width,b.x+b.width)-Math.max(a.x,b.x))*Math.max(0,Math.min(a.y+a.height,b.y+b.height)-Math.max(a.y,b.y));
@@ -54,6 +54,7 @@ try{
    await l('.edit-target-summary[data-target-key="#sample-primary"]').waitFor();
    // The independent FX/window test deliberately uses the permanent
    // professional rail, not the ephemeral contextual bar from the prior task.
+   await l('.inspector-professional-rail [data-professional-more]').click();
    await l('.inspector-professional-rail [data-category=layer-effects]').click({button:'right'});
    const fx=l('[data-panel=professional-layer-effects]:visible');await fx.waitFor();
    const bar=fx.locator('xpath=ancestor::*[contains(concat(" ",normalize-space(@class)," ")," dock-group ")][1]').locator('.dock-group-position').first();

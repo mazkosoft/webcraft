@@ -18,6 +18,7 @@ try{
  await page.locator('#source-frame[data-preview-ready=true]').waitFor();
  await frame().locator('#toggle').waitFor();
  await page.locator('[data-dom-select="#toggle"]').click();
+ if(await page.locator('[data-professional-more]:visible').count())await page.locator('[data-professional-more]:visible').click();
  await page.locator('[data-category=interaction]').click();
  const panel=page.locator('.visual-interaction-panel');
  await panel.locator('[data-behavior-trigger]').selectOption('click');

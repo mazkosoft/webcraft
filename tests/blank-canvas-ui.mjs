@@ -1538,6 +1538,7 @@ async function canvasCreate(tool,{drag=false}={}){
   await fileInput('#dom-svg-import-file',[resolve('tests/fixtures/m4/illustrator-like-paint.svg')]);
   await untilFrame("document.querySelector('[data-studio-added]')?.querySelectorAll('path[data-vector-path]').length===2",14000);
   await until("document.querySelector('.source-inspector')?.dataset.focusKind==='shape'",10000);
+  if(await evaluate("!!document.querySelector('[data-professional-more]')?.getClientRects().length"))await click('[data-professional-more]');
   await click('.source-inspector [data-category=advanced]');
   await until("document.querySelector('[data-module=object-actions] > summary')?.getBoundingClientRect().height>0",10000).catch(async error=>{const state=await evaluate("(()=>{const el=document.querySelector('[data-module=object-actions]');return [el?.className,el?.hidden,el?.parentElement.dataset.category,el?.parentElement.dataset.appearanceTarget,el?.closest('#source-workbench')?.dataset.editingScope]})()");throw Error(error.message+' '+JSON.stringify(state));});
   if(await evaluate("!document.querySelector('[data-module=object-actions]').open"))await click('[data-module=object-actions] > summary');
@@ -2797,6 +2798,7 @@ async function canvasCreate(tool,{drag=false}={}){
   await screenshot('m6-interaction-alternate-dock');
   await click('[data-panel-tab="properties"]');
   await until("document.querySelector('[data-panel-tab=properties]')?.getAttribute('aria-selected')==='true'");
+  if(await evaluate("!!document.querySelector('[data-professional-more]')?.getClientRects().length"))await click('[data-professional-more]');
   await click('[data-category="interaction"]');
   await until("document.querySelector('[data-module=states]')?.open===true",6000);
   await screenshot('m6-interaction-open-from-properties');

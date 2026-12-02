@@ -37,15 +37,16 @@ try{
  await page.locator('button[data-category=common]').click();
  const rail=page.locator('.inspector-professional-rail');
  const railLayout=rail.locator('button[data-category=layout]');
+ const railTransform=rail.locator('button[data-category=transform]');
  const railText=rail.locator('button[data-category=text]');
- await page.waitForFunction(()=>document.querySelector('.inspector-professional-rail button[data-category=layout]')?.tabIndex===0);
+ await page.waitForFunction(()=>document.querySelector('.inspector-professional-rail button[data-category=transform]')?.tabIndex===0);
  const originalRect=await frame.locator('#card').evaluate(el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height];});
  await railLayout.focus();await railLayout.press('ArrowDown');
  await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='text');
  assert.equal(await railText.evaluate(el=>el===document.activeElement&&el.tabIndex===0),true);
  await railText.press('Home');
- await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='layout');
- assert.equal(await railLayout.evaluate(el=>el===document.activeElement&&el.tabIndex===0),true);
+ await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='transform');
+ assert.equal(await railTransform.evaluate(el=>el===document.activeElement&&el.tabIndex===0),true);
  assert.deepEqual(await frame.locator('#card').evaluate(el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height];}),originalRect,'Property navigation must not nudge the selected canvas object');
  await page.locator('[data-category=appearance]:enabled').click();
  assert.equal(await page.locator('.source-inspector [data-module=type]').isVisible(),false,'appearance must not duplicate typography');
@@ -64,6 +65,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='layout');
  assert.equal(await page.locator('.source-inspector [data-module=layout]').isVisible(),true);
  for(const id of ['transform','spacing','sides','type'])assert.equal(await page.locator('.source-inspector [data-module="'+id+'"]').isVisible(),false,'layout must not duplicate '+id);
+ if(await page.locator('[data-professional-more]:visible').count())await page.locator('[data-professional-more]:visible').click();
  await page.locator('button[data-category=advanced]').click();
  const advanced=page.locator('[data-panel=professional-advanced]');
  await advanced.waitFor();

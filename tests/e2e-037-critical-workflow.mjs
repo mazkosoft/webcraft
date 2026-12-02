@@ -24,6 +24,7 @@ try{
  await page.locator('#source-file-input').setInputFiles(fixture);
  await frame().locator('#cta').waitFor();
  await frame().locator('#cta').click();
+ if(await page.locator('[data-professional-more]:visible').count())await page.locator('[data-professional-more]:visible').click();
  await page.locator('.source-inspector [data-category="interaction"]').click();
  const color=page.locator('[data-state-prop="color"]');
  await color.fill('#ff0000');await color.press('Tab');

@@ -83,10 +83,12 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
    const button=page.locator('button[data-category="'+category+'"]');
    const module=page.locator('[data-module="'+moduleId+'"]');
    await page.evaluate(id=>window.__inlineModule=document.querySelector('[data-module="'+id+'"]'),moduleId);
+   if(!await button.isVisible())await page.locator('[data-professional-more]').click();
    await button.click();
    await page.waitForFunction(id=>document.querySelector('.source-inspector')?.dataset.category===id,category);
    assert.equal(await page.locator('.source-inspector [data-module="'+moduleId+'"]').count(),1);
    assert.equal(await panel('professional-'+category).isVisible(),false);
+   if(!await button.isVisible())await page.locator('[data-professional-more]').click();
    await button.click({button:'right'});const detached=panel('professional-'+category);
    await detached.waitFor();
    assert.equal(await detached.locator('[data-module="'+moduleId+'"]').count(),1);

@@ -22,10 +22,10 @@ page.setDefaultTimeout(10000);
 const errors=[];
 page.on('pageerror',error=>errors.push(error.message));
 const frame=page.frameLocator('#source-frame');
-const dialog=page.getByRole('dialog',{name:'选择建站起点'});
+const dialog=page.locator('[data-v10-create-project]');
 const exactButton=(target,name)=>target.getByRole('button',{name,exact:true});
 const editorHeading=name=>frame.getByRole('heading',{name,exact:true}).waitFor();
-const tab=name=>exactButton(dialog,name);
+const tab=name=>dialog.locator('[data-template-tab='+name+']');
 const choose=async()=>{
  await page.locator('#home-guided-template').click();
  await dialog.waitFor();
@@ -46,14 +46,15 @@ try{
  const layouts=dialog.getByRole('group',{name:'选择页面布局'});
  await layouts.getByRole('radio',{name:/双栏/}).waitFor();
  assert.equal(await layouts.getByRole('radio').count(),9);
- await tab('完整网站').click();
+ await tab('website').click();
  const empty=dialog.getByText('还没有完整网站模板。',{exact:false});
  await empty.waitFor();
- assert.equal(await exactButton(dialog,'创建网站').isDisabled(),true);
- await tab('基础布局').click();
+ assert.equal(await exactButton(dialog,'创建').isDisabled(),true);
+ await tab('layout').click();
  await layouts.getByRole('radio',{name:/双栏/}).check();
  await dialog.getByLabel('视觉风格').selectOption('midnight');
- await exactButton(dialog,'创建网站').click();
+ await dialog.locator('[name=layout-samples]').check();
+ await exactButton(dialog,'创建').click();
  await frame.getByRole('heading',{level:1}).waitFor();
  const grid=frame.locator('main > section').first();
  await grid.locator(':scope > article').nth(1).waitFor();
@@ -75,10 +76,10 @@ try{
  await close();
 
  await choose();
- await tab('完整网站').click();
+ await tab('website').click();
  const website=dialog.getByRole('radio',{name:new RegExp(name)});
  await website.check();
- await exactButton(dialog,'创建网站').click();
+ await exactButton(dialog,'创建').click();
  await editorHeading('作品首页');
  await page.locator('#source-entry').selectOption('work.html');
  await editorHeading('作品详情');
