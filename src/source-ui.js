@@ -115,7 +115,7 @@ export function bindSourceEditor({saveCanvas,toast}){
  // Concept07 rearranges original homepage controls without replacing their handlers.
  const homeUX=mountUXPrototypeHome(home);
  const covers=mountProjectCovers(home,async id=>validateSource(await readRecord('project:'+id)));
- let stopTargetFeedback=null;let project=null,session=null,selected=null,history=[],redo=[],loadTicket=0,switching=false,dirty=false,documentPhase='saved',queue=Promise.resolve(),timer,revision=0,workspace=null,paletteKeyHandler=null,undoClickHandler=null,designFlow=null,commandPalette=null,codeBaseline=null,pendingSelection=null;
+ let stopTargetFeedback=null;let project=null,session=null,untrustedPreviewSession=null,selected=null,history=[],redo=[],loadTicket=0,switching=false,dirty=false,documentPhase='saved',queue=Promise.resolve(),timer,revision=0,workspace=null,paletteKeyHandler=null,undoClickHandler=null,designFlow=null,commandPalette=null,codeBaseline=null,pendingSelection=null;
  let pendingDocumentTool=null,hasUnpublishedMasterDrafts=()=>false;
  let authorityToken=null; // Confirmed M1 and JSON-backup forks use one CAS source authority.
  let m5Workbench=null,m6Publish=null,guidedCreation=null,activeMaster=null;
@@ -358,11 +358,12 @@ export function bindSourceEditor({saveCanvas,toast}){
 
  function isolatedPreviewURL(){
   const frame=$('#source-frame');
-  const testing=project?.runScripts===true&&$('#source-select-mode')?.checked===false;
+  const testing=project?.runScripts===true&&dialog.dataset.workspaceMode==='preview';
   // Preview has its own loopback port (different origin). Keep a stable frame
   // sandbox for site JS compatibility; the editor quarantines ALL test-frame
   // postMessages below. The edit URL has nonce-only CSP, so site JS stays off.
   frame?.setAttribute('sandbox','allow-scripts allow-same-origin');
+  if(testing)untrustedPreviewSession=session.id;
   return session.url+'/'+project.entry+(testing?'?webcraft_mode=test':'?webcraft_mode=edit');
  }
  dialog.addEventListener('studio:compare-responsive',()=>{
@@ -579,16 +580,49 @@ export function bindSourceEditor({saveCanvas,toast}){
   };
   $('#source-scripts').onchange=async e=>{project.runScripts=e.target.checked;changed();updateCanvasMode();await refresh();};
   $('#source-background').oninput=()=>{$('#source-background-enabled').checked=true;};
-  function updateCanvasMode(){const designing=$('#source-select-mode').checked;dialog.dataset.canvasMode=designing?'design':'test';
-  $('#source-preview-mode').textContent=designing?'预览':'返回设计';
-  $('#source-preview-mode').setAttribute('aria-pressed',String(!designing));
-  $('#source-mode-feedback').textContent=designing?'选择和修改网页对象':project.runScripts?'测试网页交互 · 原站脚本已允许':'测试网页交互 · 原站脚本未启用';
-  $('#source-mode-feedback').title=designing?'画布工具已启用':'网站脚本必须单独授权，测试模式不会自动开启';}
- $('#source-select-mode').onchange=()=>{if(!$('#source-select-mode').checked)workspace?.clearInteractionPreview();send({type:'source-mode',selecting:$('#source-select-mode').checked});updateCanvasMode();
-  if(project.runScripts&&session){workspace?.loading();$('#source-frame').src=isolatedPreviewURL();}
- };
- $('#source-preview-mode').onclick=()=>{$('#source-select-mode').checked=!$('#source-select-mode').checked;$('#source-select-mode').dispatchEvent(new Event('change',{bubbles:true}));};
- updateCanvasMode();
+  const sendCanvasMode=()=>send({type:'source-mode',selecting:$('#source-select-mode').checked,live:dialog.dataset.workspaceMode==='live'});
+  let requestedCanvasMode=null;
+  function updateCanvasMode(mode){
+   const designing=$('#source-select-mode').checked;
+   const active=designing?'edit':mode||(dialog.dataset.workspaceMode==='live'?'live':'preview');
+   dialog.dataset.workspaceMode=active;dialog.dataset.canvasMode=designing?'design':'test';
+   const preview=active==='preview';
+   for(const [id,value] of [['source-edit-mode','edit'],['source-live-mode','live'],['source-preview-mode','preview']]){
+    const button=$('#'+id);if(button)button.setAttribute('aria-pressed',String(active===value));
+   }
+   $('#source-mode-feedback').textContent=designing?'选择和修改网页对象':active==='live'?'网页实时运行 · 按 Alt 点选后可调整属性':project.runScripts?'测试网页交互 · 原站脚本已允许':'测试网页交互 · 原站脚本未启用';
+   $('#source-mode-feedback').title=active==='live'?'以原生 HTML/CSS 和编辑器交互运行；原站脚本仅在隔离访客预览中运行':designing?'画布工具已启用':'网站脚本必须单独授权，预览不会自动开启';
+   for(const panel of dialog.querySelectorAll('.source-inspector,.professional-inspector,.context-quickbar,.context-toolbar,.dom-tools,.left-dock-lower,.left-dock-upper,.workspace-menu-body > details:not(.workbench-options-menu)')){
+    if(preview&&!panel.inert){panel.inert=true;panel.dataset.visitorInert='';}
+    else if(!preview&&panel.hasAttribute('data-visitor-inert')){panel.inert=false;delete panel.dataset.visitorInert;}
+   }
+  }
+  $('#source-select-mode').onchange=()=>{
+   const previous=dialog.dataset.workspaceMode,mode=requestedCanvasMode;requestedCanvasMode=null;
+   if(!$('#source-select-mode').checked)workspace?.clearInteractionPreview();
+   updateCanvasMode(mode);
+   const next=dialog.dataset.workspaceMode;
+   if(session&&untrustedPreviewSession===session.id&&next!=='preview'){
+    // A script-capable visitor frame never gains the edit bridge on the same
+    // preview session, including during the asynchronous transition.
+    workspace?.capturePageView();void refresh();
+   }else if(project.runScripts&&session&&previous!=='preview'&&next==='preview'){
+    workspace?.capturePageView();workspace?.loading();
+    delete $('#source-frame').dataset.previewReady;
+    $('#source-frame').src=isolatedPreviewURL();
+   }else sendCanvasMode();
+  };
+  function chooseCanvasMode(mode){
+   if(activeMaster&&mode!=='edit')return;
+   requestedCanvasMode=mode;
+   $('#source-select-mode').checked=mode==='edit';
+   $('#source-select-mode').dispatchEvent(new Event('change',{bubbles:true}));
+  }
+  // Preserve the legacy shortcut that returns from preview when invoked twice.
+  $('#source-preview-mode').textContent='预览';
+  $('#source-preview-mode').onclick=()=>chooseCanvasMode(dialog.dataset.workspaceMode==='preview'?'edit':'preview');
+  updateCanvasMode('edit');
+
 
   $('#source-file').onchange=async e=>{
    const prior=$('#source-code').dataset.filePath,request=++pageNavigationTicket,flushed=safeFlushCodeEditor();
@@ -2230,7 +2264,21 @@ export function bindSourceEditor({saveCanvas,toast}){
   exportAction.textContent='导出';
   exportAction.title='导出独立网站';
   exportAction.onclick=()=>$('#source-export').click();
-  sections.after(previewAction,exportAction);
+  const canvasModes=document.createElement('div');canvasModes.className='canvas-mode-chooser';
+  canvasModes.setAttribute('role','group');canvasModes.setAttribute('aria-label','画布模式');
+  for(const [id,label,title] of [['edit','编辑','在画布里选择、绘制和修改'],['live','实时','运行网页；按 Alt 点选对象后可编辑属性']]){
+   const button=document.createElement('button');button.type='button';button.id='source-'+id+'-mode';button.textContent=label;button.title=title;
+   button.onclick=()=>chooseCanvasMode(id);canvasModes.append(button);
+  }
+  previewAction.title='以访客身份查看，不编辑对象';canvasModes.append(previewAction);
+  sections.after(canvasModes,exportAction);updateCanvasMode();
+  dialog.addEventListener('keydown',event=>{
+   if(dialog.dataset.workspaceMode!=='preview'||event.target.closest('.canvas-mode-chooser')||['Tab','Escape'].includes(event.key))return;
+   if(event.ctrlKey||event.metaKey||!event.altKey&&event.key.length===1){
+    event.preventDefault();event.stopImmediatePropagation();
+   }
+  },{capture:true,signal:(()=>{const control=new AbortController();const life=new MutationObserver(()=>{if(!canvasModes.isConnected){control.abort();life.disconnect();}});life.observe(dialog,{childList:true});return control.signal;})()});
+
   const pageSection=document.createElement('section');
   pageSection.className='artboard-page-panel';
   pageSection.setAttribute('aria-label','页面画板');
@@ -2453,14 +2501,14 @@ export function bindSourceEditor({saveCanvas,toast}){
   fileEditor(project.entry);refresh();
  }
  const paintReplayRequests=new Map();
- function send(data){if(switching&&data.type==='canvas-command'&&!['flush','save'].includes(data.action))return;if(data.type==='source-patches'&&!data.compiled)data={...data,patches:compilePatches(data.patches,project?.files,workspace?.viewportWidth()||1440)};if(session)$('#source-frame').contentWindow.postMessage(data,session.url);}
+ function send(data){if(switching&&data.type==='canvas-command'&&!['flush','save'].includes(data.action))return;if(data.type==='source-patches'&&!data.compiled)data={...data,patches:compilePatches(data.patches,project?.files,workspace?.viewportWidth()||1440)};if(session&&untrustedPreviewSession!==session.id)$('#source-frame').contentWindow.postMessage(data,session.url);}
  const hex=value=>{const rgb=value.match(/^rgba?\((\d+), (\d+), (\d+)/);return rgb?'#'+rgb.slice(1).map(v=>Number(v).toString(16).padStart(2,'0')).join(''):'#000000';};
  window.addEventListener('message',e=>{
   if(!dialog.open||!session||e.origin!==session.url||e.source!==$('#source-frame')?.contentWindow)return;
   // M6 sandbox boundary: untrusted project JS only runs in test mode, where
   // absolutely no frame message may mutate the editor, including forged
   // source-change, source-ready, clipboard or host-control instructions.
-  if(project?.runScripts===true&&$('#source-select-mode')?.checked===false)return;
+  if(untrustedPreviewSession===session.id||project?.runScripts===true&&dialog.dataset.workspaceMode==='preview')return;
   const d=e.data;
   if(!d||typeof d!=='object'||typeof d.type!=='string'||d.page!==project.entry)return;
   if(d.type==='source-paint-replayed'){paintReplayRequests.get(d.request)?.(true);return;}
@@ -2474,7 +2522,7 @@ export function bindSourceEditor({saveCanvas,toast}){
   if(d.type==='source-interaction-checked'){if(d.page===project.entry&&$('#source-select-mode')?.checked===false)guidedCreation?.note('interaction',d.key);return;}
   if(d?.type==='source-selection'){guidedCreation?.coachViewport(d);designFlow?.updateCount(d.selected?.length||0);const capture=$('#source-style-capture');if(capture)capture.disabled=true;}
   if(d?.type==='source-selection'&&(d.selected.length!==1||d.selected[0].startsWith('@group:'))){selected=null;$('#source-properties').hidden=true;}
-  if(d?.type==='source-ready'){$('#source-frame').dataset.previewReady='true';m5Workbench?.refresh();updateDocumentBadge();send({type:'source-mode',selecting:$('#source-select-mode').checked});send({type:'canvas-command',action:'site-cursor',active:siteCursorOnCanvas});if(pendingDocumentTool?.project===project){const {tool}=pendingDocumentTool;pendingDocumentTool=null;if([...dialog.querySelectorAll('[data-dom-tool]')].some(button=>button.dataset.domTool===tool))send({type:'canvas-command',action:'tool',tool});}if(pendingSelection){send({type:'canvas-command',action:'select',...pendingSelection});pendingSelection=null;}const unresolved=project.bindingDiagnostics?.[project.entry]?.unresolved||[];status(unresolved.length?`⚠ ${unresolved.length} 个对象绑定需检查，未自动匹配`:dirty?'有未保存的修改':'已保存到本地 · 可继续编辑');$('#source-resources')?.remove();guidedCreation?.resume();}
+  if(d?.type==='source-ready'){$('#source-frame').dataset.previewReady='true';m5Workbench?.refresh();updateDocumentBadge();send({type:'source-mode',selecting:$('#source-select-mode').checked,live:dialog.dataset.workspaceMode==='live'});send({type:'canvas-command',action:'site-cursor',active:siteCursorOnCanvas});if(pendingDocumentTool?.project===project){const {tool}=pendingDocumentTool;pendingDocumentTool=null;if([...dialog.querySelectorAll('[data-dom-tool]')].some(button=>button.dataset.domTool===tool))send({type:'canvas-command',action:'tool',tool});}if(pendingSelection){send({type:'canvas-command',action:'select',...pendingSelection});pendingSelection=null;}const unresolved=project.bindingDiagnostics?.[project.entry]?.unresolved||[];status(unresolved.length?`⚠ ${unresolved.length} 个对象绑定需检查，未自动匹配`:dirty?'有未保存的修改':'已保存到本地 · 可继续编辑');$('#source-resources')?.remove();guidedCreation?.resume();}
   if(d?.type==='source-resources'&&Array.isArray(d.missing)){
    let list=$('#source-resources');if(!list){list=document.createElement('details');list.id='source-resources';list.innerHTML='<summary>资源加载诊断</summary><ul></ul>';$('.source-inspector').append(list);}const ul=list.querySelector('ul');ul.replaceChildren();for(const path of d.missing.slice(0,50)){const li=document.createElement('li');li.textContent=String(path).slice(0,500);ul.append(li);}
   }

@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const {chromium}=createRequire(import.meta.url)(process.env.STUDIO_PLAYWRIGHT||'playwright');
+const b=await chromium.launch(process.env.WEBCRAFT_CHROME?{executablePath:process.env.WEBCRAFT_CHROME,args:['--no-sandbox']}:{channel:'chrome'});
+const p=await b.newPage({viewport:{width:1440,height:900}}),l=s=>p.locator(s),f=p.frameLocator('#source-frame');
+const html='<!doctype html><html><head><title>Live test</title><style>body{padding:36px} #hero{margin-top:28px;width:260px;padding:22px;background:#ddd}</style></head><body><details id="state"><summary>Open visitor content</summary><p>Expanded in live mode</p></details><section id="hero">Editable content</section></body></html>';
+p.setDefaultTimeout(6500);
+try{
+ await p.goto(process.env.STUDIO_URL||process.env.WEBCRAFT_TEST_URL);
+ await l('#source-file-input').setInputFiles({name:'index.html',mimeType:'text/html',buffer:Buffer.from(html)});
+ await l('#source-frame[data-preview-ready=true]').waitFor();
+ await l('#source-live-mode').click();
+ await l('#source-workbench[data-workspace-mode=live]').waitFor();
+ const hero=f.locator('#hero');
+ await f.locator('summary').click();
+ assert.equal(await f.locator('details').getAttribute('open'),'');
+ await hero.click({modifiers:['Alt']});
+ await l('.edit-target-summary[data-target-key="#hero"]').waitFor();
+ await l('button[data-category=appearance]:visible').first().click();
+ const radius=l('[data-module=effects] input[data-css=border-radius]:visible').first();await radius.fill('12');await radius.press('Tab');
+ await hero.evaluate(e=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+ assert.equal(await hero.evaluate(e=>getComputedStyle(e).borderRadius),'12px');
+ await l('#source-preview-mode').click();
+ await l('#source-workbench[data-workspace-mode=preview]').waitFor();
+ assert.equal(await f.locator('details').getAttribute('open'),'','mode switches must not reset visitor UI');
+ await f.locator('summary').click();
+ assert.equal(await f.locator('details').getAttribute('open'),null);
+ assert.equal(await radius.evaluate(e=>!!e.closest('[inert]')),true);
+ await l('#source-edit-mode').click();
+ await l('.edit-target-summary[data-target-key="#hero"]').waitFor();
+ assert.equal(await hero.evaluate(e=>getComputedStyle(e).borderRadius),'12px');
+ console.log('PASS imported site: real native visitor interaction, Alt selection/live editing, locked preview, selection and DOM preserved');
+}finally{await b.close();}

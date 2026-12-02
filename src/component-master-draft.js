@@ -3,7 +3,7 @@ import {instantiateComponent} from './m5-component-model.js';
 import {validateSource,publicLayoutZones} from './source-project.js';
 import {esc} from './render.js';
 import {applyPublicLayout} from './m5-project-ops.js';
-import {portableSnapshotStates} from './native-responsive-layout.js';
+import {portableSnapshotStates,safeLayoutSnapshot} from './native-responsive-layout.js';
 
 const documentHTML='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Component master</title><style>html,body{margin:0;min-height:100%;}*{box-sizing:border-box;}</style></head><body></body></html>';
 
@@ -89,13 +89,18 @@ export function readComponentMasterArtwork(draft,locators={}){
  if(object.design?.background)artwork.css['background-image']=object.design.background;
  const snapshot=artwork.element.snapshot;
  if(object.states!==undefined)applyStates(snapshot,object.states);
- const removedPaths=new Map();
+ const removedPaths=new Map(),added=[];
  if(snapshot&&artwork.attributes)Object.assign(snapshot.attrs,artwork.attributes);
  if(snapshot&&typeof artwork.text==='string'&&snapshot.children.length===1&&Object.hasOwn(snapshot.children[0],'text'))
   snapshot.children[0].text=artwork.text;
  for(const [key,patch] of Object.entries(patches)){
   if(key===draft.key)continue;
   const path=locators[key];
+  if(patch.element&&Array.isArray(path)&&path.length&&patch.element.parent){
+   if(patch.design?.deleted)continue;
+   added.push({patch,path});
+   continue;
+  }
   let node=snapshot;
   if(Array.isArray(path)&&path.length>0)for(const index of path)node=node?.children?.[index];
   else node=null;
@@ -115,6 +120,36 @@ export function readComponentMasterArtwork(draft,locators={}){
    if(typeof patch.src==='string'&&node.tag==='img')node.attrs.src=patch.src.replace(/^\//,'');
   }
  }
+ // Preserve the editor's authored fields, not rendered/scaled pixel copies.
+ // Append only at proved DOM child paths: don't shift existing instance slots.
+ added.sort((a,b)=>{
+  for(let i=0;i<Math.min(a.path.length,b.path.length);i++)if(a.path[i]!==b.path[i])return a.path[i]-b.path[i];
+  return a.path.length-b.path.length;
+ });
+ for(const {patch,path} of added){
+  const {element}=patch;
+  let parent=snapshot;
+  for(const index of path.slice(0,-1))parent=parent?.children?.[index];
+  if(!parent?.children||path.at(-1)!==parent.children.length||
+     element.kind!=='snapshot'||element.anchor||
+     Object.keys(patch).some(key=>!['element','css','text','attributes','binding','design','color','background-color','states'].includes(key))||
+     Object.keys(patch.design||{}).some(key=>!['name','z','smart','width','height'].includes(key)))
+   throw Error('这项新增图层目前不能保真同步为原版结构；保留草稿，先检查图层类型与位置。');
+  const child=structuredClone(element.snapshot);
+  Object.assign(child.styles,patch.css||{});
+  if(patch.attributes)Object.assign(child.attrs,patch.attributes);
+  for(const property of ['color','background-color'])if(patch[property])child.styles[property]=patch[property];
+  for(const property of ['width','height'])if(Number.isFinite(patch.design?.[property]))child.styles[property]=patch.design[property]+'px';
+  if(patch.states!==undefined)applyStates(child,patch.states);
+  if(typeof patch.text==='string'){
+   if(child.children.length===1&&Object.hasOwn(child.children[0],'text'))child.children[0].text=patch.text;
+   else if(child.children.length===0)child.children.push({text:patch.text});
+   else throw Error('请选择新增图层的文字子对象修改内容');
+  }
+  if(!safeLayoutSnapshot(child))throw Error('新增图层含不能保真导出的声明或资源，原版未保存。');
+  parent.children.push(child);
+ }
+ if(added.length)artwork.appendedSnapshotPaths=added.map(({path})=>path);
  if(removedPaths.size){
   const compare=(a,b)=>{
    for(let i=0;i<Math.min(a.length,b.length);i++)if(a[i]!==b[i])return b[i]-a[i];

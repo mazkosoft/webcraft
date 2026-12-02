@@ -439,6 +439,9 @@ export function replaceComponentMasterArtwork(project,masterId,artwork){
  if(previous.lookClass)fresh.lookClass=previous.lookClass;
  const oldElement=previous.template.element,newElement=fresh.template.element;
  const shape=node=>Object.hasOwn(node,'text')?'text':[node.tag,(node.children||[]).map(shape)];
+ const keepsFieldPaths=(before,after)=>!!after&&
+  (Object.hasOwn(before,'text')?Object.hasOwn(after,'text'):
+   before.tag===after.tag&&(before.children||[]).every((node,i)=>keepsFieldPaths(node,after.children?.[i])));
  const comparison=clone(oldElement.snapshot);
  let slots=clone(previous.slots||[]);
  const oldLegacy=componentSlotCandidates(oldElement).filter(item=>item.legacy).map(item=>({id:item.legacy,path:item.path}));
@@ -457,7 +460,7 @@ export function replaceComponentMasterArtwork(project,masterId,artwork){
   parent.children.splice(removed,1);
  }
  if(oldElement.kind==='snapshot'&&(previous.slots?.length||componentContentFields(previous).length)&&
-    (newElement.kind!=='snapshot'||JSON.stringify(shape(comparison))!==JSON.stringify(shape(newElement.snapshot))))
+    (newElement.kind!=='snapshot'||(artwork.appendedSnapshotPaths?.length?!keepsFieldPaths(comparison,newElement.snapshot):JSON.stringify(shape(comparison))!==JSON.stringify(shape(newElement.snapshot)))))
   fail('内容插槽依赖现有结构，请保持其位置和类型');
  if(slots.length)fresh.slots=slots;
  if(oldLegacy.some(field=>!componentSlotCandidates(newElement).some(item=>item.legacy===field.id&&item.path.join('/')===field.path.join('/'))))

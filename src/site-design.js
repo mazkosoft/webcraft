@@ -10,6 +10,7 @@ import {siteStyleRoles,siteStyleDefaultPrefix,siteStyleDefaults,portableSiteFont
 import {managedSiteTheme,planSiteTheme,siteThemeDefaults as defaults,siteThemeTokens} from './site-design-theme.js';
 
 import {snapshotThumbnail} from './resource-thumbnail.js';
+import {addInstance} from './m5-project-ops.js';
 import {lookAppearanceKeys as appearanceKeys,managedLookRule,editableLookCaptureBoundary} from './authored-look.js';
 const themeGroups=[
  ['色彩',['accent','surface','text','border']],
@@ -531,15 +532,30 @@ export function createSiteDesign({getProject,getState,commitFiles,commitSiteThem
   if(!/^\.hs-style-[\p{L}\p{N}_-]+$/u.test(rule.selector))throw Error('独立外观需要先应用到兼容对象，不能单独插入');
   const {x,y}=placement||{};
   if(!Number.isFinite(x)||!Number.isFinite(y))throw Error('未找到有效的画布落点');
-  const uuid=crypto.randomUUID(),key='[data-studio-added="'+uuid+'"]',before=structuredClone(project.patches[path]||{}),next=structuredClone(before);
+  const before=structuredClone(project.patches[path]||{}),next=structuredClone(before);
   const flow=placement.flow,parent=flow?.target==='body'?undefined:flow?.target;
-  next[key]={element:{kind:'snapshot',id:uuid,x,y,w:230,h:125,...(parent?{parent}:{}),snapshot:{tag:'section',attrs:{},styles:{},children:[]}},
-   attributes:{class:rule.selector.slice(1)},design:{name:'内容框 · '+rule.selector.slice('.hs-style-'.length),smart:false},
-   css:{'box-sizing':'border-box','min-height':'125px',...(flow?{position:'relative',left:'auto',top:'auto',width:'100%','max-width':'100%',height:'auto'}:{position:'absolute'})}};
+  const className=rule.selector.slice(1);
+  const original=managedLookRule(project,className)?.id===rule.id&&project.components?.find(item=>item.lookClass===className);
+  let key;
+  if(original){
+   const staged={...project,patches:{...project.patches,[path]:next}};
+   // Empty canvas drop inserts the actual original. Dropping onto an existing
+   // object stays on the independent paint-only apply path.
+   ({key}=addInstance(staged,path,original.id,{x,y,linked:true}));
+   const instance=next[key];
+   if(parent)instance.element.parent=parent;
+   if(flow)instance.css={...instance.css,position:'relative',left:'auto',top:'auto','max-width':'100%'};
+  }else{
+   const uuid=crypto.randomUUID();
+   key='[data-studio-added="'+uuid+'"]';
+   next[key]={element:{kind:'snapshot',id:uuid,x,y,w:230,h:125,...(parent?{parent}:{}),snapshot:{tag:'section',attrs:{},styles:{},children:[]}},
+    attributes:{class:className},design:{name:'内容框 · '+rule.selector.slice('.hs-style-'.length),smart:false},
+    css:{'box-sizing':'border-box','min-height':'125px',...(flow?{position:'relative',left:'auto',top:'auto',width:'100%','max-width':'100%',height:'auto'}:{position:'absolute'})}};
+  }
   if(flow?.order?.length>1)(next[flow.target]??={}).domOrder=flow.order.map(item=>item==='@resource-new'?key:item);
   validateSourcePagePatchEdit(project,path,next);
   project.patches[path]=next;const snapshots={files:[],bindings:structuredClone(project.editorBindings||{})};
-  commitFiles({...snapshots,pagePatches:{[path]:before}},{...snapshots,pagePatches:{[path]:next}},'插入带共享外观的内容框');
-  send({type:'source-patches',patches:next});status('已插入可编辑内容框；外观保持关联。');return key;
+  commitFiles({...snapshots,pagePatches:{[path]:before}},{...snapshots,pagePatches:{[path]:next}},original?'放置与原版关联的对象':'插入带共享外观的内容框');
+  send({type:'source-patches',patches:next});status(original?'已插入与原版关联的完整对象。':'已插入可编辑内容框；外观保持关联。');return key;
  },openOriginal,showStyles(){styleSignature='';refresh();},focusStyleName(){library.querySelector('.visual-style-create').open=true;requestAnimationFrame(()=>$('[data-site-style-name]').focus({preventScroll:true}));}};
 }

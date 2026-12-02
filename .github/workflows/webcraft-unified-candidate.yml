@@ -1,5 +1,6 @@
 name: Webcraft unified UX candidate
 on:
+  workflow_dispatch:
   push:
     branches: ['feat/webcraft-unified-ux-candidate', 'feat/webcraft-p2r-candidate', 'feat/webcraft-v10-integration-candidate']
 permissions:
@@ -39,7 +40,7 @@ jobs:
           WEBCRAFT_CHANNEL: chrome
         run: |
           if [[ "$GITHUB_REF" == refs/heads/feat/webcraft-v10-integration-candidate ]]; then
-            export STUDIO_SUITES="$STUDIO_SUITES,v10-home,v10-original-selection,v10-save-only-original"
+            export STUDIO_SUITES="$STUDIO_SUITES,v10-home,v10-original-selection,v10-save-only-original,v10-canvas-modes,v10-nested-original,v10-resource-entry"
           fi
           npm run test:e2e
       - name: Save QA evidence

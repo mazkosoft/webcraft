@@ -6,7 +6,7 @@ import {namedSiteStyle,siteStyleDefaults,siteStyleRules} from './site-style-defa
 import {vectorSVG} from './drawing.js';
 import {m5MyLibraryKey,normalizeMyLibrary} from './m5-resource-pack.js';
 
-export function mountLeftDock({files,layers,styles,onShowStyles,onLeaveStyles,getProject,openResources,openResourceOriginal,openStyleOriginal,onPathPanel,applyNamedStyle,insertAsset,workspace}){
+export function mountLeftDock({files,layers,styles,onShowStyles,onLeaveStyles,onNewStyle,getProject,openResources,openResourceOriginal,openStyleOriginal,onPathPanel,applyNamedStyle,insertAsset,workspace}){
  const pages=document.createElement('div'),resources=document.createElement('div'),paths=document.createElement('div');
  paths.className='left-paths';
  resources.className='left-resources';
@@ -161,8 +161,14 @@ export function mountLeftDock({files,layers,styles,onShowStyles,onLeaveStyles,ge
   for(const button of shareCandidates())chosen.set(button.dataset.resourceKey,button.resourceItem);
   displaySelection();
  };
- visibleTools.append(selectVisible,open);
- resources.append(toolbar,search,filters,groupControls,actionBar,reviewHost,resourceSummary,components,visibleTools);
+ const newStyle=document.createElement('button');newStyle.type='button';newStyle.dataset.newResourceStyle='';
+ newStyle.innerHTML=icon('plus',14)+'<span>新建样式</span>';
+ newStyle.onclick=()=>onNewStyle?.();
+ const groupTools=document.createElement('details');groupTools.className='resource-group-disclosure';
+ const groupSummary=document.createElement('summary');groupSummary.textContent='分组管理';
+ groupTools.append(groupSummary,groupControls);
+ visibleTools.append(newStyle,selectVisible,open);
+ resources.append(toolbar,search,filters,groupTools,actionBar,reviewHost,resourceSummary,components,visibleTools);
  displaySelection();
  function thumbnail(component,style=null,asset=null,files=getProject().files,layout=null,role=''){
   const preview=document.createElement('span');

@@ -379,9 +379,16 @@ export function syncComponentMaster(project,masterId,previousMaster=null){
 }
 export function syncComponentInstance(patch,master,masters,previous,previousVariant=patch.componentRef.variantId){
  const {id,x,y,w,h,parent,anchor,flowEdge}=patch.element;
- // Keep each instance location and size + local style and height overrides.
  const updated=instantiateComponent(master,{id,x,y});
- updated.element.w=w;updated.element.h=h;
+ // Ordinary linked artwork inherits the original's base dimensions until the
+ // instance has an explicit local size. Legacy components retain their size.
+ for(const [axis,value,property] of [['w',w,'width'],['h',h,'height']]){
+  const before=previous?.template.element[axis];
+  const authored=master.lookClass&&before===value&&!Object.hasOwn(patch.design||{},property)&&
+   (patch.css?.[property]===undefined||patch.css[property]===previous.template.css?.[property])&&
+   !Object.hasOwn(patch.componentRef.overrides?.css||{},property);
+  if(!authored)updated.element[axis]=value;
+ }
  if(parent!==undefined)updated.element.parent=parent;
  if(anchor!==undefined)updated.element.anchor=copy(anchor);
  if(flowEdge!==undefined)updated.element.flowEdge=flowEdge;

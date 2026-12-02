@@ -30,6 +30,10 @@ export function createSharedStyles({root,files,inspector,getProject,send,commitF
  function expanded(){const style=document.createElement('span').style;style.cssText=current()?.declarationText||'';const out={};for(const name of 'color background-color background-image background-size background-position background-repeat background-origin background-clip background-attachment background-blend-mode font-family font-size font-weight font-style line-height letter-spacing text-align text-decoration padding margin gap border-width border-style border-color border-radius opacity width height display position box-shadow filter flex-direction justify-content align-items grid-template-columns overflow min-width max-width'.split(' ')){const value=style.getPropertyValue(name);if(value)out[name]=value;}if(!out['background-image']&&css().background){try{out['background-image']=backgroundImageValue(css());}catch{}}return out;}
  function choose(id){$('.style-source-details').open=false;paintIndex=0;paintRoot.dataset.selectedPaint='background-image:0';pendingRuleReference=true;cancel();targetId=id;scope='rule';report=null;preview=false;onMode(true);refresh();sendTarget();}
  const dock=mountLeftDock({files,layers:layerView,styles:view,workspace,getProject,openResources,openResourceOriginal,openStyleOriginal,onPathPanel,applyNamedStyle,insertAsset,
+  onNewStyle:()=>{
+   if(!lastInfo){root.querySelector('#source-style-board')?.click();notice('先在网站样式画板绘制对象，再保存为样式。');return;}
+   openSaveLook();
+  },
   onShowStyles:()=>{refresh();refreshVisualLibrary?.();if(lastInfo)send({type:'style-references',key:lastInfo.selector});},
   onLeaveStyles:()=>{setAdvanced(false);leave();}
  });
