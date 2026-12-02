@@ -1077,9 +1077,14 @@ async function canvasCreate(tool,{drag=false}={}){
   const layoutId=await frameEval("document.querySelector('.layout')?.dataset.studioNode");
   if(!layoutId)throw Error('Stable imported Grid identity not assigned');
   const key='[data-studio-node="'+layoutId+'"]';
-  const selected=await evaluate("(()=>{const id="+JSON.stringify(key)+";const row=[...document.querySelectorAll('#dom-layers [data-dom-select]')].find(n=>n.dataset.domSelect===id);if(!row)return false;row.click();return true})()");
-  if(!selected)throw Error('Imported Grid cannot be selected');
-  await sleep(280);
+  // A ready iframe can precede the layer tree's async report. Require the
+  // exact imported Grid row in the host, then use the real layer control.
+  const gridRow='#dom-layers [data-dom-select='+JSON.stringify(key)+']';
+  await until("document.querySelector('#source-frame')?.dataset.previewReady==='true'&&!!document.querySelector("+JSON.stringify(gridRow)+")",9000);
+  if(await evaluate("document.querySelector('#left-tab-layers')?.getAttribute('aria-selected')!=='true'"))
+   await click('#left-tab-layers');
+  await click(gridRow);
+  await until("document.querySelector("+JSON.stringify(gridRow)+")?.closest('[role=treeitem]')?.getAttribute('aria-selected')==='true'&&document.querySelector('.edit-target-summary')?.dataset.targetKey==="+JSON.stringify(key),9000);
   const category=await evaluate("(()=>{const e=document.querySelector('button[data-category=layout]'),r=e?.getBoundingClientRect();return {rect:r&&{w:r.width,h:r.height},parent:e?.parentElement?.outerHTML?.slice(0,500),inspector:document.querySelector('#source-properties')?.hidden,workbench:document.querySelector('#source-workbench')?.open,selected:document.querySelector('#source-selection')?.textContent}})()");
   if(!category.rect?.w)throw Error('Imported Grid category inaccessible '+JSON.stringify(category));
   await click('button[data-category="layout"]');
