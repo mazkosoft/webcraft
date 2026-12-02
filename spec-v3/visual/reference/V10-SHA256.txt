@@ -1,0 +1,2 @@
+4da66c73dfcf9e4da1b8fa6482c7747cd9a3698037fbae3a15183fb7c22d69bc  Webcraft-V10-final-design.html
+Design reference only; not a runtime asset. The production homepage retains Concept 07.
