@@ -51,6 +51,8 @@ try{
  await send('Runtime.enable');await send('Page.enable');if(scaledViewport)await send('Emulation.setDeviceMetricsOverride',{width:640,height:520,deviceScaleFactor:1.25,mobile:false});await send('Page.navigate',{url});
  await until("document.querySelector('#home-new')&&!document.querySelector('#studio-home').hidden");
  await evaluate("document.querySelector('#home-new').click()");
+ await until("!!document.querySelector('[data-v10-create-project][open]')");
+ await click('[data-v10-create-project] [value=start]');
  await until("!!document.querySelector('#source-workbench .workspace-layout')");
  await sleep(600);
  const defaultLayout=await evaluate(probe);check('default compact viewport',defaultLayout);

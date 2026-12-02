@@ -39,23 +39,6 @@ function starterPreview(id,layout){
  for(const _ of layout.items)grid.append(document.createElement('i'));
  preview.append(bar,grid,foot);return preview;
 }
-export function mountQuickStarter(home,{onLayout,onStyles}){
- const intro=home.querySelector('.ux-intro');if(!intro)return;
- const section=document.createElement('section');section.className='ux-quick-starter';section.setAttribute('aria-labelledby','quick-starter-title');
- section.innerHTML='<div class="quick-starter-heading"><h2 id="quick-starter-title">从这里开始</h2><p>选一套结构直接编辑，或先设计自己的样式。</p></div><div class="quick-starter-grid" role="group" aria-label="选择起点"></div>';
- const group=section.querySelector('.quick-starter-grid');
- function choice(name,description,preview,run){
-  const button=document.createElement('button');button.type='button';button.className='quick-starter-card';
-  const copy=document.createElement('span');const title=document.createElement('strong');title.textContent=name;const note=document.createElement('small');note.textContent=description;
-  copy.append(title,note);button.append(preview,copy);button.onclick=run;group.append(button);return button;
- }
- for(const [id,name,description] of quickStarts)choice(name,description,starterPreview(id,basicLayouts[id]),()=>onLayout(id));
- const preview=document.createElement('span');preview.className='quick-starter-kit';preview.setAttribute('aria-hidden','true');
- for(const label of ['Aa','按钮','']){const tile=document.createElement('i');tile.textContent=label;preview.append(tile);}
- choice('样式先行','先设计内容框与按钮',preview,onStyles).classList.add('quick-starter-style');
- intro.after(section);
-}
-
 export function showStructureStarts({onChoose}){
  const dialog=document.createElement('dialog');dialog.className='guided-template-picker quick-structure-picker';
  dialog.setAttribute('aria-labelledby','choose-structure-title');
@@ -75,13 +58,38 @@ export function showStructureStarts({onChoose}){
  document.body.append(dialog);dialog.showModal();
 }
 
-export function showGuidedTemplates({onChoose,onWebsite,websites=[]}){
+export function showGuidedTemplates({onChoose,onWebsite,websites=[],startMode=null,onBlank}){
  const dialog=document.createElement('dialog');dialog.className='guided-template-picker';
  dialog.setAttribute('aria-labelledby','guided-template-heading');
  dialog.innerHTML='<form method="dialog"><header><h2 id="guided-template-heading">选择建站起点</h2><button type="submit" value="cancel" aria-label="关闭模板选择">×</button></header><nav aria-label="模板类型"><button type="button" data-template-tab="layout" aria-pressed="true">基础布局</button><button type="button" data-template-tab="website" aria-pressed="false">完整网站</button></nav><fieldset data-template-layout><legend>选择页面布局</legend></fieldset><fieldset data-template-website hidden><legend>我的完整网站模板</legend></fieldset><footer><label>视觉风格 <select data-template-palette aria-label="视觉风格"><option value="">中性基础</option></select></label><button type="submit" value="start">创建网站</button></footer></form>';
  const options=dialog.querySelector('[data-template-layout]'),complete=dialog.querySelector('[data-template-website]');
  const palette=dialog.querySelector('[data-template-palette]'),submit=dialog.querySelector('[value=start]');
- let tab='layout';
+ if(startMode){
+  dialog.dataset.v10CreateProject='';
+  dialog.querySelector('h2').textContent='新建网页';
+  const nav=dialog.querySelector('nav');
+  nav.setAttribute('aria-label','项目起点');
+  const blank=document.createElement('button');blank.type='button';blank.dataset.templateTab='blank';nav.prepend(blank);
+  const texts={blank:['空白','自由绘制，不预设结构'],layout:['基础版式','从可编辑的页面骨架开始'],website:['完整模板','复用完整的可编辑网站']};
+  for(const b of nav.querySelectorAll('button')){
+   const [title,note]=texts[b.dataset.templateTab];
+   const preview=document.createElement('span');preview.className='create-mode-preview';preview.setAttribute('aria-hidden','true');
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 72 48');
+   const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',{blank:'M11 7h50v34H11z',layout:'M11 7h50v34H11zM11 15h50M35 15v19M11 34h50',website:'M11 7h50v34H11zM11 15h50M26 15v19M47 15v19M11 34h50'}[b.dataset.templateTab]);svg.append(path);preview.append(svg);
+   const heading=document.createElement('strong');heading.textContent=title;
+   const detail=document.createElement('small');detail.textContent=note;b.replaceChildren(preview,heading,detail);
+  }
+  const nameRow=document.createElement('label');nameRow.className='create-project-name';nameRow.append('项目名称');
+  const name=document.createElement('input');name.name='project-name';name.maxLength=100;name.placeholder='未命名网页';name.autofocus=true;nameRow.append(name);nav.before(nameRow);
+  const styleRow=document.createElement('label');styleRow.className='create-project-style';const styles=document.createElement('input');styles.type='checkbox';styles.name='style-first';
+  styleRow.append(styles,'先设计网站样式（可随时切换）');
+  const guideRow=document.createElement('label');guideRow.className='create-project-style';guideRow.dataset.optionalTemplateGuide='';
+  const guide=document.createElement('input');guide.type='checkbox';guide.name='template-guide';guideRow.append(guide,'打开建站指引');
+  dialog.querySelector('footer').before(styleRow,guideRow);
+  submit.textContent='创建';
+
+ }
+ let tab=startMode||'layout';
  for(const [id,look] of Object.entries(guidedPalettes))palette.add(new Option(look.name,id));
  for(const [id,layout] of Object.entries(basicLayouts)){
   const label=document.createElement('label'),input=document.createElement('input'),preview=starterPreview(id,layout),name=document.createElement('strong'),description=document.createElement('small');
@@ -108,11 +116,15 @@ export function showGuidedTemplates({onChoose,onWebsite,websites=[]}){
   for(const key of ['surface','ink','accent'])options.style.setProperty('--template-'+key,look[key]);
  }
  for(const button of dialog.querySelectorAll('[data-template-tab]'))button.onclick=()=>{tab=button.dataset.templateTab;update();};
- palette.onchange=update;update();
+ palette.onchange=update;complete.addEventListener('change',update);update();
  dialog.addEventListener('close',()=>{
   const choice=dialog.returnValue==='start'&&dialog.querySelector(tab==='layout'?'input[name=starter]:checked':'input[name=full-site]:checked')?.value;
+  const confirmed=dialog.returnValue==='start';
   dialog.remove();
-  if(choice){if(tab==='layout')onChoose(choice,guidedPalettes[palette.value]);else onWebsite(choice);}
+  if(!confirmed)return;
+  const options={name:dialog.querySelector('[name=project-name]')?.value.trim(),styleFirst:!!dialog.querySelector('[name=style-first]')?.checked,guide:!!dialog.querySelector('[data-optional-template-guide]:not([hidden]) input:checked')};
+  if(tab==='blank')onBlank?.(options);
+  else if(choice){if(tab==='layout')onChoose(choice,guidedPalettes[palette.value],options);else onWebsite(choice,options);}
  },{once:true});
  document.body.append(dialog);dialog.showModal();
 }

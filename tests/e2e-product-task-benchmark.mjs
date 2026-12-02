@@ -179,6 +179,7 @@ try{
  });
  if(comparisonRun)await task('direct-frame-and-reuse',async({page,frame,click,op,draw,width,save,zip,measured})=>{
   await click('#home-new','新建空白网页');
+ await click('[data-v10-create-project] [value=start]');
   await frame.locator('studio-overlay').waitFor({state:'attached'});
   const start=performance.now(),firstAction=measured.ops.length;
   await op('按 F 直接开始画框',()=>page.keyboard.press('f'));

@@ -11,7 +11,8 @@ try{
   const p=await b.newPage({viewport:{width,height}}), l=s=>p.locator(s), k=s=>p.frameLocator('#source-frame').locator(s);
   p.setDefaultTimeout(7000);
   await p.goto(process.env.WEBCRAFT_TEST_URL||process.env.STUDIO_URL);
-  await l('#home-new').click();await l('#source-frame[data-preview-ready=true]').waitFor();await l('#source-style-board').click();await l('#source-style-example').click();
+  await l('#home-new').click();
+ await l('[data-v10-create-project] [value=start]').click();await l('#source-frame[data-preview-ready=true]').waitFor();await l('#source-style-board').click();await l('#source-style-example').click();
   await l('[data-dom-select="#sample-primary"]').click();
   const target=k('#sample-primary'),panel=l('[data-panel=gradient]:visible'),action=l('.quick-component-actions [data-ux-task-action=kit-gradient]:visible');
   await action.click();await panel.waitFor();

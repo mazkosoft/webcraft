@@ -69,6 +69,7 @@ try{
  await send('Page.navigate',{url:base});
  await until("document.querySelector('#studio-home')?.hidden===false");
  await click('#home-new');
+ await click('[data-v10-create-project] [value=start]');
  await until("document.querySelector('#source-workbench')?.open===true");
  await untilFrame("document.documentElement.dataset.studioEditing==='true'",18000);
  await click('.dom-quick-add>summary');

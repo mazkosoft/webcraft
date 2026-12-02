@@ -136,13 +136,15 @@ export function mountUXPrototypeHome(home) {
   let empty=null;
   function render(){
     const query=search.value.trim().toLocaleLowerCase();
-    let total=0,visible=0;
+    let total=0,visible=0,recentCount=0;
     const cards=[...list.querySelectorAll('.home-recent-project')];
-    for(const [index,card] of cards.entries()){
+    for(const card of cards){
       total++;
       const name=card.querySelector('strong')?.textContent||'';
       const matches=name.toLocaleLowerCase().includes(query);
-      const show=(section==='all'||index<6)&&matches;
+      const opened=card.hasAttribute('data-last-opened');
+      if(opened)recentCount++;
+      const show=(section==='all'||opened&&recentCount<=6)&&matches;
       card.hidden=!show;
       if(show)visible++;
       if(!card.querySelector('.ux-preview')){
@@ -166,10 +168,10 @@ export function mountUXPrototypeHome(home) {
     if(empty){empty.remove();empty=null;}
     if(total>0&&visible===0){
       empty=document.createElement('p');empty.className='ux-empty';
-      empty.textContent=query?'没有找到匹配的项目。':'还没有可显示的项目。';
+      empty.textContent=query?'没有找到匹配的项目。':'还没有打开记录。已保存的工程仍可从「所有项目」打开。';
       list.append(empty);
     }
-    projectCount.textContent=section==='recent'?String(Math.min(total,6))+' 个项目':String(total)+' 个项目';
+    projectCount.textContent=section==='recent'?String(Math.min(recentCount,6))+' 个项目':String(total)+' 个项目';
   }
   setView(mode);
   setSection('recent');

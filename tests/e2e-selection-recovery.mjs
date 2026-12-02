@@ -24,6 +24,7 @@ async function add(shape){
 try{
  await page.goto(process.env.STUDIO_URL);
  await p('#home-new').click();
+ await p('[data-v10-create-project] [value=start]').click();
  await p('#source-frame[data-preview-ready=true]').waitFor();
  await add('rect');await add('ellipse');
  const objects=f.locator('[data-studio-added]');

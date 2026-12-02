@@ -72,6 +72,10 @@ async function click(selector,modifiers=0){
   await until("document.querySelector('#source-leave-dialog')?.open||!document.querySelector('#source-workbench')?.open",10000);
   if(await evaluate("document.querySelector('#source-leave-dialog')?.open"))await click('#source-leave-dialog [value=save]');
  }
+ if(selector==='#home-new'){
+  await until("!!document.querySelector('[data-v10-create-project][open]')",6000);
+  await click('[data-v10-create-project] [value=start]');
+ }
  if(['#home-new','#home-resume'].includes(selector))await until("document.querySelector('#source-workbench')?.open===true&&document.querySelector('#source-frame')?.dataset.previewReady==='true'&&document.querySelector('#studio-home')?.hidden===true",16000);
 }
 async function openGlobalStyles({create=false}={}){

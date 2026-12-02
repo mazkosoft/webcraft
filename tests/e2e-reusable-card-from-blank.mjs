@@ -18,6 +18,7 @@ const name='原创复用作品卡';
 try{
  await page.goto(process.env.WEBCRAFT_TEST_URL);
  await p('#home-new').click();
+ await p('[data-v10-create-project] [value=start]').click();
  await p('#source-frame[data-preview-ready=true]').waitFor();
  await page.keyboard.press('f');
  await f.locator('studio-overlay [data-creation-canvas-hint]').waitFor();
@@ -239,6 +240,7 @@ try{
  const q=s=>recipient.locator(s);
  await recipient.goto(process.env.WEBCRAFT_TEST_URL);
  await q('#home-new').click();
+ await q('[data-v10-create-project] [value=start]').click();
  await q('#source-frame[data-preview-ready=true]').waitFor();
  await q('#left-tab-resources').click();
  await recipient.getByRole('button',{name:'打开组件与资源'}).click();

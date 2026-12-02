@@ -27,7 +27,8 @@ try{
   await l('#source-backup-restore-confirm').click();await ready();
   if(!(await button.count()))await l('#source-style-board').click();
  }else{
-  await l('#home-new').click();await l('#source-style-board').click();await l('#source-style-example').click();
+  await l('#home-new').click();
+ await l('[data-v10-create-project] [value=start]').click();await l('#source-style-board').click();await l('#source-style-example').click();
  }
  await button.waitFor();
  const prior=await button.evaluate(b=>getComputedStyle(b).backgroundColor);

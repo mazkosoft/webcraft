@@ -8,7 +8,8 @@ const {chromium}=createRequire(import.meta.url)(process.env.STUDIO_PLAYWRIGHT||'
   const b=activeBrowser=await chromium.launch({channel:process.env.WEBCRAFT_CHANNEL||'chrome',headless:true}),p=await b.newPage({viewport:{width:1440,height:900}}),errors=[];
   p.on('pageerror',e=>errors.push(e.message));
   await p.goto(process.env.WEBCRAFT_TEST_URL||'http://127.0.0.1:3000');
-  await p.locator('#home-new').click();await p.locator('#source-frame[data-preview-ready=true]').waitFor();
+  await p.locator('#home-new').click();
+ await p.locator('[data-v10-create-project] [value=start]').click();await p.locator('#source-frame[data-preview-ready=true]').waitFor();
   const f=p.frameLocator('#source-frame');await p.locator('#dom-frame-tool').click();await f.locator('studio-overlay [data-creation-canvas-hint]').waitFor();
   const r=await p.locator('#source-frame').boundingBox(),v=await p.locator('.source-preview').boundingBox();const x=Math.max(r.x,v.x)+32,y=Math.max(r.y,v.y)+85;
   await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+260,y+168,{steps:10});await p.mouse.up();

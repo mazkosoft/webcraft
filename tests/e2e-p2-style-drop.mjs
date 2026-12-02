@@ -8,7 +8,8 @@ const l=s=>p.locator(s),f=p.frameLocator('#source-frame'), out='test-results/p2-
 p.setDefaultTimeout(6000);await mkdir(out,{recursive:true});
 try{
  await p.goto(process.env.WEBCRAFT_TEST_URL||process.env.STUDIO_URL);
- await l('#home-new').click();await l('#left-tab-styles').click();await l('#source-frame[data-preview-ready=true]').waitFor();
+ await l('#home-new').click();
+ await l('[data-v10-create-project] [value=start]').click();await l('#left-tab-styles').click();await l('#source-frame[data-preview-ready=true]').waitFor();
  const card=l('[data-style-drag]').first();await card.scrollIntoViewIfNeeded();
  const drag=async(x,y,shift=false)=>{
   const box=await card.boundingBox(),frame=await l('#source-frame').boundingBox();

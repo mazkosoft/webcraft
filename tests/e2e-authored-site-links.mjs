@@ -14,6 +14,7 @@ const errors=[];page.on('pageerror',e=>errors.push(e.message));
 try{
  await page.goto(process.env.WEBCRAFT_TEST_URL);
  await p('#home-new').click();
+ await p('[data-v10-create-project] [value=start]').click();
  await p('#source-frame[data-preview-ready=true]').waitFor();
  await p('#m5-new-page').click();
  await p('#m5-page-name').fill('项目详情');

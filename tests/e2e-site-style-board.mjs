@@ -275,7 +275,8 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
   assert.match(await oldArchive.file('index.html').async('string'),/(?:rgb\(211, 221, 230\)|#d3dde6)/i);
   checkpoints.push('Old site keeps its original gradient, stroke and media stylesheet byte-for-byte after visual fill edit and export');
   await click('[data-export-cancel]');await click('#source-close');
-  await click('#home-new');await ready();
+  await click('#home-new');
+ await click('[data-v10-create-project] [value=start]');await ready();
   page.once('dialog',prompt=>prompt.accept('空白对照'));await click('#source-project-name');
   await click('#source-save');
   await click('.dom-quick-add > summary');await click('[data-quick-add=section]');

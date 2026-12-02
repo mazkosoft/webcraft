@@ -1577,3 +1577,19 @@
 #source-workbench .layout-grid-options .layout-value small{position:static;flex:none}
 #source-workbench .layout-size-group>div{grid-template-columns:repeat(2,minmax(0,1fr));min-width:0}
 #source-workbench .layout-size-group button{min-height:32px;padding:3px 4px;white-space:normal;line-height:1.25;overflow-wrap:anywhere}
+
+/* V10 chooser: production home retains its file-workspace layout. */
+.guided-template-picker[data-v10-create-project] {color:#e1e1e1;background:#303030;border-color:#494949}
+.guided-template-picker[data-v10-create-project] nav {flex-wrap:wrap}
+.guided-template-picker .create-project-detail {margin:0;padding:20px 18px 26px;color:#c4c4c4;font-size:13px}
+.guided-template-picker[data-v10-create-project]{width:min(660px,calc(100% - 28px));max-height:calc(100% - 28px)}
+.guided-template-picker[data-v10-create-project] nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:9px;padding:0 18px 13px}
+.guided-template-picker[data-v10-create-project] nav button{text-align:left;display:grid;gap:5px;padding:9px;background:#292929;border:1px solid #535353;border-radius:3px;color:inherit;min-width:0}
+.guided-template-picker[data-v10-create-project] nav button[aria-pressed=true]{border-color:#bababa;background:#424242}
+.guided-template-picker[data-v10-create-project] nav button:focus-visible{outline:2px solid #ddd;outline-offset:2px}
+.guided-template-picker[data-v10-create-project] nav small{color:#b8b8b8;font-size:11px;font-weight:400}
+.create-mode-preview{display:grid;place-items:center;height:64px;background:#202020;color:#a8a8a8}
+.create-mode-preview svg{width:66px;height:46px;fill:#444;stroke:currentColor;stroke-width:3}
+.create-project-name,.create-project-style{display:flex;align-items:center;gap:8px;padding:12px 18px;color:#d1d1d1;font-size:12px}
+.create-project-name input{flex:1;min-width:0;height:29px;padding:0 7px;background:#222;border:1px solid #515151;border-radius:3px;color:#eee}
+.create-project-style input{accent-color:#aaa}

@@ -10,7 +10,8 @@ const JSZip=require(process.env.STUDIO_JSZIP||'jszip');
   const para=f.locator('p[data-studio-added]').first(),ready=()=>l('#source-frame[data-preview-ready=true]').waitFor(),text=()=>para.textContent();
   async function assertText(value){await f.getByText(value,{exact:true}).waitFor();assert.equal(await text(),value);}
   async function edit(){await para.dblclick();await para.locator('xpath=self::*[@contenteditable="true"]').waitFor();}
-  await p.goto(process.env.STUDIO_URL);await l('#home-new').click();await ready();await quick('paragraph');
+  await p.goto(process.env.STUDIO_URL);await l('#home-new').click();
+ await l('[data-v10-create-project] [value=start]').click();await ready();await quick('paragraph');
   await assertText('双击编辑正文');
   await edit();await para.fill('NIGHT INDEX editorial');
   await snap('01-first-input');

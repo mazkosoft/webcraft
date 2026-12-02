@@ -13,7 +13,10 @@ try{
  await p.goto(origin);await p.evaluate(()=>{window.__firstRunStats={clicks:0,scrolls:0};document.addEventListener('click',e=>{if(e.isTrusted)window.__firstRunStats.clicks++;},true);document.addEventListener('wheel',e=>{if(e.isTrusted)window.__firstRunStats.scrolls++;},true);});
  const time=Date.now(),shot=async name=>p.screenshot({path:resolve(out,name+'.png')});
  const f=p.frameLocator('#source-frame'),guide=p.locator('.guided-creation');
- await p.getByRole('button',{name:/样式先行/}).click();await f.locator('#sample-primary').waitFor();
+ await p.locator('#home-new').click();
+ await p.locator('[name=style-first]').check();await p.locator('[name=template-guide]').check();
+ await p.locator('[data-v10-create-project] [value=start]').click();
+ await p.locator('#source-style-example').click();await f.locator('#sample-primary').waitFor();
  await guide.getByRole('button',{name:'打开外观',exact:true}).click();
  await p.waitForFunction(()=>/sample-primary/.test(document.querySelector('#source-active-target')?.textContent));
  const radius=p.locator('[data-module=effects] [data-css=border-radius]').filter({visible:true}).first();

@@ -77,7 +77,8 @@ try{
  await send('Browser.setDownloadBehavior',{behavior:'allow',downloadPath:out});
  await send('Page.navigate',{url});
  await until("!!document.querySelector('#home-new')&&document.querySelector('#studio-home')?.hidden===false",20000);
- await click('#home-new');await until("!!document.querySelector('#m5-open')",13000);
+ await click('#home-new');
+ await click('[data-v10-create-project] [value=start]');await until("!!document.querySelector('#m5-open')",13000);
  await click('.dom-quick-add>summary');
  await until("!!document.querySelector('.dom-quick-add-panel:popover-open')",3000);
  await click('.dom-quick-add-panel [data-quick-add="rect"]');

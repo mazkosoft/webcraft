@@ -23,7 +23,8 @@ for(const [width,height] of [[1440,900],[1280,720],[1920,1080],[600,840],[390,84
  }
  try{
   await page.goto(process.env.WEBCRAFT_TEST_URL);
-  await page.locator('#home-new').click();await loaded();await shot('empty');
+  await page.locator('#home-new').click();
+ await page.locator('[data-v10-create-project] [value=start]').click();await loaded();await shot('empty');
   const chrome = await page.evaluate(() => {
    const box = selector => document.querySelector(selector).getBoundingClientRect();
    const footer = box('.dom-canvas-bar');

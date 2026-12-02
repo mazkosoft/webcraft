@@ -15,7 +15,8 @@ const main=()=>l('#source-workbench[data-master-document=false] #source-frame[da
 const applyRadius=async value=>{await click('button[data-category=appearance]:visible');const field=l('[data-module=effects] input[data-css=border-radius]:visible').first();await field.fill(value);await field.press('Tab');};
 const conflicts=l('#m5-pack-review');
 try{
- await p.goto(process.env.WEBCRAFT_TEST_URL||process.env.STUDIO_URL);await click('#home-new');await ready();
+ await p.goto(process.env.WEBCRAFT_TEST_URL||process.env.STUDIO_URL);await click('#home-new');
+ await click('[data-v10-create-project] [value=start]');await ready();
  await click('#source-style-board');await ready();await click('.dom-quick-add>summary');await click('[data-quick-add=button]');await btn.waitFor();
  let key=await btn.evaluate(n=>'[data-studio-added="'+n.dataset.studioAdded+'"]');await click('[data-dom-select='+JSON.stringify(key)+']');
  await applyRadius('13');await click('#left-tab-styles');

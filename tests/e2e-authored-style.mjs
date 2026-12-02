@@ -23,6 +23,7 @@ const label='金属作品框';
 try{
  await page.goto(process.env.WEBCRAFT_TEST_URL);
  await p('#home-new').click();
+ await p('[data-v10-create-project] [value=start]').click();
  await p('#source-style-board').click();
  await p('#source-workbench[data-site-artboard=true] #source-frame[data-preview-ready=true]').waitFor();
  assert.equal(await f.locator('#sample-frame').count(),0);

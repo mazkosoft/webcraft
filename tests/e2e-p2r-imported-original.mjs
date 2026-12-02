@@ -33,7 +33,8 @@ async function publish(name,role){
 const quick=async kind=>{if(!await l('.dom-quick-add').evaluate(e=>e.open))await click('.dom-quick-add>summary');await click('[data-quick-add='+kind+']');};
 const buttonLabel='迭代主按钮',frameLabel='迭代容器';
 try{
- await p.goto(url);await click('#home-new');await ready();await click('#source-style-board');await ready();
+ await p.goto(url);await click('#home-new');
+ await click('[data-v10-create-project] [value=start]');await ready();await click('#source-style-board');await ready();
  await quick('button');
  const button=f.locator('button[data-studio-added]').first();await button.waitFor();
  await select(button);await fill('16');
@@ -93,7 +94,8 @@ try{
  const saved=JSON.parse(await readFile(backup,'utf8'));
  assert.deepEqual(saved.project.components.filter(item=>item.lookClass).map(item=>item.lookClass).sort(),[buttonLabel,frameLabel].map(name=>'hs-style-'+name).sort());
  const clean=await b.newPage({viewport:{width:1600,height:1000}}),ql=s=>clean.locator(s);
- await clean.goto(url);await ql('#home-new').click();await ql('#source-frame[data-preview-ready=true]').waitFor();
+ await clean.goto(url);await ql('#home-new').click();
+ await ql('[data-v10-create-project] [value=start]').click();await ql('#source-frame[data-preview-ready=true]').waitFor();
  await ql('#left-tab-resources').click();await clean.getByRole('button',{name:'打开组件与资源'}).click();
  const chooser=clean.waitForEvent('filechooser');await ql('#m5-import-pack').click();await (await chooser).setFiles(path);
  await ql('#m5-review-confirm').click();const row=ql('#m5-master-list .m5-library-row').filter({hasText:buttonLabel});

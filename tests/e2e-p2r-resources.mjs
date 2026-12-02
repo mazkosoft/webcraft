@@ -8,7 +8,8 @@ await mkdir(out,{recursive:true});
 const url=process.env.WEBCRAFT_TEST_URL||process.env.STUDIO_URL;
 async function create(){
  const p=await browser.newPage({viewport:{width:1440,height:940},acceptDownloads:true});p.setDefaultTimeout(7000);
- await p.goto(url);await p.locator('#home-new').click();await p.locator('#source-frame[data-preview-ready=true]').waitFor();
+ await p.goto(url);await p.locator('#home-new').click();
+ await p.locator('[data-v10-create-project] [value=start]').click();await p.locator('#source-frame[data-preview-ready=true]').waitFor();
  await p.locator('#left-tab-resources').click();return p;
 }
 const browse=p=>p.locator('#left-panel-resources'),cmd=(p,a)=>browse(p).locator('[data-resource-action='+a+']');

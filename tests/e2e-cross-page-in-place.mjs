@@ -22,6 +22,7 @@ const coords=e=>{const b=e.getBoundingClientRect();return{x:b.x,y:b.y,w:b.width,
 try{
  await page.goto(process.env.WEBCRAFT_TEST_URL);
  await p('#home-new').click();
+ await p('[data-v10-create-project] [value=start]').click();
  await p('#source-frame[data-preview-ready=true]').waitFor();
  await p('.dom-quick-add > summary').click();
  await p('[data-quick-add=rect]').click();

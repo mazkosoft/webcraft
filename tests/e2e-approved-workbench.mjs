@@ -345,7 +345,8 @@ const tests=[
  ['drag placeholder matches committed flow placement, without editing the source while dragging',async()=>{
   const page=await open();try{
    const {p,f,ready}=make(page);
-   await p('#home-new').click();await ready();
+   await p('#home-new').click();
+ await p('[data-v10-create-project] [value=start]').click();await ready();
    const activate=async()=>{await p('#dom-frame-tool').click();await f().locator('studio-overlay').locator('[data-creation-canvas-hint]').waitFor()};
    await activate();
    const drag=async(alt=false)=>{

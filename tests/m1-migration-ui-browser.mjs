@@ -339,6 +339,8 @@ try{
  await send('Page.navigate',{url:base});
  await waitFor('!!document.querySelector("#studio-home") && !document.querySelector("#studio-home").hidden');
  await evaluate('document.querySelector("#home-new").click();true');
+ await waitFor("!!document.querySelector('[data-v10-create-project][open]')");
+ await evaluate("document.querySelector('[data-v10-create-project] [value=start]').click();true");
  await waitFor('!!document.querySelector("#source-m1-migration")');
  await check('Help exposes a clearly labeled experimental migration entry under advanced recovery',`
   const item=document.querySelector('#source-m1-migration'),folder=document.querySelector('#source-new');

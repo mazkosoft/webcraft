@@ -9,10 +9,12 @@ const browser=await chromium.launch({channel:process.env.WEBCRAFT_CHANNEL||'chro
 try{
  const page=await browser.newPage({viewport:{width:1440,height:900}});
  const base=process.env.WEBCRAFT_TEST_URL||process.env.STUDIO_URL;
- await page.goto(base);const choices=page.getByRole('group',{name:'选择起点'});
- await choices.getByRole('button',{name:'双栏',exact:false}).waitFor({timeout:5000});
+ await page.goto(base);await page.locator('#home-new').click();
+ await page.locator('[data-template-tab=layout]').click();
+ await page.locator('[data-template-layout] label').filter({hasText:'双栏'}).click();
+ await page.locator('[name=template-guide]').check();
  await page.screenshot({path:resolve(out,'01-start-choices.png')});
- await choices.getByRole('button',{name:'双栏',exact:false}).click();
+ await page.locator('[data-v10-create-project] [value=start]').click();
  const coach=page.locator('.guided-creation');
  const frame=page.frameLocator('#source-frame');
  const section=frame.locator('main section');
@@ -33,7 +35,10 @@ try{
  await page.screenshot({path:resolve(out,'03-mobile.png')});
  await page.getByRole('button',{name:'关闭建站指引'}).click();assert.equal(await coach.isVisible(),false);await page.getByRole('button',{name:'继续建站指引'}).click();assert.equal(await coach.isVisible(),true);
  const style=await browser.newPage({viewport:{width:1440,height:900}});await style.goto(base);
- await style.getByRole('button',{name:'样式先行',exact:false}).click();
+ await style.locator('#home-new').click();
+ await style.locator('[name=style-first]').check();await style.locator('[name=template-guide]').check();
+ await style.locator('[data-v10-create-project] [value=start]').click();
+ await style.locator('#source-style-example').click();
  const styleBoard=style.frameLocator('#source-frame');
  await styleBoard.locator('#sample-primary').waitFor({timeout:6500});
  await style.locator('.guided-creation[data-creation-step=style-author]').waitFor();

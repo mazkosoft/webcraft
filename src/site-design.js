@@ -188,10 +188,10 @@ export function createSiteDesign({getProject,getState,commitFiles,commitSiteThem
   const state=getState();if(!state.enabled||state.shared)throw Error('请选择一个当前对象或它的独立外观');const name=$('[data-site-style-name]').value.trim();if(!name)throw Error('请输入外观名称');const className='hs-style-'+name.replace(/[^-_\p{L}\p{N}]/gu,'-').slice(0,70),selector='.'+CSS.escape(className)+(state.part?'::'+state.part:'');if(styleCatalog(getProject()).some(r=>r.selector===selector))throw Error('同名外观已存在，请修改名称或编辑已有样式');const css=Object.fromEntries(appearanceKeys.map(k=>[k,state.own[k]??state.css[k]]).filter(([,v])=>typeof v==='string'&&v));for(const [key,value]of Object.entries(css))css[key]=value.replace(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^\s)]+))\s*\)/gi,(all,a,b,c)=>{try{const url=new URL(a??b??c,state.frameURL);return url.origin===new URL(state.frameURL).origin?'url('+JSON.stringify(url.pathname+url.search+url.hash)+')':all;}catch{return all;}});if(state.part){Object.assign(css,Object.fromEntries(['position','left','top','right','bottom','width','height'].map(k=>[k,state.own[k]??state.css[k]]).filter(([,v])=>v)));const content=state.info.appearance?.find(item=>item.part===state.part)?.content;if(content){try{validateStyleValue(content);css.content=content;}catch{}}}
   if(css['font-family'])css['font-family']=portableSiteFontFamily(css['font-family']);
   const project=getProject(),page=project.entry;
-  // A genuine editable original can only come from an actual portable HTML
-  // object selected on the authored style board, not an arbitrary author rule.
-  let capture=null,boundary=null;
-  if(associate&&page===project.editorStylePage&&!state.part&&commitAuthoredLook){
+  // A portable selection can have an original regardless of where it was
+  // drawn or whether its source instance is explicitly linked.
+  let capture=null,boundary=state.part?'独立装饰目前保存为 CSS，不能生成结构原版。':null;
+  if(!boundary&&commitAuthoredLook){
    boundary=editableLookCaptureBoundary(project.patches[page]?.[state.key]);
    if(!boundary)try{capture=await captureLook(state.key);}catch{boundary='此来源不能安全捕获为原版。';}
    const current=getState();
@@ -218,19 +218,20 @@ export function createSiteDesign({getProject,getState,commitFiles,commitSiteThem
   const before={files:modified.map(file=>originals.get(file.path)).filter(Boolean),bindings:originalBindings};
   const after={files:modified,bindings:staged.editorBindings};
   if([...before.files,...after.files].reduce((size,file)=>size+file.data.length,0)>8e6)throw Error('相关页面过大，无法保留整次修改的撤销记录。');
+  const next=structuredClone(project.patches[page]||{});
   if(associate){
-   const original=structuredClone(project.patches[page]||{}),next=structuredClone(original),patch=next[state.key]??={};
+   const patch=next[state.key]??={};
    linkAppearance(patch,state,className,state.part,css);
-   before.pagePatches={[page]:original};after.pagePatches={[page]:next};
-   if(capture&&files){
-    selectedStyleName=name;
-    const authored=await commitAuthoredLook({project,page,next,files:staged.files,bindings:staged.editorBindings,
-      sheet:plan.key,capture,name,lookClass:className,css});
-    if(authored){$('.visual-style-create').open=false;status('已保存可编辑原版；双击缩略图打开原版草稿。');return;}
-    boundary='此来源不能安全提交为原版。';
-   }
-   project.patches[page]=next;
+   before.pagePatches={[page]:structuredClone(project.patches[page]||{})};after.pagePatches={[page]:next};
   }
+  if(capture&&files){
+   selectedStyleName=name;
+   const authored=await commitAuthoredLook({project,page,next,files:staged.files,bindings:staged.editorBindings,
+    sheet:plan.key,capture,name,lookClass:className,css});
+   if(authored){$('.visual-style-create').open=false;status('已保存可编辑原版；双击缩略图打开原版草稿。');return;}
+   boundary='此来源不能安全提交为原版。';
+  }else if(capture&&!files)boundary='此页面未能安全引用项目样式表，不能生成结构原版。';
+  if(associate)project.patches[page]=next;
   selectedStyleName=name;
   project.files=staged.files;project.editorBindings=staged.editorBindings;
   commitFiles(before,after,(associate?'保存并关联样式 ':'保存样式 ')+name,{reloadPreview:files&&plan.after.length>0});

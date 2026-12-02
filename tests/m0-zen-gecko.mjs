@@ -27,6 +27,8 @@ try{
  console.log('ZEN_ENVIRONMENT',JSON.stringify(initial));
  if(!initial.button)throw Error('Missing new-project button');
  await exec("document.querySelector('#home-new').click();");
+ await until("!!document.querySelector('[data-v10-create-project][open]')");
+ await exec("document.querySelector('[data-v10-create-project] [value=start]').click();");
  await until("return !!document.querySelector('#source-workbench')?.open;",15000);
  console.log('PASS Zen creates blank project and opens editor');
  const editor=await exec("return {open:document.querySelector('#source-workbench')?.open,frame:!!document.querySelector('#source-frame'),tools:document.querySelectorAll('[data-dom-tool]').length,layout:!!document.querySelector('.workspace-layout'),status:document.querySelector('#source-status')?.textContent};");

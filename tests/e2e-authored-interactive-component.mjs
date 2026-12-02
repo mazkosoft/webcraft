@@ -38,7 +38,8 @@ const verifyPreview=async (button,next,mouse,hover=variants[0][2])=>{
 };
 try{
  await page.goto(process.env.WEBCRAFT_TEST_URL);
- await p('#home-new').click();await ready();
+ await p('#home-new').click();
+ await p('[data-v10-create-project] [value=start]').click();await ready();
  await page.keyboard.press('f');
  await f.locator('studio-overlay [data-creation-canvas-hint]').waitFor();
  const box=await p('#source-frame').boundingBox();

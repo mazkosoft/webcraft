@@ -29,7 +29,8 @@ async function run(name,width,height,fn){
  console.log(JSON.stringify(row));
 }
 async function draw(p){
- await p.locator('#home-new').click();await p.locator('#source-frame[data-preview-ready=true]').waitFor();
+ await p.locator('#home-new').click();
+ await p.locator('[data-v10-create-project] [value=start]').click();await p.locator('#source-frame[data-preview-ready=true]').waitFor();
  const f=p.frameLocator('#source-frame');await p.locator('#dom-frame-tool').click();await f.locator('studio-overlay [data-creation-canvas-hint]').waitFor();
  const a=await p.locator('#source-frame').boundingBox(),v=await p.locator('.source-preview').boundingBox(),x=Math.max(a.x,v.x)+32,y=Math.max(a.y,v.y)+85;
  await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+Math.min(260,a.width-75),y+120,{steps:8});await p.mouse.up();

@@ -7,7 +7,8 @@ const l=s=>p.locator(s), f=p.frameLocator('#source-frame'), out='test-results/p2
 p.setDefaultTimeout(6000);await mkdir(out,{recursive:true});
 try{
  await p.goto(process.env.WEBCRAFT_TEST_URL||process.env.STUDIO_URL);
- await l('#home-new').click();await l('#source-style-board').click();await l('#source-style-example').click();
+ await l('#home-new').click();
+ await l('[data-v10-create-project] [value=start]').click();await l('#source-style-board').click();await l('#source-style-example').click();
  const button=f.locator('#sample-primary');await button.click({position:{x:12,y:13}});
  const task=l('.quick-component-actions [data-ux-task-action=kit-gradient]');await task.click();
  await p.keyboard.press('Escape');assert.equal(await button.evaluate(n=>getComputedStyle(n).backgroundImage),'none','Cancel must not replace the original fill');await task.click();

@@ -17,6 +17,7 @@ const shape=f.locator('[data-studio-added] path[data-vector-path]');
 try{
  await page.goto(process.env.WEBCRAFT_TEST_URL);
  await p('#home-new').click();
+ await p('[data-v10-create-project] [value=start]').click();
  await p('#source-frame[data-preview-ready=true]').waitFor();
  await p('[data-tool-family="路径"]').click();
  const viewport=await p('#source-frame').boundingBox();

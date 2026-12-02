@@ -21,6 +21,7 @@ async function task(name,run){
 }
 try{
  await page.goto(process.env.WEBCRAFT_TEST_URL);await click('#home-new');
+ await click('[data-v10-create-project] [value=start]');
  await frame.locator('html[data-studio-editing=true]').waitFor({state:'attached'});
  await task('empty-inspector',async()=>{
   assert.deepEqual((await page.locator('.source-inspector [data-module]:visible').evaluateAll(nodes=>nodes.map(n=>n.dataset.module))).sort(),['effects','transform']);

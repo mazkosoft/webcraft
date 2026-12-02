@@ -9,6 +9,7 @@ const errors=[];page.on('pageerror',e=>errors.push(e.message));
 try{
  await page.goto(process.env.WEBCRAFT_TEST_URL);
  await p('#home-new').click();
+ await p('[data-v10-create-project] [value=start]').click();
  await p('#source-frame[data-preview-ready=true]').waitFor();
  const primary=p('[data-tool-family="形状"]'),popup=p('#tool-family-形状');
  await primary.click({button:'right'});

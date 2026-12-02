@@ -37,7 +37,8 @@ const tile=(p,name)=>dock(p).locator('.resource-card').filter({has:p.getByText(n
 const command=(p,name)=>dock(p).locator('[data-resource-action='+name+']');
 try{
  if(process.env.P2R_RECORD==='1')await p.context().tracing.start({screenshots:true,snapshots:true});
- await p.goto(url);await click('#home-new');await ready();await click('#source-style-board');await ready();
+ await p.goto(url);await click('#home-new');
+ await click('[data-v10-create-project] [value=start]');await ready();await click('#source-style-board');await ready();
  await quick('button');
  const button=f.locator('button[data-studio-added]').first();await button.waitFor();
  await select(button);await fill('16');
@@ -110,7 +111,8 @@ try{
  if(process.env.P2R_RECORD==='1')await p.context().tracing.stop({path:out+'/01-author-and-share.zip'});
  const clean=await b.newPage({viewport:{width:1600,height:1000}}),ql=s=>clean.locator(s);
  if(process.env.P2R_RECORD==='1')await clean.context().tracing.start({screenshots:true,snapshots:true});
- await clean.goto(url);await ql('#home-new').click();await ql('#source-frame[data-preview-ready=true]').waitFor();
+ await clean.goto(url);await ql('#home-new').click();
+ await ql('[data-v10-create-project] [value=start]').click();await ql('#source-frame[data-preview-ready=true]').waitFor();
  await ql('#left-tab-resources').click();
  const chooser=clean.waitForEvent('filechooser');await command(clean,'import').click();await (await chooser).setFiles(path);
  await dock(clean).locator('#m5-review-title').waitFor();

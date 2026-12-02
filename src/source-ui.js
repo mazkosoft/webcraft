@@ -39,7 +39,7 @@ import {editRule} from './css-source.js';
 import {createComponentMasterDraft,createPublicLayoutDraft,readComponentMasterArtwork} from './component-master-draft.js';
 import {stableStructureSelector} from './native-dom-reparent.js';
 import {mountGuidedCreation} from './guided-creation.js';
-import {mountQuickStarter,showGuidedTemplates,showStructureStarts} from './guided-templates.js';
+import {showGuidedTemplates,showStructureStarts} from './guided-templates.js';
 import {planSiteTheme} from './site-design-theme.js';
 import {planSiteCursor} from './site-cursor.js';
 import {starterSiteFiles} from './site-style-defaults.js';
@@ -428,14 +428,24 @@ export function bindSourceEditor({saveCanvas,toast}){
  const emptyPageData=()=>encode(new TextEncoder().encode('<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>未命名网页</title><style>html{height:100%}html,body{margin:0;min-height:100%;font-family:Arial,sans-serif;background:#fff}*{box-sizing:border-box}</style></head><body></body></html>'));
  const emptyStyledPageData=starterSiteFiles({entry:'index.html',files:[{path:'index.html',data:emptyPageData()}]})[0].data;
  async function blank(options={}){if(switching||!safeFlushCodeEditor().ok)return false;switching=true;dialog.inert=true;try{await workspace?.flush();if(project&&!await save())return false;await release();project={id:crypto.randomUUID(),name:'未命名网页',entry:'index.html',runScripts:false,patches:{},files:[{path:'index.html',data:emptyPageData()}]};if(basicLayouts[options.layout]){
-    project.name=basicLayouts[options.layout].name+'网页';
-    project.files[0].data=encode(new TextEncoder().encode(decode(project.files[0].data).replace('<title>未命名网页</title>','<title>'+project.name+'</title>')));
+    project.name=options.name||basicLayouts[options.layout].name+'网页';
     project.patches[project.entry]=buildBasicLayout(options.layout,{name:project.name,palette:options.palette,structure:!!options.structure});
    }
+   project.name=options.name||project.name;
+   project.files[0].data=encode(new TextEncoder().encode(decode(project.files[0].data).replace('<title>未命名网页</title>',()=>'<title>'+esc(project.name)+'</title>')));
    project.files=starterSiteFiles(project);
    history=[];redo=[];revision++;await save();if(!dialog.open)dialog.showModal();workbench();return true;}finally{switching=false;dialog.inert=false;}}
  let overview=null,openPreparedStyleBoard=null;
  function workbench(){
+  // Store visits apart from project saves/authority and from portable project data.
+  const openedProjectId=project.id, openedAt=Date.now();
+  void storage('readonly').then(()=>new Promise((resolve,reject)=>{
+   const tx=db.transaction('draft','readwrite');
+   const store=tx.objectStore('draft'),key='home-opened:'+openedProjectId;
+   const read=store.get(key);
+   read.onsuccess=()=>store.put(Math.max(openedAt,Number(read.result)||0),key);
+   tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error);
+  })).catch(()=>{});
   pendingDocumentTool=null;
   const masterDocuments=new Map();
   hasUnpublishedMasterDrafts=()=>[...masterDocuments.values()].some(draft=>draft.unsaved);
@@ -2209,7 +2219,7 @@ export function bindSourceEditor({saveCanvas,toast}){
   sections.setAttribute('aria-label','编辑工作区');
   const styleBoardButton=document.createElement('button');styleBoardButton.type='button';styleBoardButton.id='source-style-board';styleBoardButton.textContent='网站样式';
   const webDesignButton=document.createElement('button');webDesignButton.type='button';webDesignButton.id='source-web-design';webDesignButton.textContent='网页设计';
-  openPreparedStyleBoard=async()=>{await switchWorkspace(true);await insertStyleBoardExample();};
+  openPreparedStyleBoard=()=>switchWorkspace(true);
   styleBoardButton.onclick=()=>void switchWorkspace(true);
   webDesignButton.onclick=()=>void switchWorkspace(false);
   sections.append(styleBoardButton,webDesignButton);
@@ -2803,7 +2813,7 @@ export function bindSourceEditor({saveCanvas,toast}){
  folder.onchange=async e=>{const files=Array.from(e.target.files);e.target.value='';if(!files.length)return;status('正在读取文件夹…');await importProject(files.map(f=>({file:f,path:(f.webkitRelativePath||f.name).split('/').slice(f.webkitRelativePath?1:0).join('/')})),files[0].webkitRelativePath?.split('/')[0]||'网页项目');};
  singleFile.onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;status('正在读取 HTML 文件…');await importProject([{file,path:file.name}],file.name.replace(/\.html?$/i,'')||'网页项目');};
  pasteDialog.querySelector('#source-paste-import').onclick=async()=>{const text=pasteDialog.querySelector('#source-paste-text').value.trim();if(!text)return toast('请先粘贴 HTML 源码');pasteDialog.close();status('正在导入粘贴的 HTML…');await importProject([{path:'index.html',data:encode(new TextEncoder().encode(text))}],'粘贴的网页');};
- pasteDialog.querySelector('#source-paste-cancel').onclick=()=>pasteDialog.close(); home.querySelector('#home-new').onclick=()=>blank();home.querySelector('#home-open').onclick=()=>folder.click();home.querySelector('#home-open-file').onclick=()=>singleFile.click();home.querySelector('#home-open-paste').onclick=()=>{pasteDialog.querySelector('#source-paste-text').value='';pasteDialog.showModal();};home.querySelector('#home-saved').onclick=chooseSaved;home.querySelector('#home-resume').onclick=async()=>{
+ pasteDialog.querySelector('#source-paste-cancel').onclick=()=>pasteDialog.close(); home.querySelector('#home-new').onclick=()=>showHomeNew('blank');home.querySelector('#home-open').onclick=()=>folder.click();home.querySelector('#home-open-file').onclick=()=>singleFile.click();home.querySelector('#home-open-paste').onclick=()=>{pasteDialog.querySelector('#source-paste-text').value='';pasteDialog.showModal();};home.querySelector('#home-saved').onclick=chooseSaved;home.querySelector('#home-resume').onclick=async()=>{
   if(switching||home.hidden)return;
   switching=true;
   try{
@@ -2888,15 +2898,16 @@ export function bindSourceEditor({saveCanvas,toast}){
   try{
    await storage('readonly');
    const recent=Object.entries(await readRecord('projects')||{})
-    .filter(([id,meta])=>typeof id==='string'&&meta&&typeof meta.name==='string')
-    .sort((a,b)=>(b[1].updatedAt||0)-(a[1].updatedAt||0));
+    .filter(([id,meta])=>typeof id==='string'&&meta&&typeof meta.name==='string');
+   const visits=Object.fromEntries(await Promise.all(recent.map(async([id])=>[id,await readRecord('home-opened:'+id)])));
+   recent.sort((a,b)=>(visits[b[0]]||0)-(visits[a[0]]||0)||(b[1].updatedAt||0)-(a[1].updatedAt||0));
    covers.clear();list.replaceChildren();
    for(const [id,meta]of recent){
-    const card=document.createElement('article');card.className='home-recent-project';card.dataset.projectId=id;
+    const card=document.createElement('article');card.className='home-recent-project';card.dataset.projectId=id;if(Number.isFinite(visits[id]))card.dataset.lastOpened=String(visits[id]);
     const button=document.createElement('button');button.type='button';button.className='home-project-open';card.append(button);
     const title=document.createElement('strong');title.textContent=meta.name;
     const details=document.createElement('small');
-    details.textContent=Number.isFinite(meta.updatedAt)?'上次保存 '+new Date(meta.updatedAt).toLocaleString('zh-CN'):'本地已保存';
+    const opened=visits[id];details.textContent=Number.isFinite(opened)?'上次打开 '+new Date(opened).toLocaleString('zh-CN'):Number.isFinite(meta.updatedAt)?'上次保存 '+new Date(meta.updatedAt).toLocaleString('zh-CN'):'本地已保存';
     button.append(title,details);
     button.onclick=async()=>{
      if(button.disabled)return;button.disabled=true;
@@ -2921,33 +2932,36 @@ export function bindSourceEditor({saveCanvas,toast}){
  const guidedStart=home.querySelector('#home-guided');
  const templateStart=document.createElement('button');
  templateStart.id='home-guided-template';templateStart.type='button';templateStart.textContent='浏览布局与完整模板';guidedStart.after(templateStart);
- mountQuickStarter(home,{
-  onLayout:async layout=>{try{if(await blank({layout,structure:true}))guidedCreation?.startSiteFromLayout({}, {direct:true});}catch(error){onError(error);}},
-  onStyles:async()=>{try{if(await blank()){guidedCreation?.start(undefined,undefined,true);await openPreparedStyleBoard?.();}}catch(error){onError(error);}}
- });
  const startGuided=async (template,palette)=>{if(await blank())guidedCreation?.start(template,palette,true);};
- templateStart.onclick=async()=>{
+ const showHomeNew=async startMode=>{
   try{
    await storage('readonly');
-   showGuidedTemplates({websites:await readWebsiteTemplates(db),onChoose:async(layout,palette)=>{
-    try{if(await blank({layout,palette}))guidedCreation?.startSiteFromLayout();}catch(error){onError(error);}
-   },onWebsite:async id=>{
+   showGuidedTemplates({startMode,websites:await readWebsiteTemplates(db),
+    onBlank:async options=>{
+     try{if(!await blank(options))return;if(options.guide)guidedCreation?.start(undefined,undefined,true);if(options.styleFirst)await openPreparedStyleBoard?.();}
+     catch(error){onError(error);}
+    },
+    onChoose:async(layout,palette,options)=>{
+    try{if(!await blank({...options,layout,palette,structure:true}))return;if(options.guide)guidedCreation?.startSiteFromLayout({}, {direct:true});if(options.styleFirst)await openPreparedStyleBoard?.();}
+    catch(error){onError(error);}
+   },onWebsite:async (id,options)=>{
     if(switching)return;
     switching=true;
     try{
      const record=await readRecord('site-template:'+id);
      if(!record?.project)throw Error('网站模板已不存在');
-     const copy=structuredClone(record.project);copy.id=crypto.randomUUID();copy.name=record.name;
+     const copy=structuredClone(record.project);copy.id=crypto.randomUUID();copy.name=options.name||record.name;
      delete copy.m1ImportedFrom;delete copy.editorGuide;delete copy.editorCreation;
      copy.runScripts=false;
      validateSource(copy);
      if(project&&!await save())return;
      await release();project=copy;history=[];redo=[];authorityToken=null;revision++;
-     if(await save()){workbench();guidedCreation?.startSiteFromLayout(record.diy);}
+     if(await save()){workbench();if(options.styleFirst)await openPreparedStyleBoard?.();if(options.guide)guidedCreation?.startSiteFromLayout(record.diy);}
     }catch(error){onError(error);}finally{switching=false;}
    }});
   }catch(error){onError(error);}
  };
+ templateStart.onclick=()=>showHomeNew('layout');
  guidedStart.onclick=()=>startGuided();
  const open=async()=>{
   if(!await saveCanvas())return;

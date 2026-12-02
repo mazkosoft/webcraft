@@ -9,7 +9,8 @@ const browser=await chromium.launch({channel:'chrome',headless:true});
 const open=async()=>{
  const page=await browser.newPage({viewport:{width:1440,height:940},acceptDownloads:true});
  page.setDefaultTimeout(8000);await page.goto(process.env.WEBCRAFT_TEST_URL||process.env.STUDIO_URL);
- await page.locator('#home-new').click();await page.locator('#source-frame[data-preview-ready=true]').waitFor();
+ await page.locator('#home-new').click();
+ await page.locator('[data-v10-create-project] [value=start]').click();await page.locator('#source-frame[data-preview-ready=true]').waitFor();
  await page.locator('#left-tab-resources').click();await page.getByRole('button',{name:'打开组件与资源'}).click();
  return page;
 };
