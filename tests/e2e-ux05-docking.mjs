@@ -113,7 +113,60 @@ for(const channel of (process.env.WEBCRAFT_CHANNEL||'chrome,msedge').split(','))
   await panel('professional-text').waitFor();
   await closeVisiblePanel('professional-text');
   await page.waitForFunction(()=>document.querySelector('.source-inspector')?.dataset.category==='text');
-  assert.deepEqual(errors,[]);console.log(channel+' UX05/06/07 dock identity, drag, split, whole-group float/merge/dock, cancellation, persistence and reset PASS');
+  // P3-I-R: real top dock, reorder, dynamic split, redock and persistent size.
+  await menu.locator('summary').click();await menu.locator('[data-workspace-reset]').click();await menu.locator('summary').click();
+  const shell=page.locator('.source-layout.workspace-layout');
+  const top=shell.locator(':scope>.ws-top'),main=shell.locator(':scope>.ws-main');
+  const shellBox=await shell.boundingBox(),mainBefore=await main.boundingBox();
+  assert.equal((await top.boundingBox()).height,0,'Unused top dock must not consume canvas');
+  const emptyTop={x:shellBox.x+shellBox.width*.5,y:shellBox.y+12};
+  const origin=await point(groupMove('left-upper'));
+  await page.mouse.move(origin.x,origin.y);await page.mouse.down();await page.mouse.move(emptyTop.x,emptyTop.y,{steps:12});
+  assert.equal(await shell.getAttribute('data-drop-side'),'top','A real canvas-edge drop zone must advertise itself');
+  await screenshot('12-top-drop-target');await page.mouse.up();
+  assert.equal(await side('resources'),'top');assert.equal(await side('styles'),'top');
+  const topBox=await top.boundingBox(),mainAfter=await main.boundingBox();
+  assert(topBox.height>=96&&topBox.height===mainAfter.y-mainBefore.y,'Docked row reserves space before the canvas');
+  const topTabs=()=>group('left-upper').locator('.dock-tabs [data-panel-tab]').evaluateAll(tabs=>tabs.map(b=>b.dataset.panelTab));
+  const first=await tab('pages').boundingBox();
+  await drag(tab('styles'),{x:first.x+4,y:first.y+first.height/2});
+  assert.deepEqual(await topTabs(),['styles','pages','resources']);
+  const topGroup=await group('left-upper').boundingBox();
+  await drag(groupMove('left-lower'),{x:topGroup.x+topGroup.width-10,y:topGroup.y+70});
+  assert.equal(await side('layers'),'top');assert.notEqual(await groupOf('layers'),await groupOf('pages'));
+  assert.deepEqual(await top.locator(':scope>.dock-group').evaluateAll(g=>g.map(el=>el.dataset.dockGroup)),['left-upper','left-lower']);
+  const between=group('left-upper').locator('.dock-group-grip');
+  const beforeRatio=Number(await between.getAttribute('aria-valuenow'));
+  assert.equal(await between.getAttribute('aria-orientation'),'vertical');
+  await between.press('ArrowRight');assert(Number(await between.getAttribute('aria-valuenow'))>beforeRatio);
+  await screenshot('13-top-ordered-split');
+  const currentCanvas=await main.boundingBox();
+  await drag(groupMove('left-lower'),{x:currentCanvas.x+currentCanvas.width*.55,y:currentCanvas.y+currentCanvas.height*.45});
+  assert.equal(await side('layers'),'float');assert.equal(await side('paths'),'float');
+  await drag(groupMove('left-lower'),tab('properties'));assert.equal(await side('layers'),'right');assert.equal(await groupOf('paths'),await groupOf('properties'));
+  const h=(await top.boundingBox()).height;
+  await shell.locator(':scope>.splitter-top').press('ArrowDown');assert.equal((await top.boundingBox()).height,h+10);
+  await page.reload();await page.locator('#home-resume').click();await page.locator('#source-frame[data-preview-ready=true]').waitFor();
+  assert.equal(await side('pages'),'top');assert.equal(await side('paths'),'right');
+  assert.deepEqual(await topTabs(),['styles','pages','resources']);
+  assert.equal((await top.boundingBox()).height,h+10);
+  await screenshot('14-top-reload');
+  const collapseAtTop=group('left-upper').locator('.dock-group-collapse');
+  await collapseAtTop.click();assert.equal((await top.boundingBox()).height,33);
+  await collapseAtTop.click();assert.equal((await top.boundingBox()).height,h+10);
+  // The anchored, scrollable dock menu reaches even a second placement from the shallow row.
+  await group('left-upper').locator('.dock-group-position').click();
+  await panel('styles').locator('.dock-chooser').getByRole('button',{name:'浮动窗口',exact:true}).click();
+  assert.equal(await side('styles'),'float');
+  await panel('styles').locator('.dock-position').click();
+  await panel('styles').locator('.dock-chooser').getByRole('button',{name:'停靠顶部',exact:true}).click();
+  assert.equal(await side('styles'),'top');assert.equal(await groupOf('styles'),await groupOf('pages'));
+  // Compact inspector is still placed BELOW the central canvas, not in the new top row.
+  await page.setViewportSize({width:600,height:850});
+  await page.locator('[data-compact-dock-toggle=right]').click();
+  const compactCanvas=await main.boundingBox(),compactRight=await shell.locator(':scope>.ws-right').boundingBox(),compactTop=await top.boundingBox();
+  assert(compactTop.y+compactTop.height<=compactCanvas.y&&compactRight.y>=compactCanvas.y+compactCanvas.height);
+  assert.deepEqual(errors,[]);console.log(channel+' UX05/06/07 dock identity, drag, split, whole-group float/merge/dock, cancellation, persistence, reset and top dock PASS');
  }catch(error){await page?.screenshot({path:resolve(output,channel+'-failure.png')}).catch(()=>{});throw error;}finally{await browser.close();}
 }
 

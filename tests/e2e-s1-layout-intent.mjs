@@ -69,7 +69,14 @@ try{
  await send('Page.navigate',{url:base});
  await until("document.querySelector('#studio-home')?.hidden===false");
  await click('#home-new');
- await click('[data-v10-create-project] [value=start]');
+ // The real chooser is constructed only after the async template-store read.
+ // Wait for the modal AND a pointer-hit-testable native Start button (not a
+ // forced DOM click or a delay tied to one browser's IndexedDB timing).
+ const startSelector='[data-v10-create-project][open] button[value=start]';
+ await until(`(()=>{const b=document.querySelector(${JSON.stringify(startSelector)});
+  if(!b||b.disabled)return false;const r=b.getBoundingClientRect();
+  return r.width>0&&r.height>0&&b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));})()`);
+ await click(startSelector);
  await until("document.querySelector('#source-workbench')?.open===true");
  await until("document.querySelector('#source-frame')?.dataset.previewReady==='true'",18000);
  await click('.dom-quick-add>summary');

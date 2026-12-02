@@ -16,3 +16,16 @@ test('two floating tabs merge into one group with the target window geometry',()
 test('tear out original namesake tab without stealing remaining floating group',()=>{const s=make();placeDockPanel(s,'resources',{side:'float'});placeDockPanel(s,'styles',{side:'float',group:s.panels.resources.group});const group=s.panels.styles.group;placeDockPanel(s,'resources',{side:'float'});assert.notEqual(s.panels.resources.group,group);assert.equal(s.panels.styles.group,group);});
 test('whole group movement preserves members, active tab, hidden member and order',()=>{const s=make();s.panels.styles.hidden=true;s.groups['left-upper'].active='resources';placeDockGroup(s,'resources',{side:'float'});assert.deepEqual(groupMembers(s,'resources'),['pages','resources','styles']);assert.equal(s.groups[s.panels.resources.group].active,'resources');assert(s.panels.styles.hidden);syncFloatRect(s,'resources',{x:230,y:180});assert.equal(s.panels.styles.x,230);placeDockGroup(s,'resources',{side:'right',group:'right'});assert.deepEqual(groupMembers(s,'resources'),['properties','pages','resources','styles']);assert.equal(s.groups.right.active,'resources');assert.equal(s.panels.layers.side,'left');});
 test('floating group reload retains shared window geometry and membership',()=>{const s=make();placeDockGroup(s,'pages',{side:'float'});syncFloatRect(s,'pages',{x:210,y:110,w:370,h:280});const restored=normalizeWorkspace(JSON.parse(JSON.stringify(s)));assert.deepEqual(groupMembers(restored,'pages'),['pages','resources','styles']);assert.equal(restored.panels.styles.w,370);assert.equal(restored.panels.resources.y,110);});
+test('top dock persists real split group position, in-group tab order and reserved height',()=>{
+ const s=make();
+ assert.equal(placeDockGroup(s,'pages',{side:'top'}),true);
+ assert.equal(placeDockPanel(s,'resources',{side:'top',group:'left-upper',tab:'pages'}),true);
+ assert.equal(placeDockGroup(s,'layers',{side:'top',group:'left-upper',position:'after'}),true);
+ s.top=196;const restored=normalizeWorkspace(JSON.parse(JSON.stringify(s)));
+ assert.equal(restored.top,196);
+ assert.deepEqual(dockGroups(restored,Object.keys(restored.panels),'top'),[
+  {id:'left-upper',ids:['resources','pages','styles']},{id:'left-lower',ids:['layers','paths']}]);
+ assert.equal(restored.groups['left-upper'].active,'resources');
+ assert.equal(placeDockPanel(restored,'resources',{side:'float'}),true);
+ assert.deepEqual(groupMembers(restored,'pages'),['pages','styles']);
+});

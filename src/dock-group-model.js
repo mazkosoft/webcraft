@@ -1,4 +1,5 @@
-const sides=['left','right','bottom','float'];
+export const dockSides=['left','right','top','bottom'];
+const sides=[...dockSides,'float'];
 const finite=(v,f)=>Number.isFinite(Number(v))?Number(v):f;
 const safeId=id=>typeof id==='string'&&/^[\w-]{1,120}$/.test(id)&&!['__proto__','constructor','prototype'].includes(id);
 export function normalizeDockGroups(value){const out={};for(const [id,g] of Object.entries(value||{})){if(!safeId(id)||!g||typeof g!=='object')continue;out[id]={active:safeId(g.active)?g.active:null,mode:['tabs','stack','icons'].includes(g.mode)?g.mode:null,weight:Math.max(.05,Math.min(20,finite(g.weight,1))),order:finite(g.order,0),collapsed:!!g.collapsed,...(g.manualSize===true?{manualSize:true}:{})};}return out;}

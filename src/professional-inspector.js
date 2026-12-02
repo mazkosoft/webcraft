@@ -15,8 +15,8 @@ export function createProfessionalWindows(inspector,definitions){
   inspector.dispatchEvent(new CustomEvent('professional-placement',{detail:{category,open}}));
  }
  // Default dimensions apply only before the user has saved a workspace layout.
- const sizes={appearance:[348,440],transform:[352,380],text:[350,394],layout:[360,420],'layer-effects':[340,336]};
- return {panels:definitions.map(([category,title])=>({id:'professional-'+category,title,element:records.get(category).host,side:'right',...(sizes[category]?{w:sizes[category][0],h:sizes[category][1]}:{}),group:['appearance','transform'].includes(category)?'right-base-detail':'right-professional',hidden:true,onPlacement:({hidden})=>move(category,!hidden)})),
+ const sizes={appearance:[348,440],transform:[352,380],text:[350,394],layout:[360,420],'layer-effects':[340,336],interaction:[336,412]};
+ return {panels:definitions.map(([category,title])=>({id:'professional-'+category,title,element:records.get(category).host,side:category==='interaction'?'float':'right',...(category==='interaction'?{x:Math.max(20,inspector.ownerDocument.documentElement.clientWidth-680),y:44}:{}),...(sizes[category]?{w:sizes[category][0],h:sizes[category][1]}:{}),group:category==='interaction'?'float-professional-interaction':['appearance','transform'].includes(category)?'right-base-detail':'right-professional',hidden:true,onPlacement:({hidden})=>move(category,!hidden)})),
   attach(category,module,{first=true}={}){const r=records.get(category);if(!r||!module||r.entries.some(e=>e.module===module))return;const marker=doc.createElement('div');marker.hidden=true;if(first)r.entries.unshift({module,marker});else r.entries.push({module,marker});if(r.open){module.before(marker);if(first)r.host.prepend(module);else r.host.append(module);}syncSelection(inspector.dataset.hasSelection==='true');},
   isDetached:category=>!!records.get(category)?.open,
   syncSelection,

@@ -27,6 +27,18 @@ export function applyDOMEffects(patches,rootRelative=false,gradientPaint,imageFi
  const nativePaints=new Map(),nativePaintIds=new WeakMap();let nativePaintSequence=0;const paintTouched=new Set();
  function nativePaint(el,target,g){const key=el;let items=nativePaints.get(key);if(!items){items={};nativePaints.set(key,items);}let item=items[target];const type=g.type==='radial'?'radialGradient':'linearGradient';if(!item){const root=el.ownerSVGElement||el;let defs=root.querySelector(':scope > defs');if(!defs){defs=document.createElementNS(root.namespaceURI,'defs');defs.dataset.studioPaint='true';root.prepend(defs);}let ids=nativePaintIds.get(el);if(!ids){ids={};nativePaintIds.set(el,ids);}let id=ids[target];if(!id){do{id='__studio_native_'+(++nativePaintSequence);}while(document.getElementById(id));ids[target]=id;}const node=document.createElementNS(root.namespaceURI,type);node.id=id;node.dataset.studioPaint='true';defs.append(node);item=items[target]={node,defs,id,signature:''};}paintTouched.add(item);const signature=JSON.stringify(g);if(item.signature!==signature){if(item.node.localName!==type){const next=document.createElementNS(el.namespaceURI,type);next.id=item.id;next.dataset.studioPaint='true';item.node.replaceWith(next);item.node=next;}const node=item.node;if(type==='linearGradient'){node.setAttribute('x1',g.start.x);node.setAttribute('y1',g.start.y);node.setAttribute('x2',g.end.x);node.setAttribute('y2',g.end.y);}else{node.setAttribute('cx',g.cx);node.setAttribute('cy',g.cy);node.setAttribute('r',g.radius);}node.replaceChildren(...gradientPaint(g,200,100,true).map(s=>{const stop=document.createElementNS(el.namespaceURI,'stop');stop.setAttribute('offset',s.position);stop.setAttribute('stop-color',s.color);stop.setAttribute('stop-opacity',s.opacity);return stop;}));item.signature=signature;}style(el,target,'url("#'+item.id+'")');}
  const base=new WeakMap(),appearanceIds=new WeakMap();let appearanceSheet=null,appearanceSequence=0;
+ // getComputedStyle may retain a percentage calc() instead of reducing it
+ // to pixels. Split the two axes only at top-level whitespace.
+ function translationParts(value){
+  if(!value||value==='none')return ['0px','0px'];
+  let depth=0,token='';const parts=[];
+  for(const char of value){if(char==='(')depth++;else if(char===')')depth--;
+   if(!depth&&/\s/.test(char)){if(token){parts.push(token);token='';}}
+   else token+=char;
+  }
+  if(token)parts.push(token);
+  return parts;
+ }
  const stateIds=new WeakMap(),stateOwners=new Set(),behaviorBindings=new Map(),behaviorTargetStates=new Map(),behaviorDisplayOverrides=new WeakMap();let stateSheet=null,stateSequence=0;
  function applyInteractiveStates(){
   const active=new Set(),rules=[];
@@ -210,7 +222,7 @@ export function applyDOMEffects(patches,rootRelative=false,gradientPaint,imageFi
    if(patch.src){attr(el,el.namespaceURI==='http://www.w3.org/2000/svg'?'href':'src',patch.previewSrc||new URL((rootRelative?'/':'')+patch.src,location.href).href);attr(el,'srcset',null);}
    for(const key of ['color','background-color'])if(properties[key])style(el,key,properties[key]);
    if(d.width!==undefined){style(el,'width',d.width+'px');if(cssOverrides['min-width']===undefined)style(el,'min-width','0px');if(cssOverrides['max-width']===undefined)style(el,'max-width','none');style(el,'flex-shrink','0');}if(d.height!==undefined){style(el,'height',d.height+'px');if(cssOverrides['min-height']===undefined)style(el,'min-height','0px');if(cssOverrides['max-height']===undefined)style(el,'max-height','none');}
-   if(d.x!==undefined||d.y!==undefined){const xy=b.translate==='none'?['0px','0px']:b.translate.split(/\s+/);style(el,'translate',`calc(${xy[0]} + ${d.x||0}px) calc(${xy[1]||'0px'} + ${d.y||0}px)`);}
+   if(d.x!==undefined||d.y!==undefined){const xy=translationParts(b.translate),sum=(v,delta=0)=>`calc(${v||'0px'} ${delta<0?'-':'+'} ${Math.abs(delta)}px)`;style(el,'translate',[sum(xy[0],d.x),sum(xy[1],d.y),...xy.slice(2)].join(' '));}
    if(d.rotation!==undefined){const angle=b.rotate==='none'?'0deg':b.rotate.split(/\s+/).at(-1);style(el,'rotate',`calc(${angle} + ${d.rotation}deg)`);}
    if(d.scaleX!==undefined||d.scaleY!==undefined){const xy=b.scale==='none'?[1,1]:b.scale.split(/\s+/).map(Number);style(el,'scale',`${(xy[0]||1)*(d.scaleX??1)} ${(xy[1]||xy[0]||1)*(d.scaleY??1)}`);}
    if(d.hidden||d.deleted||group.hidden)style(el,'display','none');else if(d.hidden===false){attr(el,'hidden',null);if(getComputedStyle(el).display==='none')style(el,'display','revert');}

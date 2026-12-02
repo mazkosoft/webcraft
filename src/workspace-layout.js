@@ -1,12 +1,13 @@
 import {icon} from './icons.js';
 import {floatPlacement} from './float-placement.js';
-import {normalizeDockGroups, dockGroups, placeDockPanel, placeDockGroup, groupMembers, syncFloatRect} from './dock-group-model.js';
+import {dockSides, normalizeDockGroups, dockGroups, placeDockPanel, placeDockGroup, groupMembers, syncFloatRect} from './dock-group-model.js';
+const horizontalDock=side=>side==='top'||side==='bottom';
 const clamp=(v,a,b,f)=>Number.isFinite(Number(v))?Math.max(a,Math.min(b,Number(v))):f;
 export function normalizeWorkspace(value={}){
- const panels={};for(const [id,p]of Object.entries(value.panels||{}))panels[id]={side:['left','right','bottom','float'].includes(p.side)?p.side:'left',hidden:!!p.hidden,collapsed:!!p.collapsed,weight:clamp(p.weight,.1,20,1),tabOrder:clamp(p.tabOrder,0,10000,0),group:typeof p.group==='string'&&/^[\w-]{1,120}$/.test(p.group)&&!['__proto__','constructor','prototype'].includes(p.group)?p.group:null,x:clamp(p.x,0,4000,80),y:clamp(p.y,0,3000,60),w:clamp(p.w,200,1000,320),h:clamp(p.h,120,1200,360)};
+ const panels={};for(const [id,p]of Object.entries(value.panels||{}))panels[id]={side:[...dockSides,'float'].includes(p.side)?p.side:'left',hidden:!!p.hidden,collapsed:!!p.collapsed,weight:clamp(p.weight,.1,20,1),tabOrder:clamp(p.tabOrder,0,10000,0),group:typeof p.group==='string'&&/^[\w-]{1,120}$/.test(p.group)&&!['__proto__','constructor','prototype'].includes(p.group)?p.group:null,x:clamp(p.x,0,4000,80),y:clamp(p.y,0,3000,60),w:clamp(p.w,200,1000,320),h:clamp(p.h,120,1200,360)};
  const groupSides=new Map();for(const [id,panel]of Object.entries(panels)){if(!panel.group)continue;if(groupSides.has(panel.group)&&groupSides.get(panel.group)!==panel.side)panel.group=panel.side+'-'+id;groupSides.set(panel.group,panel.side);}
- const modes={},active={};for(const side of ['left','right','bottom']){modes[side]=['tabs','stack','icons'].includes(value.modes?.[side])?value.modes[side]:'tabs';if(typeof value.active?.[side]==='string')active[side]=value.active[side];}
- return {groups:normalizeDockGroups(value.groups),iconOpen:{},density:value.density==='comfortable'?'comfortable':'compact',modes,active,left:clamp(value.left,180,600,240),right:clamp(value.right,180,600,310),bottom:clamp(value.bottom,140,600,240),panels};
+ const modes={},active={};for(const side of dockSides){modes[side]=['tabs','stack','icons'].includes(value.modes?.[side])?value.modes[side]:'tabs';if(typeof value.active?.[side]==='string')active[side]=value.active[side];}
+ return {groups:normalizeDockGroups(value.groups),iconOpen:{},density:value.density==='comfortable'?'comfortable':'compact',modes,active,left:clamp(value.left,180,600,240),right:clamp(value.right,180,600,310),top:clamp(value.top,96,600,176),bottom:clamp(value.bottom,140,600,240),panels};
 }
 /** Panel elements retain their event handlers while moving between docks. */
 export function createWorkspace({root,center,tools,panels,menuHost,compactOptionsHost,key='designer',onLayout=()=>{}}){
@@ -31,7 +32,7 @@ export function createWorkspace({root,center,tools,panels,menuHost,compactOption
  }
  state.panels={...structuredClone(defaults),...state.panels};for(const p of panels)state.panels[p.id].group??=(state.panels[p.id].side===p.side?p.group:null)|| (state.panels[p.id].side==='float'?'float-'+p.id:state.panels[p.id].side);let temporary=null,drag=null;const dockHandles=new Map();
  root.classList.add('workspace-layout');const docks={};
- for(const side of ['left','right','bottom','float']){const d=document.createElement('div');d.className='ws-dock ws-'+side;d.dataset.dock=side;d.id='workspace-'+key+'-dock-'+side;root.append(d);docks[side]=d;}
+ for(const side of [...dockSides,'float']){const d=document.createElement('div');d.className='ws-dock ws-'+side;d.dataset.dock=side;d.id='workspace-'+key+'-dock-'+side;root.append(d);docks[side]=d;}
  const main=document.createElement('div');main.className='ws-main';root.append(main);main.append(center);if(tools){tools.classList.add('ws-tools');root.append(tools);}
  // M7: Below 650px the canvas remains usable and existing docks become
  // transient drawers. This never changes the user's persisted desktop layout.
@@ -100,7 +101,7 @@ export function createWorkspace({root,center,tools,panels,menuHost,compactOption
   const bar=document.createElement('div');bar.className='dock-tabs-bar';const tabs=document.createElement('div');tabs.className='dock-tabs';tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','窗口组');const moveGrip=document.createElement('span');moveGrip.className='dock-group-move';moveGrip.title='拖动整个窗口组';moveGrip.setAttribute('aria-label','拖动整个窗口组');moveGrip.textContent='⠿';moveGrip.onpointerdown=e=>{const active=groupState(group.dataset.dockGroup).active;if(active)beginDrag(e,active,moveGrip,true);};bar.append(moveGrip,tabs);group.append(bar);
   const actions=document.createElement('div');actions.className='dock-tab-actions';
   for(const [cls,title,svg]of [['dock-group-collapse','折叠窗口组','down'],['dock-mode','切换标签 / 图标 / 堆叠','layers'],['dock-group-position','停靠位置','more'],['dock-group-hide','隐藏当前面板','close']]){const b=document.createElement('button');b.type='button';b.className=cls;b.title=title;b.setAttribute('aria-label',title);b.innerHTML=icon(svg,14);b.onclick=()=>{const g=groupState(id),active=g.active;if(cls==='dock-group-collapse'){g.collapsed=!g.collapsed;apply();persist();}else if(cls==='dock-mode'){const mode=g.mode||state.modes[side];g.mode=mode==='tabs'?'icons':mode==='icons'?'stack':'tabs';g.collapsed=false;state.iconOpen[side]=true;apply();persist();}else if(active){if(g.collapsed){g.collapsed=false;apply();}elements.get(active)?.querySelector(cls==='dock-group-position'?'.dock-position':'.dock-hide')?.click();}};actions.append(b);}bar.append(actions);
-  const grip=document.createElement('div');grip.className='dock-group-grip';grip.setAttribute('role','separator');grip.setAttribute('aria-label',side==='left'?'调整上方与下方的面板高度':'调整窗口组尺寸');grip.setAttribute('aria-orientation',side==='bottom'?'vertical':'horizontal');grip.setAttribute('aria-valuemin','15');grip.setAttribute('aria-valuemax','85');grip.tabIndex=0;group.append(grip);
+  const grip=document.createElement('div');grip.className='dock-group-grip';grip.setAttribute('role','separator');grip.setAttribute('aria-label',side==='left'?'调整上方与下方的面板高度':'调整窗口组尺寸');grip.setAttribute('aria-orientation',horizontalDock(side)?'vertical':'horizontal');grip.setAttribute('aria-valuemin','15');grip.setAttribute('aria-valuemax','85');grip.tabIndex=0;group.append(grip);
   let resize=null;
   function change(ratio,save=false){
    if(!resize)return;
@@ -115,13 +116,13 @@ export function createWorkspace({root,center,tools,panels,menuHost,compactOption
   function start(){
    const next=group.nextElementSibling,first=groupState(id),second=next?.matches('.dock-group')&&groupState(next.dataset.dockGroup);
    if(!second||first.collapsed||second.collapsed)return false;
-   const horizontal=side==='bottom',a=horizontal?group.offsetWidth:group.offsetHeight,b=horizontal?next.offsetWidth:next.offsetHeight;
+   const horizontal=horizontalDock(side),a=horizontal?group.offsetWidth:group.offsetHeight,b=horizontal?next.offsetWidth:next.offsetHeight;
    if(a+b<=0)return false;
    resize={next,total:a+b,ratio:a/(a+b),totalWeight:first.weight+second.weight,first:{...first},second:{...second},changed:false};
    return true;
   }
-  grip.onpointerdown=e=>{if(e.button!==0||!start())return;resize.start=side==='bottom'?e.clientX:e.clientY;resize.pointer=e.pointerId;grip.setPointerCapture(e.pointerId);root.classList.add('ws-dragging');e.preventDefault();};
-  grip.onpointermove=e=>{if(resize?.pointer!==e.pointerId)return;const delta=(side==='bottom'?e.clientX:e.clientY)-resize.start;if(!resize.changed&&Math.abs(delta)<2)return;change(resize.ratio+delta/resize.total);};
+  grip.onpointerdown=e=>{if(e.button!==0||!start())return;resize.start=horizontalDock(side)?e.clientX:e.clientY;resize.pointer=e.pointerId;grip.setPointerCapture(e.pointerId);root.classList.add('ws-dragging');e.preventDefault();};
+  grip.onpointermove=e=>{if(resize?.pointer!==e.pointerId)return;const delta=(horizontalDock(side)?e.clientX:e.clientY)-resize.start;if(!resize.changed&&Math.abs(delta)<2)return;change(resize.ratio+delta/resize.total);};
   grip.onpointerup=e=>{if(resize?.pointer!==e.pointerId)return;const changed=resize.changed;resize=null;root.classList.remove('ws-dragging');if(changed)persist();};
   grip.onpointercancel=e=>{if(resize?.pointer!==e.pointerId)return;if(resize.changed){state.groups[id]=resize.first;state.groups[resize.next.dataset.dockGroup]=resize.second;}resize=null;root.classList.remove('ws-dragging');apply();};
   grip.onkeydown=e=>{const delta=({ArrowUp:-.04,ArrowLeft:-.04,ArrowDown:.04,ArrowRight:.04})[e.key];if(delta===undefined&&!['Home','End'].includes(e.key)||!start())return;e.preventDefault();change(e.key==='Home'?.15:e.key==='End'?.85:resize.ratio+delta,true);resize=null;};
@@ -135,8 +136,8 @@ export function createWorkspace({root,center,tools,panels,menuHost,compactOption
  }
  function renderTabs(){
   const wanted=new Set();
-  for(const side of ['left','right','bottom','float']){
-   const groups=dockGroups(state,panels.map(p=>p.id),side).filter(g=>side!=='float'||g.ids.length>1);docks[side].dataset.mode=groups.length===1&&(groupState(groups[0].id).mode||state.modes[side])==='icons'&&side!=='bottom'?'icons':'groups';
+  for(const side of [...dockSides,'float']){
+   const groups=dockGroups(state,panels.map(p=>p.id),side).filter(g=>side!=='float'||g.ids.length>1);docks[side].dataset.mode=groups.length===1&&(groupState(groups[0].id).mode||state.modes[side])==='icons'&&!horizontalDock(side)?'icons':'groups';
    for(const [index,entry] of groups.entries()){
     const id=entry.id,ids=entry.ids,g=groupState(id),mode=side==='float'?'tabs':g.mode||state.modes[side];wanted.add(id);
     let record=groupElements.get(id);if(!record||record.group.dataset.groupSide!==side){record?.floatObserver?.disconnect();record?.sizeObserver.disconnect();record?.group.remove();record=createGroup(side,id);groupElements.set(id,record);}const {group,bar,tabs,grip}=record;
@@ -168,8 +169,11 @@ export function createWorkspace({root,center,tools,panels,menuHost,compactOption
   for(const p of panels){const s=state.panels[p.id],el=elements.get(p.id);if(!el)continue;const singleton=s.side==='float'&&floatingMembers(p.id).length<=1;el.hidden=s.hidden;el.classList.remove('is-tab-inactive','is-tabbed');el.classList.toggle('is-collapsed',s.collapsed);el.classList.toggle('is-floating',singleton);if(singleton||s.hidden){if(el.parentElement!==docks[s.side])docks[s.side].append(el);el.removeAttribute('aria-labelledby');}el.style.cssText=singleton?floatStyle(transientFloats.get(p.id)||s,s.collapsed):(s.collapsed?'':`flex:${s.weight||1} 1 0%`);}
 
   renderTabs();for(const p of panels)p.onPlacement?.({hidden:state.panels[p.id].hidden,side:state.panels[p.id].side,group:state.panels[p.id].group});const visible=side=>panels.some(p=>state.panels[p.id].side===side&&!state.panels[p.id].hidden);
-  root.style.setProperty('--dock-left',visible('left')?(docks.left.dataset.mode==='icons'?40:Math.min(state.left,root.clientWidth<1000?190:600))+'px':'0px');root.style.setProperty('--dock-right',visible('right')?(docks.right.dataset.mode==='icons'?40:Math.min(state.right,root.clientWidth<1000?260:600))+'px':'0px');root.style.setProperty('--dock-bottom',visible('bottom')?state.bottom+'px':'0px');root.style.setProperty('--dock-tools',tools&&!tools.hidden?'44px':'0px');
-  for(const side of ['left','right','bottom'])docks[side].classList.toggle('is-empty',!visible(side));root.style.setProperty('--flyout-left',state.left+'px');root.style.setProperty('--flyout-right',state.right+'px');syncCompact();renderMenu();notifyLayout();notifyVisibility();
+  root.style.setProperty('--dock-left',visible('left')?(docks.left.dataset.mode==='icons'?40:Math.min(state.left,root.clientWidth<1000?190:600))+'px':'0px');root.style.setProperty('--dock-right',visible('right')?(docks.right.dataset.mode==='icons'?40:Math.min(state.right,root.clientWidth<1000?260:600))+'px':'0px');const topGroups=dockGroups(state,panels.map(p=>p.id),'top'),topBarOnly=topGroups.length>0&&topGroups.every(g=>groupState(g.id).collapsed);
+  docks.top.toggleAttribute('data-bar-only',topBarOnly);
+  const topLimit=Math.max(0,Math.min(Math.floor(root.clientHeight*.4),root.clientHeight-120-(visible('bottom')?state.bottom:0)));
+  root.style.setProperty('--dock-top',topGroups.length?Math.min(topBarOnly?33:state.top,topLimit)+'px':'0px');root.style.setProperty('--dock-bottom',visible('bottom')?state.bottom+'px':'0px');root.style.setProperty('--dock-tools',tools&&!tools.hidden?'44px':'0px');
+  for(const side of dockSides)docks[side].classList.toggle('is-empty',!visible(side));root.style.setProperty('--flyout-left',state.left+'px');root.style.setProperty('--flyout-right',state.right+'px');syncCompact();renderMenu();notifyLayout();notifyVisibility();
  }
  function closeChoosers(restoreFocus=false){
   for(const chooser of root.querySelectorAll('.dock-chooser')){
@@ -193,7 +197,7 @@ export function createWorkspace({root,center,tools,panels,menuHost,compactOption
  function mountPanel(p){
   const panel=document.createElement('section');panel.className='dock-panel';panel.dataset.panel=p.id;panel.id='workspace-'+key+'-panel-'+p.id;panel.setAttribute('role','tabpanel');const header=document.createElement('header');header.className='dock-header';header.innerHTML=`<button class="dock-collapse" aria-label="折叠面板">⌄</button><span></span><button class="dock-position" aria-label="停靠位置">⋮</button><button class="dock-hide" aria-label="隐藏面板">×</button>`;header.querySelector('.dock-collapse').innerHTML=icon('down',12);header.querySelector('.dock-position').innerHTML=icon('more',14);header.querySelector('.dock-hide').innerHTML=icon('close',12);header.querySelector('span').textContent=p.title;const content=document.createElement('div');content.className='dock-content';content.append(p.element);panel.append(header,content);elements.set(p.id,panel);const stackGrip=document.createElement('div');stackGrip.className='panel-stack-grip';stackGrip.setAttribute('role','separator');stackGrip.setAttribute('aria-label','调整面板高度');panel.append(stackGrip);let stackDrag=null;stackGrip.onpointerdown=e=>{const side=state.panels[p.id].side;if(!['left','right'].includes(side))return;const next=panel.nextElementSibling;if(!next||next.hidden)return;stackDrag={next,id:next.dataset.panel,y:e.clientY,h:panel.offsetHeight,total:panel.offsetHeight+next.offsetHeight,weight:(state.panels[p.id].weight||1)+(state.panels[next.dataset.panel].weight||1)};stackGrip.setPointerCapture(e.pointerId);root.classList.add('ws-dragging');e.preventDefault();e.stopPropagation();};stackGrip.onpointermove=e=>{if(!stackDrag)return;const d=stackDrag,ratio=Math.max(.15,Math.min(.85,(d.h+e.clientY-d.y)/d.total));state.panels[p.id].weight=d.weight*ratio;state.panels[d.id].weight=d.weight*(1-ratio);apply();};stackGrip.onpointerup=()=>{stackDrag=null;root.classList.remove('ws-dragging');persist();};
   header.querySelector('.dock-collapse').onclick=()=>{state.panels[p.id].collapsed=!state.panels[p.id].collapsed;apply();persist();};header.querySelector('.dock-hide').onclick=()=>{state.panels[p.id].hidden=true;apply();persist();};
-  const positionButton=header.querySelector('.dock-position');positionButton.setAttribute('aria-haspopup','true');positionButton.setAttribute('aria-expanded','false');positionButton.onclick=e=>{let chooser=panel.querySelector('.dock-chooser');if(chooser){closeChoosers();return;}closeChoosers();chooser=document.createElement('div');chooser.className='dock-chooser';for(const [side,name]of [['left','停靠左侧'],['right','停靠右侧'],['bottom','停靠底部'],['float','浮动窗口']]){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{movePanel(p.id,side);closeChoosers();apply();persist();};chooser.append(b);}for(const [mode,name]of [['tabs','标签组'],['stack','堆叠面板'],['icons','紧凑图标']]){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{let side=state.panels[p.id].side;if(side==='float'){side='right';movePanel(p.id,side);}groupState(state.panels[p.id].group||side).mode=mode;activate(p.id);closeChoosers();apply();persist();};chooser.append(b);}chooser._studioAnchor=header.offsetParent?positionButton:groupElements.get(state.panels[p.id].group)?.bar.querySelector('.dock-group-position');panel.append(chooser);positionButton.setAttribute('aria-expanded','true');chooser._studioAnchor?.setAttribute('aria-expanded','true');e.stopPropagation();};
+  const positionButton=header.querySelector('.dock-position');positionButton.setAttribute('aria-haspopup','true');positionButton.setAttribute('aria-expanded','false');positionButton.onclick=e=>{let chooser=panel.querySelector('.dock-chooser');if(chooser){closeChoosers();return;}closeChoosers();chooser=document.createElement('div');chooser.className='dock-chooser';for(const [side,name]of [['left','停靠左侧'],['right','停靠右侧'],['top','停靠顶部'],['bottom','停靠底部'],['float','浮动窗口']]){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{movePanel(p.id,side);closeChoosers();apply();persist();};chooser.append(b);}for(const [mode,name]of [['tabs','标签组'],['stack','堆叠面板'],['icons','紧凑图标']]){const b=document.createElement('button');b.textContent=name;b.onclick=()=>{let side=state.panels[p.id].side;if(side==='float'){side='right';movePanel(p.id,side);}groupState(state.panels[p.id].group||side).mode=mode;activate(p.id);closeChoosers();apply();persist();};chooser.append(b);}chooser._studioAnchor=header.offsetParent?positionButton:groupElements.get(state.panels[p.id].group)?.bar.querySelector('.dock-group-position');panel.append(chooser);positionButton.setAttribute('aria-expanded','true');chooser._studioAnchor?.setAttribute('aria-expanded','true');e.stopPropagation();};
   header.onpointerdown=e=>beginDrag(e,p.id,header);header.onkeydown=e=>{if(dockHandles.has(p.id))dockKey(e,p.id);};
   const observer=new ResizeObserver(()=>{const s=state.panels[p.id];if(s.side==='float'&&panel.classList.contains('is-floating')&&!s.hidden&&!s.collapsed&&!transientFloats.has(p.id)&&!drag&&panel.offsetWidth>0&&panel.offsetHeight>0){syncFloatRect(state,p.id,{w:clamp(panel.offsetWidth,200,1000,320),h:clamp(panel.offsetHeight,120,1200,360)});try{localStorage.setItem(storageKey,JSON.stringify(temporary?.state||state));}catch{}}});observer.observe(panel);observers.push(observer);
  }
@@ -209,13 +213,15 @@ export function createWorkspace({root,center,tools,panels,menuHost,compactOption
  function floatHost(id){const el=elements.get(id);return el.closest('.dock-group[data-group-side=float]')||el;}
  function targetAt(e){
   const r=root.getBoundingClientRect(),x=e.clientX-r.x,y=e.clientY-r.y,under=document.elementFromPoint(e.clientX,e.clientY),hit=under?.closest('.dock-group');
-  if(hit&&root.contains(hit)){const box=hit.getBoundingClientRect(),side=hit.dataset.groupSide,relative=side==='bottom'?(e.clientX-box.left)/box.width:(e.clientY-box.top)/box.height;
+  if(x<0||y<0||x>=r.width||y>=r.height)return null;
+  if(hit&&root.contains(hit)){const box=hit.getBoundingClientRect(),side=hit.dataset.groupSide,relative=horizontalDock(side)?(e.clientX-box.left)/box.width:(e.clientY-box.top)/box.height;
    if(side==='float'&&!under.closest('.dock-tabs-bar'))return null;
    const position=side==='float'?'tab':relative>.88?'after':relative<.12&&!under.closest('.dock-tabs-bar')?'before':'tab',tab=under.closest('[data-panel-tab]'),tabBox=tab?.getBoundingClientRect();return {side,group:hit.dataset.dockGroup,position,hit,tab:tab?.dataset.panelTab,tabAfter:!!tabBox&&e.clientX>tabBox.left+tabBox.width/2};
   }
   const floating=under?.closest('.dock-panel.is-floating');
   if(floating&&root.contains(floating)){if(!under.closest('.dock-header'))return null;return {side:'float',group:state.panels[floating.dataset.panel].group,position:'tab',hit:floating};}
-  const side=x<100?'left':x>r.width-120?'right':y>r.height-90?'bottom':'';return side?{side,group:null,position:'tab'}:null;
+  const across=x>=Math.max(100,docks.left.getBoundingClientRect().right-r.left)&&x<=Math.min(r.width-120,docks.right.getBoundingClientRect().left-r.left);
+  const side=across&&y<42?'top':x<100?'left':x>r.width-120?'right':y>r.height-90?'bottom':'';return side?{side,group:null,position:'tab'}:null;
  }
  const move=e=>{
   if(!drag||e.pointerId!==drag.pointerId)return;const dx=e.clientX-drag.startX,dy=e.clientY-drag.startY;if(!drag.moved&&Math.hypot(dx,dy)<5)return;const first=!drag.moved;
@@ -238,11 +244,11 @@ export function createWorkspace({root,center,tools,panels,menuHost,compactOption
  }
  function dockKey(e,id){
   if(temporary||!e.altKey||e.ctrlKey||e.metaKey)return false;
-  const side={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'float',ArrowDown:'bottom'}[e.key];if(!side)return false;
+  const side={ArrowLeft:'left',ArrowRight:'right',ArrowUp:e.shiftKey?'top':'float',ArrowDown:'bottom'}[e.key];if(!side)return false;
   const groups=dockGroups(state,panels.map(p=>p.id).filter(k=>k!==id),side);
   const target=groups.find(group=>group.ids.includes(side==='left'?'layers':side==='right'?'properties':''))||groups.at(-1);
   e.preventDefault();e.stopImmediatePropagation();revealHandlePanel(id);
-  movePanel(id,side,side==='float'?null:target?.id,e.shiftKey&&side!=='float'?'after':'tab');
+  movePanel(id,side,side==='float'?null:target?.id,e.shiftKey&&side!=='top'&&side!=='float'?'after':'tab');
   if(compactViewport()&&['left','right'].includes(side))compactDock=side;
   apply();persist();focusPanel(id);return true;
  }
@@ -261,13 +267,24 @@ export function createWorkspace({root,center,tools,panels,menuHost,compactOption
  function bindDockHandle(id,handle,{onReveal}={}){
   if(!elements.has(id)||dockHandles.has(id))throw Error('无效或重复的停靠入口 '+id);
   const binding={handle,onReveal,start:e=>beginDrag(e,id,handle,false,true),key:e=>dockKey(e,id)};
-  handle.dataset.dockHandle=id;handle.setAttribute('aria-keyshortcuts','Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown Alt+Shift+ArrowLeft Alt+Shift+ArrowRight Alt+Shift+ArrowDown');
+  handle.dataset.dockHandle=id;handle.setAttribute('aria-keyshortcuts','Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown Alt+Shift+ArrowLeft Alt+Shift+ArrowRight Alt+Shift+ArrowUp Alt+Shift+ArrowDown');
   handle.addEventListener('pointerdown',binding.start);handle.addEventListener('keydown',binding.key);dockHandles.set(id,binding);
  }
  window.addEventListener('keydown',escapeHandlePanel,true);
  document.addEventListener('pointermove',move);document.addEventListener('pointerup',up);document.addEventListener('pointercancel',cancelDrag);window.addEventListener('keydown',cancelDragOnEscape,true);const ownerDialog=root.closest('dialog');ownerDialog?.addEventListener('cancel',cancelDrag);
- for(const side of ['left','right','bottom']){const grip=document.createElement('div');grip.className='dock-splitter splitter-'+side;grip.setAttribute('role','separator');grip.tabIndex=0;grip.setAttribute('aria-label','调整'+({left:'左侧',right:'右侧',bottom:'底部'}[side])+'面板尺寸');root.append(grip);let resizing=null;
-  grip.onpointerdown=e=>{resizing={x:e.clientX,y:e.clientY,value:state[side]};grip.setPointerCapture(e.pointerId);root.classList.add('ws-dragging');e.preventDefault();};grip.onpointermove=e=>{if(!resizing)return;state[side]=clamp(resizing.value+(side==='left'?e.clientX-resizing.x:side==='right'?resizing.x-e.clientX:resizing.y-e.clientY),side==='bottom'?140:180,600,240);apply();};grip.onpointerup=()=>{resizing=null;root.classList.remove('ws-dragging');persist();};grip.onkeydown=e=>{if(!(side==='bottom'?['ArrowUp','ArrowDown']:['ArrowLeft','ArrowRight']).includes(e.key))return;e.preventDefault();const step=side==='left'?(e.key==='ArrowRight'?10:e.key==='ArrowLeft'?-10:0):side==='right'?(e.key==='ArrowLeft'?10:e.key==='ArrowRight'?-10:0):(e.key==='ArrowUp'?10:e.key==='ArrowDown'?-10:0);if(!step)return;state[side]=clamp(state[side]+step,side==='bottom'?140:180,600,240);apply();persist();};
+ for(const side of dockSides){
+  const grip=document.createElement('div');grip.className='dock-splitter splitter-'+side;grip.setAttribute('role','separator');
+  grip.setAttribute('aria-label','调整'+({left:'左侧',right:'右侧',top:'顶部',bottom:'底部'}[side])+'面板尺寸');
+  const vertical=horizontalDock(side),minimum=side==='top'?96:side==='bottom'?140:180,fallback=side==='top'?176:240;
+  grip.setAttribute('aria-orientation',vertical?'horizontal':'vertical');grip.tabIndex=0;root.append(grip);
+  let resizing=null;
+  const direction=side==='right'||side==='bottom'?-1:1,coordinate=e=>vertical?e.clientY:e.clientX;
+  const resize=value=>{state[side]=clamp(value,minimum,600,fallback);apply();};
+  grip.onpointerdown=e=>{if(e.button!==0)return;resizing={pointer:e.pointerId,at:coordinate(e),value:state[side]};grip.setPointerCapture(e.pointerId);root.classList.add('ws-dragging');e.preventDefault();};
+  grip.onpointermove=e=>{if(resizing?.pointer!==e.pointerId)return;resize(resizing.value+direction*(coordinate(e)-resizing.at));};
+  grip.onpointerup=e=>{if(resizing?.pointer!==e.pointerId)return;resizing=null;root.classList.remove('ws-dragging');persist();};
+  grip.onpointercancel=e=>{if(resizing?.pointer!==e.pointerId)return;const old=resizing;resizing=null;root.classList.remove('ws-dragging');resize(old.value);};
+  grip.onkeydown=e=>{const index=(vertical?['ArrowUp','ArrowDown']:['ArrowLeft','ArrowRight']).indexOf(e.key);if(index<0)return;e.preventDefault();resize(state[side]+direction*(index===0?-10:10));persist();};
  }
  const resizeWorkspace=()=>apply();addEventListener('resize',resizeWorkspace);
  function focusCanvas(visible){
@@ -286,6 +303,6 @@ export function createWorkspace({root,center,tools,panels,menuHost,compactOption
  function positionTransientFloat(id,options){const p=state.panels[id];if(!p||p.side!=='float'||floatingMembers(id).some(other=>other!==id))return;transientFloats.set(id,floatPlacement(root.getBoundingClientRect(),options));apply();}
  function show(id,visible=true){if(!visible)transientFloats.delete(id);if(!state.panels[id]||visible&&temporary)return;const p=state.panels[id];if(visible&&isOpen(id))return;if(!visible&&p.hidden)return;p.hidden=!visible;if(visible){activate(id,true);if(compactViewport()&&['left','right'].includes(p.side))compactDock=p.side;}apply();persist();}
  function registerPanels(entries){for(const p of entries){if(elements.has(p.id))throw Error('重复窗口 '+p.id);panels.push(p);defaults[p.id]={side:p.side||'left',group:p.group||p.side||'left',hidden:!!p.hidden,collapsed:false,x:p.x??80,y:p.y??60,w:p.w??320,h:p.h??360,weight:1};state.panels[p.id]={...structuredClone(defaults[p.id]),...state.panels[p.id]};state.panels[p.id].group??=defaults[p.id].group;mountPanel(p);}if(key==='imported-036'&&!state.groups['left-upper']){let fraction=.49;try{const old=Number(localStorage.getItem(storageKey+':left-split'));if(old>=.22&&old<=.7)fraction=old;}catch{}state.groups['left-upper']={active:'pages',weight:fraction,order:0,mode:null,collapsed:false};state.groups['left-lower']={active:'layers',weight:1-fraction,order:1,mode:null,collapsed:false};}apply();persist();}
- function toggleResources(){if(temporary)focusCanvas(false);const id='resources',p=state.panels[id];if(!p)return;if(p.side==='bottom'||p.side==='float'){show(id,!isOpen(id));return;}if(compactViewport()){show(id);return;}movePanel(id,'bottom');p.hidden=false;apply();persist();}
+ function toggleResources(){if(temporary)focusCanvas(false);const id='resources',p=state.panels[id];if(!p)return;if(horizontalDock(p.side)||p.side==='float'){show(id,!isOpen(id));return;}if(compactViewport()){show(id);return;}movePanel(id,'bottom');p.hidden=false;apply();persist();}
  apply();return {focus:focusCanvas,toggleFocus:()=>focusCanvas(!temporary),dismissCompact(side){if(compactDock!==side||!compactViewport())return false;compactDock='';syncCompact();return true;},show,positionTransientFloat,registerPanels,bindDockHandle,toggleResources,isOpen,state:()=>structuredClone(state),destroy(){if(drag)cancelDrag();for(const {handle,start,key} of dockHandles.values()){handle.removeEventListener('pointerdown',start);handle.removeEventListener('keydown',key);}window.removeEventListener('keydown',escapeHandlePanel,true);removeEventListener('resize',resizeWorkspace);cancelAnimationFrame(layoutFrame);cancelAnimationFrame(visibilityFrame);for(const o of observers)o.disconnect();for(const record of groupElements.values()){record.floatObserver?.disconnect();record.sizeObserver.disconnect();}document.removeEventListener('pointermove',move);document.removeEventListener('pointerup',up);document.removeEventListener('pointercancel',cancelDrag);document.removeEventListener('pointerdown',dismissChooserOutside,true);window.removeEventListener('keydown',dismissChooserOnEscape,true);window.removeEventListener('keydown',cancelDragOnEscape,true);ownerDialog?.removeEventListener('cancel',cancelDrag);document.removeEventListener('keydown',focusShortcut,true);document.removeEventListener('pointerdown',closeCompactOutside,true);window.removeEventListener('keydown',closeCompactOnEscape,true);compactSwitcher.remove();menu.remove();}};
 }

@@ -1994,6 +1994,15 @@ export function bindSourceEditor({saveCanvas,toast}){
   },true);
   function renderMasterDocuments(){
    dialog.dataset.masterDocument=String(!!activeMaster);
+   // Expose the isolated original's existing root identity to the viewport;
+   // public layouts keep the whole-page canvas because they contain regions.
+   if(activeMaster&&!activeMaster.layoutId){
+    dialog.dataset.originalViewKey=activeMaster.key;
+    dialog.dataset.originalViewName=activeMaster.name;
+   }else{
+    delete dialog.dataset.originalViewKey;
+    delete dialog.dataset.originalViewName;
+   }
    masterSave.hidden=!activeMaster;
    documentListButton.hidden=!masterDocuments.size;
    masterHeading.hidden=!activeMaster;

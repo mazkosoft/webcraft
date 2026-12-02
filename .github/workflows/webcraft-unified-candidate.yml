@@ -2,7 +2,7 @@ name: Webcraft unified UX candidate
 on:
   workflow_dispatch:
   push:
-    branches: ['feat/webcraft-unified-ux-candidate', 'feat/webcraft-p2r-candidate', 'feat/webcraft-v10-integration-candidate']
+    branches: ['feat/webcraft-unified-ux-candidate', 'feat/webcraft-p2r-candidate', 'feat/webcraft-v10-integration-candidate', 'feat/webcraft-v10-p3ir-candidate']
 permissions:
   contents: read
 jobs:
@@ -39,8 +39,11 @@ jobs:
           STUDIO_SHARD: ${{ matrix.shard }}/4
           WEBCRAFT_CHANNEL: chrome
         run: |
-          if [[ "$GITHUB_REF" == refs/heads/feat/webcraft-v10-integration-candidate ]]; then
+          if [[ "$GITHUB_REF" == refs/heads/feat/webcraft-v10-integration-candidate || "$GITHUB_REF" == refs/heads/feat/webcraft-v10-p3ir-candidate ]]; then
             export STUDIO_SUITES="$STUDIO_SUITES,v10-home,v10-original-selection,v10-save-only-original,v10-canvas-modes,v10-nested-original,v10-resource-entry,v10-inspector-rail,v10-context-menu,v10-style-guide"
+          fi
+          if [[ "$GITHUB_REF" == refs/heads/feat/webcraft-v10-p3ir-candidate ]]; then
+            export STUDIO_SUITES="$STUDIO_SUITES,v10-nested-static,v10-original-view"
           fi
           npm run test:e2e
       - name: Save QA evidence
@@ -84,3 +87,4 @@ jobs:
           path: test-results/
           if-no-files-found: warn
           retention-days: 14
+

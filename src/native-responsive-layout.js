@@ -4,7 +4,8 @@ import {validateVisualStates} from './interaction-model.js';
 
 const responsiveCSS=new Set([...layoutProperties,'grid-row','grid-column',
  'background-color','background-image','border-color','border-style','border-width','border-radius',
- 'color','font-family','font-size','font-weight','line-height','letter-spacing','text-align','opacity','box-shadow']);
+ 'color','font-family','font-size','font-weight','line-height','letter-spacing','text-align','opacity','box-shadow',
+ 'left','top','right','bottom','translate']);
 const safe=(key,value)=>responsiveCSS.has(key)&&typeof value==='string'&&value.length>0&&value.length<=1500&&
  !/[<>{};\\\x00-\x1f]/.test(value)&&!/url\s*\(/i.test(value)&&
  (typeof CSS==='undefined'||typeof CSS.supports!=='function'||CSS.supports(key,value));
@@ -30,7 +31,7 @@ export function planResponsiveLayout(variants){
 
 const snapshotTags=new Set('section article main header footer nav aside div p span h1 h2 h3 h4 h5 h6 ul ol li strong em b i small a img button'.split(' '));
 const snapshotStyles=new Set([...layoutProperties,
- 'position','left','right','top','bottom','margin','margin-top','margin-right','margin-bottom','margin-left',
+ 'position','left','right','top','bottom','translate','margin','margin-top','margin-right','margin-bottom','margin-left',
  'background-color','color','border','border-radius','border-top-left-radius','border-top-right-radius','border-bottom-right-radius','border-bottom-left-radius','font-size','font-family','font-weight','line-height','text-align','overflow','min-height','box-sizing','white-space','text-decoration','object-fit','object-position','aspect-ratio','font-style','letter-spacing','opacity','box-shadow','background-image','background-size','background-position','background-repeat','grid-column','grid-row','flex-grow','flex-shrink','flex-basis','align-self',...['top','right','bottom','left'].flatMap(side=>['width','style','color'].map(part=>'border-'+side+'-'+part))]);
 export function portableSnapshotStyle(key,value){
  return snapshotStyles.has(key)&&typeof value==='string'&&value.length>0&&value.length<=1000&&

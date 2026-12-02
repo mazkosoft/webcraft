@@ -17,3 +17,8 @@ test('strict compiler rejects cycle instead of generating orphaned or partial DO
  assert.throws(()=>nativePatchDependencyOrder({a:{element:{parent:'b'}},b:{element:{parent:'a'}}}),/循环/);
  assert.deepEqual(nativePatchDependencyOrder({x:{css:{color:'red'}},y:{css:{color:'blue'}}}).map(([key])=>key),['x','y']);
 });
+test('local descendant overrides wait for their owning native snapshot even when patch order changes',()=>{
+ const root='[data-studio-added="5043c26a-9c40-431f-94c3-999e60286e2f"]',child=root+' > section:nth-of-type(1)';
+ const patches={[child]:{design:{x:24}},[root]:{element:{kind:'snapshot'}}};
+ assert.deepEqual(nativePatchDependencyOrder(patches).map(([key])=>key),[root,child]);
+});

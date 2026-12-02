@@ -4,6 +4,7 @@ import {validateSource,publicLayoutZones} from './source-project.js';
 import {esc} from './render.js';
 import {applyPublicLayout} from './m5-project-ops.js';
 import {portableSnapshotStates,safeLayoutSnapshot} from './native-responsive-layout.js';
+import {nativeNestedTranslation} from './native-nested-position.js';
 
 const documentHTML='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Component master</title><style>html,body{margin:0;min-height:100%;}*{box-sizing:border-box;}</style></head><body></body></html>';
 
@@ -73,6 +74,12 @@ export function readComponentMasterArtwork(draft,locators={}){
    throw Error('只有可静态导出的按钮状态能保存到母版');
   if(Object.keys(states).length)node.states=structuredClone(states);else delete node.states;
  };
+ const applyPosition=(node,patch)=>{
+  if(patch.design?.x===undefined&&patch.design?.y===undefined)return;
+  const value=!Object.hasOwn(patch.css||{},'translate')&&nativeNestedTranslation(patch.design,node.styles.translate);
+  if(!value)throw Error('这项子图层位移与已有坐标样式冲突，原版未保存。');
+  node.styles.translate=value;
+ };
  if(!object?.element||object.design?.deleted||object.design?.hidden)
   throw Error('母版必须保留一个可见的根对象');
  if(Object.keys(object).some(field=>!['element','css','text','src','attributes','binding','design','color','background-color','states'].includes(field)))
@@ -105,7 +112,9 @@ export function readComponentMasterArtwork(draft,locators={}){
   if(Array.isArray(path)&&path.length>0)for(const index of path)node=node?.children?.[index];
   else node=null;
   if(node&&patch.design?.deleted&&!patch.element){removedPaths.set(path.join('/'),path);continue;}
-  if(!node||patch.element||Object.keys(patch).some(field=>!['css','text','src','attributes','binding','color','background-color','states'].includes(field)))
+  if(!node||patch.element||Object.keys(patch).some(field=>!['css','text','src','attributes','binding','color','background-color','states','design'].includes(field))||
+    Object.keys(patch.design||{}).some(field=>!['x','y'].includes(field))||
+    Object.hasOwn(node,'text')&&patch.design)
    throw Error('此项子对象编辑无法合并到母版，请撤销该项后再保存');
   if(typeof patch.text==='string'){
    if(Object.hasOwn(node,'text'))node.text=patch.text;
@@ -114,6 +123,7 @@ export function readComponentMasterArtwork(draft,locators={}){
   }
   if(patch.states!==undefined)applyStates(node,patch.states);
   if(!Object.hasOwn(node,'text')){
+   applyPosition(node,patch);
    if(patch.css)Object.assign(node.styles,patch.css);
    for(const property of ['color','background-color'])if(patch[property])node.styles[property]=patch[property];
    if(patch.attributes)Object.assign(node.attrs,patch.attributes);
@@ -133,9 +143,10 @@ export function readComponentMasterArtwork(draft,locators={}){
   if(!parent?.children||path.at(-1)!==parent.children.length||
      element.kind!=='snapshot'||element.anchor||
      Object.keys(patch).some(key=>!['element','css','text','attributes','binding','design','color','background-color','states'].includes(key))||
-     Object.keys(patch.design||{}).some(key=>!['name','z','smart','width','height'].includes(key)))
+     Object.keys(patch.design||{}).some(key=>!['name','z','smart','width','height','x','y'].includes(key)))
    throw Error('这项新增图层目前不能保真同步为原版结构；保留草稿，先检查图层类型与位置。');
   const child=structuredClone(element.snapshot);
+  applyPosition(child,patch);
   Object.assign(child.styles,patch.css||{});
   if(patch.attributes)Object.assign(child.attrs,patch.attributes);
   for(const property of ['color','background-color'])if(patch[property])child.styles[property]=patch[property];

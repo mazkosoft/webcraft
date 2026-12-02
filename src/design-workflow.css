@@ -1053,12 +1053,13 @@
 @media(max-width:650px){
  .workspace-layout{
   grid-template-columns:var(--dock-tools,44px) minmax(0,1fr)!important;
-  grid-template-rows:minmax(100px,1fr) var(--dock-bottom,0px)!important;
+  grid-template-rows:var(--dock-top,0px) minmax(100px,1fr) var(--dock-bottom,0px)!important;
  }
- .workspace-layout>.ws-main{grid-area:1/2/2/3;min-width:0}
- .workspace-layout>.ws-bottom{grid-area:2/2/3/3;min-width:0}
+ .workspace-layout>.ws-top{grid-area:1/2/2/3;min-width:0}
+ .workspace-layout>.ws-main{grid-area:2/2/3/3;min-width:0}
+ .workspace-layout>.ws-bottom{grid-area:3/2/4/3;min-width:0}
  .workspace-layout>.ws-left,.workspace-layout>.ws-right{
-  position:absolute;grid-area:auto;top:0;bottom:var(--dock-bottom,0px);
+  position:absolute;grid-area:auto;top:var(--dock-top,0px);bottom:var(--dock-bottom,0px);
   width:min(300px,calc(100% - var(--dock-tools,44px) - 12px));
   min-width:0;max-width:none;z-index:65;display:none;
   box-shadow:0 10px 35px #000b;

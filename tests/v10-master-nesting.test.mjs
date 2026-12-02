@@ -33,3 +33,20 @@ test('authored master resizing reaches inheriting instances without overwriting 
  assert.deepEqual([first.element.x,first.element.y,first.element.w,first.element.h],[150,34,330,108]);
  assert.deepEqual([override.element.w,override.element.h],[420,108]);
 });
+test('draft moves existing and newly drawn nested HTML without freezing percent sizing',()=>{
+ const existing={design:{x:24,y:-7},binding:{tag:'h2',namespace:'http://www.w3.org/1999/xhtml'}};
+ const result=root({existing,first:{...first,design:{x:13,y:5}}},{existing:[0],first:[1]});
+ const [heading,child]=result.element.snapshot.children;
+ assert.equal(heading.styles.translate,'24px -7px');
+ assert.equal(child.styles.translate,'13px 5px');
+ assert.equal(child.styles.width,'50%');
+ assert.equal(child.styles.height,'50%');
+ assert.equal(original.element.snapshot.children[0].styles.translate,undefined);
+});
+test('draft composes the previous percentage translation and rejects unsupported conflicts',()=>{
+ const seed=structuredClone(original);seed.element.snapshot.children[0].styles.translate='10% 6px';
+ const apply=(design,css)=>readComponentMasterArtwork({key:'root',page:'demo.html',branch:{patches:{'demo.html':{root:seed,leaf:{design,...(css?{css}:{})}}}}},{leaf:[0]});
+ assert.equal(apply({x:5,y:-3}).element.snapshot.children[0].styles.translate,'calc(10% + 5px) calc(6px - 3px)');
+ assert.throws(()=>apply({x:5},{translate:'20% 0px'}),/位移/);
+ assert.throws(()=>apply({x:5,rotation:45}),/编辑/);
+});

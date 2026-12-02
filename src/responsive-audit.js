@@ -1,4 +1,4 @@
-export function createResponsiveAudit({setWidth,inspect,locate,compare,showWidthSource,onMeasurement}){
+export function createResponsiveAudit({setWidth,inspect,locate,compare,showWidthSource,onMeasurement,canRepairPlacement,repairPlacement}){
  const element=document.createElement('section');element.className='responsive-audit';
  element.innerHTML='<p>在真实页面上检查指定宽度。定位后可以直接编辑该对象。</p><div data-audit-widths role="group" aria-label="检查宽度"></div><button type="button" data-audit-run>检查当前宽度</button><button type="button" data-audit-compare>并排比较两种宽度</button><p role="status" data-audit-result></p><ul></ul>';
  const widths=element.querySelector('[data-audit-widths]'),status=element.querySelector('[data-audit-result]'),list=element.querySelector('ul');
@@ -32,7 +32,14 @@ export function createResponsiveAudit({setWidth,inspect,locate,compare,showWidth
    const source=document.createElement('button');source.type='button';source.textContent=crop?'高度来源':'宽度来源';
    source.setAttribute('aria-label','查看 '+hit.name+(crop?' 的高度来源':' 的宽度来源'));
    source.onclick=()=>showWidthSource(hit.key,source,crop?'height':'width');
-   row.append(button,source);list.append(row);
+   row.append(button,source);
+   if(!crop&&canRepairPlacement?.(hit.key)){
+    const place=document.createElement('button');place.type='button';
+    place.textContent='改为随布局';place.dataset.auditFlowPlacement=hit.key;
+    place.title='将固定画布坐标改为随父容器排版，并约束最大宽度。影响所有设备，可撤销。';
+    place.onclick=()=>{if(repairPlacement(hit.key))run();};row.append(place);
+   }
+   list.append(row);
   }
   onMeasurement?.(data);
  }

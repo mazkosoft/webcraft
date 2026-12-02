@@ -200,15 +200,15 @@
  /* A compact inspector is a temporary panel BELOW the canvas, not a floating
     rectangle over the editing area. No canvas interactions are intercepted. */
  #source-workbench .workspace-layout[data-compact-dock="right"]{
-  grid-template-rows:minmax(120px,1fr) min(29dvh,228px) var(--dock-bottom,0px)!important;
+  grid-template-rows:var(--dock-top,0px) minmax(120px,1fr) min(29dvh,228px) var(--dock-bottom,0px)!important;
  }
  #source-workbench .workspace-layout[data-compact-dock="right"] > .ws-right{
-  position:relative;grid-area:2/2/3/3;inset:auto;
+  position:relative;grid-area:3/2/4/3;inset:auto;
   width:100%;height:auto;min-height:0;max-height:none;z-index:65;
   border:1px solid var(--work-line);border-radius:0;box-shadow:none;
   background:var(--work-dock);
  }
- #source-workbench .workspace-layout[data-compact-dock="right"] > .ws-bottom{grid-area:3/2/4/3}
+ #source-workbench .workspace-layout[data-compact-dock="right"] > .ws-bottom{grid-area:4/2/5/3}
  
  #source-workbench .guided-creation{
   position:static!important;inset:auto!important;margin:0;width:100%;min-width:0;max-height:none;
@@ -345,7 +345,7 @@
 #source-workbench .inspector-category-tabs button:disabled{cursor:default;color:#9b9b9b;opacity:.6}
 @media(max-width:650px){
  #source-workbench .workspace-layout[data-compact-dock="right"]{
-  grid-template-rows:minmax(120px,1fr) min(40dvh,330px) var(--dock-bottom,0px)!important;
+  grid-template-rows:var(--dock-top,0px) minmax(120px,1fr) min(40dvh,330px) var(--dock-bottom,0px)!important;
  }
  
  #source-workbench .workspace-layout[data-compact-dock="right"] .source-inspector > .style-edit-context{

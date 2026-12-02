@@ -30,7 +30,7 @@ export function mountLeftDock({files,layers,styles,onShowStyles,onLeaveStyles,on
  filters.setAttribute('aria-label','资源类型');
  const toolbar=document.createElement('div');
  toolbar.className='resource-browse-controls';
- toolbar.innerHTML='<select aria-label="资源库"><option value="project">当前项目</option><option value="personal">个人库</option></select><button type="button" aria-label="列表视图" aria-pressed="false">列表</button><input type="range" min="36" max="96" value="44" aria-label="缩略图大小">';
+ toolbar.innerHTML='<select aria-label="资源库"><option value="project">当前项目</option><option value="personal">个人库</option></select><button type="button" aria-label="列表视图" aria-pressed="false">列表</button><input type="range" min="36" max="108" value="60" aria-label="缩略图大小">';
  const scope=toolbar.querySelector('select'),view=toolbar.querySelector('button'),thumbnailSize=toolbar.querySelector('input');
  scope.onchange=()=>{chosen.clear();filters.hidden=scope.value==='personal';if(filters.hidden){type='all';for(const [i,button] of [...filters.children].entries())button.setAttribute('aria-pressed',String(i===0));}resourceSignature=null;refreshResources();};
  view.onclick=()=>{
@@ -38,6 +38,7 @@ export function mountLeftDock({files,layers,styles,onShowStyles,onLeaveStyles,on
   view.setAttribute('aria-pressed',String(list));thumbnailSize.disabled=list;
  };
  thumbnailSize.oninput=()=>components.style.setProperty('--thumbnail-size',thumbnailSize.value+'px');
+ thumbnailSize.oninput();
  const favoriteKey='webcraft:resource-favorites:'+getProject().id;
  let favorites=new Set();
  try{favorites=new Set(JSON.parse(localStorage.getItem(favoriteKey)||'[]'));}catch{}
@@ -170,11 +171,11 @@ export function mountLeftDock({files,layers,styles,onShowStyles,onLeaveStyles,on
  visibleTools.append(newStyle,selectVisible,open);
  resources.append(toolbar,search,filters,groupTools,actionBar,reviewHost,resourceSummary,components,visibleTools);
  displaySelection();
- function thumbnail(component,style=null,asset=null,files=getProject().files,layout=null,role=''){
+ function thumbnail(component,style=null,asset=null,files=getProject().files,layout=null,role='',classStyles={}){
   const preview=document.createElement('span');
   preview.className='resource-thumbnail';preview.setAttribute('aria-hidden','true');
   const element=component?.template.element;
-  const imageURL=asset?rasterAssetURL(asset):element?.kind==='image'?rasterAssetURL(files.find(file=>file.path===element.src)):snapshotThumbnail(element,component?.template.css,files);
+  const imageURL=asset?rasterAssetURL(asset):element?.kind==='image'?rasterAssetURL(files.find(file=>file.path===element.src)):snapshotThumbnail(element,component?.template.css,files,classStyles);
   if(imageURL){const image=document.createElement('img');image.alt='';image.loading='lazy';image.src=imageURL;preview.append(image);}
   else if(style){
    const sample=document.createElement('span'),css=style.style?.css||style.css||{};
@@ -191,7 +192,7 @@ export function mountLeftDock({files,layers,styles,onShowStyles,onLeaveStyles,on
   }else if(layout){
    const masters=layout.regionIds.map(id=>getProject().components?.find(c=>c.id===id)).filter(Boolean);
    const regions=document.createElement('span');regions.className='resource-layout-preview';
-   const appendRegion=master=>{const data=snapshotThumbnail(master.template.element,master.template.css,files);if(!data)return;const img=document.createElement('img');img.alt='';img.loading='lazy';img.src=data;regions.append(img);};
+   const appendRegion=master=>{const data=snapshotThumbnail(master.template.element,master.template.css,files,classStyles);if(!data)return;const img=document.createElement('img');img.alt='';img.loading='lazy';img.src=data;regions.append(img);};
    for(const master of masters.filter(m=>m.template.element.snapshot?.tag!=='footer'))appendRegion(master);
    const content=document.createElement('span');content.className='resource-layout-content';content.textContent='正文';regions.append(content);
    for(const master of masters.filter(m=>m.template.element.snapshot?.tag==='footer'))appendRegion(master);preview.append(regions);
@@ -200,13 +201,13 @@ export function mountLeftDock({files,layers,styles,onShowStyles,onLeaveStyles,on
   }else preview.innerHTML=icon(component?'smart':'file',20);
   return preview;
  }
- function card(row,button,item){
+ function card(row,button,item,classStyles={}){
   const caption=document.createElement('span');
   caption.className='resource-name';caption.textContent=item.name;caption.title=item.name;
   button.title=[item.name,button.title].filter(Boolean).join(' · ');
   button.className='resource-card';
   const personal=item.pack,master=item.artwork|| (item.template?item:personal?.components?.[0]);
-  button.replaceChildren(thumbnail(master,item.rule||item.style||personal?.styles?.[0],item.asset,personal?.files||getProject().files,item.regionIds?item:null,item.role),caption);
+  button.replaceChildren(thumbnail(master,item.rule||item.style||personal?.styles?.[0],item.asset,personal?.files||getProject().files,item.regionIds?item:null,item.role,personal?.siteStyles||classStyles),caption);
   if(item.artwork&&item.role){
    button.querySelector('.resource-thumbnail').dataset.resourceShape=item.role;
   }
@@ -296,18 +297,18 @@ export function mountLeftDock({files,layers,styles,onShowStyles,onLeaveStyles,on
   const valid=new Set([...(project.components||[]).map(m=>'component:'+m.id),...(project.publicLayouts||[]).map(m=>'layout:'+m.id),
    ...(project.componentStyles||[]).map(m=>'project-style:'+m.id),...project.files.map(f=>'asset:asset:'+f.path)]);
   for(const [key,item] of chosen)if(item.kind==='look'?liveLooks.get(key)!==item.rule.selector:!valid.has(key))chosen.delete(key);
-  const signature=type+':'+JSON.stringify([entries,layouts,looks,projectStyles,assets].map(items=>items.map(resourceContentSignature)))+
+  const signature=type+':'+JSON.stringify(managed)+JSON.stringify([entries,layouts,looks,projectStyles,assets].map(items=>items.map(resourceContentSignature)))+
    JSON.stringify([...looks.map(e=>e.artwork),...layouts.flatMap(layout=>layout.regionIds.map(id=>project.components?.find(c=>c.id===id)))].filter(Boolean).map(resourceContentSignature));
   if(signature===resourceSignature){displaySelection();return;}
   resourceSignature=signature;
   summaryText=independent?(entries.length?entries.length+' 个结构模板 · 拖入生成独立副本':'暂无结构模板。可从容器捕获可复用结构。'):entries.length||layouts.length||looks.length||assets.length||projectStyles.length?[
    (looks.length+projectStyles.length)+' 个外观',entries.length+' 个组件',layouts.length+' 个版式',assets.length+' 张图片'].join(' · '):query?'没有匹配的资源':'项目中还没有已保存的资源';
   components.replaceChildren(...assets.map(item=>{const row=document.createElement('li'),button=document.createElement('button');button.type='button';button.title='图片素材 · 选中后插入，或拖入画布';button.draggable=true;button.dataset.assetDrag=item.asset.path;card(row,button,item);return row;}),
-   ...[...looks,...projectStyles].map(item=>{const row=document.createElement('li'),button=document.createElement('button');button.type='button';button.title=item.kind==='look'?'外观 · 选中后应用，或拖入画布选择目标':'独立外观副本 · 选中后应用';button.draggable=item.kind==='look'&&!item.rule.selector.includes('::');if(button.draggable)button.dataset.styleDrag=item.id;card(row,button,item);return row;}),
-   ...layouts.map(layout=>{const row=document.createElement('li'),button=document.createElement('button');button.type='button';button.draggable=true;button.dataset.publicLayoutDrag=layout.id;button.title='公共版式 · 拖入页面画布';card(row,button,{...layout,kind:'layout'});return row;}),
+   ...[...looks,...projectStyles].map(item=>{const row=document.createElement('li'),button=document.createElement('button');button.type='button';button.title=item.kind==='look'?'外观 · 选中后应用，或拖入画布选择目标':'独立外观副本 · 选中后应用';button.draggable=item.kind==='look'&&!item.rule.selector.includes('::');if(button.draggable)button.dataset.styleDrag=item.id;card(row,button,item,managed);return row;}),
+   ...layouts.map(layout=>{const row=document.createElement('li'),button=document.createElement('button');button.type='button';button.draggable=true;button.dataset.publicLayoutDrag=layout.id;button.title='公共版式 · 拖入页面画布';card(row,button,{...layout,kind:'layout'},managed);return row;}),
    ...entries.map(component=>{const row=document.createElement('li'),button=document.createElement('button');button.type='button';button.draggable=true;
     button.dataset.componentDrag=component.id;if(independent)button.dataset.componentPlacement='copy';
-    button.title=independent?'结构模板 · 拖入生成独立副本':'共享组件 · 拖入画布放置关联实例';card(row,button,{...component,kind:'component',independent});return row;}));
+    button.title=independent?'结构模板 · 拖入生成独立副本':'共享组件 · 拖入画布放置关联实例';card(row,button,{...component,kind:'component',independent},managed);return row;}));
   displaySelection();
  }
  // These are the original live view elements, registered as independent windows.

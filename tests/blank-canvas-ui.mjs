@@ -3144,23 +3144,61 @@ async function canvasCreate(tool,{drag=false}={}){
   })()`);
   if(paint.name!=='描边线型'||paint.height!==28||!paint.grouped||paint.overflow>1||!/多层背景.*0 层/.test(paint.details))
    throw Error('1280px appearance inspector should preserve its compact grouped controls: '+JSON.stringify(paint));
-  const radius=await evaluate(`(()=>{
+  const inspectRadius=()=>evaluate(`(()=>{
    const group=document.querySelector('.source-inspector .ux-radius-uniform'),n=group.querySelector('[data-css=border-radius]'),
     u=group.querySelector('[data-exact-css=border-radius]'),p=group.querySelector('[data-parameter-source=border-radius]');
+   group.scrollIntoView({block:'nearest',inline:'nearest'});
    const box=e=>e.getBoundingClientRect(), sep=(a,b)=>a.right<=b.left+.5||b.right<=a.left+.5||a.bottom<=b.top+.5||b.bottom<=a.top+.5;
    const [x,y,z]=[n,u,p].map(box),ctx=document.createElement('canvas').getContext('2d');
-   return {separate:sep(x,y)&&sep(x,z)&&sep(y,z),readable:[n,u,p].every(e=>{
+   const dimensions=[n,u].map(e=>{
     const r=box(e),s=getComputedStyle(e);
     ctx.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;
     const padding=['paddingLeft','paddingRight','borderLeftWidth','borderRightWidth'].reduce((sum,k)=>sum+parseFloat(s[k]),0);
-    return r.height>=20&&r.width-padding>=ctx.measureText(e.value||e.textContent.trim()||e.placeholder).width;
-   })};
+    const text=e.value||e.textContent.trim()||e.placeholder||'';
+    return {text,width:r.width,height:r.height,padding,required:ctx.measureText(text).width};
+   });
+   // V10 renders the source action as an SVG, with its name exposed to
+   // assistive technology. Measuring the absent button text coerced it to
+   // "undefined", rather than measuring the actual link glyph.
+   const icon=p.querySelector('svg'),i=icon&&box(icon),s=getComputedStyle(p);
+   const iconInside=!!i&&i.width>=12&&i.height>=12&&i.left>=z.left+parseFloat(s.paddingLeft)&&
+    i.right<=z.right-parseFloat(s.paddingRight)&&i.top>=z.top+parseFloat(s.paddingTop)&&i.bottom<=z.bottom-parseFloat(s.paddingBottom);
+   const name=p.getAttribute('aria-label'),hit=p.contains(document.elementFromPoint(z.x+z.width/2,z.y+z.height/2));
+   const sourceReadable=z.height>=20&&iconInside&&name==='查看圆角的来源'&&hit&&icon.checkVisibility({checkOpacity:true,checkVisibilityCSS:true});
+   return {separate:sep(x,y)&&sep(x,z)&&sep(y,z),readable:sourceReadable&&dimensions.every(d=>d.text&&d.height>=20&&d.width-d.padding>=d.required),
+    dockWidth:box(document.querySelector('.ws-right')).width,dimensions,source:{name,hit,iconInside,buttonWidth:z.width,iconWidth:i?.width}};
   })()`);
-  if(!radius.separate||!radius.readable)throw Error('1280px uniform radius controls are not separate and readable: '+JSON.stringify(radius));
+  const assertRadius=radius=>{if(!radius.separate||!radius.readable)throw Error('1280px uniform radius controls are not separate and readable: '+JSON.stringify(radius));};
+  assertRadius(await inspectRadius());
   await screenshot('v3-e2-compact-appearance');
+  // Drag the live right dock splitter rather than changing CSS in the test.
+  const grip=await evaluate("document.querySelector('.splitter-right').getBoundingClientRect().toJSON()");
+  const dock=await evaluate("document.querySelector('.ws-right').getBoundingClientRect().width");
+  const pointer={x:grip.x+grip.width/2,y:grip.y+grip.height/2},to={...pointer,x:pointer.x+dock-249};
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',...pointer});
+  await send('Input.dispatchMouseEvent',{type:'mousePressed',...pointer,button:'left',clickCount:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseMoved',...to,button:'left',buttons:1});
+  await send('Input.dispatchMouseEvent',{type:'mouseReleased',...to,button:'left',clickCount:1});
+  await until("Math.abs(document.querySelector('.ws-right').getBoundingClientRect().width-249)<=1");
+  await click('.source-inspector .ux-radius-uniform [data-css=border-radius]');
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'a',code:'KeyA',modifiers:2,windowsVirtualKeyCode:65});
+  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'a',code:'KeyA',modifiers:2,windowsVirtualKeyCode:65});
+  await send('Input.insertText',{text:'128'});
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+  await untilFrame("getComputedStyle(document.querySelector('#qa-original')).borderTopLeftRadius==='128px'");
+  const narrowRadius=await inspectRadius();
+  await screenshot('v3-e2-249px-radius-controls');
+  assertRadius(narrowRadius);
+  await click('.source-inspector .ux-radius-uniform [data-parameter-source=border-radius]');
+  await until("document.querySelector('.property-style-popover:popover-open [data-provenance-property]')?.value==='border-radius'");
+  await screenshot('v3-e2-249px-radius-source');
+  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  await until("!document.querySelector('.property-style-popover:popover-open')");
   await send('Emulation.clearDeviceMetricsOverride');
   await screenshot('v3-style-switch-return');
-  return {stylesLibraryVisible:true,blankStyleBoard:true,originalPageIntact:true,documentCount:tabs};
+  return {stylesLibraryVisible:true,blankStyleBoard:true,originalPageIntact:true,documentCount:tabs,narrowRadius};
  });
 
 }catch(e){steps.push({name:'harness error',status:'FAIL',error:String(e?.stack||e)});console.error('HARNESS FAILED',e?.stack||e);}

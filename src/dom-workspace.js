@@ -76,7 +76,7 @@ export function bindDOMWorkspace({root,send,getProject,commit,commitFiles=()=>{}
  if(scopeGroup){scopeGroup.hidden=feedback.mode==='empty';scopeGroup.dataset.scope=feedback.mode;scopeGroup.dataset.blocked=String(!feedback.editable);}
  if(scopeBadge&&scopeBadge.textContent!==feedback.scopeLabel)scopeBadge.textContent=feedback.scopeLabel;
  if(scopeImpact){const view=viewportControl?.size();const message=feedback.reason||(view?.local&&!sharedStyles?.active?layoutImpactLabel(view):feedback.impactLabel);if(scopeImpact.textContent!==message)scopeImpact.textContent=message;scopeImpact.title=message;}
-if(summary){if(summary.textContent!==context.label)summary.textContent=context.label;const key=selected.length===1?selected[0]:'';if(summary.dataset.targetKey!==key)summary.dataset.targetKey=key;summary.title=context.reason||(context.part?'正在编辑独立外观；点对象整体恢复整体移动':'移动工具：拖动已选对象内部可移动整体；单击选子层后直接拖动，无需组合键');}for(const button of root.querySelectorAll('[data-dom-tool]')){button.disabled=!context.tools[button.dataset.domTool];button.dataset.baseTitle??=button.title;button.title=button.dataset.baseTitle+(button.disabled?' · '+(context.reason||'当前范围不适用此工具，请选择对象整体或返回当前对象'):'');}if(sharedStyles?.active){for(const input of root.querySelectorAll('[data-dom-prop]')){input.disabled=!context.geometry;input.title=context.reason;}}for(const id of ['dom-svg','dom-svg-paths','dom-add-image']){const button=root.querySelector('#'+id);if(button)button.disabled=!!sharedStyles?.active||!!context.part;}for(const input of root.querySelectorAll('[data-css]')){const key=input.dataset.css,label=input.closest('label');if(!label)continue;let hint=label.querySelector('[data-local-property]');const local=sharedStyles?.active&&sharedStyles.report?.localProperties?.includes(key);if(local&&!hint){hint=document.createElement('button');hint.type='button';hint.className='property-source-hint';hint.dataset.localProperty=key;hint.textContent='!';hint.title='此参数另有局部或行内声明，可能覆盖共享样式。点击切换到当前对象检查；其他实例保留。';hint.setAttribute('aria-label','检查'+key+'的局部声明');hint.onclick=e=>{e.preventDefault();root.querySelector('[data-edit-local]').click();revealLocalCSSField(key);};label.append(hint);}if(hint)hint.hidden=!local;}root.dataset.editTarget=context.part||'object';const provenanceEntry=root.querySelector('[data-show-style-provenance]');if(provenanceEntry)provenanceEntry.hidden=selected.length!==1||lastSelectionInfo?.nodeType===3;layoutPanel?.refresh();if(siteDesign&&(layout.isOpen('site')||layout.isOpen('styles')))siteDesign.refresh();imageFillPanel?.refresh();pathPanel?.refresh({enabled:!sharedStyles?.active&&!context.part&&selected.length===1&&(!!activePatch().element?.vector&&!activePatch().element?.shape||lastSelectionInfo?.namespace==='http://www.w3.org/2000/svg'&&['path','polygon','polyline','line'].includes(lastSelectionInfo?.tag)),anchor:lastPathAnchor?.key===selected[0]?lastPathAnchor:null});contextProperties?.refresh();syncReferenceTools();}
+if(summary){const key=selected.length===1?selected[0]:'';const displayLabel=key&&key===root.dataset.originalViewKey&&!context.part?root.dataset.originalViewName:context.label;if(summary.textContent!==displayLabel)summary.textContent=displayLabel;if(summary.dataset.targetKey!==key)summary.dataset.targetKey=key;summary.title=context.reason||(context.part?'正在编辑独立外观；点对象整体恢复整体移动':'移动工具：拖动已选对象内部可移动整体；单击选子层后直接拖动，无需组合键');}for(const button of root.querySelectorAll('[data-dom-tool]')){button.disabled=!context.tools[button.dataset.domTool];button.dataset.baseTitle??=button.title;button.title=button.dataset.baseTitle+(button.disabled?' · '+(context.reason||'当前范围不适用此工具，请选择对象整体或返回当前对象'):'');}if(sharedStyles?.active){for(const input of root.querySelectorAll('[data-dom-prop]')){input.disabled=!context.geometry;input.title=context.reason;}}for(const id of ['dom-svg','dom-svg-paths','dom-add-image']){const button=root.querySelector('#'+id);if(button)button.disabled=!!sharedStyles?.active||!!context.part;}for(const input of root.querySelectorAll('[data-css]')){const key=input.dataset.css,label=input.closest('label');if(!label)continue;let hint=label.querySelector('[data-local-property]');const local=sharedStyles?.active&&sharedStyles.report?.localProperties?.includes(key);if(local&&!hint){hint=document.createElement('button');hint.type='button';hint.className='property-source-hint';hint.dataset.localProperty=key;hint.textContent='!';hint.title='此参数另有局部或行内声明，可能覆盖共享样式。点击切换到当前对象检查；其他实例保留。';hint.setAttribute('aria-label','检查'+key+'的局部声明');hint.onclick=e=>{e.preventDefault();root.querySelector('[data-edit-local]').click();revealLocalCSSField(key);};label.append(hint);}if(hint)hint.hidden=!local;}root.dataset.editTarget=context.part||'object';const provenanceEntry=root.querySelector('[data-show-style-provenance]');if(provenanceEntry)provenanceEntry.hidden=selected.length!==1||lastSelectionInfo?.nodeType===3;layoutPanel?.refresh();if(siteDesign&&(layout.isOpen('site')||layout.isOpen('styles')))siteDesign.refresh();imageFillPanel?.refresh();pathPanel?.refresh({enabled:!sharedStyles?.active&&!context.part&&selected.length===1&&(!!activePatch().element?.vector&&!activePatch().element?.shape||lastSelectionInfo?.namespace==='http://www.w3.org/2000/svg'&&['path','polygon','polyline','line'].includes(lastSelectionInfo?.tag)),anchor:lastPathAnchor?.key===selected[0]?lastPathAnchor:null});contextProperties?.refresh();syncReferenceTools();}
  const tools=[['cursor','移动','V','cursor'],['hand','抓手','H','hand'],['zoom','缩放','Z','search'],['text','文字','T','text'],['rect','矩形','U','box'],['rounded','圆角矩形','Shift U','rounded'],['ellipse','椭圆','Shift U','circle'],['line','直线','Shift U','minus'],['polygon','多边形','Shift U','polygon'],['pen','钢笔','P','edit'],['path','路径选择','A','direct'],['gradient','渐变','G','gradient']];
  const command=(action,data={})=>{
  if(action==='tool'&&data.tool==='gradient'&&localPaintEdit){toast('当前正在编辑独立背景层，请使用渐变面板；返回普通渐变工具前先退出该层编辑。');return;}
@@ -207,6 +207,17 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  rail.onclick=e=>{const tool=e.target.closest('[data-dom-tool]');if(tool)command('tool',{tool:tool.dataset.domTool});};
  const frame=$('#source-frame'),stage=document.createElement('div');stage.className='dom-stage';frame.before(stage);stage.append(frame);frame.style.transformOrigin='top left';frame.style.height='1200px';
  const bar=document.createElement('div');bar.className='dom-canvas-bar';bar.innerHTML='<details class="dom-quick-add"><summary title="不需要先切换绘制工具">＋ 快速插入</summary><div class="dom-quick-add-panel"><button type="button" data-quick-add="text">文字</button><button type="button" data-quick-add="rect">矩形</button><button type="button" data-quick-add="rounded">圆角矩形</button><button type="button" data-quick-add="ellipse">椭圆</button><button type="button" data-quick-add="image">置入图片</button><button type="button" data-quick-add="section">内容区</button><button type="button" data-quick-add="paragraph">段落</button><button type="button" data-quick-add="button">主按钮</button><button type="button" data-quick-add="secondary">次按钮</button></div></details><span id="dom-selection-info">选择、拖动或绘制</span><button data-dom-action="zoom-out">−</button><button id="dom-zoom" data-dom-action="actual">100%</button><button data-dom-action="zoom-in">+</button><button data-dom-action="fit">适应</button>';$('.source-center').append(bar);
+ const originalFitButton=bar.querySelector('[data-dom-action=fit]');
+ let originalViewBounds=null,awaitingOriginalFit=false;
+ function fitCurrentDocument(){
+  if(root.dataset.originalViewKey&&originalViewBounds)viewportControl?.focus(originalViewBounds);
+  else viewportControl?.fit();
+ }
+ function syncOriginalFitControl(){
+  const original=!!root.dataset.originalViewKey;
+  originalFitButton.textContent=original?'适应原版':'适应';
+  originalFitButton.title=original?'将原版对象居中适配，不修改对象坐标或原站尺寸':'适应画布';
+ }
  const quickAdd=bar.querySelector('.dom-quick-add'),quickAddPanel=quickAdd.querySelector('.dom-quick-add-panel');
  const linkFields=document.createElement('div');linkFields.className='quick-site-link';
  const linkLabel=document.createElement('label');linkLabel.textContent='链接到页面';
@@ -626,7 +637,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
   const viewport=$('.source-preview'),r=frame.getBoundingClientRect(),x=anchor?anchor.x:(viewport.scrollLeft+viewport.clientWidth/2-stage.offsetLeft)/zoom,y=anchor?anchor.y:(viewport.scrollTop+viewport.clientHeight/2-stage.offsetTop)/zoom,old=zoom;zoom=Math.max(.2,Math.min(3,value));
   frame.style.transform=`scale(${zoom})`;const width=parseFloat(frame.style.width)||960;stage.style.width=width*zoom+'px';stage.style.height=1200*zoom+'px';$('#dom-zoom').textContent=Math.round(zoom*100)+'%';viewport.scrollLeft+=(zoom-old)*x;viewport.scrollTop+=(zoom-old)*y;
  }
- let pendingCopy=null;const finishCopy=ok=>{if(!pendingCopy)return;clearTimeout(pendingCopy.timer);const {resolve}=pendingCopy;pendingCopy=null;resolve(ok);};let alignReference='selection';const localAction=action=>{if(action==='frame'||action==='frame-nested'){frameTool.dataset.nested=String(action==='frame-nested');frameTool.click();delete frameTool.dataset.nested;return;}if(['forward','backward','bring-front','send-back'].includes(action)&&moveLayersByCommand(action))return;if(sharedStyles?.active&&['paste','paste-in-place','cut','duplicate','group','ungroup','delete','forward','backward','bring-front','send-back'].includes(action)){toast('这些操作修改网页结构，请在网页标签使用；样式窗口编辑共享CSS');return;}if(appearanceLayers?.target&&action==='delete'){const next=structuredClone(getProject().patches[page]||{});(((next[selected[0]]??={}).appearance??={})[appearanceLayers.target]??={}).hidden=true;updatePatches(next);return;}if(appearanceLayers?.target&&['copy','cut','duplicate','group','ungroup','rename','forward','backward','bring-front','send-back'].includes(action)){toast('请先选择对象整体，再执行图层操作');return;}if(action==='copy'||action==='cut'){finishCopy(false);let resolve;const promise=new Promise(done=>resolve=done),timer=setTimeout(()=>finishCopy(false),2000);pendingCopy={promise,resolve,timer};command(action);return;}if((action==='paste'||action==='paste-in-place')&&pendingCopy){pendingCopy.promise.then(ok=>{if(ok)localAction(action);});return;}if(action.startsWith('align-'))command(action,{reference:alignReference,key:selected.at(-1)});else if(action==='distribute-x'||action==='distribute-y')command('distribute',{axis:action.at(-1),gap:$('#distribution-gap-mode').checked?Number($('#distribution-gap').value):undefined});else if(action==='rename')beginLayerRename(selected.at(-1));else if(action==='paste'||action==='paste-in-place'){if(layerClipboard){const payload=structuredClone(layerClipboard),project=getProject(),previousFiles=[...getProject().files],remap=new Map();for(const asset of payload.assets||[]){const existing=project.files.find(f=>f.path===asset.path);let path=asset.path;if(existing&&existing.data!==asset.data)path='assets/pasted-'+crypto.randomUUID()+'-'+asset.path.split('/').at(-1);if(!existing||path!==asset.path)project.files.push({...asset,path});remap.set(asset.path,path);}const rewrite=n=>{if(n.backgroundSrc){const path=decodeURIComponent(n.backgroundSrc.replace(/^\//,'').split(/[?#]/)[0]);if(remap.has(path))n.backgroundSrc='/'+remap.get(path);}if(n.attrs?.src){const path=decodeURIComponent(n.attrs.src.replace(/^\//,'').split(/[?#]/)[0]);if(remap.has(path))n.attrs.src='/'+remap.get(path);}n.children?.forEach(rewrite);};for(const p of Object.values(payload.patches)){if(p.element?.src&&remap.has(p.element.src))p.element.src=remap.get(p.element.src);if(p.element?.imageFill&&remap.has(p.element.imageFill.src))p.element.imageFill.src=remap.get(p.element.imageFill.src);for(const variant of Object.values(p.variants||{}))if(variant.imageFill&&remap.has(variant.imageFill.src))variant.imageFill.src=remap.get(variant.imageFill.src);if(p.element?.snapshot)rewrite(p.element.snapshot);}delete payload.assets;try{validateSource(project);}catch(error){project.files=previousFiles;toast(error.message);return;}command(action,{payload});}else toast('先复制一个图层');}else if(action==='save')$('#source-save').click();else if(action==='undo')$('#source-undo').click();else if(action==='redo')$('#source-redo').click();else if(action==='fit')viewportControl?.fit();else if(action==='actual')viewportControl?.actual();else if(action==='zoom-in'||action==='zoom-out')viewportControl?.zoom(action==='zoom-in'?.1:-.1);else command(action);};
+ let pendingCopy=null;const finishCopy=ok=>{if(!pendingCopy)return;clearTimeout(pendingCopy.timer);const {resolve}=pendingCopy;pendingCopy=null;resolve(ok);};let alignReference='selection';const localAction=action=>{if(action==='frame'||action==='frame-nested'){frameTool.dataset.nested=String(action==='frame-nested');frameTool.click();delete frameTool.dataset.nested;return;}if(['forward','backward','bring-front','send-back'].includes(action)&&moveLayersByCommand(action))return;if(sharedStyles?.active&&['paste','paste-in-place','cut','duplicate','group','ungroup','delete','forward','backward','bring-front','send-back'].includes(action)){toast('这些操作修改网页结构，请在网页标签使用；样式窗口编辑共享CSS');return;}if(appearanceLayers?.target&&action==='delete'){const next=structuredClone(getProject().patches[page]||{});(((next[selected[0]]??={}).appearance??={})[appearanceLayers.target]??={}).hidden=true;updatePatches(next);return;}if(appearanceLayers?.target&&['copy','cut','duplicate','group','ungroup','rename','forward','backward','bring-front','send-back'].includes(action)){toast('请先选择对象整体，再执行图层操作');return;}if(action==='copy'||action==='cut'){finishCopy(false);let resolve;const promise=new Promise(done=>resolve=done),timer=setTimeout(()=>finishCopy(false),2000);pendingCopy={promise,resolve,timer};command(action);return;}if((action==='paste'||action==='paste-in-place')&&pendingCopy){pendingCopy.promise.then(ok=>{if(ok)localAction(action);});return;}if(action.startsWith('align-'))command(action,{reference:alignReference,key:selected.at(-1)});else if(action==='distribute-x'||action==='distribute-y')command('distribute',{axis:action.at(-1),gap:$('#distribution-gap-mode').checked?Number($('#distribution-gap').value):undefined});else if(action==='rename')beginLayerRename(selected.at(-1));else if(action==='paste'||action==='paste-in-place'){if(layerClipboard){const payload=structuredClone(layerClipboard),project=getProject(),previousFiles=[...getProject().files],remap=new Map();for(const asset of payload.assets||[]){const existing=project.files.find(f=>f.path===asset.path);let path=asset.path;if(existing&&existing.data!==asset.data)path='assets/pasted-'+crypto.randomUUID()+'-'+asset.path.split('/').at(-1);if(!existing||path!==asset.path)project.files.push({...asset,path});remap.set(asset.path,path);}const rewrite=n=>{if(n.backgroundSrc){const path=decodeURIComponent(n.backgroundSrc.replace(/^\//,'').split(/[?#]/)[0]);if(remap.has(path))n.backgroundSrc='/'+remap.get(path);}if(n.attrs?.src){const path=decodeURIComponent(n.attrs.src.replace(/^\//,'').split(/[?#]/)[0]);if(remap.has(path))n.attrs.src='/'+remap.get(path);}n.children?.forEach(rewrite);};for(const p of Object.values(payload.patches)){if(p.element?.src&&remap.has(p.element.src))p.element.src=remap.get(p.element.src);if(p.element?.imageFill&&remap.has(p.element.imageFill.src))p.element.imageFill.src=remap.get(p.element.imageFill.src);for(const variant of Object.values(p.variants||{}))if(variant.imageFill&&remap.has(variant.imageFill.src))variant.imageFill.src=remap.get(variant.imageFill.src);if(p.element?.snapshot)rewrite(p.element.snapshot);}delete payload.assets;try{validateSource(project);}catch(error){project.files=previousFiles;toast(error.message);return;}command(action,{payload});}else toast('先复制一个图层');}else if(action==='save')$('#source-save').click();else if(action==='undo')$('#source-undo').click();else if(action==='redo')$('#source-redo').click();else if(action==='fit')fitCurrentDocument();else if(action==='actual')viewportControl?.actual();else if(action==='zoom-in'||action==='zoom-out')viewportControl?.zoom(action==='zoom-in'?.1:-.1);else command(action);};
  const editMenu=document.createElement('details');editMenu.className='ws-window-menu';editMenu.dataset.editMenu='';editMenu.innerHTML='<summary>编辑</summary><div class="ws-window-list">'+[['undo','撤销 · Ctrl Z'],['redo','重做 · Ctrl Shift Z'],['cut','剪切 · Ctrl X'],['copy','复制 · Ctrl C'],['paste','粘贴 · Ctrl V'],['paste-in-place','原位粘贴 · Ctrl Shift V'],['duplicate','复制图层 · Ctrl J'],['group','编组 · Ctrl G'],['ungroup','取消编组 · Ctrl Shift G'],['rename','重命名 · F2'],['bring-front','置于顶层 · Ctrl Shift ]'],['send-back','置于底层 · Ctrl Shift [']].map(([action,label])=>'<button data-dom-action="'+action+'">'+label+'</button>').join('')+'</div>';$('.source-header').append(editMenu);editMenu.addEventListener('click',e=>{if(e.target.closest('button'))editMenu.open=false;});
  $('#source-save').onclick=()=>command('save');
  root.addEventListener('click',click);function click(e){const b=e.target.closest('[data-dom-action]');if(b)localAction(b.dataset.domAction);}
@@ -670,7 +681,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
   ]:[
    ['画框',()=>root.querySelector('#dom-frame-tool')?.click()],
    ['插入矩形',()=>command('insert-quick',{kind:'rect'})],
-   ['适应画布',()=>viewportControl.fit()]
+   [root.dataset.originalViewKey?'适应原版':'适应画布',fitCurrentDocument]
   ];
   for(const [label,run] of entries){const b=document.createElement('button');b.type='button';b.textContent=label;
    if(key&&node?.locked&&label!=='解锁图层')b.disabled=true;
@@ -1326,8 +1337,31 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
   const restore=inlineCategories.has(id)&&inspector.dataset.category===id&&!professionalWindows?.isDetached(id);
   // A newly chosen task supersedes the earlier window's return destination.
   // Keep a return destination only for the window opened from inline editing.
-  setCategory('common');returnToInline=restore?id:null;layout.show('professional-'+id);
-  if(id==='layout')command('layout-overlay',{active:true});if(id==='interaction')interactionStatePanel.render();
+  setCategory('common');returnToInline=restore?id:null;
+  const panelId='professional-'+id;
+  const opening=!layout.isOpen(panelId);
+  if(id==='interaction'&&opening){
+   const p=layout.state().panels[panelId];
+   // Initial float avoids the live selection. A saved dock, resize, or moved
+   // window is the designer's own workspace and must retain its placement.
+   if(p?.side==='float'&&p.y===44&&p.w===336&&p.h===412){
+    const area=frame.getBoundingClientRect(),scale=area.width/(frame.offsetWidth||area.width||1);
+    const anchor=bounds?{left:area.left+bounds.x*scale,top:area.top+bounds.y*scale,
+     right:area.left+(bounds.x+bounds.w)*scale,bottom:area.top+(bounds.y+bounds.h)*scale}:null;
+    layout.positionTransientFloat(panelId,{width:p.w,height:p.h,anchor,avoid:[
+     root.querySelector('.canvas-taskbar:not([hidden])')?.getBoundingClientRect(),
+     inspector.getBoundingClientRect()
+    ]});
+   }
+  }
+  layout.show(panelId);
+  if(id==='layout')command('layout-overlay',{active:true});
+  if(id==='interaction'){
+   interactionStatePanel.render();
+   // The overflow entry is hidden after opening; give focus to the actual
+   // floating window so keyboard Escape can close it from its header.
+   if(opening)root.querySelector('[data-dock=float] [data-panel='+panelId+']:not([hidden]) .dock-collapse')?.focus({preventScroll:true});
+  }
  }
  const categoryButtons=[...categoryTabs.children],professionalTabs=categoryButtons.slice(3);
  const getCategory=id=>categoryButtons.find(button=>button.dataset.category===id);
@@ -1349,6 +1383,7 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  }
  inspector.prepend(professionalRail);
  const professionalViewport=matchMedia('(min-width:1100px)');
+ const overviewTab=getCategory('common');
  // Each visible navigation group needs its own keyboard entry, even when the
  // active inline task belongs to the other group.
  function syncCategoryTabStops(){
@@ -1362,9 +1397,11 @@ if(summary){if(summary.textContent!==context.label)summary.textContent=context.l
  const placeProfessionalTabs=()=>{
   railMore.open=false;
   if(professionalViewport.matches){
+   overviewTab.textContent='概览';overviewTab.setAttribute('aria-label','属性概览');
    professionalRail.replaceChildren(...primaryRail,railMore);
    railMoreList.replaceChildren(...otherRail);for(const b of otherRail)b.tabIndex=0;
   }else{
+   overviewTab.textContent='属性';overviewTab.setAttribute('aria-label','属性');
    categoryTabs.append(...categoryButtons.slice(1));professionalRail.replaceChildren();
   }
   syncCategoryTabStops();
@@ -1445,7 +1482,23 @@ geometry.remove();appearanceRoot.remove();const selectionPath=document.createEle
   applyPreset:applyLibraryPreset,notice:toast});
  const siteButton=document.createElement('button');siteButton.dataset.openSiteDesign='';siteButton.textContent='全站字体与颜色';siteButton.title='调整网站的基础字体、颜色与间距';siteButton.onclick=()=>{siteDesign.refresh();layout.show('site');};siteButton.className='site-design-entry';const modebar=$('.studio-modebar .modebar-spacer');if(modebar)modebar.after(siteButton);else $('#source-project-name').after(siteButton);
  let pendingWidthSource=null;
- const responsiveAudit=createResponsiveAudit({onMeasurement:onViewport,showWidthSource:(key,trigger,property='width')=>{if(ready&&$('#source-select-mode').checked&&!sharedStyles?.active){pendingWidthSource={key,trigger,property};command('select',{key,reveal:true});}},compare:()=>root.dispatchEvent(new CustomEvent('studio:compare-responsive')),setWidth:width=>viewportControl?.setWidth(width),inspect:request=>{if(!ready||!$('#source-select-mode').checked||sharedStyles?.active||comparing)return false;command('inspect-responsive',{request});return true;},locate:key=>command('select',{key,reveal:true})});
+ const canRepairPlacement=key=>{
+  const project=getProject(),patch=project.patches[page]?.[key];
+  return patch?.element?.kind==='snapshot'&&patch.css?.position==='absolute'&&!patch.design?.locked&&
+   !!project.components?.some(master=>master.id===patch.componentRef?.masterId&&master.lookClass);
+ };
+ const repairPlacement=key=>{
+  if(!ready||!canRepairPlacement(key)||sharedStyles?.active||comparing)return false;
+  const next=structuredClone(getProject().patches[page]),patch=next[key];
+  // An explicit document edit, never a silently clamped free drop. Keep
+  // dimensions, child transforms and device-specific declarations unchanged.
+  patch.css={...patch.css,position:'relative',left:'auto',top:'auto',right:'auto',bottom:'auto','max-width':'100%'};
+  if(patch.design?.width!==undefined){patch.css.width=patch.design.width+'px';delete patch.design.width;}
+  if(patch.design){delete patch.design.x;delete patch.design.y;}
+  updatePatches(next,{replaceVariants:true});
+  toast('此实例已改为随布局 · 应用于所有设备，可撤销');return true;
+ };
+ const responsiveAudit=createResponsiveAudit({onMeasurement:onViewport,showWidthSource:(key,trigger,property='width')=>{if(ready&&$('#source-select-mode').checked&&!sharedStyles?.active){pendingWidthSource={key,trigger,property};command('select',{key,reveal:true});}},compare:()=>root.dispatchEvent(new CustomEvent('studio:compare-responsive')),setWidth:width=>viewportControl?.setWidth(width),inspect:request=>{if(!ready||!$('#source-select-mode').checked||sharedStyles?.active||comparing)return false;command('inspect-responsive',{request});return true;},locate:key=>command('select',{key,reveal:true}),canRepairPlacement,repairPlacement});
  const openResponsiveAudit=()=>{layout.show('responsive');responsiveAudit.run();};
  const auditButton=document.createElement('button');auditButton.type='button';auditButton.textContent='响应式检查';auditButton.dataset.openResponsiveAudit='';auditButton.onclick=openResponsiveAudit;siteButton.after(auditButton);
  professionalWindows=createProfessionalWindows(inspector,[['appearance','外观',['effects','paint','shape','svgpaint','image-fill']],['transform','变换',['transform']],['layout','布局',['layout']],['text','字符与段落',['type','content']],['layer-effects','图层效果',['layer-effects']],['interaction','交互',['states','interaction']],['advanced','高级编辑',['anchors','advanced','spacing','sides','object-actions']]]);
@@ -1785,13 +1838,15 @@ geometry.remove();appearanceRoot.remove();const selectionPath=document.createEle
  }
  if(d.type==='source-style-view'&&sharedStyles.active){if(d.bounds)viewportControl.focus(d.bounds);else toast('此对象没有可测量的可见边界；请检查显示条件或使用属性面板');return;}if(d.type==='source-command'&&d.action==='style-text'&&sharedStyles.documentActive){setCategory('text');const module=root.querySelector('[data-module=type]');module.open=true;module.querySelector('[data-css=font-size]')?.focus({preventScroll:false});return;}if(!sharedStyles.active||d.type!=='source-select')workflow.receive(d);structureInspector.receive(d);sharedStyles.receive(d);if(d.type==='source-style-preview'&&sharedStyles.active){sharedGesture(d,true);return;}if(d.type==='source-style-cancel'&&sharedStyles.active){sourceGestureCSS=null;sharedStyles.cancelPreview();return;}
   if(d.page)page=d.page;if(d.type==='source-ready'){alignBalancedFooter();cancelColorSample(false);imageAssets.clear();const pageChanged=lastReadyPage!==page;const previous=pageChanged?readPageView(getProject(),page):null;if(pageChanged){
-
+   originalViewBounds=null;
+   awaitingOriginalFit=!!root.dataset.originalViewKey&&!previous;
    selected=previous?.selected||[];
    collapsed=new Set(previous?.collapsed||[]);
    scopeKey=null;scopeTabs=[{key:null,name:'网页'}];scopeViews.clear();tabs();
    const observation=page!==getProject().editorStylePage&&synchronizedPageView||previous;
    if(observation)restoreObservation(observation,previous?.dimensions.local??false);
   }
+  syncOriginalFitControl();
   lastReadyPage=page;sharedStyles.refresh();sharedStyles.sync();precisionUI.refresh();importedGradients.clear();ready=true;delete root.dataset.canvasLoading;syncCanvasView();refreshSampleColor();
   const reselect=[...selected];
   sendPatches(getProject().patches[page]||{});
@@ -1845,6 +1900,17 @@ geometry.remove();appearanceRoot.remove();const selectionPath=document.createEle
   }
   if(d.type==='source-tree'){if(!Array.isArray(d.nodes)||d.nodes.length>10000)return;nodes=d.nodes.filter(n=>n&&typeof n.key==='string'&&n.key.length<=3000).map(n=>({...n,name:String(n.name||n.tag).slice(0,120)}));nodeByKey=new Map(nodes.map(node=>[node.key,node]));root.dataset.blankCanvas=String(!nodes.length&&!Object.values(getProject().patches[page]||{}).some(p=>p.element&&!p.design?.deleted));revealSelection();renderLayers();sharedStyles.refreshDock();if(siteDesign?.library.getClientRects().length)siteDesign.refresh();}
   if(d.type==='source-selection'&&!Array.isArray(d.selected))return;
+  if(d.type==='source-selection'&&d.selected.length===1&&d.selected[0]===root.dataset.originalViewKey
+   &&d.bounds&&[d.bounds.x,d.bounds.y,d.bounds.w,d.bounds.h].every(Number.isFinite)&&d.bounds.w>0&&d.bounds.h>0){
+   originalViewBounds={...d.bounds};
+   if(awaitingOriginalFit){
+    awaitingOriginalFit=false;
+    // The selected item's iframe bounds already include its current page
+    // scroll. Wait for dock layout to settle before centering its viewport.
+    const fittedPage=page,key=d.selected[0];
+    requestAnimationFrame(()=>{if(page===fittedPage&&ready&&root.dataset.originalViewKey===key)fitCurrentDocument();});
+   }
+  }
   if(d.type==='source-selection'&&styleGradientDraft&&(d.selected.length!==1||d.selected[0]!==styleGradientDraft.key))finishStyleGradient(false);
  if(d.type==='source-selection'&&pendingColorSample&&(d.selected.length!==1||d.selected[0]!==pendingColorSample.key))cancelColorSample();
   if(d.type==='source-selection'){lastPathAnchor=d.pathAnchor||null;if(d.imageEditing&&!imageEditing){const module=$('[data-module=image-fill]');if(module){module.open=true;module.classList.remove('category-excluded');}}imageEditing=!!d.imageEditing;if(!sharedStyles.active)appearanceLayers.syncTarget(d.appearanceTarget||null);setInspectorSelectionAvailable(d.selected.length>0||!!sharedStyles.active);if(d.selected.length!==1)appearanceLayers.receive(null);const previousSelection=selected.join('|');if(d.selected.length!==1||lastSelectionInfo?.selector!==d.selected[0]){lastSelectionInfo=null;appearance.receive(null);}selected=d.selected;if(localPaintEdit&&localPaintEdit.identity!==localPaintIdentity())closeLocalPaint();if(styleGradientDraft&&styleGradientDraft.identity!==localPaintIdentity())finishStyleGradient(false);sharedStyles.refreshDock();if(selected.length!==1&&!sharedStyles.active)useInspectorKind(selected.length?'multiple':'none');if(selected.length!==1)$('#source-selection').textContent=selected.length?`已选择 ${selected.length} 个对象 · 可整体变换、对齐和分布`:'请选择对象';if(previousSelection!==selected.join('|')){if(!sharedStyles.active&&selected.length===1)appearance.receive(null);animationPanel.clear();pendingReveal=true;pendingLayerFocus=true;revealSelection();selectionPath.replaceChildren();if(selected.length&&!sharedStyles.active&&!professionalWindows.panels.some(p=>layout.isOpen(p.id)))layout.show('properties');}bounds=d.bounds;scroll=d.scroll||{x:0,y:0};precisionUI.receiveScroll(scroll);$('#source-export').disabled=d.transforming;for(const el of rail.querySelectorAll('[data-dom-tool]'))el.classList.toggle('active',el.dataset.domTool===d.tool);for(const family of familyButtons)family.activate(d.tool);$('#dom-selection-info').textContent=d.transforming?'自由变换 · Enter 确认 / Esc 取消':({text:'文字',rect:'矩形',rounded:'圆角矩形',ellipse:'椭圆',line:'直线',polygon:'多边形'})[d.tool]?`${({text:'文字',rect:'矩形',rounded:'圆角矩形',ellipse:'椭圆',line:'直线',polygon:'多边形'})[d.tool]} · 单击创建 / 拖拽定尺寸`:selected.length?`已选择 ${selected.length} 个图层`:'选择、拖动或绘制';if(bounds&&selected.length)for(const key of ['x','y','w','h'])if($(`[data-dom-prop="${key}"]`)!==document.activeElement&&!root.classList.contains('is-scrubbing'))$(`[data-dom-prop="${key}"]`).value=Math.round((bounds[key]+(key==='x'?scroll.x:key==='y'?scroll.y:0))*100)/100;if(selected.length&&$('[data-dom-prop=rotation]')!==document.activeElement&&!root.classList.contains('is-scrubbing'))$('[data-dom-prop=rotation]').value=Math.round((d.appearanceTarget?d.appearanceRotation:activePatch().design?.rotation||0)*100)/100;renderLayers();}
