@@ -1,8 +1,7 @@
 name: Webcraft unified UX candidate
 on:
+  # Full remote acceptance runs only after approval for the exact candidate.
   workflow_dispatch:
-  push:
-    branches: ['feat/webcraft-unified-ux-candidate', 'feat/webcraft-p2r-candidate', 'feat/webcraft-v10-integration-candidate', 'feat/webcraft-v10-p3ir-candidate', 'feat/webcraft-v10-p3irr-candidate']
 permissions:
   contents: read
 jobs:
