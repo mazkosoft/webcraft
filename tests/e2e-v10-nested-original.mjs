@@ -63,6 +63,8 @@ try{
  const instance=f.locator('body > section.hs-style-'+name);
  await drop(.45,.43);await instance.locator('section > p').waitFor();
  assert.equal(await instance.evaluate(e=>e.offsetWidth),290);
+ assert.equal(await instance.evaluate(e=>getComputedStyle(e).position),'absolute');
+ assert.ok(await instance.evaluate(e=>e.offsetLeft>100&&e.offsetTop>60),'free drop must use the actual pointer location');
  assert.equal(await instance.locator('section').evaluate(e=>e.style.width),'50%');
  await click('#left-tab-pages');await click('#m5-new-page');await l('#m5-page-name').fill('第二页');
  await l('#m5-page-mode').selectOption('blank');await click('#m5-page-create');

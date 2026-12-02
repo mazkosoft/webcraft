@@ -81,7 +81,7 @@ const tests=[
     const metrics=await control.evaluate(input=>{
      const row=input.closest('label'),ctx=document.createElement('canvas').getContext('2d'),items=[input,row.querySelector('.field-unit'),row.querySelector('[data-parameter-source]')].filter(Boolean);
      return items.map(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e),pad=['paddingLeft','paddingRight','borderLeftWidth','borderRightWidth'].reduce((m,k)=>m+parseFloat(s[k]),0);
-      ctx.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;return {x:r.x,right:r.right,y:r.y,h:r.height,width:r.width-pad,ink:ctx.measureText(e.value||e.textContent.trim()||e.placeholder).width,hit:e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};});
+      ctx.font=s.fontWeight+' '+s.fontSize+' '+s.fontFamily;return {x:r.x,right:r.right,y:r.y,h:r.height,width:r.width-pad,ink:e.querySelector('svg')?.getBoundingClientRect().width??ctx.measureText(e.value||e.textContent.trim()||e.placeholder).width,hit:e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};});
     });
     assert.ok(metrics.every((i,k)=>i.h>=26&&i.hit&&i.width>=i.ink&&(!k||metrics[k-1].right<=i.x+.5)),name+': '+JSON.stringify(metrics));
    };
@@ -205,12 +205,12 @@ const tests=[
       measure.font=s.fontWeight+" "+s.fontSize+" "+s.fontFamily;
       const pad=['paddingLeft','paddingRight','borderLeftWidth','borderRightWidth'].reduce((sum,k)=>sum+parseFloat(s[k]),0);
       const hit=node.contains(document.elementFromPoint(b.left+b.width/2,b.top+b.height/2));
-      return {text,value:node.value,ink:measure.measureText(text).width,usable:b.width-pad,width:b.width,height:b.height,hit,left:b.left,right:b.right,top:b.top,bottom:b.bottom,within:b.left>=outer.left-.5&&b.right<=outer.right+.5&&b.top>=outer.top-.5&&b.bottom<=outer.bottom+.5};
+      return {text,label:node.getAttribute('aria-label'),icon:!!node.querySelector('svg'),value:node.value,ink:node.querySelector('svg')?.getBoundingClientRect().width??measure.measureText(text).width,usable:b.width-pad,width:b.width,height:b.height,hit,left:b.left,right:b.right,top:b.top,bottom:b.bottom,within:b.left>=outer.left-.5&&b.right<=outer.right+.5&&b.top>=outer.top-.5&&b.bottom<=outer.bottom+.5};
      });
     });
     assert.equal(actual[0].value,value,name);
     assert.equal(actual[1].text,suffix,name);
-    assert.equal(actual[2].text,'来源',name);
+    assert.ok(actual[2].icon&&actual[2].label==='查看圆角的来源',name);
     assert.ok(actual.every(x=>x.within&&x.hit&&x.usable>=x.ink+1&&x.height>=20),name+' clipped, unreadable or blocked '+JSON.stringify(actual));
     for(let i=0;i<3;i++)for(let j=i+1;j<3;j++){
      const a=actual[i],b=actual[j];

@@ -545,6 +545,7 @@ export function createSiteDesign({getProject,getState,commitFiles,commitSiteThem
    const instance=next[key];
    if(parent)instance.element.parent=parent;
    if(flow)instance.css={...instance.css,position:'relative',left:'auto',top:'auto','max-width':'100%'};
+   else instance.css={...instance.css,position:'absolute',left:x+'px',top:y+'px'};
   }else{
    const uuid=crypto.randomUUID();
    key='[data-studio-added="'+uuid+'"]';

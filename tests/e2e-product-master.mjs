@@ -160,7 +160,9 @@ try{
  await page.locator('.visual-style-library').getByText('工作室卡片',{exact:true}).waitFor();
  await click('[data-source-mode=layers]');
  await click('#m5-open');await page.locator('#m5-dialog').waitFor();
- await click('#m5-create-nav');await click('[data-m5-insert]');await click('#m5-close');
+ await page.locator('#m5-new-name').fill('产品验收共享导航');await click('#m5-create-nav');
+ const navRow=page.locator('#m5-master-list .m5-library-row').filter({hasText:'产品验收共享导航'});
+ await navRow.locator('[data-m5-insert]').click();await click('#m5-close');
  await frame().locator('nav').waitFor();
  await click('#left-tab-pages');
  await click('#m5-new-page');
@@ -199,10 +201,11 @@ try{
  await appearanceDrop.getByRole('button',{name:'取消'}).click();
  assert.equal(await pageCard.innerHTML(),originalCard);
  const detachedDrop=await dropSavedStyle(true);
- const insertedLook=frame().locator('section.hs-style-浅灰作品卡片[data-studio-added]');
+ const insertedLook=frame().locator('body > article.hs-style-浅灰作品卡片[data-studio-added]');
  await insertedLook.waitFor();
  assert.equal(await detachedDrop.isVisible(),false,'dropping on blank canvas inserts an editable linked frame without the existing-object dialog');
  assert.equal(await insertedLook.evaluate(el=>getComputedStyle(el).position),'absolute');
+ assert.equal(await insertedLook.evaluate(el=>el.localName),'article','the true editable original structure is not replaced by a placeholder');
  assert.equal(await pageCard.innerHTML(),originalCard);
  await click('#source-undo');await insertedLook.waitFor({state:'detached'});
  const invalidDrop=await dropSavedStyle('outside');
