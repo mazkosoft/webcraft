@@ -240,7 +240,8 @@ try{
  assert.equal(await page.locator('#source-entry').inputValue(),'page.html');
  await frame().locator('nav').waitFor();
  await click('#m5-open');
- await click('#m5-nav-editor>summary');
+ await navRow.locator('[data-m5-pick]').click();
+ await page.locator('#m5-nav-editor[open]').waitFor();
  await page.locator('#m5-nav-links').fill('首页|index.html\n案例研究|page.html');
  await click('#m5-nav-save');await click('#m5-close');
  await frame().locator('nav a[href="page.html"]').waitFor();
@@ -274,6 +275,7 @@ try{
  await click('#source-close');await click('#home-guided-template');
  await click('[data-template-tab=website]');
  await page.locator('.guided-template-picker').getByText('工作室示例',{exact:true}).waitFor();
+ await page.locator('[name=template-guide]').check();
  await click('.guided-template-picker [value=start]');
  await frame().locator('main h1').waitFor();
  await page.getByText('先选定作品集使用的纸张色调。',{exact:true}).waitFor();
