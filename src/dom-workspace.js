@@ -1350,7 +1350,7 @@ if(summary){const key=selected.length===1?selected[0]:'';const displayLabel=key&
      right:area.left+(bounds.x+bounds.w)*scale,bottom:area.top+(bounds.y+bounds.h)*scale}:null;
     layout.positionTransientFloat(panelId,{width:p.w,height:p.h,anchor,avoid:[
      root.querySelector('.canvas-taskbar:not([hidden])')?.getBoundingClientRect(),
-     inspector.getBoundingClientRect()
+     ...[...root.querySelectorAll('.ws-dock:not(.is-empty):not(.ws-float)')].map(dock=>dock.getBoundingClientRect())
     ]});
    }
   }

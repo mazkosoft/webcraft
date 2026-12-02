@@ -40,11 +40,18 @@ try{
  await click('#left-tab-layers');
  await p.screenshot({path:out+'/00-before-drawing.png'});
  const draw=async (u,v)=>{
-  const box=await l('#source-frame').boundingBox();
-  await l('[data-tool-family=形状]').click({button:'right'});await click('[data-dom-tool=rect]:visible');await l('#source-workbench[data-active-tool=rect]').waitFor();const x=box.x+box.width*u,y=box.y+box.height*v;
-  await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+80,y+57,{steps:8});await p.mouse.up();
+  await l('[data-tool-family=形状]').click({button:'right'});await click('[data-dom-tool=rect]:visible');await l('#source-workbench[data-active-tool=rect]').waitFor();
+  // An adapted original can be larger than the viewport. Draw by the
+  // visible part of the real canvas, not a fraction of the full iframe.
+  const box=await l('#source-frame').boundingBox(),visible=await l('.source-preview').boundingBox();
+  const left=Math.max(box.x,visible.x),top=Math.max(box.y,visible.y),right=Math.min(box.x+box.width,visible.x+visible.width),bottom=Math.min(box.y+box.height,visible.y+visible.height);
+  const scale=box.width/await l('#source-frame').evaluate(e=>e.offsetWidth);
+  assert.ok(right-left>240&&bottom-top>240);
+  const x=left+(right-left)*u,y=top+(bottom-top)*v;
+  assert.ok(x+82*scale<right&&y+68*scale<bottom);
+  await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+82*scale,y+68*scale,{steps:8});await p.mouse.up();
  };
- await draw(.32,.3);await f.locator('[data-studio-added]').nth(1).waitFor();await draw(.53,.46);await p.screenshot({path:out+'/00-after-drawing.png'});
+ await draw(.17,.24);await f.locator('[data-studio-added]').nth(1).waitFor();await draw(.56,.60);await p.screenshot({path:out+'/00-after-drawing.png'});
  const shapes=f.locator('[data-studio-added]:has(path[data-vector-path])');await shapes.nth(1).waitFor();
  const a=await key(shapes.nth(0)),z=await key(shapes.nth(1));assert.notEqual(a,z);
  await select(a);await radius(17);
