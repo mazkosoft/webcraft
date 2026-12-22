@@ -434,7 +434,7 @@ function workShellTasks(s){
  const btn=(key,text,tip)=>'<button type="button" data-work-shell-tab="'+key+'" aria-pressed="'+(s.view===key)+'" title="'+esc(tip)+'">'+text+'</button>';
  const directLink=workShellQuickPageLink(s.o,inspected(s.o));
  return '<nav class="workShellTasks" aria-label="当前对象的工作区">'+
-  btn('object','对象',directLink?'编辑文字、位置和站内链接':'编辑内容、形状或此处取景')+btn('look','外观','编辑现有的图层样式与蒙版')+
+  btn('object','对象',directLink?'编辑文字、位置与访客操作':'编辑内容、形状或此处取景')+btn('look','外观','编辑现有的图层样式与蒙版')+
   btn('reuse','尺寸与复用',directLink?'查看精确尺寸和现有复用动作':'查看精确尺寸、链接和现有复用动作')+'</nav>'
 }
 function workShellLayers(s){

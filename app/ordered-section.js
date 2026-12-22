@@ -50,7 +50,7 @@ function twoStatePlateFamily(project,p){
  if(layers.some(o=>!flat(o)||!['image','text'].includes(o.kind)))return null;
  const triggers=layers.filter(o=>o.visitorToggle),trigger=triggers[0],raw=trigger?.visitorToggle;
  if(triggers.length!==1||trigger.kind!=='text'||trigger.link!=null||!validVisitorVisibility(raw)||
-    Object.keys(raw).some(k=>!['initial','first','targets','stateInks'].includes(k))||raw.targets.length!==4||raw.first?.length!==2)return null;
+    Object.keys(raw).some(k=>!['initial','first','targets','stateInks','actionLabels'].includes(k))||raw.targets.length!==4||raw.first?.length!==2)return null;
  const targets=new Set(raw.targets),first=new Set(raw.first),pairs=[];
  for(const g of groups){
   if(!Array.isArray(g.members)||g.members.length!==2||new Set(g.members).size!==2||g.members.some(id=>!targets.has(id)))return null;

@@ -90,14 +90,16 @@ const hasContourStrokeSchema=p=>visualProjectSchema(p)===contourStrokeSchema;
 const groupedPhysicalSchema=p=>hasContourStrokeSchema(p)?p.contourStrokeBase:visualProjectSchema(p);
 const writeGroupedPhysicalSchema=(p,s)=>{if(hasContourStrokeSchema(p))p.contourStrokeBase=s;else writeVisualProjectSchema(p,s)};
 const hasGroupMaskSchema=p=>groupedPhysicalSchema(p)===groupMaskSchema;
-const hasProtectedVisualSchema=p=>hasLinkedVectorParts(p)||hasPlateLayout(p)||hasOrdinaryGallery(p)||hasV1LayoutSchema(p)||hasEditorialPairSchema(p)||hasResponsiveTree(p)||hasResponsiveColumnSchema(p)||hasNestedClipSchema(p)||hasGlyphStrokeSchema(p)||hasGroupShadowSchema(p)||hasGroupMaskSchema(p)||hasContourStrokeSchema(p);
+const hasProtectedVisualSchema=p=>hasPhotoSourceParts(p)||hasLinkedVectorParts(p)||hasPlateLayout(p)||hasOrdinaryGallery(p)||hasV1LayoutSchema(p)||hasEditorialPairSchema(p)||hasResponsiveTree(p)||hasResponsiveColumnSchema(p)||hasNestedClipSchema(p)||hasGlyphStrokeSchema(p)||hasGroupShadowSchema(p)||hasGroupMaskSchema(p)||hasContourStrokeSchema(p);
 const groupMaskBaseIsLegacy=p=>typeof p.groupMaskBase==='string'&&p.groupMaskBase!==groupMaskSchema;
 const physicalEditorSchema=p=>hasGroupMaskSchema(p)?p.groupMaskBase:groupedPhysicalSchema(p);
 const writePhysicalEditorSchema=(p,s)=>{if(hasGroupMaskSchema(p))p.groupMaskBase=s;else writeGroupedPhysicalSchema(p,s)};
 const phonePlacementDocument=p=>physicalEditorSchema(p)===phonePlacementSchema;
 const photoLinkSchema='webcraft-study-shared-photo-1';
 const outerEditorSchema=p=>phonePlacementDocument(p)?p.phonePlacementBase:physicalEditorSchema(p);
-const hasPhotoLinks=p=>outerEditorSchema(p)===photoLinkSchema;
+const photoSourcePartSchema='webcraft-study-shared-photo-parts-1';
+const hasPhotoSourceParts=p=>outerEditorSchema(p)===photoSourcePartSchema;
+const hasPhotoLinks=p=>outerEditorSchema(p)===photoLinkSchema||hasPhotoSourceParts(p);
 const editorSchema=p=>hasPhotoLinks(p)?p.photoLinkBase:outerEditorSchema(p);
 function writeOuterEditorSchema(p,s){if(phonePlacementDocument(p))p.phonePlacementBase=s;else writePhysicalEditorSchema(p,s)}
 function writeEditorSchema(p,s){if(hasPhotoLinks(p))p.photoLinkBase=s;else writeOuterEditorSchema(p,s)}
@@ -344,7 +346,7 @@ function validatePhotoLinks(p){
  const fail=()=>{throw Error('共用图片的来源、成员或工程版本不完整，未打开。请使用完整工程副本。')};
  if(enabled!==Object.hasOwn(p,'photoLinks')||enabled!==Object.hasOwn(p,'photoLinkBase'))fail();
  if(!enabled)return;
- if(separateBoards(p)||!Array.isArray(p.photoLinks)||!p.photoLinks.length)fail();
+ if(separateBoards(p)||!Array.isArray(p.photoLinks)||!p.photoLinks.length&&!hasPhotoSourceParts(p))fail();
  const pages=new Map(),seen=new Set();
  for(const page of p.pages){
   if(!page.id||pages.has(page.id))fail();
@@ -365,12 +367,59 @@ function validatePhotoLinks(p){
 function forgetPhotoLinks(page,ids){
  if(!hasPhotoLinks(doc))return;
  doc.photoLinks=doc.photoLinks.map(g=>g.filter(r=>r.page!==page.id||!ids.has(r.layer))).filter(g=>g.length>1);
- if(!doc.photoLinks.length){
+ if(!doc.photoLinks.length&&!hasPhotoSourceParts(doc)){
   writeOuterEditorSchema(doc,doc.photoLinkBase);delete doc.photoLinkBase;delete doc.photoLinks
  }
 }
+// Only a promoted group has one stored source; old photoLinks still carry their legacy bytes.
+function photoAssetRecord(o,project=doc){
+ if(o?.kind!=='image'||!hasPhotoSourceParts(project))return null;
+ const ref=o.part?project.parts?.[o.part]?.source?.photoAssetRef:o.photoAssetRef;
+ return ref?project.photoPartSources?.[ref]||null:null;
+}
+function photoAssetKey(o,project=doc){return o?.kind==='image'&&(o.part?project.parts?.[o.part]?.source?.photoAssetRef:o.photoAssetRef)||null}
+function photoAssetUses(key,project=doc){
+ return project.pages.flatMap(page=>page.layers.filter(o=>photoAssetKey(o,project)===key).map(o=>({page,o})));
+}
+function validatePhotoSourceParts(p){
+ const fields=new WeakSet(),bad=()=>{throw Error('部件的共用原图来源或图层归属无效，未修改工程。')};
+ const active=hasPhotoSourceParts(p),own=Object.hasOwn(p,'photoPartSources');
+ if(active!==own)bad();if(!active)return fields;
+ const records=p.photoPartSources,refs=new Set();
+ if(!records||typeof records!=='object'||Array.isArray(records)||!Object.keys(records).length||Object.keys(records).length>32)bad();
+ for(const [key,entry] of Object.entries(records)){
+  if(!v1SiteId.test(key)||!entry||Object.keys(entry).sort().join(',')!=='name,source'||!portableLabel(entry.name)||!treeTargetRaster(entry)||!entry.source.startsWith('data:image/png;base64,'))bad();
+ }
+ function bound(n,key){
+  if(!n||n.kind!=='image'||!Object.hasOwn(records,key)||Object.hasOwn(n,'source')||
+     n.local&&Object.hasOwn(n.local,'source')||n.clipPathRef||n.svgCompound||n.tapMotion||n.visitorToggle||
+     n.mask&&n.mask!=='none'||n.maskArea||n.style||Object.hasOwn(n.own||{},'source')||n.desktopPart||n.phonePart||n.staticBoard!=null||
+     Object.values(n.variants||{}).some(v=>!v||Object.hasOwn(v,'source')||Object.hasOwn(v,'photoAssetRef')))bad();
+ }
+ const cleanRoot=(n)=>n?.kind==='frame'&&n.contentFrame===true&&!n.parent&&!n.rotation&&!n.responsiveColumn&&!n.flow&&!n.frameAxis&&!hasStackGaps(n)&&!hasMeasuredFlow(n)&&!n.desktopPart&&!n.phonePart&&n.staticBoard==null&&!n.locked;
+ for(const [key,r] of Object.entries(p.parts||{})){
+  if(!Object.hasOwn(r?.source||{},'photoAssetRef'))continue;
+  const a=r.source.photoAssetRef,root=p.parts?.[r.root],tree=root?.tree,member=tree?.filter(n=>n.part===key),top=tree?.filter(n=>n.part===r.root&&!n.parent);
+  if(Object.keys(r.source).sort().join(',')!=='link,photoAssetRef'||r.source.link!==null||
+    !Array.isArray(tree)||top.length!==1||!cleanRoot(top[0])||member.length!==1||member[0].parent!==top[0].id||
+    tree.length<3||tree.length>7||tree.some(n=>n!==top[0]&&n!==member[0]&&(n.kind!=='text'||n.parent!==top[0].id)))bad();
+  bound(member[0],a);fields.add(r.source);refs.add(a);
+ }
+ for(const page of p.pages)for(const n of page.layers){
+  const key=photoAssetKey(n,p);
+  if(!key)continue;
+  bound(n,key);
+  if(n.part){
+   const parent=page.layers.find(o=>o.id===n.parent);
+   if(Object.hasOwn(n,'photoAssetRef')||!cleanRoot(parent)||parent.part!==p.parts[n.part].root)bad();
+  }else{fields.add(n);refs.add(key)}
+ }
+ if(Object.keys(records).some(k=>!refs.has(k)))bad();
+ return fields;
+}
 function rawResolved(o,d=dev){
- const v={...o,...doc.styles[o.style]?.values,...o.own,...componentValues(o)};
+ const shared=photoAssetRecord(o,doc);
+ const v={...o,...doc.styles[o.style]?.values,...o.own,...componentValues(o),...(shared?{source:shared.source}:{})};
  if(separateBoards())return onStaticBoard(o,d)?v:{...v,hidden:true};
  if(d){let k=width(d)/doc.width;for(const f of geo)if(typeof v[f]==='number')v[f]=round(v[f]*k)}
  const q=o.variants?.[d];

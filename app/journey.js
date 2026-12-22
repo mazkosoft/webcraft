@@ -191,7 +191,7 @@ function guideStoryReturn(t,o,pick){
  if(lessonStoryReturnEntry(t))return ['预览并试点回程','从这页打开「预览」，亲自点回程，确认确实返回「'+source.name+'」。仅设置目标不会标记完成。',pick('preview'),'在访客预览里点刚才设置的回程。'];
  const link='#right '+pick('link'),objectTab='#right [data-work-shell-tab="object"]',reuseTab='#right [data-work-shell-tab="reuse"]';
  if(o&&writable().includes(o)&&lessonVisible(link))return ['设置回到「'+source.name+'」的链接','在右侧给你选中的回程文字设置站内链接。',link,'给独立的返程入口选择实际出发页。'];
- if(o&&workShellQuickPageLink(o,inspected(o))&&lessonVisible(objectTab))return ['给回程文字设置站内链接','切到右侧「对象」，在「站内链接」选「'+source.name+'」。',objectTab];
+ if(o&&workShellQuickPageLink(o,inspected(o))&&lessonVisible(objectTab))return ['给回程文字设置站内链接','切到右侧「对象」，在「访客操作」选「'+source.name+'」。',objectTab];
  if(o&&writable().includes(o)&&lessonVisible(reuseTab))return ['找这层的站内链接','如果「对象」里没有，切到「尺寸与复用」，打开「链接与动效」。',reuseTab];
  return ['写下或选中回程文字',tool==='text'?'在纸面选个位置，写给访客看的回程文字。':'选你已有的回程文字，或用底栏文字工具在这页新写一行。',tool==='text'?'#board':'.toolstrip '+pick('tool:text')];
 }
@@ -238,7 +238,7 @@ function guideFirstSiteNav(t,o,pick){
  if(!ready){
   if(o!==home)return ['给导航中的首页文字设目标','在画框内选刚写的首页文字，不改已经点通的去程。',lessonVisible(objectCue(home))?objectCue(home):'#board [data-obj="'+CSS.escape(home.id)+'"]'];
   const to='#popup '+pick('to:'+doc.pages.indexOf(source)),link='#right '+pick('link');
-  return ['把它链接到「'+source.name+'」','在「对象 → 站内链接」选真实首页。在首页点它会留在这一页；放到另一页后，它才是返回入口。',lessonVisible(to)?to:lessonVisible(link)?link:'#right [data-work-shell-tab="object"]'];
+  return ['把它链接到「'+source.name+'」','在「对象 → 访客操作」选真实首页。在首页点它会留在这一页；放到另一页后，它才是返回入口。',lessonVisible(to)?to:lessonVisible(link)?link:'#right [data-work-shell-tab="object"]'];
  }
  if(o!==root)return ['选中整个导航框','不要只选一条文字，两个实际目标要一起复用。',lessonVisible(objectCue(root))?objectCue(root):'#board [data-obj="'+CSS.escape(root.id)+'"]'];
  if(scope!=='all')return ['切到所有屏幕建立原版','共用部件以共用版式为基准，另页仍可自己摆放。',pick('scope')];
@@ -748,7 +748,7 @@ function lessonGuide(t,photoEdge){
   const link=has('#right '+pick('link')),panel=has('#right '+pick('details:motion'));
   if(lessonVisible(link))return ['选一个目的页',target?'点右侧「链接到页面」，选择「'+target.name+'」。':'点「链接到页面」，选你希望访客到达的另一页。',link,'在已有链接菜单里选实际的目的页。'];
   const objectTab='#right [data-work-shell-tab="object"]';
-  if(workShellQuickPageLink(o,inspected(o))&&lessonVisible(objectTab))return ['在对象里设置站内链接','切到右侧「对象」，在「站内链接」选目的页。',objectTab];
+  if(workShellQuickPageLink(o,inspected(o))&&lessonVisible(objectTab))return ['在对象里设置站内链接','切到右侧「对象」，在「访客操作」选目的页。',objectTab];
   const reuseTab='#right [data-work-shell-tab="reuse"]';
   return ['打开链接设置',lessonVisible(reuseTab)?'在右侧的「尺寸与复用」里打开「链接与动效」。':'在右侧下方展开「链接与动效」，选「链接到页面」。',panel||has(reuseTab)||has(pick('closePro'))||where(),'从这层的右侧打开已有链接设置。'];
  }
@@ -920,7 +920,7 @@ function lessonDirectoryHelp(){
   '<p>选整框 →「内容排列 → 试排此段」，定阅读顺序。先对照两屏；试排不写工程，确认后才启用副本。不会一键重排整站。</p>'+
   '<p><b>建框是灰色？</b>点画板宽度旁的「排版 · 仅桌面」或「排版 · 仅手机」，选「所有屏幕」。若提示某屏有层超出，就到那张画板检查；无法保留原位时，缩小选区再试。</p></div></details>'+
   '<details class="lessonLinkHelp"><summary>'+lessonLinkHelpTitle+'</summary><div>'+
-  '<p>先建目的页，选中入口文字。普通编辑：右栏「对象 → 站内链接 → 链接到页面」；跟着做：展开右栏「链接与动效」（若在「尺寸与复用」中，先点该页签）。选实际页名。</p>'+
+  '<p>先建目的页，选中入口文字。普通编辑：右栏「对象 → 访客操作 → 链接到页面」；跟着做：展开右栏「链接与动效」（若在「尺寸与复用」中，先点该页签）。选实际页名。</p>'+
   '<p><b>怎么回到首页？</b>去程预览点通后，在目的页选中或新写返回文字，用同一个「链接到页面」选择真实首页。再次预览，从目的页点返回，确认回到首页。复制原去程不会反向；这里只支持站内页面。</p>'+
   '<p>导出提示自由摆放的链接小于 12 px？在「对照」看手机，切「仅手机」调位置和字号，不动桌面；若属于同一可排的段，也可用「试排此段」。</p></div></details>'+
   '<small role="status" hidden>没有找到这项帮助</small></section>';

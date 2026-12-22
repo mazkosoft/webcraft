@@ -19,7 +19,7 @@ function waveVisibility(art,source){
  const targets=keys.map(k=>art.querySelector('[data-wc-visibility-layer="'+k+'"]'));
  if(targets.some(t=>!t||t===source||source.contains(t)||t.contains(source)||t.closest('a[href],[data-jump]')))return false;
  if(closing&&!targets.includes(targetButton))return false;
- const flagState=alternate?'aria-pressed':'aria-expanded';
+ const flagState=alternate?/* state-label:start */source.hasAttribute('data-wc-visibility-action-state')?'data-wc-visibility-action-state':/* state-label:end */'aria-pressed':'aria-expanded';
  const paired=!alternate&&source.hasAttribute('data-wc-visibility-open');
  const show=paired?!closing:source.getAttribute(flagState)!=='true';
  if(paired&&show&&source.getAttribute(flagState)==='true')return true;
@@ -43,7 +43,7 @@ function waveVisibility(art,source){
    }
   }
  }
- source.setAttribute(flagState,String(show));if(closing)source.focus();return true
+ source.setAttribute(flagState,String(show));/* state-label:start */if(flagState==='data-wc-visibility-action-state'){const label=source.querySelector('[data-wc-action-label-text]');if(label)label.textContent=show?source.dataset.wcAfterActionLabel:source.dataset.wcFirstActionLabel}/* state-label:end */if(closing)source.focus();return true
 }
 // Semantic state presses are momentary, not the persisted toggle value.
 const inkStates={over:'指针悬停',down:'按住时',key:'键盘聚焦'};
@@ -104,13 +104,18 @@ const visibilityCss='[data-wc-visibility-hidden]{display:none!important}[data-wc
 const visitorCompactCss='[data-wc-compact][aria-expanded="true"] [data-wc-collapsed-text],[data-wc-compact][aria-expanded="false"] [data-wc-expanded-text]{display:none!important}';
 const validExpandedLabel=v=>typeof v==='string'&&v.length>0&&v.length<=40&&v===v.trim()&&!/[\u0000-\u001f\u007f]/.test(v);
 const editExpandedLabel=v=>String(v).trim().slice(0,40)||'收起';
+// Keep the exact legacy website interpreter when it did not opt in.
+// Only the optional action-label branches are omitted from its serialization.
+const visibilityRuntimeSource=labels=>waveVisibility.toString().replace(labels?/\/\* state-label:(?:start|end) \*\//g:/\/\* state-label:start \*\/[\s\S]*?\/\* state-label:end \*\//g,'');
+const validActionLabels=v=>Array.isArray(v)&&v.length===2&&v.every(validExpandedLabel);
 const visitorDismissCss='[data-wc-visibility-close]{cursor:pointer}[data-wc-visibility-close]:focus-visible{outline:3px solid currentColor;outline-offset:3px;box-shadow:0 0 0 2px white}';
 document.head.insertAdjacentHTML('beforeend','<style>'+visibilityCss+visitorDismissCss+visitorCompactCss+'</style>');
 function validVisitorVisibility(v){
  const key=/^[a-z0-9-]{1,80}$/i;
- return v===null||!!(v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>k==='targets'||k==='initial'||k==='first'||k==='stateInks'||k==='closer'||k==='expandedLabel')&&(!Object.hasOwn(v,'stateInks')||validStateInks(v.stateInks))&&Array.isArray(v.targets)&&
+ return v===null||!!(v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>k==='targets'||k==='initial'||k==='first'||k==='stateInks'||k==='closer'||k==='expandedLabel'||k==='actionLabels')&&(!Object.hasOwn(v,'stateInks')||validStateInks(v.stateInks))&&Array.isArray(v.targets)&&
   v.targets.length>0&&v.targets.length<=8&&new Set(v.targets).size===v.targets.length&&v.targets.every(k=>typeof k==='string'&&key.test(k)&&!['constructor','prototype'].includes(k.toLowerCase()))&&
   (!Object.hasOwn(v,'expandedLabel')||!Object.hasOwn(v,'first')&&validExpandedLabel(v.expandedLabel))&&
+  (!Object.hasOwn(v,'actionLabels')||Object.hasOwn(v,'first')&&validActionLabels(v.actionLabels))&&
   (!Object.hasOwn(v,'closer')||!Object.hasOwn(v,'first')&&v.targets.length>=2&&v.targets.includes(v.closer))&&
   ['shown','hidden'].includes(v.initial)&&(!Object.hasOwn(v,'first')||v.initial==='hidden'&&Array.isArray(v.first)&&v.first.length>0&&
    v.first.length<v.targets.length&&new Set(v.first).size===v.first.length&&v.first.every(k=>v.targets.includes(k))))
@@ -197,7 +202,8 @@ function visibleGroups(p,d,spots,w=width(d),trial=null){
   const closer=m.closer&&spots.get(m.closer);
   if(closer&&!visibilitySubject(closer.o,resolved(closer.o,d,w),p,d,w))continue;
   const compact=m.expandedLabel&&plainVisitorInk(v)?m.expandedLabel:null;
-  rules.push({o,rule:m,targets:to,initial:m.initial,first:m.first,closer,compact,openerKey:spots.get(o.id).key});for(const t of to)owners.set(t.key,(owners.get(t.key)||0)+1)
+  const actionLabels=m.actionLabels&&visitorActionLabelSubject(o,v)?m.actionLabels:null;
+  rules.push({o,rule:m,targets:to,initial:m.initial,first:m.first,closer,compact,actionLabels,openerKey:spots.get(o.id).key});for(const t of to)owners.set(t.key,(owners.get(t.key)||0)+1)
  }
  const sources=new Map(),targets=new Map();
  for(const g of rules){
@@ -215,7 +221,8 @@ function visibilityAttrs(o,d,plan){
  if(s){
   const inPlay=s.compact?s.targets.filter(t=>t!==s.closer):s.targets;
   const base='data-wc-visibility-next="'+inPlay.map(t=>t.key).join(',')+'" aria-controls="'+inPlay.map(t=>id(t.key)).join(' ')+'" '+(s.compact?'data-wc-compact ':'');
-  return base+(s.closer&&!s.compact?'data-wc-visibility-open="'+s.openerKey+'" ':'')+(s.first?'data-wc-visibility-first="'+s.targets.filter(t=>s.first.includes(t.o.id)).map(t=>t.key).join(',')+'" aria-pressed="false" ':'aria-expanded="'+(s.initial==='shown')+'" ')
+  const state=s.actionLabels?'data-wc-visibility-action-state="false" data-wc-first-action-label="'+esc(s.actionLabels[0])+'" data-wc-after-action-label="'+esc(s.actionLabels[1])+'" ':'aria-pressed="false" ';
+  return base+(s.closer&&!s.compact?'data-wc-visibility-open="'+s.openerKey+'" ':'')+(s.first?'data-wc-visibility-first="'+s.targets.filter(t=>s.first.includes(t.o.id)).map(t=>t.key).join(',')+'" '+state:'aria-expanded="'+(s.initial==='shown')+'" ')
  }
  return ''
 }
@@ -224,7 +231,16 @@ function currentVisibilityDraft(o){
  const j=visibilityDraft;
  return j&&doc===j.doc&&pg()===j.page&&j.dev===dev&&j.scope===scope&&j.id===o?.id?j:null
 }
-function canConfigureVisibility(o=one()){return !!o&&!o.part&&tapEditing(o)&&!separateBoards()&&visibilitySubject(o,resolved(o),pg(),dev)}
+function sharedPlateActionReadOnly(o){
+ const r=doc?.plateLayout;
+ return scope==='device'&&!!o&&plateTwoStateRule(r)&&r.page===pg()?.id&&r.trigger===o.id&&!!o.visitorToggle?.first;
+}
+function sharedPlateActionScopeControl(){
+ return '<div class="workShellVisitorLink" data-plate-visibility-scope><small role="status">'+
+  esc('共用交互 · 仅'+deviceNames[dev]+'只读')+'<br>选「所有屏幕」后编辑。</small>'+
+  B('sharedPlateActionScope','layers','打开修改范围','quiet','打开顶部修改范围，不会自动切换')+'</div>';
+}
+function canConfigureVisibility(o=one()){return !!o&&!o.part&&tapEditing(o)&&!separateBoards()&&!sharedPlateActionReadOnly(o)&&visibilitySubject(o,resolved(o),pg(),dev)}
 function visibilityChoices(o){
  const p=pg(),boards=scope==='all'?[0,1,2,...(canExportCustom()?[3]:[])]:[dev];
  const limits=new Map();
@@ -274,13 +290,83 @@ function commitMasterCompact(key,labels){
   member.variants[2].visitorToggle=next
  }
 }
-function visitorVisibilityUI(v,o){
+function visitorActionLabelSubject(o,v){
+ return !!o&&!o.part&&!o.parent&&plainVisitorInk(v)&&v.link==null&&!v.rotation&&!v.shadow&&!v.stroke&&
+  !paintList(v).some(k=>k.enabled);
+}
+function visitorActionLabelReady(p){
+ return [plateSchema,'webcraft-study-1'].includes(doc.schema)&&!responsiveTreeOnPage(p)&&!treeSideTargetActive(p)&&!orderedUnitsOnPage(p);
+}
+function offerVisitorActionLabels(o){
+ return !!o&&visitorActionLabelReady(pg())&&!(doc.plateLayout?.page===pg().id&&scope!=='all')&&visitorActionLabelSubject(o,resolved(o));
+}
+let visitorActionRuler;
+function visitorActionLabelFits(v,text){
+ if(![v.w,v.h,v.size,v.lh].every(Number.isFinite)||v.w<=0||v.h<=0)return false;
+ if(!visitorActionRuler){
+  visitorActionRuler=document.createElement('span');visitorActionRuler.setAttribute('aria-hidden','true');
+  document.body.append(visitorActionRuler);
+ }
+ visitorActionRuler.style.cssText=styleOf(v)+'position:fixed;visibility:hidden;pointer-events:none;left:0;top:0;transform:none;display:block;width:max-content;height:auto;white-space:pre;';
+ visitorActionRuler.textContent=text;
+ const b=visitorActionRuler.getBoundingClientRect(),ok=b.width<=v.w+.005&&b.height<=v.h+.005;
+ visitorActionRuler.textContent='';return ok;
+}
+function actionLabelViews(p){
+ const views=websiteScenes(p).map(({d,w})=>[d,w]);
+ if(plateTwoStateRule(doc.plateLayout)&&doc.plateLayout.page===p.id)views.push([2,320],[2,480]);
+ return views;
+}
+function visitorActionLabelProblem(p,o,d,w,trial){
+ composePage(p,d,undefined,w);
+ try{
+  if(!boardScene(p,d,w).includes(o))return '';
+  const v=resolved(o,d,w),rule=trial?.rule||v.visitorToggle;
+  if(!rule?.actionLabels)return '';
+  const where=p.name+' · '+itemName(o)+' · '+deviceNames[d]+' '+w+' px：';
+  if(!visitorActionLabelReady(p)||!visitorActionLabelSubject(o,v)||!tapPlan(p,d,w,trial).visibility.sources.get(o.id)?.actionLabels)
+   return where+'当前画面不能保留这组动作文字与切换关系。';
+  const bad=rule.actionLabels.find(text=>!visitorActionLabelFits(v,text));
+  return bad?where+'「'+bad+'」在现有入口放不下。请缩短文字或自行调整入口。':'';
+ }finally{if(w!==width(d))composePage(p,d)}
+}
+function visitorActionLabelsOutputProblem(){
+ for(const p of doc.pages)for(const o of p.layers){
+  if(![o,...Object.values(o.variants||{})].some(v=>v.visitorToggle?.actionLabels))continue;
+  for(const [d,w] of actionLabelViews(p)){const bad=visitorActionLabelProblem(p,o,d,w);if(bad)return bad}
+ }
+ return '';
+}
+function visitorActionLabelsDraftProblem(o,j,v){
+ if(!j.actionLabels||!j.alternate)return '';
+ if(!validActionLabels(j.actionLabels.map(t=>t.trim())))return '请填写两种画面各自的动作文字。';
+ if(!offerVisitorActionLabels(o)||!v)return '当前画面不能保留这组动作文字与切换关系。';
+ const p=pg();
+ for(const [d,w] of actionLabelViews(p)){
+  if(scope==='device'?d!==dev:Object.hasOwn(o.variants?.[d]||{},'visitorToggle'))continue;
+  const problem=visitorActionLabelProblem(p,o,d,w,{id:o.id,rule:v});
+  if(problem)return problem;
+ }
+ return '';
+}
+function visitorActionLabelsControls(j){
+ const selected=j.actionLabels;
+ return '<label class="toggleStart"><input type="checkbox" data-visitor-action-labels '+(selected?'checked':'')+'> 为两种画面分别写动作文字</label>'+
+  (selected?'<label class="toggleStart visitorCloseChoice">初次画面中的按钮文字 <input type="text" maxlength="40" data-visitor-action-label="0" value="'+esc(selected[0])+'"></label>'+
+   '<label class="toggleStart visitorCloseChoice">切换后画面中的按钮文字 <input type="text" maxlength="40" data-visitor-action-label="1" value="'+esc(selected[1])+'"></label>'+
+   '<small class="hint">只改访客见到的按钮文字，原图层文字和位置不变。</small>':'')+
+  '<small class="hint" data-visitor-label-problem role="alert" hidden></small>';
+}
+function showVisitorActionLabelProblem(problem){
+ const note=$('[data-visitor-label-problem]');if(note){note.textContent=problem;note.hidden=!problem}else if(problem)notice(problem);
+}
+function visitorVisibilityUI(v,o,inObject=false){
  if(partEdit){const rule=compactMasterMember(o);return rule?compactMasterControls(o,rule):''}
  const common=scope==='all'&&o?.visitorToggle,linked=!!o?.part,projected=linked?linkedVisibilityRule(o,pg(),dev,width(dev)):null;
  const active=projected||common||v.visitorToggle,j=currentVisibilityDraft(o);
  if(v.motion||v.tapMotion||!active&&!j)return '';
- const note=visibilityScopeNote(o);
- if(!j||j.inkOnly){
+ const note=visibilityScopeNote(o),readOnly=sharedPlateActionReadOnly(o);
+ if(!j||j.inkOnly||readOnly){
   const labels=active.targets.filter(k=>k!==active.closer).map(k=>items().find(t=>t.id===k)).filter(Boolean).map(itemName);
   const can=canConfigureVisibility(o);
   const spots=new Map(sceneItems().map((t,i)=>[t.id,{o:t,key:i+1}]));
@@ -294,12 +380,14 @@ function visitorVisibilityUI(v,o){
   return div('toggleSettings',label(active.first?'两种画面交替':title+' · '+(active.initial==='shown'?'初次显示':'初次隐藏'))+
    ((!j&&!linked?plateTriggerOffer(o,active):'')||'<p class="hint">'+esc(safe||common&&!outside&&!o.parent?labels.join('、'):relation)+'</p>')+
    (linked&&safe?'<small class="hint">继承原版交互 · 只影响本实例</small>':'')+
+   (active.actionLabels?'<small class="hint">访客动作文字 · '+esc(active.actionLabels.join(' / '))+'</small>':'')+
    (active.expandedLabel?'<small class="hint">在原处收起 · '+esc(active.expandedLabel)+'</small>':active.closer?'<small class="hint">打开与收起分开 · '+esc(itemName(items().find(t=>t.id===active.closer)||{name:'收起图层'}))+'</small>':'')+
    (note?'<small class="hint">'+esc(note)+'</small>':'')+
-   (safe&&inkCanEdit(o,j?.inkSlot||inkSlot(o))?inkGrid(o,j?.stateInks||(inkSlot(o).rule.stateInks||{}),inkScope(j?.inkSlot||inkSlot(o))):'')+
-   (j?.inkOnly?inkOnlyActions(j):'')+
+   (readOnly?(inObject?'':sharedPlateActionScopeControl())+(safe?B('sharedPlateActionVisit','play','试已应用的两态','subaction','访客预览，未修改工程'):''):'')+
+   (!readOnly&&safe&&inkCanEdit(o,j?.inkSlot||inkSlot(o))?inkGrid(o,j?.stateInks||(inkSlot(o).rule.stateInks||{}),inkScope(j?.inkSlot||inkSlot(o))):'')+
+   (!readOnly&&j?.inkOnly?inkOnlyActions(j):'')+
    (!j&&can?B('visibilityEdit','',scope==='all'?(common?'编辑共用切换':'设为共用切换'):'编辑切换','outline'):'')+
-   (!j&&!linked&&canRemoveVisibility(o)?B('visibilityRemove','minus',scope==='all'?'移除共用切换':'移除切换'):''))
+   (!readOnly&&!j&&!linked&&canRemoveVisibility(o)?B('visibilityRemove','minus',scope==='all'?'移除共用切换':'移除切换'):''))
  }
  const choices=visibilityChoices(o),count=choices.filter(t=>j.targets.has(t.id)).length,first=choices.filter(t=>j.targets.has(t.id)&&j.first.has(t.id)).length;
  const submit=scope==='all'?'应用共用切换':'应用切换';
@@ -315,6 +403,7 @@ function visitorVisibilityUI(v,o){
   }).join(''):'<p class="hint">当前范围没有可切换的独立图层。</p>')+
   '</fieldset>'+(j.alternate?'<small class="hint" data-visitor-split-note'+(first>0&&first<count?' hidden':'')+'>两种画面都至少需要一个图层。</small>':
    '<label class="toggleStart">访客初次看到 <select data-visitor-initial><option value="shown" '+(j.initial==='shown'?'selected':'')+'>显示所选图层</option><option value="hidden" '+(j.initial==='hidden'?'selected':'')+'>隐藏所选图层</option></select></label>')+
+  (j.alternate&&offerVisitorActionLabels(o)?visitorActionLabelsControls(j):j.alternate&&doc.plateLayout?.page===pg().id&&scope!=='all'?'<small class="hint">手机图版使用共用切换。要编辑两种画面的动作文字，请先选「所有屏幕」。</small>':'')+
   (!j.alternate&&canChooseInk(o)?expandedLabelControls(j.expandedLabel,false,!!j.closer):'')+
   (!j.alternate&&!j.expandedLabel?'<label class="toggleStart visitorCloseChoice">另设收起按钮 <select data-visitor-closer><option value="">无 · 再点入口收起</option>'+choices.filter(t=>['text','rect','circle','image'].includes(t.kind)).map(t=>'<option value="'+esc(t.id)+'" '+(j.closer===t.id?'selected ':'')+(j.targets.has(t.id)?'disabled':'')+'>'+esc(itemName(t))+'</option>').join('')+'</select></label>':'')+
   (note?'<small class="hint">'+esc(note)+'</small>':'')+
@@ -335,12 +424,14 @@ function visibilityDraftRule(o,j){
   v.targets.push(j.closer);v.closer=j.closer;
  }
  if(j.expandedLabel&&!j.alternate&&canChooseInk(o)&&validExpandedLabel(j.expandedLabel))v.expandedLabel=j.expandedLabel;
+ if(j.alternate&&j.actionLabels){const texts=j.actionLabels.map(t=>t.trim());if(!validActionLabels(texts)||!offerVisitorActionLabels(o))return null;v.actionLabels=texts}
  if(validStateInks(j.stateInks))v.stateInks={...j.stateInks};
  return validVisitorVisibility(v)&&v.targets.every(k=>options.has(k))?v:null;
 }
 function tryVisibilityDraft(o,j){
  if(!visibilityDraftCanTry(o,j))return;
- const p=pg(),rule=visibilityDraftRule(o,j);if(!rule)return;
+ const p=pg(),rule=visibilityDraftRule(o,j),problem=visitorActionLabelsDraftProblem(o,j,rule);
+ if(problem){showVisitorActionLabelProblem(problem);return}if(!rule)return;
  if(groupMaskLabTouches([o.id,...rule.targets],p))return notice('裁切组内的目标不能试这项交互。原稿未改。');
  const trial={id:o.id,rule,draft:j,page:p,device:dev};
  composePage(p,dev);
@@ -350,10 +441,16 @@ function tryVisibilityDraft(o,j){
 function openVisibilityDraft(o){
  if(!canConfigureVisibility(o))return;
  const m=visibilityDestination(o)||resolved(o).visitorToggle;
- visibilityDraft={doc,page:pg(),dev,scope,id:o.id,targets:new Set((m?.targets||[]).filter(k=>k!==m?.closer)),closer:m?.closer||'',expandedLabel:m?.expandedLabel||'',initial:m?.initial||'shown',alternate:!!m?.first,first:new Set(m?.first||[]),stateInks:{...(m?.stateInks||{})},inkTargetEditable:canChooseInk(o)&&!!visibilityDestination(o)};
+ visibilityDraft={doc,page:pg(),dev,scope,id:o.id,targets:new Set((m?.targets||[]).filter(k=>k!==m?.closer)),closer:m?.closer||'',expandedLabel:m?.expandedLabel||'',actionLabels:m?.actionLabels?[...m.actionLabels]:null,initial:m?.initial||'shown',alternate:!!m?.first,first:new Set(m?.first||[]),stateInks:{...(m?.stateInks||{})},inkTargetEditable:canChooseInk(o)&&!!visibilityDestination(o)};
  render();$('[data-visitor-layer]')?.focus({preventScroll:true})
 }
 function visibilityInput(t){
+ if(t.matches('[data-visitor-action-labels],[data-visitor-action-label]')){
+  const o=one(),j=currentVisibilityDraft(o);if(!t.isConnected||!j?.alternate||!offerVisitorActionLabels(o))return true;
+  if(t.hasAttribute('data-visitor-action-labels')){j.actionLabels=t.checked?['','']:null;render();$('[data-visitor-action-labels]')?.focus({preventScroll:true})}
+  else if(j.actionLabels){j.actionLabels[Number(t.dataset.visitorActionLabel)]=t.value;showVisitorActionLabelProblem('')}
+  return true;
+ }
  if(t.matches('[data-visitor-compact-master],[data-visitor-expanded-master]')){
   const o=one(),base=compactMasterMember(o);if(!base||!t.isConnected)return true;
   const map=partEdit.compactLabels??=new Map(),check=t.hasAttribute('data-visitor-compact-master');
@@ -373,7 +470,7 @@ function visibilityInput(t){
  if(!t.matches('[data-visitor-layer],[data-visitor-initial],[data-visitor-alternate],[data-visitor-first],[data-visitor-closer]'))return false;
  const j=currentVisibilityDraft(one());if(!j||!t.isConnected)return true;
  if(t.hasAttribute('data-visitor-alternate')){
-  j.alternate=t.checked;if(j.alternate){j.closer='';j.expandedLabel=''}render();$('[data-visitor-alternate]')?.focus({preventScroll:true});return true
+  j.alternate=t.checked;if(j.alternate){j.closer='';j.expandedLabel=''}else j.actionLabels=null;render();$('[data-visitor-alternate]')?.focus({preventScroll:true});return true
  }
  if(t.hasAttribute('data-visitor-closer')){
   const v=t.value;if(v&&(j.targets.has(v)||!visibilityChoices(one()).some(q=>q.id===v&&['text','rect','circle','image'].includes(q.kind))))return true;
@@ -400,10 +497,22 @@ function visibilityWrite(o,v){
  else o.visitorToggle=v; // Shared baseline changes do not erase explicit per-device choices.
 }
 function visibilityCommand(a){
- if(!['visibilityEdit','visibilityCancel','visibilityApply','visibilityRemove','visibilityPreview'].includes(a))return false;
- const o=one(),j=currentVisibilityDraft(o);
- if(a==='visibilityEdit'){openVisibilityDraft(o);return true}
+ if(!['visibilityEdit','visibilityCancel','visibilityApply','visibilityRemove','visibilityPreview','sharedPlateActionScope','sharedPlateActionVisit'].includes(a))return false;
+ const o=one(),j=currentVisibilityDraft(o),readOnly=sharedPlateActionReadOnly(o);
  if(a==='visibilityCancel'){visibilityDraft=null;render();(j?.inkOnly?inkButton(j.inkKey):$('[data-a="visibilityEdit"],[data-a="motionOn"]'))?.focus({preventScroll:true});return true}
+ if(a==='sharedPlateActionScope'||a==='sharedPlateActionVisit'){
+  if(!readOnly||!tapEditing(o)||currentColumnTrial())return true;
+  if(a==='sharedPlateActionScope'){
+   const button=$('.top [data-a="scope"]');button?.focus({preventScroll:true});button?.click();return true;
+  }
+  const p=pg();composePage(p,dev);
+  if(!tapPlan(p,dev).visibility.sources.has(o.id))return true;
+  beginVisitor(p);
+  if(visitorOrigin){visitorOrigin.sharedPlateActionReturn=o.id;$('.previewShell [data-a="exitPreview"]')?.focus({preventScroll:true})}
+  return true;
+ }
+ if(readOnly)return true;
+ if(a==='visibilityEdit'){openVisibilityDraft(o);return true}
  if(!o||o.part||!tapEditing(o)||separateBoards())return true;
  if(a==='visibilityRemove'){if(visibilityDestination(o))change(()=>visibilityWrite(o,null));return true}
  if(!j||!canConfigureVisibility(o))return true;
@@ -415,7 +524,8 @@ function visibilityCommand(a){
   if(!sameField(slot.rule,v))change(()=>{if(slot.device===null)o.visitorToggle=v;else o.variants[slot.device].visitorToggle=v});else render();
   inkButton(key)?.focus({preventScroll:true});return true
  }
- const v=visibilityDraftRule(o,j);if(!v)return true;
+ const v=visibilityDraftRule(o,j),problem=visitorActionLabelsDraftProblem(o,j,v);
+ if(problem){showVisitorActionLabelProblem(problem);return true}if(!v)return true;
  visibilityDraft=null;if(!sameField(visibilityDestination(o),v))change(()=>visibilityWrite(o,v));else render();
  $('[data-a="visibilityEdit"]')?.focus({preventScroll:true});return true
 }

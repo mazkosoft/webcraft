@@ -487,7 +487,7 @@ function commitMasterPress(key,colors){
 const motionLabel=(t,input)=>div('motionField','<small>'+t+'</small>'+input);
 const nativePageLinkButton=v=>B('link','link-2',v.link==null?'链接到页面':esc(doc.pages[v.link]?.name),'outline');
 function motionUI(v,linkInObject=false){
- const m=v.motion,tap=v.tapMotion,source=one(),toggle=visitorVisibilityUI(v,source),permitted=tapEditing(source)&&tapSourceSafe(source,v);
+ const m=v.motion,tap=v.tapMotion,source=one(),toggle=visitorVisibilityUI(v,source,linkInObject),permitted=tapEditing(source)&&tapSourceSafe(source,v);
  const choices=[['hover','悬停'],['pressed','按下'],['focus','键盘聚焦'],...(permitted||tap?[['click','点按后带动一层']]:[])];
  let control='';
  if(toggle)control=toggle;

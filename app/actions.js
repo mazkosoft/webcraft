@@ -844,18 +844,20 @@ document.addEventListener('click',async e=>{
  case 'joinPhoto':return joinPhoto(el);
  case 'unlinkPhoto':return leavePhotoLink();
  case 'replaceSharedPhoto':{
-  const o=one(),group=photoLinkOf(o);
+  const o=one(),group=photoLinkOf(o),key=photoAssetKey(o);
+  if(key){if(!boundPhotoEditable(o))return;sourceId={boundPhoto:key,o,owner:doc,page:pg(),revision:rev};return $('#picture').click()}
   if(!group||!photoEditAllowed(o)||!photoGroupWritable(group))return;
   sourceId={group,o,owner:doc,page:pg(),revision:rev};
   return $('#picture').click()
  }
  case 'swapSharedPhoto':return swapSharedPhoto(one(),imageShelf()[k]?.src);
  case 'swapAsset':{const photo=imageShelf()[k];return replaceHere(one(),photo.src,photo.label)}
- case 'swapOrigin':{const o=one(),part=doc.parts?.[o?.part],photo=imageShelf()[k];if(part&&!o.locked&&photo?.src&&!part.source.svgCompound&&part.source.source!==photo.src)change(()=>{rememberSource(part.source.source,part.name);part.source.source=photo.src});return}
+ case 'swapOrigin':{const o=one(),part=doc.parts?.[o?.part],photo=imageShelf()[k];if(part&&!o.locked&&photo?.src&&!part.source.svgCompound&&!part.source.photoAssetRef&&part.source.source!==photo.src)change(()=>{rememberSource(part.source.source,part.name);part.source.source=photo.src});return}
  case 'centerCrop':return change(()=>{write(one(),'focus',50);write(one(),'focusY',50)});
  case 'resetFit':{const image=$('#board .selected img');if(image?.naturalWidth)return change(()=>write(one(),'h',round(resolved(one()).w*image.naturalHeight/image.naturalWidth)));return}
  case 'replace':{
   const o=one();
+  if(photoAssetRecord(o))return notice('这处使用部件的共用原图。各处可分别取景，换图请用「换共用图」。');
   if(photoLinkOf(o))return notice('请选「换共用图」，或先解除图片关联。');
   if(hasSvgCompound(o)||linkedVectorModel(o))return notice('要替换此矢量，请置入新图片并明确移除旧对象。');
   sourceId=!bench&&!partEdit&&!master&&orderedUnitLocalPicture(doc,pg(),o)?
@@ -1869,7 +1871,8 @@ function photoLocked(o,page){
  return false
 }
 function photoPeerMenu(el){
- const target=one();if(!photoEditAllowed(target))return;
+ const target=one(),key=photoAssetKey(target);if(key&&boundPhotoEditable(target)){const uses=photoAssetUses(key);popup(el,'<h4>共用原图 · '+uses.length+' 处</h4>'+uses.map(({page,o})=>'<div class="photoUsage">'+esc(page.name)+' · '+esc(itemName(o))+(o===target?'（此处）':'')+'</div>').join(''),true);return}
+ if(!photoEditAllowed(target))return;
  const group=photoLinkOf(target);
  let html='';
  if(group){
@@ -1983,7 +1986,25 @@ function leavePhotoLink(){
  change(()=>forgetPhotoLinks(pg(),new Set([o.id])));
  notice('已解除图片关联 · 此处画面保留')
 }
+function boundPhotoEditable(o){
+ return !!o&&one()===o&&pg().layers.includes(o)&&!bench&&!partEdit&&!master&&!preview&&!compare&&!photoLocked(o,pg())&&!!photoAssetRecord(o);
+}
+async function swapBoundPhoto(o,source){
+ if(!boundPhotoEditable(o))return;
+ source=bundled[source]||source;
+ const key=photoAssetKey(o),record=photoAssetRecord(o),owner=doc,page=pg(),revision=rev;
+ if(!source||source===record.source)return;
+ if(treeTargetRaster({source})?.mime!=='image/png')return notice('部件共用原图目前只支持静态 PNG，未替换。');
+ if(photoAssetUses(key).some(({page,o})=>photoLocked(o,page)))return notice('有共用图被锁定，未替换。');
+ const extra=source.length+128;
+ if(new Blob([JSON.stringify(owner)]).size+extra>80000000)return notice('换图后工程会超过 80 MB，未替换。');
+ try{await decodePhotoSource(source)}catch{return notice('无法读取这张 PNG，原图未改。')}
+ if(doc!==owner||pg()!==page||rev!==revision||!boundPhotoEditable(o)||photoAssetRecord(o)!==record)return;
+ change(()=>{rememberSource(record.source,record.name);record.source=source});
+ notice('已替换共用原图，各处取景不变。');
+}
 async function swapSharedPhoto(o,source){
+ if(photoAssetRecord(o))return swapBoundPhoto(o,source);
  const group=photoLinkOf(o);
  if(!photoEditAllowed(o)||!photoGroupWritable(group)||!source)return;
  if(!isPhotoSource(source))return notice('共用图片只支持 PNG、JPEG、WebP 或 GIF。');
@@ -1999,6 +2020,7 @@ async function swapSharedPhoto(o,source){
 }
 function replaceHere(o,source,name){
  if(!o||o.locked||!source||o.kind!=='image'||master)return;
+ if(photoAssetRecord(o))return notice('此处与部件共用原图。请使用「换共用图」，或用 Alt 独立置入。');
  if(photoLinkOf(o))return notice('请从图片素材菜单替换共用图，或先解除此处关联。');
  if(source===resolved(o).source)return;
  change(()=>{rememberSource(resolved(o).source,itemName(o));write(o,'source',source);if(!o.part)o.name=name||o.name;sel=[o.id]})
@@ -2006,7 +2028,8 @@ function replaceHere(o,source,name){
 function assetMenu(el,k){
  const o=one(),part=o?.part&&doc.parts?.[o.part];
  popup(el,(o?.kind==='image'&&!o.locked&&!master&&sel.length===1?
- (photoLinkOf(o)?menu('swapSharedPhoto:'+k,'link-2','替换共用图 · '+photoLinkOf(o).length+' 处'):
+ (photoAssetRecord(o)?menu('swapSharedPhoto:'+k,'link-2','换共用原图'):
+  photoLinkOf(o)?menu('swapSharedPhoto:'+k,'link-2','替换共用图 · '+photoLinkOf(o).length+' 处'):
    menu('swapAsset:'+k,'refresh-ccw',part?'只换此处图片':'替换选中图片')+(part?menu('swapOrigin:'+k,'link-2','替换共用原图'):''))+'<hr>':'')+
  menu('asset:'+k,'plus','置入独立副本'))
 }
@@ -2236,7 +2259,7 @@ document.addEventListener('dragover',e=>{
  if(hit!==$('.dropImage')){$('.dropImage')?.classList.remove('dropImage');hit?.classList.add('dropImage')}
  let tag=$('.dropTag');
  if(!tag){tag=document.createElement('div');tag.className='dropTag';app.appendChild(tag)}
- tag.textContent=o?(photoLinkOf(o)?'共用图片 · 松开选择操作':'替换此处 · Alt 另放'):'置入副本'+edgeHint;
+ tag.textContent=o?((photoLinkOf(o)||photoAssetRecord(o))?'共用图片 · 松开选择操作':'替换此处 · Alt 另放'):'置入副本'+edgeHint;
  let x=e.clientX+14,y=e.clientY+16;
  tag.style.whiteSpace=edgeHint?'nowrap':'';
  if(edgeHint){
@@ -2255,7 +2278,7 @@ document.addEventListener('drop',e=>{
  if(dragPhoto){
   const photo=dragPhoto;dragPhoto=null;stopShelfDropOutline();clearDrop();const board=e.target.closest('#board');if(!board)return;
   const o=e.altKey?null:assetTarget(e.target);
-  if(o&&photoLinkOf(o)){
+  if(o&&(photoLinkOf(o)||photoAssetRecord(o))){
    const index=imageShelf().findIndex(a=>a.src===photo.src);if(index<0)return;
    sel=[o.id];special='';render();const button=$('[data-a=photoPeers]');
    if(button)assetMenu(button,index);return
@@ -2295,6 +2318,7 @@ document.addEventListener('keydown',e=>{
   const repair=treeLinkFixContext()&&pop.querySelector('[data-a^="to:"]');dismiss();
   if(repair)$('#right [data-a="link"]')?.focus({preventScroll:true});
   return}
+ if(e.key==='Escape'&&workShellInteractionEscape(e))return;
  if(e.key==='Escape'&&activeOuterOrderDraft()){e.preventDefault();clearOuterOrderDraft();return}
  if(e.key==='Escape'&&cancelEditorialSetup()){e.preventDefault();return}
  if(e.key==='Escape'&&(currentTreeArrangement(one())||heldTreeArrangement(one()))){e.preventDefault();cancelTreeArrangement();return}
@@ -2395,12 +2419,13 @@ async function loadPicture(f){
  if(!rasterArtwork(f))return notice(pending?.orderedLocal?'请选择 12 MB 内的本地静态 PNG、JPEG 或 WebP，原图未改。':'请选择 12 MB 内的 PNG、JPEG、GIF 或 WebP');
  let url;try{url=await readRasterArtwork(f)}catch(err){return notice(err.message)}
  if(pending?.orderedLocal)return replaceOrderedUnitLocalPicture(pending,url);
+ if(pending?.boundPhoto){if(doc!==pending.owner||pg()!==pending.page||rev!==pending.revision||one()!==pending.o||photoAssetKey(pending.o)!==pending.boundPhoto)return notice('编辑对象已变化，未换图。');return swapBoundPhoto(pending.o,url)}
  if(pending?.group){
   const {owner,page,revision,group,o}=pending;
   if(doc!==owner||pg()!==page||rev!==revision||one()!==o||photoLinkOf(o)!==group)return notice('编辑对象已变化，没有替换共用图片。');
   return swapSharedPhoto(o,url)
  }
- if(pending.startsWith('part-')){const key=pending.slice(5);if(doc.parts[key]?.source?.svgCompound)return notice('保留可编辑矢量原版，未替换。');change(()=>{const part=doc.parts[key];rememberSource(part.source.source,part.name);part.source.source=url});return}
+ if(pending.startsWith('part-')){const key=pending.slice(5);if(doc.parts[key]?.source?.photoAssetRef)return notice('请在普通页面使用「换共用图」。');if(doc.parts[key]?.source?.svgCompound)return notice('保留可编辑矢量原版，未替换。');change(()=>{const part=doc.parts[key];rememberSource(part.source.source,part.name);part.source.source=url});return}
  if(pending){const o=items().find(o=>o.id===pending);if(o&&onStaticBoard(o)&&!hasSvgCompound(o)&&!photoLinkOf(o))change(()=>{rememberSource(resolved(o).source,itemName(o));write(o,'source',url);if(!o.part)o.name=f.name})}
  else insertPhoto(url,f.name)
 }
@@ -2411,6 +2436,7 @@ const titleSafe=()=>doc.name.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').slice(0,70)||
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
 function needsStructureVersion(p=doc){return Array.isArray(p?.structureOriginals)&&p.structureOriginals.length>0}
 function downloadPortablePhotoCopy(){
+ if(hasPhotoSourceParts(doc))return notice('此部件需要保留共用原图。请下载完整工程，旧版请打开保留的原稿。');
  if(!hasPhotoLinks(doc)||bench||partEdit)return;
  let copy;
  try{
@@ -2422,7 +2448,7 @@ function downloadPortablePhotoCopy(){
  modal.close();download(new Blob([JSON.stringify(copy)],{type:'application/json'}),titleSafe()+' - 图片已独立.wcp.json');
  notice('已下载可编辑副本 · 不保留图片关联，当前工程不变')
 }
-function backup(){if(hasProtectedVisualSchema(doc))try{validate(doc)}catch(e){return notice(e.message,6500)};modal.close();download(new Blob([JSON.stringify(doc)],{type:'application/json'}),titleSafe()+(plateSeparateOrderedBase(doc)?' - 两态手机图版与分页面阅读（需新版）':plateSeparatePathMaskBase(doc)?' - 手机图版与分页面蒙版（需新版）':plateTwoStateRule(doc.plateLayout)?' - 两态手机图版（需新版）':hasV1LayoutSchema(doc)?' - 响应排版（需新版）':hasResponsiveSideWindows(doc)?' - 侧栏三窗口（需新版）':hasOrdinaryGallery(doc)?' - 作品卡（需新版）':hasEditorialPairGutters(doc)?' - 图文与窄屏留白（需新版）':hasEditorialPairSchema(doc)?' - 图文两块（需新版）':hasResponsiveTree(doc)?' - 两层随排版（需新版）':hasResponsiveColumnSchema(doc)?' - 随排版（需新版）':hasNestedClipSchema(doc)?nestedCropHasChildAppearance(doc)?' - 外层裁切与裁后内阴影（需新版）':hasGroupInnerShadowSchema(doc)?' - 外层组与裁后内阴影（需新版）':' - 外层组（需新版）':hasGlyphStrokeSchema(doc)?' - 字形内外描边（需新版）':hasGroupInnerShadowSchema(doc)?' - 裁后内阴影（需新版）':hasGroupShadowSchema(doc)?' - 组外阴影（需新版）':hasGroupMemberStateSchema(doc)?' - 蒙版成员显隐与锁定（需新版）':hasContourStrokeSchema(doc)?' - 轮廓描边（需新版）':hasGroupMaskSchema(doc)?' - 组路径蒙版（需新版）':'')+(hasPhotoLinks(doc)?' - 共用图片（需新版）':'')+(needsStructureVersion()?' - 结构原版（需新版）':'')+(phonePlacementDocument(doc)?' - 仅手机部件（需新版）':hasPaperViewportSchema(doc)?' - 固定视窗背景（需新版）':hasFigureSlotSchema(doc)?' - 本地图件位（需新版）':hasBodyInsetSchema(doc)?' - 正文上内距（需新版）':hasMeasuredFlowSchema(doc)?' - 正文竖排（需新版）':hasFrameAxisSchema(doc)?' - 横纵布局（需新版）':doc.schema===sharedLayoutsSchema?' - 原生公共版式（需新版）':doc.schema===stackGapSchema?' - 端别项间距（需新版）':hasLinkedVectorParts(doc)?' - 关联可编辑矢量（需新版）':hasCompoundSvgSchema(doc)?' - 可编辑矢量（需新版）':doc.schema===svgImageSchema?' - 完整 SVG（需新版）':doc.schema===devicePathSchema?' - 端别路径（需新版）':'')+'.wcp.json');notice('已请求下载可编辑工程副本')}
+function backup(){if(hasProtectedVisualSchema(doc))try{validate(doc)}catch(e){return notice(e.message,6500)};modal.close();download(new Blob([JSON.stringify(doc)],{type:'application/json'}),titleSafe()+(plateSeparateOrderedBase(doc)?' - 两态手机图版与分页面阅读（需新版）':plateSeparatePathMaskBase(doc)?' - 手机图版与分页面蒙版（需新版）':plateTwoStateRule(doc.plateLayout)?' - 两态手机图版（需新版）':hasV1LayoutSchema(doc)?' - 响应排版（需新版）':hasResponsiveSideWindows(doc)?' - 侧栏三窗口（需新版）':hasOrdinaryGallery(doc)?' - 作品卡（需新版）':hasEditorialPairGutters(doc)?' - 图文与窄屏留白（需新版）':hasEditorialPairSchema(doc)?' - 图文两块（需新版）':hasResponsiveTree(doc)?' - 两层随排版（需新版）':hasResponsiveColumnSchema(doc)?' - 随排版（需新版）':hasNestedClipSchema(doc)?nestedCropHasChildAppearance(doc)?' - 外层裁切与裁后内阴影（需新版）':hasGroupInnerShadowSchema(doc)?' - 外层组与裁后内阴影（需新版）':' - 外层组（需新版）':hasGlyphStrokeSchema(doc)?' - 字形内外描边（需新版）':hasGroupInnerShadowSchema(doc)?' - 裁后内阴影（需新版）':hasGroupShadowSchema(doc)?' - 组外阴影（需新版）':hasGroupMemberStateSchema(doc)?' - 蒙版成员显隐与锁定（需新版）':hasContourStrokeSchema(doc)?' - 轮廓描边（需新版）':hasGroupMaskSchema(doc)?' - 组路径蒙版（需新版）':'')+(hasPhotoSourceParts(doc)?' - 部件共用原图（需新版）':hasPhotoLinks(doc)?' - 共用图片（需新版）':'')+(needsStructureVersion()?' - 结构原版（需新版）':'')+(phonePlacementDocument(doc)?' - 仅手机部件（需新版）':hasPaperViewportSchema(doc)?' - 固定视窗背景（需新版）':hasFigureSlotSchema(doc)?' - 本地图件位（需新版）':hasBodyInsetSchema(doc)?' - 正文上内距（需新版）':hasMeasuredFlowSchema(doc)?' - 正文竖排（需新版）':hasFrameAxisSchema(doc)?' - 横纵布局（需新版）':doc.schema===sharedLayoutsSchema?' - 原生公共版式（需新版）':doc.schema===stackGapSchema?' - 端别项间距（需新版）':hasLinkedVectorParts(doc)?' - 关联可编辑矢量（需新版）':hasCompoundSvgSchema(doc)?' - 可编辑矢量（需新版）':doc.schema===svgImageSchema?' - 完整 SVG（需新版）':doc.schema===devicePathSchema?' - 端别路径（需新版）':'')+'.wcp.json');notice('已请求下载可编辑工程副本')}
 function validate(p){
  if(p?.customOutputPaused!=null&&typeof p.customOutputPaused!=='boolean')throw Error('自定义版式的导出状态无效');
  if(p?.sitePaper!=null&&!validPaperModes(p.sitePaper))throw Error('网站背景模式无效');
@@ -2519,7 +2545,7 @@ function validate(p){
    compoundSlots.add(o)
   }
  }
- const pressHosts=nativePressHosts(p),glyphSlots=glyphStrokeSlots(p);
+ const pressHosts=nativePressHosts(p),glyphSlots=glyphStrokeSlots(p),photoPartSlots=validatePhotoSourceParts(p);
  const keyOk=s=>/^[a-z0-9-]{1,80}$/i.test(s)&&!['prototype','constructor'].includes(s);
  const check=(o,owner)=>{for(const [k,v] of Object.entries(o)){
  if(k==='phonePart'&&(!p.pages.some(q=>q.layers.includes(o))||v!==true||!phonePlacementDocument(p)))throw Error('仅手机标记位置无效');
@@ -2546,6 +2572,7 @@ function validate(p){
  if(k==='maskArea'&&(!v||typeof v!=='object'||Object.entries(v).some(([a,n])=>!['x','y','w','h','stop'].includes(a)||!Number.isFinite(n))))throw Error('蒙版范围无效');
  if(k==='link'&&v!==null&&(!Number.isInteger(v)||!p.pages[v]))throw Error('页面链接无效');
  if(['id','part','parent','style'].includes(k)&&v!=null&&!keyOk(v))throw Error('样式无效');
+ if(k==='photoAssetRef'&&!photoPartSlots.has(o))throw Error('共用原图引用只能存在于获准的原生图片或部件。');
  if(k==='source'&&typeof v==='string'){
   if(staticSvgImage.is(v)){if(!svgImageCapable(p))throw Error('SVG 图片必须使用完整 SVG 工程格式');staticSvgImage.verify(v)}
   else if(!/^(paper|signal|data:image\/(jpeg|png|webp|gif);base64,[a-z0-9+/=]+)$/i.test(v))throw Error('图片无效');
@@ -2555,7 +2582,7 @@ function validate(p){
  }};
  check(p);validateGroupAssets(p);validateFigureSlots(p,keyOk);if(p.retained&&(!Array.isArray(p.retained)||p.retained.some(a=>!a||typeof a.source!=='string')))throw Error('素材数据无效');if(!Number.isFinite(p.width)||p.width<320||p.width>3840||!Number.isFinite(p.height)||p.height<200||p.height>7000)throw Error('页面尺寸无效');
  for(const [k,s] of Object.entries(p.styles))if(!keyOk(k)||!s.values||Object.keys(s.values).some(v=>!sty.includes(v)))throw Error('样式无效');
- for(const page of p.pages){if(page.referenceGuides!=null&&!validReferenceGuides(page.referenceGuides))throw Error('参考线数据无效');if(page.paperLayout!=null&&!validPaperLayout(page.paperLayout))throw Error('页面背景构图无效');if(page.paper!=null&&!validPaperModes(page.paper))throw Error('页面背景模式无效');if(page.surface!=null&&!validPaper(page.surface))throw Error('页面背景无效');if(!Array.isArray(page.layers)||!/^#[0-9a-f]{6}$/i.test(page.bg))throw Error('页面数据错误');if(!validVirtualMembership(page,keyOk))throw Error('普通组数据无效');for(let o of page.layers)if(!keyOk(o.id)||!Object.hasOwn(names,o.kind)||o.kind==='image'&&!o.source&&!linkedVectors.images.has(o)||o.kind==='text'&&typeof o.text!=='string')throw Error('图层无效')}
+ for(const page of p.pages){if(page.referenceGuides!=null&&!validReferenceGuides(page.referenceGuides))throw Error('参考线数据无效');if(page.paperLayout!=null&&!validPaperLayout(page.paperLayout))throw Error('页面背景构图无效');if(page.paper!=null&&!validPaperModes(page.paper))throw Error('页面背景模式无效');if(page.surface!=null&&!validPaper(page.surface))throw Error('页面背景无效');if(!Array.isArray(page.layers)||!/^#[0-9a-f]{6}$/i.test(page.bg))throw Error('页面数据错误');if(!validVirtualMembership(page,keyOk))throw Error('普通组数据无效');for(let o of page.layers)if(!keyOk(o.id)||!Object.hasOwn(names,o.kind)||o.kind==='image'&&!o.source&&!photoAssetRecord(o,p)&&!linkedVectors.images.has(o)||o.kind==='text'&&typeof o.text!=='string')throw Error('图层无效')}
  validatePhotoLinks(p);groupStructure.validateOriginals(p,keyOk);groupMaskLabValidateProject(p,keyOk);groupShadowValidateProject(p,keyOk);validateGroupInnerShadowProject(p,keyOk);validateNestedClipProject(p);v1AssertStandardFits(p);
  return p
 }
@@ -2615,7 +2642,7 @@ const staticFiles=(()=>{
    continue
   }
  const views=websiteScenes(p);
-  let content='',rules=css,hasTap=false,hasInk=false,hasDismiss=false,hasCompact=false,hasNativePress=false,hasGroupMask=false;
+  let content='',rules=css,hasTap=false,hasInk=false,hasDismiss=false,hasCompact=false,hasNativePress=false,hasGroupMask=false,hasActionLabels=false;
  for(const {d,max,key,w} of views){
   contourStrokeWebsiteCheck(p,d,w);
   composePage(p,d,undefined,w);const paper=';background:'+pageBackground(p,source=>placeImage({source}),d,width(d),'vw');
@@ -2632,6 +2659,7 @@ const staticFiles=(()=>{
  if(html.startsWith('<div data-wc-native-press-fill '))hasNativePress=true;
  if(html.includes(' data-wc-visibility-close='))hasDismiss=true;
  if(html.includes(' data-wc-compact '))hasCompact=true;
+if(taps.visibility.sources.get(o.id)?.actionLabels)hasActionLabels=true;
  if(o.kind==='image')html=html.replace('src="'+asset(a.source)+'"','src="'+placeImage(a)+'"');
  if(a.link!=null)html=html.replace(/data-jump="[0-9]+" role="link" tabindex="0"/,'').replace(/^<div /,'<a href="'+pageName(a.link)+'" ').replace(/<\/div>$/,'</a>');
  return twoPlate?platePhoneStyleHTML(html):responsiveUnits(html,d,'vw')
@@ -2641,12 +2669,13 @@ const staticFiles=(()=>{
  const rule='main.web[class]{display:none}main.web.view'+key+'{display:block}';
  rules+=Number.isFinite(max)?'@media(max-width:'+max+'px){'+rule+'}':rule
  }
- files[pageName(index)]=str('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(p.name)+' · '+esc(doc.name)+'</title><style>'+(hasInk?visitorInkCss:'')+(hasDismiss?visitorDismissCss:'')+(hasCompact?visitorCompactCss:'')+(hasNativePress?nativePressCSS:'')+rules+(hasGroupMask?groupMaskLabWebsiteWhitespace:'')+(flow?(flow.picture?pairCSS:treeWebsiteCSS):'')+tapFocusCss+visibilityCss+'</style>'+content+(hasTap?'<script>('+mountTapMotion.toString()+')(document,true,('+waveVisibility.toString()+'))</script>':'')+'</html>')
+ files[pageName(index)]=str('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(p.name)+' · '+esc(doc.name)+'</title><style>'+(hasInk?visitorInkCss:'')+(hasDismiss?visitorDismissCss:'')+(hasCompact?visitorCompactCss:'')+(hasNativePress?nativePressCSS:'')+rules+(hasGroupMask?groupMaskLabWebsiteWhitespace:'')+(flow?(flow.picture?pairCSS:treeWebsiteCSS):'')+tapFocusCss+visibilityCss+'</style>'+content+(hasTap?'<script>('+mountTapMotion.toString()+')(document,true,('+visibilityRuntimeSource(hasActionLabels)+'))</script>':'')+'</html>')
  }
  return files
  }
  return function staticFiles(project=doc){
   if(project!==doc)throw Error('当前工程已切换，请重新检查再导出。');
+  const labelProblem=visitorActionLabelsOutputProblem();if(labelProblem)throw Error(labelProblem);
   if(hasV1LayoutSchema(project))return v1NativeSiteFiles(project,carried=>emitNativeSiteFiles(null,null,carried));
   if(treeSideProtectedOutput(project)){
    const verdict=treeSideLocalZipReport(project);

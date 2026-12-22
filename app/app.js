@@ -23,8 +23,8 @@ function object(o,d,live=false,lessonButton='',recordVisit=false,pathModels=null
  if(!onStaticBoard(o,d))return '';
  const author=live&&!mirror;
  if(!live&&pathModels?.has(o.id))return '';
- const compact=!live&&taps?.visibility.sources.get(o.id)?.compact;
- const v=sharedFillColorPaint(o,basicColorPaint(effectColorPaint(gradientRender(vectorLayer(studioPreview(resolved(o,d,actualWidth),d,author),d,author),d,author),d,author),d,author),d,author),active=author&&sel.includes(o.id),body=v.kind==='image'?`<img alt="${esc(itemName(o))}" draggable="false" style="object-fit:${v.fit};object-position:${v.focus??50}% ${v.focusY??50}%" src="${asset(v.source)}">`:compact?'<span data-wc-collapsed-text>'+esc(v.text)+'</span><span data-wc-expanded-text>'+esc(compact)+'</span>':esc(v.text);
+ const compact=!live&&taps?.visibility.sources.get(o.id)?.compact,actionLabels=!live&&taps?.visibility.sources.get(o.id)?.actionLabels;
+ const v=sharedFillColorPaint(o,basicColorPaint(effectColorPaint(gradientRender(vectorLayer(studioPreview(resolved(o,d,actualWidth),d,author),d,author),d,author),d,author),d,author),d,author),active=author&&sel.includes(o.id),body=v.kind==='image'?`<img alt="${esc(itemName(o))}" draggable="false" style="object-fit:${v.fit};object-position:${v.focus??50}% ${v.focusY??50}%" src="${asset(v.source)}">`:compact?'<span data-wc-collapsed-text>'+esc(v.text)+'</span><span data-wc-expanded-text>'+esc(compact)+'</span>':actionLabels?'<span data-wc-action-label-text>'+esc(actionLabels[0])+'</span>':esc(v.text);
  const looks=live&&pathModels?.has(o.id)?{style:'',body:pathMarkup(v,'none','#c9cfce',1,'round','round','4 4')}:renderLooks(v,body,pathModels?.get(v.clipPathRef?.id));if(!live&&v.hitOwner)looks.style+='pointer-events:none;';if(v.paragraph)looks.style+=wrapStyle;if(!pathModels?.has(o.id)&&!groupMaskGuide)looks.body+=contourStrokeMarkup(v,d,live);
  const linked=!live&&v.link!=null,structure=live&&v.contentFrame&&v.color==='transparent'&&!v.stroke&&!v.shadow&&!paintList(v).some(l=>l.enabled);
  const trigger=!live&&taps?.triggers.has(o.id),toggle=!live&&taps?.visibility.sources.has(o.id),closer=!live&&taps?.visibility.targets.get(o.id)?.closer,attrs=!live?tapAttributes(o,taps)+visibilityAttrs(o,viewId,taps?.visibility):'';
@@ -34,7 +34,7 @@ function object(o,d,live=false,lessonButton='',recordVisit=false,pathModels=null
  if(press)looks.style+='--wc-native-press-fill:'+press+';';
  if(live&&d===dev&&active&&nativePressDraft?.id===o.id&&nativePressDraft.active()&&plainNativePress(v))looks.style+='background-color:'+nativePressDraft.hex+';';
  if(live&&active&&d===dev&&sel.length===1){const j=currentVisibilityDraft(o),c=currentInk(j,o);if(c)looks.style+='color:'+c+';'}
- const extras=linked?'data-jump="'+v.link+'" role="link" tabindex="0"'+(v.visitorName?' aria-label="'+esc(v.visitorName)+'"':''):(closer||toggle)?'role="button" tabindex="0"'+(compact?'':' aria-label="'+esc((closer||taps?.visibility.sources.get(o.id)?.closer?'':'切换显示 · ')+itemName(v))+'"'):trigger?'role="button" tabindex="0" aria-label="'+esc('播放掠光 · '+itemName(v))+'"':!live&&v.hitOwner?'aria-hidden="true"':!live&&v.motion&&!v.tapMotion?'tabindex="0"':'';
+ const extras=linked?'data-jump="'+v.link+'" role="link" tabindex="0"'+(v.visitorName?' aria-label="'+esc(v.visitorName)+'"':''):(closer||toggle)?'role="button" tabindex="0"'+(compact||actionLabels?'':' aria-label="'+esc((closer||taps?.visibility.sources.get(o.id)?.closer?'':'切换显示 · ')+itemName(v))+'"'):trigger?'role="button" tabindex="0" aria-label="'+esc('播放掠光 · '+itemName(v))+'"':!live&&v.hitOwner?'aria-hidden="true"':!live&&v.motion&&!v.tapMotion?'tabindex="0"':'';
  return '<div '+(press?'data-wc-native-press-fill ':'')+(ink?.attrs||'')+attrs+extras+(linked&&recordVisit?' data-visit-object="'+esc(o.id)+'"':'')+(recordVisit&&!live&&v.kind==='text'?' data-visit-text="'+esc(o.id)+'"':'')+(linked&&o.id===lessonButton?' data-lesson-link="'+esc(o.id)+'"':'')+' class="object '+motionClass(v)+' '+v.kind+' '+(structure?'structureCue ':'')+(live&&pathModels?.has(o.id)?'maskGuideOnly ':'')+(groupMaskGuide?'wcGroupMaskGuide ':'')+(active?'selected':'')+' '+(v.locked?'locked':'')+'" style="'+esc(styleOf(v)+looks.style+(paintIndex==null?'':'z-index:'+paintIndex+';'))+'" '+(live?(mirror?'data-mirror':'data-obj')+'="'+o.id+'"':'')+'>'+looks.body+'</div>'
 }
 function pageArt(p,d,live=false,lessonButton='',recordVisit=false,w=width(d),trial=null){const masks=pagePathModels(p,d,w,live),taps=!live?tapPlan(p,d,w,trial):null;const plans=groupMaskLabProjection(p,d,w,live);if(plans)return groupMaskLabArt(p,d,live,lessonButton,recordVisit,w,masks,taps,plans);const scene=boardScene(p,d,w);
@@ -337,14 +337,14 @@ function batchSizePanel(rail){
 }
 const taskGeometryOpen=new Set();
 function pictureInspector(o,v,task=false,raster=false){
- const eligible=photoEditAllowed(o),linked=eligible&&photoLinkOf(o);
- const relation=eligible?B('photoPeers','link-2',linked?'共用图片 · '+linked.length+' 处':'共用图片…',
+ const bound=photoAssetRecord(o),boundHere=bound&&boundPhotoEditable(o),eligible=photoEditAllowed(o),linked=eligible&&photoLinkOf(o);
+ const relation=boundHere?B('photoPeers','link-2','共用原图 · '+photoAssetUses(photoAssetKey(o)).length+' 处','subaction photoRelation','查看同一张原图的使用位置','aria-haspopup="true"'):eligible?B('photoPeers','link-2',linked?'共用图片 · '+linked.length+' 处':'共用图片…',
   'subaction photoRelation',linked?'查看共用此图的位置，或解除此处关联':'与工程中的另一张图片共用素材，构图分别保留','aria-haspopup="true"'):'';
- const replace=linkedVectorModel(o)||vectorMasterRole(o)?'':linked?B('replaceSharedPhoto','refresh-ccw','换共用图','subaction','替换 '+linked.length+' 处图片 · 所有屏幕，保留各自构图'):
+ const replace=bound?boundHere?B('replaceSharedPhoto','refresh-ccw','换共用图','subaction','各处换同一原图，各自取景不变'):'':linkedVectorModel(o)||vectorMasterRole(o)?'':linked?B('replaceSharedPhoto','refresh-ccw','换共用图','subaction','替换 '+linked.length+' 处图片 · 所有屏幕，保留各自构图'):
   B('replace','refresh-ccw',v.part?'替换此处':'换图','subaction',(v.part?'仅替换此处图片':'替换图片')+' · '+scopeText());
  const fields=(staticSvgImage.is(v.source)?svgStrokeControls(o,v):'')+(linkedVectorModel(o)||vectorMasterRole(o)?'':pick('fit',v.fit,[['cover','填满画框'],['contain','完整显示'],['fill','拉伸填满']],'图片显示方式'))+(v.fit==='cover'?'<div class="cropNav"><div class="cropSource" role="group" aria-label="拖动取景框" title="拖动白框调整构图"><img alt="" draggable="false" src="'+asset(v.source)+'"><i></i></div></div><div class="cropHint"><span>拖动白框取景</span>'+B('centerCrop','','居中')+'</div>':'');
  const actions=task?div('taskLine',replace+B('resetFit','maximize','原图比例','subaction','保持宽度，按图片原比例调整高度')):relation?div('taskLine',replace):'';
- return group(linked?'此处构图':editableVectorIdentity(o)?'可编辑矢量':'图像',fields+actions+(raster?basicInkFields(v,true,true):''),relation||(!task?replace:''))
+ return group(linked||bound?'此处构图':editableVectorIdentity(o)?'可编辑矢量':'图像',fields+actions+(raster?basicInkFields(v,true,true):''),relation||(!task?replace:''))
 }
 function railTaskName(text,id){return '<span class="railTaskName" data-rail-task-subject="'+esc(id)+'" title="'+esc(text)+'">'+esc(text)+'</span>'}
 function railTaskScope(text,why=text){return '<small class="railTaskScope" title="'+esc(why)+'">'+esc(text)+'</small>'}
@@ -441,12 +441,13 @@ function inspector(rail=false){
   const taskGeo=div('taskGeometry transformBlock',position+collapse+(open?group('',sizeFields,ratio):''));
   const ink=div('taskAppearance',v.kind==='path'?studioMaterials(v,false,true):(glyphWorkflow?textBoxProperties(v):inkControls(v,false,true,inTask))+studioMaterials(v,true,true));
   const shell=workShellSubject()===o;
-  // The real page link stays on its existing command. Only move it for ordinary native text.
-  const linkInObject=shell&&workShellQuickPageLink(o,v);
-  const link=linkInObject?group('站内链接',nativePageLinkButton(v),'<small>各屏共用</small>','workShellPageLink'):'';
-  const rest=quickPanel(v,true,v.kind==='path',linkInObject)+objectAccess(o);
+
+  // One inspector for eligible native text. Protected repair/parts retain
+  // their existing route through Quick Panel.
+  const interactionInObject=shell&&workShellQuickPageLink(o,v)&&tapEditing(o);
+  const rest=quickPanel(v,true,v.kind==='path',interactionInObject)+objectAccess(o);
   return title+(shell?div('workShellScope',esc(appearanceEditScope(o))):'')+
-   div('insBody taskInspector',ordinaryHead+plateRoutePanel(o)+taskHead+ink+taskGeo+link+(shell?div('workShellReuse',rest):rest))
+   div('insBody taskInspector',ordinaryHead+(interactionInObject?workShellInteraction(v,o):'')+plateRoutePanel(o)+taskHead+ink+taskGeo+(shell?div('workShellReuse',rest):rest))
  }
  if(!rail)return (master?tab:'')+title+div('insBody',ordinaryHead+content);
  const geometry=div('railTransformDock',div('railPosition transformBlock',position)+'<details class="railTransform"><summary>变换 '+I('chevron-down',14)+'</summary>'+group('',dimensions,ratio,'transformBlock')+'</details>');
@@ -764,7 +765,8 @@ function leaveVisitor(editHere=false){
   const g=$('.railAppearance .railTransform');if(g&&origin.geometry)g.open=true;
  }
  const back=origin?.actionTrial?.draft&&currentVisibilityDraft(one())===origin.actionTrial.draft?$('#right [data-a="visibilityPreview"]'):
-  origin?.mixedTrial&&currentColumnTrial()===origin.mixedTrial?$('#right [data-a="mixedTrialVisit"]'):$('.top [data-a="preview"]');if(back?.getClientRects().length)back.focus({preventScroll:true})
+  origin?.mixedTrial&&currentColumnTrial()===origin.mixedTrial?$('#right [data-a="mixedTrialVisit"]'):
+  (origin?.sharedPlateActionReturn&&origin.sharedPlateActionReturn===one()?.id&&$('#right [data-a="sharedPlateActionVisit"]'))||$('.top [data-a="preview"]');if(back?.getClientRects().length)back.focus({preventScroll:true})
 }
 function askVisitorWidth(){
  if(bench||visitorOrigin?.actionTrial)return;

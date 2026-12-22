@@ -210,10 +210,31 @@ function linkOpeningMarkup(){
   rect(r,'linkOpeningEdge')+'</svg>'
 }
 
-function quickPanel(v,hasInk=false,vectorLeading=false,linkInObject=false){
+function workShellInteraction(v,o){
+ const visibility=!v.motion&&!v.tapMotion&&(v.visitorToggle||(scope==='all'&&o.visitorToggle)),visitorAction=visibility||v.tapMotion,expanded=openDetail==='motion';
+ const readOnly=!!visibility&&sharedPlateActionReadOnly(o);
+ const action=visibility?(readOnly?'查看两态切换':'切换显示'):v.tapMotion?'点按一次':v.motion?'反馈 · '+(motionEffects.find(s=>s[0]===v.motion.effect)?.[1]||'动效'):v.link!=null?'反馈与动效':'设置动作或反馈';
+ // An existing click action owns the pointer activation; remove it explicitly
+ // before assigning another action to the same layer.
+ const link=(!visitorAction||v.link!=null)?div('workShellVisitorLink','<small>站内链接 · 各屏共用</small>'+nativePageLinkButton(v)):'';
+ const details=(readOnly?sharedPlateActionScopeControl():'')+B('details:motion','play',action,'outline workShellMotion',action,'aria-expanded="'+expanded+'"')+
+  (expanded?motionUI(v,true):'');
+ return group('访客操作',visitorAction?details+link:link+details,'','workShellInteraction');
+}
+function foldWorkShellMotion(open){
+ openDetail=open?'motion':'';render();
+ $('#right .workShellInteraction [data-a="details:motion"]')?.focus({preventScroll:true});
+}
+function workShellInteractionEscape(e){
+ if(openDetail!=='motion'||!e.target.closest('#right .workShellInteraction'))return false;
+ e.preventDefault();
+ if(currentVisibilityDraft(one()))return visibilityCommand('visibilityCancel');
+ foldWorkShellMotion(false);return true;
+}
+function quickPanel(v,hasInk=false,vectorLeading=false,interactionInObject=false){
  const vectors=vectorLeading?'':pathEditControl(v)+compoundPathControls(one());
  return vectors+(hasInk?'':studioMaterials(v))+frameArrangement(v)+treeLinkReturnMarkup(one())+
- (master?'':div('jump',B('details:motion','play',v.visitorToggle?'动效 · 切换显示':v.tapMotion?'动效 · 点按一次':v.motion?'动效 · '+motionEffects.find(s=>s[0]===v.motion.effect)[1]:linkInObject?'动效':'链接与动效')+I(openDetail==='motion'?'chevron-down':'chevron-right',14))+(openDetail==='motion'?motionUI(v,linkInObject):''))+
+ (master||interactionInObject?'':div('jump',B('details:motion','play',v.visitorToggle?'动效 · 切换显示':v.tapMotion?'动效 · 点按一次':v.motion?'动效 · '+motionEffects.find(s=>s[0]===v.motion.effect)[1]:'链接与动效')+I(openDetail==='motion'?'chevron-down':'chevron-right',14))+(openDetail==='motion'?motionUI(v):''))+
  (!bench&&!master&&!v.part&&!separateBoards()?div('jump',B('reuse','copy','保存与复用')+I('chevron-right',14)):'')
 }
 function inPlace(v){
