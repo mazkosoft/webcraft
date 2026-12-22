@@ -1,0 +1,47 @@
+.makeMaster,.instanceInfo{margin:11px 15px 0;border-radius:7px;background:#303030}
+.makeMaster{font-size:12px;color:#eee;width:calc(100% - 30px);justify-content:flex-start;gap:8px;padding:8px 10px}
+.refTitle,.refActions,.impact .menuAction,.rampRow,.inlineSlider{display:flex;align-items:center;gap:7px}
+.instanceInfo{padding:6px 9px 8px}
+.refActions{justify-content:space-between;color:#bdbdbd;font-size:12px}.refActions button{background:#454545;color:white;font-size:12px;min-height:25px}
+.refTitle span,.partTile b{min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}.refTitle .icon{margin-left:auto}
+.inMaster #board{box-shadow:none}.inMaster .well{background:radial-gradient(#ffffff0e .8px,transparent .9px) 0 0/16px 16px,#191919}
+.inMaster #left .layers{min-height:0;flex:1}.applyScope{font-size:11px;background:#393939;padding:5px 8px;border-radius:4px}.impact{flex:none;max-height:32vh;padding:14px 10px 18px;border-top:1px solid #3b3b3b;overflow:auto}
+.impact .menuAction{width:100%;font-size:12px;height:36px;white-space:nowrap;overflow:hidden}.affected small{margin-left:auto;font-size:11px;color:#a6a6a6}
+.partTile{border-radius:7px;background:#303030;padding:7px}
+.partThumb{display:grid;place-items:center;width:100%;overflow:hidden;height:94px;background:#1b1b1b;border-radius:5px;position:relative}
+.partThumb>span{position:absolute;left:50%;top:50%;margin:-38px 0 0 -69.5px;transform-origin:0 0;pointer-events:none;text-align:left}
+.partTile>div{display:grid;grid-template-columns:1fr 32px;align-items:center;padding:7px 3px 0;font-size:12px;gap:3px}.partTile small{grid-row:2;color:#aaa}.partTile .icon{grid-area:1/2/3/3;background:#444}
+.ramp{display:grid;gap:7px}.gradientView{height:24px;border-radius:5px;box-shadow:inset 0 0 0 1px #ffffff26}.rampRow>*{flex:1;min-width:0;font-size:12px;justify-content:center}
+.rampRow .fxColor{gap:4px;padding:0 2px;font-size:11px;white-space:nowrap}.rampRow .fxColor input{width:22px}.inlineSlider{font-size:12px;color:#ccc;white-space:nowrap}.inlineSlider input{min-width:0;accent-color:#ddd;flex:1}.inlineSlider output{font-variant-numeric:tabular-nums}
+dialog.proofSheet{width:fit-content;max-width:96vw}.proofViews{display:flex;gap:22px}.proof{font-size:12px;color:#ccc}.proofCrop{overflow:hidden;position:relative;margin-top:10px;border-radius:6px;pointer-events:none}.proofCrop .object{text-align:left}
+.inMaster .benchTitle{max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inMaster .stageTop{justify-content:center}
+
+.treeRow .treeChip{display:inline-block;width:14px;flex:none;height:14px;object-fit:cover;box-shadow:inset 0 0 0 1px #ffffff25;pointer-events:none}
+.instanceInfo .localDiff{display:block;width:100%;margin-top:5px;border-top:1px solid #ffffff12;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;text-align:left;color:#d6d4cd;padding:6px 4px 4px;font-size:12px}
+.changeList summary{font-size:12px;padding:6px;cursor:pointer}.instanceInfo .localDiff svg{display:inline-block;vertical-align:middle;width:14px;height:14px;margin-right:7px}
+.localDiff:hover{color:white;background:#ffffff0d}
+
+
+.transferList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-block:14px}.transferChoices{min-width:0;max-height:min(50vh,280px);overflow:auto;margin:0;padding:6px 10px 10px;border:1px solid var(--line,#4b4c4c);border-radius:8px}.transferChoices legend{padding-inline:5px;font-weight:650}.transferChoices label{display:flex;align-items:center;gap:7px;padding:7px 2px}.transferChoices label span,.transferReview :is(dd,strong,li span){min-width:0;overflow-wrap:anywhere}.transferChoices input[type=radio]{width:auto;margin:0;accent-color:#dadada}.transferReview dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 12px;margin:12px 0}.transferReview dd{margin:0;font-weight:650}.transferReview dt,.transferReview li small,.transferReview li span{opacity:.75}.transferReview ul{list-style:none;padding:0;margin:14px 0}.transferReview li{display:grid;gap:4px;border-top:1px solid var(--line,#4b4c4c);padding-block:10px}.transferReview p{margin:6px 0}
+
+.staticImport{display:grid;gap:9px}.staticImport p{margin:0;line-height:1.54}.staticImport p[role=alert]{color:#f1cccc}.staticSelection{padding:8px 10px;border:1px solid var(--line,#4b4c4c);border-radius:7px;overflow-wrap:anywhere}.staticImport details{max-height:180px;overflow:auto}.staticImport li{margin-block:6px}
+
+.tapBrief{display:flex;align-items:center;gap:8px;justify-content:space-between;min-height:28px}.tapBrief>span{font-size:11px;opacity:.82}
+
+.motionField{display:grid;gap:4px;min-width:0}.motionField>small{font-size:10px;opacity:.76}.motionField .pick{width:100%;min-width:0}.inheritedPathMask{display:flex;gap:8px;justify-content:space-between;align-items:flex-start;min-width:0}.inheritedPathMask>div{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}.inheritedPathMask small{opacity:.8}.inheritedPathMask strong{font-size:12px}
+.linkedInsertAction{width:100%;justify-content:flex-start}.linkedInsertAction span,.partTile small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.linkedInsertAction small{flex:none;margin-left:auto;font-size:10px;color:#bbb}.linkedInsertAction:disabled,.partTile .linkedAdd:disabled{opacity:.68;cursor:default}
+
+.partTile.phonePlaceTile>div{grid-template-columns:minmax(0,1fr) auto;gap:4px}.partTile.phonePlaceTile small{grid-area:2/1/3/3;white-space:normal}.partTile.phonePlaceTile .linkedAdd{grid-area:1/2/2/3;gap:3px;padding:3px 5px;font-size:11px;white-space:normal}.partTile.phonePlaceTile .linkedAdd:disabled{grid-area:3/1/4/3;justify-self:start}.linkedInsertAction.phoneUnavailable{flex-wrap:wrap}.linkedInsertAction.phoneUnavailable small{margin-left:0;white-space:normal}
+
+/* Click or drag the whole group sample. Keep collision suffixes visible. */
+button.groupAssetTile{display:block;text-align:left;width:100%;height:auto;padding:7px;white-space:normal}
+.groupAssetTile .partThumb{height:88px}
+.groupAssetTile b,.groupAssetTile small{display:block;margin:5px 3px 0;font-size:12px;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+.groupAssetTile b{font-weight:500}
+.groupAssetTile small{margin-top:2px;color:#bdbdbd}
+.groupAssetTile:enabled:hover{background:#414141}
+.groupAssetTile:disabled small{color:#eee}
+
+.transferChoiceReason{display:block;margin-top:3px;color:#bbb;line-height:1.4}
+#popup .editorialPartBlocked:disabled{opacity:1;color:#aaa}

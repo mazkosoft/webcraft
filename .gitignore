@@ -1,0 +1,11 @@
+﻿Webcraft.local-port
+node_modules/
+.artifacts/
+tmp/
+cache/
+profile*/
+downloads*/
+*.log
+*.err
+PRIVATE-*
+private.wcp.json

@@ -1,0 +1,386 @@
+/* Keep the artwork at the same zoom and position. Selection context lives
+   in the existing stage strip and scrolls within the existing rails. */
+.stageTop .studioPath{display:flex;gap:2px;align-items:center;min-width:0;overflow:hidden;color:#747474}
+.stageTop .studioPath button{min-width:0;max-width:122px;gap:5px;padding:0 5px;height:26px}
+.studioPath span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studioPath svg{flex:none}
+.studioGroupCrumb small{flex:none;font-size:10px;color:#aaa}
+:is(.studioOutline,.treeRoleOutline){position:absolute;pointer-events:none;border:calc(1.5px * var(--inv)) dashed #262626;outline:calc(1px * var(--inv)) solid #fffe;z-index:6}
+#board .bbox b[data-handle="me"]{top:50%;left:calc(100% + 5px * var(--inv));height:calc(19px * var(--inv));width:calc(8px * var(--inv));border-radius:calc(4px * var(--inv));cursor:ew-resize}
+.bbox b[data-handle="me"]:after{content:"";position:absolute;inset:calc(-4px * var(--inv))}
+#right .lineMode{color:#d5d5d5;font-size:12px;padding:0 7px;height:25px;background:#ffffff0b;margin-left:auto}
+#right .studioDisclosure,#right .studioBack{height:34px;width:100%;padding-inline:15px;justify-content:start;color:#ccc;font-size:12px;gap:7px;border-radius:0;border-bottom:1px solid #383838}
+#right .studioBack{color:#eee}
+#right .typeInkLine{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
+#right .studioStack{padding:4px 11px 7px;max-height:168px;overflow:auto;scrollbar-width:thin;border-bottom:1px solid #383838}
+.studioLayer{display:flex;align-items:center;border-radius:5px}
+.studioLayer:hover{background:#ffffff08}
+.studioLayer .studioName{flex:1;min-width:0;display:flex;gap:9px;justify-content:flex-start;padding:0 6px;height:32px;font-size:12px}
+.studioLayer small{color:#aaa;font-style:normal;font-size:12px}
+.studioLayer .fxSample{display:block;width:20px;height:20px;border-radius:4px;box-shadow:inset 0 0 0 1px #ffffff26}
+.studioLayer.muted>:not(.icon){opacity:.53}
+.studioLayer .icon{width:29px;height:29px;color:#bbb}
+.studioLayer .icon svg,.studioDisclosure svg{width:15px}
+#right .studioStack+*{margin-top:0}
+#right .insBody .makeMaster{margin-bottom:13px}
+#right button:is(.studioBack,.studioDisclosure,.lineMode):hover{background:#ffffff12;color:#fff}
+.studioLayer .studioSwatch{flex:0 0 30px;padding:4px;height:30px}
+.studioLayer .studioName{overflow:hidden;white-space:nowrap;gap:5px}
+.studioLayer .studioName small{font-size:11px}
+.studioAmount{flex:none;display:flex;align-items:center;background:#ffffff06;height:24px;border-radius:5px}
+.studioAmount:hover,.studioAmount:focus-within{background:#ffffff12}
+.studioAmount input{color:#ddd;font-size:12px;outline:none;padding:0;border:none;width:34px;background:transparent;text-align:right;font-variant-numeric:tabular-nums}
+.studioAmount span{font-size:11px;color:#aaa;cursor:ew-resize;padding:4px 5px 4px 3px}
+@media(max-width:1180px){.studioLayer .studioName{padding:0 2px;font-size:11px;gap:3px}.studioLayer .studioName small{font-size:10px}.studioLayer .icon{width:24px}.studioLayer .studioSwatch{flex-basis:25px;padding:2px}.studioAmount input{width:28px}}
+
+#right .target .studioOrigin{font-size:11px;font-weight:500;white-space:nowrap;gap:4px;padding:4px 6px;height:25px;color:#eee;background:#393939;border-radius:5px}
+#right .target .studioOrigin svg{width:13px}
+#right .studioOrigin:hover,#right .lineMode.selected{background:#ecece9;color:#191919}
+.stageTop .studioPath{margin-left:3px}
+.scopeLabel .scope:not(.all){color:#f0f0f0;border:1px solid #515151}
+.scopeLabel .scope{padding-inline:8px;white-space:nowrap}
+.scopePrefix{color:#bababa}
+.studioLook button small{font-size:11px;font-weight:400;color:#c6c6c6;white-space:nowrap;margin-left:auto}
+#right .studioLook button{padding-right:32px;gap:6px;white-space:nowrap}
+#right .studioLook button svg{flex:none}
+#board .object.structureCue.occupiedFrame:not(.selected):not(:hover){outline-color:transparent}
+.studioFeature{margin-bottom:18px}
+.studioFeature .card .caption span{display:inline-flex;align-items:center;gap:9px;margin-top:10px;font-size:13px;color:#ececec}
+.studioFeature .card .caption span svg{height:16px!important;width:16px!important}
+.studioFeature .card>button:first-child:hover .caption span{color:#fff;text-decoration:underline;text-underline-offset:5px}
+.studioFeature .card .caption>small:first-child{font:11px Arial,sans-serif;letter-spacing:.1em;color:#a1a1a1}
+.treeRow .studioGlyph{display:block;background:none;margin:0;position:relative;flex:0 0 18px;width:18px;height:18px;pointer-events:none}
+.treeRow .studioGlyph i{display:block;margin:0;position:absolute;box-shadow:inset 0 0 0 1px #ffffff30}
+.treeRow .groupGlyph{border-radius:3px;overflow:hidden;background:#454545;outline:1px solid #ffffff28}
+.groupGlyph i{box-shadow:none}
+.treeRow .rowOffset{font-size:10px;color:#a4a4a4;font-variant-numeric:tabular-nums;margin-left:auto;white-space:nowrap}
+.treeRow.overArtwork:not(.sel){background:#ffffff0f}
+.studioOutline.round{border-radius:50%}
+.cards .card:has(.studioCover):only-child{grid-column:1/-1}
+.cards .studioCover{display:grid;grid-template-columns:minmax(0,3.45fr) minmax(0,1fr);gap:8px;aspect-ratio:2.15;background:#151515;padding:10px;border-radius:11px}
+.studioCover .studioDevice{position:relative;min-width:0;min-height:0;overflow:hidden}
+.cards .card:only-child .studioCover{aspect-ratio:auto;height:clamp(214px,33vh,352px);padding:14px 16px;gap:14px}
+.cards .card:only-child:has(.studioCover)>button:first-child{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(190px,1fr);align-items:stretch;overflow:hidden;border-radius:12px;background:#272727}
+.cards .card:only-child .studioCover+.caption{padding:22px;display:flex;flex-direction:column;gap:12px;align-items:start;justify-content:center}
+.cards .card:only-child .studioCover+.caption strong{font-size:clamp(17px,1.5vw,24px);line-height:1.28;max-width:100%;white-space:nowrap}
+.cards .card:only-child .studioCover+.caption svg{order:3;width:22px;height:22px;color:#ddd}
+.cards .card:only-child .studioCover+.caption small{white-space:normal;line-height:1.5}
+@media(max-width:900px){.cards .card:only-child:has(.studioCover)>button:first-child{display:flex}.cards .card:only-child .studioCover+.caption{padding:12px 16px;display:grid;gap:4px}}
+
+:is(.studioOutline,.treeRoleOutline){box-shadow:inset 0 0 0 calc(1px * var(--inv)) #fffd,0 0 0 calc(1px * var(--inv)) #2228}
+@media(max-width:1240px){.scopePrefix{display:none}#right .studioLook:has(small) button{font-size:11px;padding-left:9px;gap:3px}}
+
+/* Print studio. Keep the existing rail geometry and hit areas. */
+.home,.editor{font-variant-numeric:tabular-nums}
+.home{background:#191919}
+.home .homeNav{background:#202020}
+.home .shelfHead h1{font-weight:600;font-size:29px;letter-spacing:-.04em}
+.home .starts button{--stock:#292929;background:var(--stock);gap:14px;min-height:116px;padding:14px 18px;border-radius:10px;box-shadow:inset 0 0 0 1px #ffffff12;color:#eee}
+.home .starts button:hover{--stock:#353535;box-shadow:inset 0 0 0 1px #ffffff38}
+.home:not(.hasRecentContinue) .starts button:first-child{--stock:#ededeb;color:#202020}
+.home:not(.hasRecentContinue) .starts button:first-child:hover{--stock:white}
+.home .starts button b,.home .starts button .startPrint,.home .starts button>svg:last-child{color:inherit}
+.home .starts button b{font-size:17px;font-weight:600;letter-spacing:.02em}
+.home .starts small{color:inherit;opacity:.75;line-height:1.5;font-size:13px}
+.home .starts .startPrint{width:clamp(64px,6vw,102px);height:auto;flex-shrink:0}
+.home .starts button>svg:last-child{align-self:flex-start;margin-top:6px}
+.home .homeNav button.big{justify-content:flex-start}
+@media(max-width:1130px){.home .starts button{padding:12px;gap:8px}.home .starts .startPrint{width:46px}}
+@media(max-width:850px){.home .starts{grid-template-columns:1fr}.home .starts button{min-height:66px}}
+.editor{--panel:#222;--edge:#363636;--field:#303030}
+.editor .top{background:#1b1b1b;border-bottom-color:#303030}
+.editor .stage{background:#171717}
+.editor #well{background:#1c1c1c}
+.editor .stageTop{background:#1c1c1c}
+.editor .top .segments,.editor .toolstrip{border:1px solid #ffffff1f;background:#262626}
+.editor .toolstrip{box-shadow:0 5px 22px #0004}
+.editor .top .segments button.on,.editor .toolstrip button.on{background:#e9e9e8;color:#171717}
+.editor .scopeLabel .scope{border:1px solid #ffffff22;background:#2b2b2b;color:#eee}
+.editor .scopePrefix{color:#aaa;margin-right:4px}
+#left .tabs{gap:3px;padding-inline:10px}
+#left .tabs button{height:100%;border-radius:0;background:transparent;font-size:13px}
+#left .tabs button:hover{background:#ffffff08;color:white}
+#left .tabs button.on{box-shadow:inset 0 -2px #e9e9e8;font-weight:600}
+#left .row{color:#c5c5c5}
+#left .row.sel{color:#fff;background:#393939}
+#left .row.sel button[data-a]{color:inherit}
+#left .pageRow.sel{background:#343434}
+#left .blockhead strong,#right .blockhead strong,.pro .blockhead strong{font-weight:600;letter-spacing:.02em;color:#ebebeb}
+#left .pagePic{border-radius:3px}
+#right .target,.pro .target{background:#252525}
+#right .target strong{font-weight:600}
+#right :is(.insBody,.taskTools)>.typeWorkplace{background:transparent;border-color:var(--edge);gap:8px}
+#right>.insBody>.typeWorkplace .blockhead strong,#right .taskTools>.typeWorkplace .blockhead strong{font-size:13px}
+#right .field,#right .pick,#right .color,.pro .field,.pro .pick,.pro .color{
+ background:#ffffff0a;border-radius:5px;box-shadow:inset 0 -1px #ffffff09}
+#right :is(.field,.pick,.color):hover,.pro :is(.field,.pick,.color):hover{background:#ffffff13}
+#right :is(.field,.pick):focus-within,.pro :is(.field,.pick):focus-within{background:#171717;box-shadow:inset 0 0 0 1px #9e9e9e}
+#right .scrub,.pro .scrub{color:#bcbcbc}
+#right .studioLocal .scrub{color:#fff;text-decoration:underline dotted #acacac;text-underline-offset:4px}
+#right .field input,.pro .field input{font-variant-numeric:tabular-nums;color:#eee}
+#right .color{font-variant-numeric:tabular-nums;letter-spacing:.015em}
+#right .jump.inkHead{border:none;margin-top:4px}
+#right .inkHead button{font-weight:600;padding-inline:16px;gap:7px}
+#right .inkHead>svg{color:#d6d6d6}
+.inkControls,.inkExtra{display:grid;gap:7px;min-width:0;padding:2px 16px}
+#right .inkControls .pair{min-width:0}
+#right .inkExtra{padding-block:9px 0;border-bottom:1px solid var(--edge)}
+#right .inkExtra .block,.pro .block>.block{padding:0 0 10px;border:none}
+#right .inkExtra>.subaction{justify-self:start}
+#right .studioDisclosure{color:#ccc}
+#right .inkControls .color span,.pro .color span{height:18px;width:18px}
+#right .color[data-a="color:edge"] span,.pro .color[data-a="color:edge"] span{position:relative}
+#right .color[data-a="color:edge"] span:after,.pro .color[data-a="color:edge"] span:after{content:"";position:absolute;inset:4px;border-radius:1px;background:#303030}
+#right .studioStack{margin-bottom:6px}
+.pro .proHeader{background:#292929}
+.pro .proHeader b button.on{background:#464646;color:#fff}
+.pro .proBody .target{height:39px;min-height:39px}
+.editor .pro.floating{border-radius:10px;box-shadow:0 8px 28px #0006}
+@media(max-height:795px){.inkControls,.inkExtra{padding-inline:13px;gap:5px}}
+
+/* The guide occupies the margin, never a second canvas. */
+#left .intentCard{background:#28282a;border:1px solid #ffffff1f;box-shadow:0 4px 16px #0002;padding:10px 12px 12px;border-radius:10px}
+#left .intentCard:not(.freePath){margin:8px 9px 12px}
+#left .intentCard.freePath{width:246px;box-shadow:0 8px 28px #0005}
+#left .intentCard .pathControls{display:flex;gap:2px;margin:0 -2px 10px}
+#left .intentCard .pathControls small{font-size:12px;color:#c9c1fa;font-variant-numeric:tabular-nums;white-space:nowrap}
+#left .intentCard .pathControls button{padding-inline:4px}
+#left .intentCard .pathControls .quiet{order:0}
+#left .intentCard .pathControls [data-a="lessonQuit"]{order:2}
+#left .intentCard .pathControls [data-a="lessonPause"]{order:1}
+#left .intentCard strong{display:flex;align-items:center;gap:5px;overflow-wrap:anywhere;line-height:1.5}
+#left .intentCard p{font-size:13px;line-height:1.6;color:#c3c3c4;text-wrap:pretty}
+#left .intentCard .pathTail{margin-top:10px}
+#left .intentCard .pathTail button{font-size:12px}
+#left .intentCard .pathTail .primary{padding:0 12px}
+#left .intentCard.resting .pathControls{margin-bottom:0}
+.lessonActionCue:not(#board){outline:2px solid #b6a9ff!important;outline-offset:2px;box-shadow:0 0 0 5px #ac9cff19!important}
+.lessonActionCue.lessonCueInset:not(#board){outline-offset:-2px;box-shadow:inset 0 0 0 4px #ac9cff19!important}
+.pathHint.lessonCueInset:not(.lessonActionCue){outline-offset:-1px}
+.journeyCursor:after{content:"";position:absolute;inset:0;border-radius:100%;border:2px solid #b6a9ff;animation:demoTap 1.3s ease-out forwards}
+@keyframes demoTap{0%,62%{transform:scale(.4);opacity:0}67%{opacity:1}100%{opacity:0;transform:scale(2.6)}}
+.home .returnLesson{outline:2px solid #b6a9ff;outline-offset:4px;border-radius:8px}
+.returnLabel{position:absolute;top:12px;left:12px;pointer-events:none;background:#292737;color:#eae5ff;border:1px solid #bab0fd7d;padding:7px 10px;border-radius:5px}
+#right .proBody .block>.block{padding:6px 0;border:none}
+#right .inkExtra .block{padding:4px 0 10px}
+#right .inkExtra .block .blockhead strong{font-size:12px;color:#ccc}
+@media(max-width:1200px){#left .intentCard:not(.freePath){margin-inline:4px;padding-inline:9px}}
+
+/* At phone size, a text layer is a larger target than its scaled glyphs. */
+#left .treeRow .layerSize{flex:none;margin-left:auto;padding:5px 4px;color:#b5b5b5;font-size:11px;font-variant-numeric:tabular-nums;border-radius:4px;cursor:text}
+#left .treeRow .layerSize.finePrint{color:#fafafa;background:#ffffff10}
+#left .treeRow .layerSize.ownSize{text-decoration:underline dotted #999;text-underline-offset:3px}
+#left .treeRow .layerSize:hover{background:#ededed;color:#151515}
+#left .treeRow:has(.layerSize):not(.treeParent){padding-left:calc(var(--branchSize) + 4px)!important}
+#left .treeRow:has(.layerSize):before{pointer-events:none}
+
+#left .intentCard .pathNav{flex-wrap:nowrap;gap:6px;align-items:center}
+#left .intentCard .pathNav button{width:auto;flex:none;min-width:26px}
+#left .intentCard .pathTail{gap:4px}
+#left .intentCard .pathTail .icon{padding:0}
+#left .intentCard .pathTail button.quiet{padding-inline:3px}
+#left .intentCard .pathTail .primary{min-width:78px}
+#left .intentCard .pathNav [data-a="lessonBack"]{color:#ddd}
+#left .intentCard .pathControls{user-select:none}
+#left .intentCard .pathControls button:focus-visible,#left .intentCard .pathTail button:focus-visible{outline:1px solid #d9d9d9}
+#right .paperSettings .blockhead>.paperOwner{color:#bbb;font-size:12px}
+#right .paperOrigin{gap:6px;align-items:center}
+#right .paperOriginActions{gap:6px;flex-wrap:wrap;margin-left:0}
+#right .paperOriginActions button{background:#ffffff09;min-height:28px;padding:0 7px;border:1px solid #ffffff0d}
+#right .paperOriginActions button:hover{background:#ffffff18}
+#right .paperSettings .pageSwatches button{border-radius:5px}
+#right .paperSettings .paperPaintChip{background:#ffffff09}
+#right .paperSettings .paperPaintChip:hover{background:#ffffff12}
+@media(max-width:1250px){#left .intentCard .pathControls{gap:1px}#left .intentCard .pathControls small{font-size:11px}}
+/* Structure and shape are intentionally named where their similar glyphs sit together. */
+.editor .toolstrip .toolNamed{width:60px;justify-content:center;gap:4px;padding-inline:5px}
+.editor .toolstrip .toolNamed svg{flex:none}
+.editor .toolstrip .toolName{font-size:11px;line-height:1;white-space:nowrap;font-weight:500}
+@media(max-width:980px){
+ .editor .toolstrip .toolNamed{width:36px;flex-direction:column;gap:2px;padding:2px 0}
+ .editor .toolstrip .toolNamed svg{width:14px;height:14px}
+}
+
+
+/* Inline appearance values must never silently lose digits to the label or unit. */
+#right .inkControls .pair{grid-template-columns:minmax(0,1fr) minmax(108px,1fr)}
+#right .inkControls .pair>.field:last-child{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content}
+#right .inkControls .pair>.field:last-child .scrub{padding-left:6px}
+#right .inkControls .pair>.field:last-child input{padding-inline:3px}
+#right .inkControls .pair>.field:last-child em{margin-right:5px}
+
+
+.vectorPathSet{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+.vectorPathSet button{display:flex;justify-content:flex-start;align-items:center;gap:6px;min-width:0;white-space:nowrap}
+.vectorPathSet .vectorPathColor{width:9px;height:9px;flex:none;border-radius:2px;box-shadow:inset 0 0 0 1px #80808080}
+
+/* Current creative task, then appearance, then geometry. Existing editing fields are reused. */
+#right .taskTools{display:grid;min-width:0}.taskTools> .block{margin-top:0}#right .taskTools .taskLine{display:flex;align-items:center;gap:5px;justify-content:space-between;min-width:0}#right .taskTools .taskLine .inlineEdit{padding-inline:8px;background:#373737;color:#eee}#right .taskTools .taskLine button{min-width:0;margin:0;white-space:normal}#right .taskGeometry{display:grid;gap:4px;padding:4px 16px 6px;min-width:0;border-top:1px solid #383838}#right .taskGeometry>.block{padding:2px 0;border:0}#right .taskGeoToggle{display:flex;justify-content:flex-start;min-width:0;gap:5px;text-align:left;padding:4px 0;color:#c6c6c6;min-height:29px}#right .taskGeoToggle small{margin-left:auto;color:#a8a8a8;font-variant-numeric:tabular-nums;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#right .taskVector>.jump{margin-bottom:3px}
+
+#right .taskAppearance .taskBasicLook{margin:1px 16px 5px;padding-inline:3px;width:calc(100% - 32px);height:27px;border:0;color:#bdbdbd;border-radius:5px;gap:5px}
+#right .taskAppearance .taskBasicLook svg{width:12px}
+#right .taskAppearance .studioLook{border-top:1px solid #383838}
+#right .taskInkLabel{white-space:nowrap;font-size:11px;color:#b9b9b9}
+@media(max-width:1050px){#right .taskInkLabel{display:none}}
+/* Editing-only controls sit alongside the selected text, outside its paint and document history. */
+.inlineTextActions{position:absolute;z-index:24;display:flex;align-items:center;gap:4px;max-width:calc(100% - 16px);padding:3px;border:1px solid #4a4a4a;border-radius:7px;background:#222;color:#d8d8d8;box-shadow:0 4px 14px #0005;font-size:11px;white-space:nowrap}
+.inlineTextActions button{min-height:30px;display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:0;border-radius:4px;font:inherit;color:inherit;background:transparent}.inlineTextActions button:hover{background:#3b3b3b}.inlineTextActions .inlineTextApply{color:#171717;background:#eee;font-weight:650}.inlineTextActions .inlineTextApply:hover{background:#fff}.inlineTextActions button:focus-visible{outline:1px solid #fff;outline-offset:2px}.inlineTextActions kbd{font:10px system-ui;opacity:.72}.inlineTextActions .inlineTextCancel kbd{color:#bcbcbc}.inlineCancelStatus{padding:0 4px 0 6px;color:#aaa}.inlineTextRecovery .inlineTextRecover{color:#ececec;background:#383838}@media(max-width:700px){.inlineTextActions kbd{display:none}}
+
+/* Keep the scope outside the scrollable effects, without turning it into another control. */
+.proIdentity{flex:none;padding:9px 16px 10px;border-bottom:1px solid var(--edge);background:#252525;min-width:0}
+.proObjectName,.proObjectScope{display:flex;align-items:center;gap:8px;min-width:0}
+.proObjectName svg{color:#aaa;flex:none}
+.proObjectName strong,.proObjectSource{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.proObjectName strong{font-size:13px;font-weight:600}
+.proObjectSource{display:block;padding-left:23px;color:#b9b9b9;font-size:11px}
+.proObjectScope{justify-content:space-between;margin-top:3px;padding-left:23px;color:#dfdfdf;font-size:11px}
+.proObjectOverride{color:#a9a9a9;text-align:right}
+.proBasic{border-bottom:1px solid var(--edge)}
+.proBasic summary{display:flex;align-items:center;gap:7px;cursor:pointer;list-style:none;padding:9px 16px;min-height:34px;font-size:12px;color:#e2e2e2}
+.proBasic summary::-webkit-details-marker{display:none}
+.proBasic summary svg{flex:none;color:#a9a9a9}
+.proBasic[open] summary svg{transform:rotate(90deg)}
+.proBasic summary:focus-visible{outline:1px solid #d8d8d8;outline-offset:-3px;border-radius:3px}
+.proBasicContent{display:flex;flex-direction:column;gap:7px;padding:0 16px 13px}
+#right .proBasicContent .block,.pro .proBasicContent .block{border:0;padding:2px 0 0}
+
+/* Keep the usual work in context; these are the existing editor fields. */
+#right .taskSurface{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+#right .taskSurface>.color{flex:1 0 105px;padding-inline:6px;gap:5px;white-space:nowrap;background:#ffffff12}
+#right .taskSurface>.field{flex:1 0 132px}
+#right .taskSurface>.field:first-child{flex-basis:77px}
+#right .taskSurface .field{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content}
+#right .taskSurface .field input{padding-inline:2px}
+#right .taskSurface .field em{margin-right:6px}
+#right .taskSurface .taskInkLabel{display:inline}
+#right .taskSurface>.color:hover{background:#ffffff1f}
+#right .taskTypeMetrics{display:grid;gap:4px;padding:3px 5px;background:#ffffff03;border:1px solid #ffffff12;border-radius:6px}
+#right .taskTypeMetrics>.pair{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#right .taskTypeMetrics :is(.field,.pick){background:transparent;box-shadow:none}
+#right .taskTypeMetrics :is(.field,.pick):hover{background:#ffffff0c}
+#right .taskTypeMetrics :is(.field,.pick):focus-within{background:#171717;box-shadow:inset 0 0 0 1px #9e9e9e}
+
+
+/* A local text correction, not a new formatting or linked-style panel. */
+#right .batchSize{display:grid;grid-template-columns:max-content minmax(0,1fr) max-content}
+#right .batchSizeLabel{padding-left:9px;white-space:nowrap;font-size:12px;color:#e1e1e1}
+#right .batchSizeLabel small{margin-left:6px;color:#a8a8a8;font-size:11px}
+#right .batchSize input::placeholder{color:#aaa}
+
+.treeRoleOutline{box-sizing:border-box}
+#left .treeRow[data-tree-role-highlight]{outline:1px dashed #a1a1a1;outline-offset:-2px}
+.treeRoleCaption{color:#aeaeae;line-height:1.35;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+
+/* Ordinary author workspace. No rules apply to the existing trial, master or lesson shells. */
+.editor.workShellBase{
+ position:relative;--work-shell-rail:clamp(244px,18vw,278px);
+ grid-template-columns:var(--work-shell-rail) minmax(0,1fr) var(--work-shell-rail)
+}
+.editor.workShellBase #left{grid-column:1}
+.editor.workShellBase .stage{grid-column:2;background:#1f1f1f}
+.editor.workShellBase .well{background:#222}
+.editor.workShellBase #right{grid-column:3}
+.workShellTasks{
+ display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,.88fr) minmax(0,1.24fr);
+ flex:none;min-height:44px;gap:5px;padding-inline:13px;border-bottom:1px solid #3a3a3a;background:#242424
+}
+.workShellTasks button{
+ border:0;border-bottom:2px solid transparent;border-radius:0;
+ color:#bdbdbd;background:transparent;padding:4px 1px;line-height:1.25;font-weight:600
+}
+.workShellTasks button[aria-pressed=true]{color:#fafafa;border-bottom-color:#e6e5e4}
+.workShellTasks button:focus-visible,.workShellLayers button:focus-visible{outline:2px solid #ececec;outline-offset:-3px;border-radius:5px}
+#right[data-work-shell=object] .taskInspector>:is(.taskAppearance,.workShellReuse),
+#right[data-work-shell=reuse] .taskInspector>:is(.taskTools,.taskAppearance,.workShellPageLink),
+#right[data-work-shell=object] .taskInspector .taskGeometry>:is(.taskGeoToggle,.block){display:none}
+#right[data-work-shell=object] .taskInspector .taskGeometry{padding-block:8px 10px}
+#right[data-work-shell=reuse] .taskInspector{padding-block-start:7px}
+.workShellPageLink>button{width:100%;min-height:30px;padding-block:4px;white-space:normal;overflow-wrap:anywhere}
+#right[data-work-shell] .workShellScope{padding:3px 13px 8px;font-size:11.5px;color:#c9c9c9;line-height:1.35;border-bottom:1px solid #363636}
+#right[data-work-shell] .proObjectScope>span:first-child{color:#c9c9c9}
+#right[data-work-shell] .typeWorkplace .taskLine .inlineEdit{min-height:30px;font-weight:650;background:#e5e4e2;color:#181818}
+#right[data-work-shell] .typeWorkplace .taskLine .inlineEdit:focus-visible{outline:2px solid #f7f7f7;outline-offset:2px}
+.editor.workShellBase .stageTop [data-a="pageList"]{gap:5px;color:#f0f0f0;background:#2d2d2d;border:1px solid #3b3b3b;border-radius:6px;padding-inline:8px}
+.workShellPageLead{font-size:11px;color:#b6b6b6;font-weight:500;margin-inline-end:1px}
+.workShellLayers{display:none}
+@media(max-width:1180px){
+ .editor.workShellBase{grid-template-columns:52px minmax(0,1fr) 252px}
+ .editor.workShellBase #left{position:absolute;inset:51px auto 0 0;z-index:6;width:52px}
+ .editor.workShellBase:is([data-work-shell-drawer=peek],[data-work-shell-drawer=pinned]) #left{
+  width:228px;bottom:76px;box-shadow:10px 8px 26px #0007;border-bottom-right-radius:8px;border-bottom:1px solid #424242
+ }
+ .editor.workShellBase[data-work-shell-drawer=closed] #left>:not(.workShellLayers){display:none}
+ .editor.workShellBase .workShellLayers{
+  display:flex;flex:none;align-items:stretch;gap:5px;margin:7px 6px 5px;min-height:39px;border-bottom:1px solid #3b3b3b;padding-bottom:4px
+ }
+ .workShellLayers button{border:0;color:#d7d7d7;background:#303030;border-radius:6px;min-height:33px;padding:0 8px;
+  font:600 12px/1.15 system-ui,sans-serif;display:flex;align-items:center;justify-content:center;gap:5px;cursor:pointer}
+ .workShellLayers button:first-child{flex:1;justify-content:flex-start}
+ .workShellLayers button:hover,.workShellLayers [aria-pressed=true]{background:#484848;color:#fff}
+ .editor.workShellBase[data-work-shell-drawer=closed] .workShellLayers button:first-child{justify-content:center;padding:0}
+ .editor.workShellBase[data-work-shell-drawer=closed] .workShellLayers :is(button:first-child span,button:last-child){display:none}
+}
+@media(max-width:770px){.editor.workShellBase{grid-template-columns:52px minmax(0,1fr) 228px}}
+
+/* Selection order belongs to the existing content-arrangement inspector. */
+.nativePhoneOrder{display:grid;gap:6px;min-width:0}.nativePhoneOrder>ol{display:grid;gap:5px;list-style:none;padding:0;margin:2px 0}.nativePhoneOrder p{margin:0}.nativePhoneOrder .phoneOrderChoice{width:100%;min-width:0;display:grid;grid-template-columns:22px minmax(0,1fr);text-align:left;white-space:normal;overflow-wrap:anywhere}.nativePhoneOrder .phoneOrderRank{font-variant-numeric:tabular-nums;text-align:center}.nativePhoneOrder .phoneOrderChoice:focus-visible{outline-offset:-2px}
+
+
+/* Keep the existing recent card as one hit area, with its clear resume action. */
+.home .cards .resumeRecent .caption>strong{
+ min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.32;
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2
+}
+.home .cards .resumeRecent:only-child .studioCover+.caption>strong{white-space:normal}
+.home .cards .resumeRecent .caption>.homeResumeCTA{
+ display:inline-flex;align-items:center;justify-self:end;gap:5px;white-space:nowrap;
+ width:max-content;border-radius:6px;padding:7px 8px;background:#ededeb;color:#202020;
+ font-size:13px;font-weight:650;line-height:1.2
+}
+.home .cards .resumeRecent:only-child .studioCover+.caption>.homeResumeCTA{order:3;justify-self:start}
+.home .cards .resumeRecent .caption .homeResumeCTA>svg{width:14px;height:14px;color:currentColor}
+.home .cards .resumeRecent>button:first-child:is(:hover,:focus-visible) .homeResumeCTA{background:#fff}
+.home .cards .resumeRecent>button:first-child:focus-visible{outline:2px solid #ededeb;outline-offset:3px;border-radius:10px}
+/* Only an active teaching card subordinates the persistent workspace export. */
+.editor:has(>#left>.pathCard:not(.resting))>.top>.actions>button[data-a="export"].primary{
+ background:#2c2c2c;color:#efefef;box-shadow:inset 0 0 0 1px #ffffff36
+}
+.editor:has(>#left>.pathCard:not(.resting))>.top>.actions>button[data-a="export"].primary:hover{background:#373737}
+
+/* Shared, quiet value trays for the docked object and appearance tasks. */
+#right :is(.taskSurface,.taskTypeMetrics,.taskInspector>.taskGeometry>.pair,.taskInspector>.taskGeometry>.block,.pro:not(.floating)>.proBody>.fxActiveBlock.compactProEffect){
+ --value-tray:#ffffff03;--value-tray-key:#ffffff12;--value-tray-hover:#ffffff0c;
+}
+#right :is(.taskSurface,.taskInspector>.taskGeometry>.pair,.taskInspector>.taskGeometry>.block,.pro:not(.floating)>.proBody>.fxActiveBlock.compactProEffect){
+ background:var(--value-tray);box-shadow:inset 0 0 0 1px var(--value-tray-key);border-radius:6px;
+}
+#right .taskTypeMetrics{background:var(--value-tray);border-color:var(--value-tray-key)}
+#right .taskSurface{gap:4px}
+#right .taskSurface>.color>.taskInkLabel{color:#bcbcbc;margin-inline-end:auto}
+#right .taskInspector>.taskGeometry>.block{gap:5px}
+#right .pro:not(.floating)>.proBody>.fxActiveBlock.compactProEffect{
+ margin-inline:11px;padding-inline:5px;gap:5px;border-bottom-color:transparent;
+}
+#right :is(.taskSurface,.taskInspector>.taskGeometry>.pair,.taskInspector>.taskGeometry>.block,.pro:not(.floating)>.proBody>.fxActiveBlock.compactProEffect) :is(.field,.pick,.color,.fxPaintButton){
+ background:transparent;box-shadow:none;border-color:transparent;
+}
+#right :is(.taskSurface,.taskInspector>.taskGeometry>.pair,.taskInspector>.taskGeometry>.block,.pro:not(.floating)>.proBody>.fxActiveBlock.compactProEffect) :is(.field,.pick,.color,.fxPaintButton):hover:not(:disabled){
+ background:var(--value-tray-hover);
+}
+#right :is(.taskSurface,.taskInspector>.taskGeometry>.pair,.taskInspector>.taskGeometry>.block,.pro:not(.floating)>.proBody>.fxActiveBlock.compactProEffect) :is(.field,.pick):focus-within,
+#right :is(.taskSurface,.pro:not(.floating)>.proBody>.fxActiveBlock.compactProEffect) :is(.color,.fxPaintButton):focus-visible{
+ background:#171717;box-shadow:inset 0 0 0 1px #9e9e9e;
+}
+/* Per-effect capability in the clipped-group rail. */
+#right .groupShadowCapability{margin-inline-start:7px;color:#bcbcbc;font-size:11px;font-weight:500;letter-spacing:normal;white-space:nowrap}
+#right .innerClipShadowReadOnly .groupShadowFields .field{background:#ffffff03;box-shadow:inset 0 0 0 1px #ffffff12}
+#right .innerClipShadowReadOnly .groupShadowFields input:disabled{opacity:1;color:#ddd;-webkit-text-fill-color:#ddd}
+#right .innerClipShadowAccess{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:3px}
+#right .innerClipShadowAccess>p{margin:0;font-size:11px;line-height:1.45}
+#right .innerClipShadowAccess>button{flex:none;min-height:27px;white-space:nowrap}
+/* Native reading sections edit common CSS text units separately from device projection. */
+#right .orderedTypeUnits,.pro .orderedTypeUnits{line-height:1.4;font-size:11px;color:#bcbcbc;white-space:normal;padding:1px 4px 0}
+/* A composed phone line may have a different actual and fixed width. */
+#right .orderedTextLineRead{font-size:12px;color:#dedede}
+#right .orderedTextLineNote{font-size:11px;color:#bcbcbc;line-height:1.4}
