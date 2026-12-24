@@ -381,6 +381,11 @@ function photoAssetKey(o,project=doc){return o?.kind==='image'&&(o.part?project.
 function photoAssetUses(key,project=doc){
  return project.pages.flatMap(page=>page.layers.filter(o=>photoAssetKey(o,project)===key).map(o=>({page,o})));
 }
+function photoSourcePartRoot(o,project=doc){
+ if(!o||o.kind!=='frame'||!hasPhotoSourceParts(project))return false;
+ const rootKey=typeof partEdit!=='undefined'&&partEdit?.root===o.id?partEdit.key:o.part;
+ return !!rootKey&&Object.values(project.parts||{}).some(r=>r?.root===rootKey&&Object.hasOwn(r?.source||{},'photoAssetRef'));
+}
 function validatePhotoSourceParts(p){
  const fields=new WeakSet(),bad=()=>{throw Error('部件的共用原图来源或图层归属无效，未修改工程。')};
  const active=hasPhotoSourceParts(p),own=Object.hasOwn(p,'photoPartSources');
@@ -396,7 +401,8 @@ function validatePhotoSourceParts(p){
      n.mask&&n.mask!=='none'||n.maskArea||n.style||Object.hasOwn(n.own||{},'source')||n.desktopPart||n.phonePart||n.staticBoard!=null||
      Object.values(n.variants||{}).some(v=>!v||Object.hasOwn(v,'source')||Object.hasOwn(v,'photoAssetRef')))bad();
  }
- const cleanRoot=(n)=>n?.kind==='frame'&&n.contentFrame===true&&!n.parent&&!n.rotation&&!n.responsiveColumn&&!n.flow&&!n.frameAxis&&!hasStackGaps(n)&&!hasMeasuredFlow(n)&&!n.desktopPart&&!n.phonePart&&n.staticBoard==null&&!n.locked;
+ // Authoring lock and visual rotation do not alter shared-photo binding semantics.
+ const cleanRoot=(n)=>n?.kind==='frame'&&n.contentFrame===true&&!n.parent&&!n.responsiveColumn&&!n.flow&&!n.frameAxis&&!hasStackGaps(n)&&!hasMeasuredFlow(n)&&!n.desktopPart&&!n.phonePart&&n.staticBoard==null;
  for(const [key,r] of Object.entries(p.parts||{})){
   if(!Object.hasOwn(r?.source||{},'photoAssetRef'))continue;
   const a=r.source.photoAssetRef,root=p.parts?.[r.root],tree=root?.tree,member=tree?.filter(n=>n.part===key),top=tree?.filter(n=>n.part===r.root&&!n.parent);

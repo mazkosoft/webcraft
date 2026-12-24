@@ -633,6 +633,7 @@ modal.addEventListener('cancel',e=>{if(firstPhoneColumnFork?.pending)e.preventDe
 function chooseFrameAxis(o,key){
  const chosen=key==='stack'?'column':key;
  if(!validFrameAxis(chosen)||!o||o.kind!=='frame'||o.locked||resolved(o).hidden||currentVirtualGroup())return;
+ if(chosen!=='free'&&photoSourcePartRoot(o))return notice('共用原图部件目前保持自由画框，未切换排列。');
  if(o.part&&linkedVectorPhoneRows(doc,pg(),o,nativePhoneRule(o))){
   const rows=nativePhoneAuthorSlot(o);if(!rows)return notice('在「仅手机」为此处调整阅读顺序。');
   if(chosen==='column')return nativePhoneOrderStart(o,rows);
@@ -1423,7 +1424,7 @@ function leavePart(apply){
  }
  if(touched){
   const before=snapshot(),orderedPart=doc.pages.some(p=>{const r=orderedUnitsOnPage(p)?.rule;return r?.blocks&&p.layers.some(n=>n.part===key&&r.order.includes(n.id))});
-  try {if(!sameField(initial,list))synchroniseParts(key,list,initial,root,tx,ty);if(compactLabels?.size)commitMasterCompact(key,compactLabels);if(pressColors?.size)commitMasterPress(key,pressColors);if(slotDraft){doc.parts[key].figureSlot=slotDraft;stampFigureSlotSchema()}if(doc.parts[key].figureSlot||orderedPart||hasLinkedVectorParts(doc))validate(doc);if(orderedPart)validateOrderedBlockEdits(doc);if(phonePlacementDocument(doc)&&!validPhonePlacementDocument(doc))throw Error("仅手机复用要求保留普通直接子层及闭合目标");push(before);recordRecovery(before)}
+  try {if(!sameField(initial,list))synchroniseParts(key,list,initial,root,tx,ty);if(compactLabels?.size)commitMasterCompact(key,compactLabels);if(pressColors?.size)commitMasterPress(key,pressColors);if(slotDraft){doc.parts[key].figureSlot=slotDraft;stampFigureSlotSchema()}if(doc.parts[key].figureSlot||orderedPart||hasLinkedVectorParts(doc)||hasPhotoSourceParts(doc))validate(doc);if(orderedPart)validateOrderedBlockEdits(doc);if(phonePlacementDocument(doc)&&!validPhonePlacementDocument(doc))throw Error("仅手机复用要求保留普通直接子层及闭合目标");push(before);recordRecovery(before)}
   catch(e){doc=before.doc;if(orderedPart)notice('未应用到随宽内容块：'+e.message);else{console.error(e);notice('未合入，原工程已保留')}render();return false}
  }
  sel=sel.filter(k=>items().some(t=>t.id===k));
