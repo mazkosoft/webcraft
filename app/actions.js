@@ -681,7 +681,7 @@ placeInput.addEventListener('change',async e=>{
  finishPhotoPick(p,{src,aspect,name:f.name,box:photoBox()})
 });
 function supplemental(a,el){
- if(a==='keys'){dialog(dialogHead('快捷键')+[...mainTools.map(t=>[t[2],t[3]]),['编辑文字','双击文字图层'],['选择多个对象','Shift + 单击 / 空白处拖框'],['编组 / 解组','Ctrl + G / Ctrl + Shift + G'],['复制选区','Ctrl + D'],['撤销 / 重做','Ctrl + Z / Ctrl + Shift + Z'],['平移画布','空格 + 拖动'],['适应窗口','Ctrl + 0'],['专注模式 / 预览','Tab / P'],['保存到本机','Ctrl + S'],['退出当前操作','Esc']].map(([s,k])=>div('keyRow',s+label(k))).join(''));return true}
+ if(a==='keys'){dialog(dialogHead('快捷键')+[...mainTools.map(t=>[t[2],t[3]]),['编辑文字','双击文字图层'],['选择多个对象','Shift + 单击 / 空白处拖框'],['编组 / 解组','Ctrl + G / Ctrl + Shift + G'],['复制 / 粘贴外观','Ctrl + Alt + C / Ctrl + Alt + V'],['复制选区','Ctrl + D'],['撤销 / 重做','Ctrl + Z / Ctrl + Shift + Z'],['平移画布','空格 + 拖动'],['适应窗口','Ctrl + 0'],['专注模式 / 预览','Tab / P'],['保存到本机','Ctrl + S'],['退出当前操作','Esc']].map(([s,k])=>div('keyRow',s+label(k))).join(''));return true}
  if(a==='about'){modalInfo('Webcraft · 独立交互原型','使用真实的图层、选择与样式数据探索视觉设计流程。保存和打开使用原型自己的工程格式。示例中的原版构图取自《纸上风速》，未连接正式工程存储。');return true}
  if(a==='start'||a==='mine'||a==='templates'){home(a);return true}
  if(a==='new'){startDialog();return true}
@@ -877,7 +877,30 @@ document.addEventListener('click',async e=>{
  case 'delete':return removeSelectedObjects();
  case 'front':case 'back':{const at=a==='front'?items().length:0;if(wouldReorderSharedReading(one(),at))return notice(sharedReadingOrderHint);return reorder(at)}
  case 'renameLayer':return promptText('图层名称',itemName(one()),s=>change(()=>one().name=s));
- case 'arrange':{let all=writable().map(o=>resolved(o)),x=Math.min(...all.map(o=>o.x)),r=Math.max(...all.map(o=>o.x+o.w));return change(()=>writable().forEach(o=>write(o,'x',k==='left'?x:k==='right'?r-resolved(o).w:(x+r-resolved(o).w)/2)))}
+ case 'copyStyle':return copyFullStyle();
+ case 'pasteStyle':return pasteFullStyle();
+ case 'arrange':{
+  const list=writable();if(list.length<2)return;
+  if(list.some(treePositionOwned))return notice('位置由上级排版决定。');
+  const boxes=list.map(o=>({o,r:resolved(o)}));
+  if(['left','center','right'].includes(k)){
+   const x=Math.min(...boxes.map(b=>b.r.x)),r=Math.max(...boxes.map(b=>b.r.x+b.r.w));
+   return change(()=>boxes.forEach(b=>write(b.o,'x',round(k==='left'?x:k==='right'?r-b.r.w:(x+r-b.r.w)/2))));
+  }
+  if(['top','middle','bottom'].includes(k)){
+   const y=Math.min(...boxes.map(b=>b.r.y)),bt=Math.max(...boxes.map(b=>b.r.y+b.r.h));
+   return change(()=>boxes.forEach(b=>write(b.o,'y',round(k==='top'?y:k==='bottom'?bt-b.r.h:(y+bt-b.r.h)/2))));
+  }
+  if((k==='distH'||k==='distV')&&boxes.length>=3){
+   const axis=k==='distH'?'x':'y',size=k==='distH'?'w':'h';
+   const sorted=boxes.slice().sort((a,b)=>a.r[axis]-b.r[axis]);
+   const first=sorted[0].r[axis],last=sorted[sorted.length-1].r[axis]+sorted[sorted.length-1].r[size];
+   const totalSize=sorted.reduce((s,b)=>s+b.r[size],0);
+   const gap=(last-first-totalSize)/(sorted.length-1);
+   return change(()=>{let cur=first;for(const b of sorted){write(b.o,axis,round(cur));cur+=b.r[size]+gap}});
+  }
+  return;
+ }
  case 'ratio':return change(()=>one().ratio=!one().ratio);
  case 'align':return set('align',k);
  case 'bold':return set('weight',inspected(one()).weight>=700?400:700);
@@ -977,11 +1000,13 @@ function objectMenu(el,point=null,keyboard=false){
   const order=!point?.pickTop&&sel.length===1&&treeActiveTarget(o)?responsiveOrderMenu(o):o&&!owner?layerOrderMenu(o,'front','arrow-up-to-line','置于顶层')+layerOrderMenu(o,'back','arrow-down-to-line','置于底层'):'';
   const copyName=!point?.pickTop&&sel.length===1&&independentCopyMenuAvailable(groupSelection())?'创建独立副本':'创建副本';
   const copy=o&&!scoped?'<hr>'+menu('copyObject','copy','复制','Ctrl C')+menu('duplicate','copy-plus',selectionDuplicateLabel(copyName),'Ctrl D'):'';
+  const styleOps=(o&&!point?.pickTop&&sel.length===1&&!o.locked?menu('copyStyle','paintbrush','复制全部外观','Ctrl Alt C'):'')+
+   (styleClipboard&&writable().length?menu('pasteStyle','swatch-book','粘贴全部外观','Ctrl Alt V'):'');
    const saveMask=!point?.pickTop&&selectedMaskPartSnapshot()?menu('saveMaskPart','layers','另存为部件（保留原件）'):'';
   const vector=!point&&compoundPicture(o)&&!compoundUsesImageSlot(o)?(scope==='all'?menu('openCompoundPath','pen-tool','编辑矢量'):
     B('openCompoundPath','pen-tool','编辑矢量','menuAction','编辑矢量','disabled aria-describedby="compoundScopeNote"')+'<p id="compoundScopeNote">路径几何各屏共用</p>'):'';
   const frame=!point?frameSelectionMenu():'';
-  body=(!point?maskPairMenu():'')+(!point?.pickTop?punchButton(true):'')+(frame?frame+'<hr>':'')+g+local+vector+order+copy+saveMask+(copyBuffer?.length?menu('pasteObject','files','粘贴','Ctrl V'):'')+(o&&(!owner||o===owner)?menu('delete','trash-2',selectionRemovalLabel(),'Del'):'')+menu('keys','keyboard','快捷键');
+  body=(!point?maskPairMenu():'')+(!point?.pickTop?punchButton(true):'')+(frame?frame+'<hr>':'')+g+local+vector+order+copy+(styleOps?'<hr>'+styleOps:'')+saveMask+(copyBuffer?.length?menu('pasteObject','files','粘贴','Ctrl V'):'')+(o&&(!owner||o===owner)?menu('delete','trash-2',selectionRemovalLabel(),'Del'):'')+menu('keys','keyboard','快捷键');
  }
  if(!point){popup(el,body,side);if(keyboard&&virtual&&el.closest('#right'))focusGroupMaskLabPrimary();return}
  // Keep exactly what this right click would have selected for existing commands.
@@ -2368,7 +2393,7 @@ document.addEventListener('keydown',e=>{
  if(m){
  if(!['s','z','y','0','b','d','c','v','g','+','=','-'].includes(k))return;e.preventDefault();
  if(k==='z'||k==='y')return historyStep(e.shiftKey||k==='y');if(k==='s')return partEdit?leavePart(true):save();if(k==='0')return trigger('fit');
- if(k==='g')return e.shiftKey?(dissolveNestedClipGroup()||dissolveVirtualGroup()):makeVirtualGroup();if(k==='d')return duplicates();if(k==='c')return copySelectedObjects();if(k==='v')return pasteObject();
+ if(k==='g')return e.shiftKey?(dissolveNestedClipGroup()||dissolveVirtualGroup()):makeVirtualGroup();if(k==='d')return duplicates();if(k==='c')return e.altKey?copyFullStyle():copySelectedObjects();if(k==='v')return e.altKey?pasteFullStyle():pasteObject();
  if(k==='b'&&one()?.kind==='text')return set('weight',inspected(one()).weight>=700?400:700);
  if(['+','=','-'].includes(k))trigger(k==='-'?'out':'in');return
  }

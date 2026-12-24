@@ -78,12 +78,18 @@ function kitShelf(){
 }
 function stylePresetShelf(){
  if(typeof AERO_STYLE_PRESETS==='undefined')return '';
+ const personal=typeof loadPersonalStylePresets==='function'?loadPersonalStylePresets():[];
+ const personalHtml=personal.length?`<div class="presetSubhead">我的个人预设（跨项目）</div><div class="stylePresetGrid">${personal.map(p=>
+  `<div class="stylePresetWrap"><button type="button" class="stylePresetCard" data-a="applyStylePreset:${esc(p.key)}" title="套用个人预设，或未选中时创建样块">`+
+  `<span class="stylePresetChip${p.create==='orb'?' orb':''}" style="background:${esc(p.chip)};border-color:${esc(p.chipBorder||'#ffffff33')}"></span>`+
+  `<span>${esc(p.name)}</span></button><button type="button" class="stylePresetDel" data-a="deletePersonalStylePreset:${esc(p.key)}" title="删除此个人预设" aria-label="删除 ${esc(p.name)}">${I('x',11)}</button></div>`
+ ).join('')}</div>`:'';
  const groups=[
   ['glass','玻璃材质'],
   ['graphic','光影与球体'],
   ['palette','协调换色玻璃'],
  ];
- const body=groups.map(([g,title])=>{
+ const body=personalHtml+groups.map(([g,title])=>{
   const cards=AERO_STYLE_PRESETS.filter(p=>p.group===g).map(p=>
    `<button type="button" class="stylePresetCard" data-a="applyStylePreset:${p.key}" title="套用到选中图形，或未选中时直接创建样块">`+
    `<span class="stylePresetChip${p.create==='orb'?' orb':''}" style="background:${p.chip};border-color:${p.chipBorder}"></span>`+
@@ -91,7 +97,7 @@ function stylePresetShelf(){
   ).join('');
   return `<div class="presetSubhead">${title}</div><div class="stylePresetGrid">${cards}</div>`;
  }).join('');
- return group('光学样式预设',body+'<p class="hint">选中任意画框、矩形、圆形或路径即可一键套用，所有渐变与光效保持完全可调；未选中时点击直接创建样块。</p>');
+ return group('光学样式预设',body+'<p class="hint">选中任意图形一键套用，参数全开放可调；点右上角「存当前」可将自定义外观存为跨项目个人预设。</p>',B('savePersonalStylePreset','plus','存当前','quiet','将当前选中图形外观保存为跨项目个人预设'));
 }
 function kitAuthoring(){
  return div('block',B('enterBench','layout-template',doc.card?'编辑整套样式画板':'设计整套样式画板','outline'))

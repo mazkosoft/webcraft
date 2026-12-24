@@ -379,6 +379,19 @@ function railClipTarget(group,{outer=false,parent=null}={}){
  return '<div class="target railTaskTarget">'+back+'<strong tabindex="-1">'+railTaskName(name,group.id)+'</strong>'+railTaskScope(status,why)+
   (compare?'':ico('objMenu','ellipsis',outer?'外层组操作':'普通组操作'))+'</div>';
 }
+function arrangeControls(count){
+ const alignRow='<div class="presetRow arrangeRow">'+
+  ico('arrange:left','align-start-vertical','左对齐')+
+  ico('arrange:center','align-horizontal-justify-center','水平居中')+
+  ico('arrange:right','align-end-vertical','右对齐')+
+  ico('arrange:top','arrow-up-to-line','顶对齐')+
+  ico('arrange:middle','align-vertical-justify-center','垂直居中')+
+  ico('arrange:bottom','arrow-down-to-line','底对齐')+'</div>';
+ const distRow=count>=3?'<div class="presetRow distRow">'+
+  B('arrange:distH','between-vertical-start','水平等距')+
+  B('arrange:distV','between-horizontal-start','垂直等距')+'</div>':'';
+ return alignRow+distRow;
+}
 function mixedInspector(nodes,kinds){
  const labels={text:n=>n+' 层文字',image:n=>n+' 张图片',vector:n=>n+' 个可编辑矢量',rect:n=>n+' 个矩形',circle:n=>n+' 个椭圆',frame:n=>n+' 个画框',path:n=>n+' 条路径'};
  const vectors=nodes.filter(editableVectorIdentity).length;
@@ -389,8 +402,7 @@ function mixedInspector(nodes,kinds){
  const opacity=writableAll?(varies?
   '<label class="field"><span>不透明度</span><input data-val="opacity" aria-label="不透明度 · 混合值" inputmode="decimal" placeholder="混合" title="输入一个值会应用到所有选中对象"><em>%</em></label>':
   field('opacity',a[0],'不透明度','%',1,'应用到所有选中对象')):'';
- const arrange=writableAll?'<div class="presetRow">'+ico('arrange:left','align-start-vertical','左对齐')+
-  ico('arrange:center','align-horizontal-justify-center','水平居中')+ico('arrange:right','align-end-vertical','右对齐')+'</div>':'';
+ const arrange=writableAll?arrangeControls(nodes.length):'';
  const structure=frameSelectionMenu(true);
  const direct=punchButton();
  const locked=nodes.find(o=>o.locked||inspected(o).hidden);
@@ -422,7 +434,7 @@ function inspector(rail=false){
   for(const n of nodes)kinds.set(n.kind,(kinds.get(n.kind)||0)+1);
   if(nodes.length===count&&kinds.size>1)return tab+mixedInspector(nodes,kinds);
  }
- if(count>1)return tab+plateInspector()+group(count+' 个对象',batchSizePanel(rail)+(!rail&&phoneTypeSelection()?div('taskLine',B('phoneTypePreview','type','手机排版起点…','subaction')):'')+`<div class="presetRow">${ico('arrange:left','align-start-vertical','左对齐')}${ico('arrange:center','align-horizontal-justify-center','水平居中')}${ico('arrange:right','align-end-vertical','右对齐')}</div>`+punchButton())+appearance(v)+group('操作',B('duplicate','copy',selectionDuplicateLabel('复制选区'))+B('delete','trash-2',selectionRemovalLabel())+figureSlotMultiControls(),(canMakeVirtualGroup()||mixedLayoutAttempt())?ico('objMenu','ellipsis','选区操作'):'');
+ if(count>1)return tab+plateInspector()+group(count+' 个对象',batchSizePanel(rail)+(!rail&&phoneTypeSelection()?div('taskLine',B('phoneTypePreview','type','手机排版起点…','subaction')):'')+arrangeControls(count)+punchButton())+appearance(v)+group('操作',B('duplicate','copy',selectionDuplicateLabel('复制选区'))+B('delete','trash-2',selectionRemovalLabel())+figureSlotMultiControls(),(canMakeVirtualGroup()||mixedLayoutAttempt())?ico('objMenu','ellipsis','选区操作'):'');
  const text=v.kind==='text',st=doc.styles[v.style],hasLocal=Object.keys(v.variants?.[dev]||{}).length>0;
  const title=`<div class="target">${I(editableVectorIdentity(o)?'pen-tool':kindIcon[v.kind],15)}<strong>${esc(itemName(v))}</strong>${!master&&hasLocal&&!o.locked?deviceOrigin(o):''}${ico('objMenu','ellipsis','对象操作')}</div>`;
  if(compareClipReadOnlySource(o))return tab+'<div class="target">'+I(kindIcon[o.kind],15)+'<strong>'+esc(itemName(o))+'</strong></div>'+

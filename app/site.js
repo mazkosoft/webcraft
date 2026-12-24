@@ -704,6 +704,8 @@ function siteCommands(a,k,el){
  if(a==='aeroPanelPart'){placeLinked(aeroPanelComponent(),'aeroPanel');return true}
  if(a==='aeroWorkCardPart'){placeLinked(aeroWorkCardComponent(),'aeroWorkCard');return true}
  if(a==='applyStylePreset'){applyStylePreset(k);return true}
+ if(a==='savePersonalStylePreset'){saveCurrentStylePreset();return true}
+ if(a==='deletePersonalStylePreset'){deletePersonalStylePreset(k);return true}
  if(a==='replacePartImage'){if(photoAssetRecord(one()))return notice('此图使用共用原图。请在普通页面使用「换共用图」。'),true;if(linkedVectorModel(one()))return notice('可编辑矢量请使用编辑原版，未替换。'),true;sourceId='part-'+one().part;$('#picture').click();return true}
  switch(a){
  case 'lib':library(k);return true; case 'closeTemplateFork':cancelPersonalTemplate();return true;
@@ -2155,8 +2157,124 @@ function buildStylePresetPaints(preset){
  return preset.build(fx,stk,inn,shd,lin,rad,blurBg);
 }
 
+const PERSONAL_STYLE_KEY='webcraft.personalStylePresets.v1';
+let styleClipboard=null;
+
+function loadPersonalStylePresets(){
+ try{
+  const raw=localStorage.getItem(PERSONAL_STYLE_KEY);
+  const arr=raw?JSON.parse(raw):[];
+  return Array.isArray(arr)?arr.filter(p=>p&&typeof p.key==='string'&&typeof p.name==='string'&&Array.isArray(p.paints)).slice(0,24):[];
+ }catch{return []}
+}
+function savePersonalStylePresets(list){
+ try{localStorage.setItem(PERSONAL_STYLE_KEY,JSON.stringify(list.slice(0,24)))}catch{}
+}
+function cssChipFromStyle(color,paints){
+ const bg=[];let border='#ffffff33';
+ for(const l of (paints||[])){
+  if(l.enabled===false)continue;
+  if(l.type==='stroke'&&l.color)border=l.color;
+  if(l.type==='linear'||l.type==='radial'){
+   const css=typeof paintColor==='function'?paintColor(l):'';
+   if(css)bg.push(css);
+  }
+ }
+ if(!bg.length)bg.push(color&&color!=='transparent'?color:'linear-gradient(135deg,#dcecf9,#eef7ff)');
+ return {chip:bg.join(','),chipBorder:border};
+}
+function saveCurrentStylePreset(explicitName=''){
+ const o=one();
+ if(!o||sel.length!==1||!['frame','rect','circle','path'].includes(o.kind)){
+  notice('请先选中一个画框、矩形、圆形或路径，再存为个人样式预设。');return;
+ }
+ const v=inspected(o);
+ const commit=rawName=>{
+  const name=String(rawName||'').trim().slice(0,24)||itemName(o);
+  const cleanPaints=clone(v.paints||[]);
+  const {chip,chipBorder}=cssChipFromStyle(v.color,cleanPaints);
+  const entry={
+   key:'u_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,6),
+   name,create:o.kind==='circle'?'orb':'pill',
+   color:v.color||'transparent',paints:cleanPaints,chip,chipBorder
+  };
+  const next=[entry,...loadPersonalStylePresets()];
+  savePersonalStylePresets(next);
+  render();
+  notice(`已将「${name}」保存到个人样式预设 · 所有项目均可复用`);
+ };
+ if(explicitName)commit(explicitName);
+ else promptText('保存为个人样式预设（跨项目复用）',itemName(o),commit);
+}
+function deletePersonalStylePreset(key){
+ const list=loadPersonalStylePresets();
+ const target=list.find(p=>p.key===key);
+ if(!target)return;
+ savePersonalStylePresets(list.filter(p=>p.key!==key));
+ render();
+ notice(`已移除个人预设「${target.name}」`);
+}
+
+function copyFullStyle(){
+ const o=one();
+ if(!o||sel.length!==1||o.locked){notice('请先选中一个未锁定的对象再复制外观。');return}
+ const v=inspected(o);
+ styleClipboard={
+  kind:v.kind,name:itemName(o),
+  color:v.color,opacity:v.opacity,r:v.r,
+  stroke:v.stroke,edge:v.edge,
+  shadow:v.shadow,dx:v.dx,dy:v.dy,blur:v.blur,ink:v.ink,
+  paints:clone(v.paints||[]),
+  ...(v.kind==='text'?{font:v.font,size:v.size,weight:v.weight,lh:v.lh,spacing:v.spacing,align:v.align,italic:v.italic,underline:v.underline,bg:v.bg}:{})
+ };
+ notice(`已复制「${styleClipboard.name}」全部外观 · 按 Ctrl+Alt+V 粘贴`);
+}
+function pasteFullStyle(){
+ if(!styleClipboard){notice('还没有复制过外观 · 先选中源对象按 Ctrl+Alt+C');return}
+ const targets=writable();
+ if(!targets.length){notice('请先选中至少一个可编辑对象。');return}
+ change(()=>{
+  for(const o of targets){
+   if(o.kind==='text'){
+    write(o,'color',styleClipboard.color);
+    if(styleClipboard.opacity!=null)write(o,'opacity',styleClipboard.opacity);
+    if(styleClipboard.shadow!=null){
+     write(o,'shadow',styleClipboard.shadow);
+     if(styleClipboard.dx!=null)write(o,'dx',styleClipboard.dx);
+     if(styleClipboard.dy!=null)write(o,'dy',styleClipboard.dy);
+     if(styleClipboard.blur!=null)write(o,'blur',styleClipboard.blur);
+     if(styleClipboard.ink!=null)write(o,'ink',styleClipboard.ink);
+    }
+    if(styleClipboard.kind==='text'){
+     for(const k of ['font','size','weight','lh','spacing','align','italic','underline','bg'])if(styleClipboard[k]!==undefined)write(o,k,styleClipboard[k]);
+     write(o,'paints',clone(styleClipboard.paints||[]));
+    }
+   }else if(['frame','rect','circle','path'].includes(o.kind)){
+    write(o,'color',styleClipboard.color);
+    if(styleClipboard.opacity!=null)write(o,'opacity',styleClipboard.opacity);
+    if(styleClipboard.stroke!=null)write(o,'stroke',styleClipboard.stroke);
+    if(styleClipboard.edge!=null)write(o,'edge',styleClipboard.edge);
+    if(styleClipboard.shadow!=null){
+     write(o,'shadow',styleClipboard.shadow);
+     if(styleClipboard.dx!=null)write(o,'dx',styleClipboard.dx);
+     if(styleClipboard.dy!=null)write(o,'dy',styleClipboard.dy);
+     if(styleClipboard.blur!=null)write(o,'blur',styleClipboard.blur);
+     if(styleClipboard.ink!=null)write(o,'ink',styleClipboard.ink);
+    }
+    if(styleClipboard.kind!=='text'){
+     if(['frame','rect'].includes(o.kind)&&styleClipboard.r!=null)write(o,'r',styleClipboard.r);
+     write(o,'paints',clone(styleClipboard.paints||[]));
+    }
+   }
+  }
+ });
+ notice(`已将「${styleClipboard.name}」外观粘贴到 ${targets.length} 个对象`);
+}
+
 function applyStylePreset(key){
- const preset=AERO_STYLE_PRESETS.find(p=>p.key===key);if(!preset)return;
+ const personal=loadPersonalStylePresets().find(p=>p.key===key);
+ const preset=personal||AERO_STYLE_PRESETS.find(p=>p.key===key);if(!preset)return;
+ const freshPaints=()=>personal?clone(personal.paints||[]):buildStylePresetPaints(preset);
  const list=writable();
  const targets=list.filter(o=>['frame','rect','circle','path'].includes(o.kind));
  if(list.length&&!targets.length){notice('样式预设适用于画框、矩形、圆形或路径；取消选中可直接创建样块。');return}
@@ -2164,14 +2282,14 @@ function applyStylePreset(key){
   if(targets.length){
    for(const o of targets){
     write(o,'color',preset.color);
-    write(o,'paints',buildStylePresetPaints(preset));
+    write(o,'paints',freshPaints());
    }
   }else{
    const kind=preset.create==='orb'?'circle':'frame';
    const [w,h,r]=preset.create==='orb'?[112,112,56]:preset.create==='card'?[280,156,8]:preset.create==='bar'?[320,34,6]:[168,42,21];
    const x=Math.max(24,Math.round((width()-w)/2));
    const y=Math.max(36,Math.min(height()-h-36,120));
-   const o=shape(kind,x,y,w,h,{name:preset.name,r,color:preset.color,paints:buildStylePresetPaints(preset)});
+   const o=shape(kind,x,y,w,h,{name:preset.name,r,color:preset.color,paints:freshPaints()});
    items().push(o);
    sel=[o.id];
   }
