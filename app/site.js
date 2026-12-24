@@ -699,6 +699,7 @@ function siteCommands(a,k,el){
  if(a==='glassPart'){placeLinked(glassComponent(),true);return true}
  if(a==='aquaPillPart'){placeLinked(aquaButtonComponent(true),'aquaPill');return true}
  if(a==='aquaRectPart'){placeLinked(aquaButtonComponent(false),'aquaRect');return true}
+ if(a==='pearlPillPart'){placeLinked(pearlButtonComponent(),'pearlPill');return true}
  if(a==='replacePartImage'){if(photoAssetRecord(one()))return notice('此图使用共用原图。请在普通页面使用「换共用图」。'),true;if(linkedVectorModel(one()))return notice('可编辑矢量请使用编辑原版，未替换。'),true;sourceId='part-'+one().part;$('#picture').click();return true}
  switch(a){
  case 'lib':library(k);return true; case 'closeTemplateFork':cancelPersonalTemplate();return true;
@@ -1828,6 +1829,57 @@ function aquaButtonComponent(pill=true){
   [0,0,mw,mh,mr],
   [mix,1,mw-mix*2,Math.round(mh*.46)],
   [Math.round(mw*.14),mh-3,Math.round(mw*.72),2,1],
+  [0,Math.round((mh-18)/2),mw,18]
+ ];
+ for(const [i,n] of parts.entries()){
+  const [x,y,nw,nh,nr]=mobile[i];
+  const tablet=Object.fromEntries(geo.filter(k=>typeof n[k]==='number').map(k=>[k,n[k]]));
+  n.variants={1:tablet,2:{x,y,w:nw,h:nh,...(nr!=null?{r:nr}:{})}}
+ }
+ return parts
+}
+
+function pearlButtonComponent(){
+ const fx=(type,color,extra={})=>({...newPaint(type,'shape'),color,alpha:100,...extra});
+ const stk=(color,width=1,alpha=98)=>fx('stroke',color,{width,alpha,place:'inside'});
+ const inn=(color,x,y,radius,alpha)=>fx('inner',color,{x,y,radius,spread:0,alpha});
+ const shd=(color,x,y,radius,alpha)=>fx('shadow',color,{x,y,radius,spread:0,alpha});
+ const lin=(color,endColor,angle=180,stops=[],extra={})=>fx('linear',color,{endColor,angle,...(stops.length?{stops}:{}),...extra});
+ const rad=(color,endColor,cx,cy,rx,ry,stops=[],extra={})=>fx('radial',color,{endColor,cx,cy,rx,ry,...(stops.length?{stops}:{}),...extra});
+ const w=132,h=36,r=18,mw=140,mh=38,mr=19;
+ const meniscus={commands:[{type:'M',values:[195,0]},{type:'L',values:[805,0]},{type:'C',values:[925,0,1000,260,1000,680]},{type:'C',values:[1000,940,770,1000,500,1000]},{type:'C',values:[230,1000,0,940,0,680]},{type:'C',values:[0,260,75,0,195,0]},{type:'Z',values:[]}]};
+ const root=shape('frame',0,0,w,h,{
+  name:'珍珠银玻璃按钮',r,color:'#e6f3fd',
+  motion:{state:'hover',effect:'lift',ms:160},
+  paints:[
+   stk('#5388bd',1,98),
+   inn('#ffffff',0,1,0,100),
+   inn('#ffffff',2,0,3,86),
+   inn('#ffffff',-2,0,3,86),
+   inn('#72dcff',0,-1,3,76),
+   rad('#8aeaff','#5ad6ff',50,100,82,72,[{at:46,color:'#5ad6ff',alpha:42},{at:84,color:'#5ad6ff',alpha:0}],{startAlpha:82,endAlpha:0}),
+   lin('#ffffff','#f4fbff',180,[{at:24,color:'#e8f4fe'},{at:48,color:'#b4d5f2'},{at:56,color:'#cce7fc'},{at:80,color:'#def4ff'}]),
+   shd('#ffffff',0,1,0,82),
+   shd('#104e8e',0,2,6,22)
+  ]
+ });
+ const gloss=shape('path',4,1,w-8,Math.round(h*.46),{
+  name:'顶部曲面高光',parent:root.id,color:'transparent',pathData:meniscus,
+  paints:[lin('#ffffff','#ffffff',180,[{at:50,color:'#ffffff',alpha:72},{at:86,color:'#eef9ff',alpha:18}],{startAlpha:98,endAlpha:0})]
+ });
+ const glint=shape('rect',Math.round(w*.16),h-3,Math.round(w*.68),2,{
+  name:'底边冰青微光',parent:root.id,r:1,color:'transparent',
+  paints:[lin('#72ecff','#72ecff',90,[{at:28,color:'#64e6ff',alpha:62},{at:50,color:'#ccf8ff',alpha:94},{at:72,color:'#64e6ff',alpha:62}],{startAlpha:0,endAlpha:0})]
+ });
+ const labelText=text('珍珠玻璃按钮',0,Math.round((h-18)/2),13,{
+  name:'按钮文字',parent:root.id,w,h:18,lh:18,align:'center',weight:600,font:'Microsoft YaHei',
+  color:'#103b69',shadow:true,dx:0,dy:1,blur:0,ink:'#ffffff'
+ });
+ const parts=[root,gloss,glint,labelText];
+ const mobile=[
+  [0,0,mw,mh,mr],
+  [4,1,mw-8,Math.round(mh*.46)],
+  [Math.round(mw*.16),mh-3,Math.round(mw*.68),2,1],
   [0,Math.round((mh-18)/2),mw,18]
  ];
  for(const [i,n] of parts.entries()){
