@@ -2556,6 +2556,7 @@ function validate(p){
  if(['bg','color','edge','ink'].includes(k)&&!/^(#[a-f0-9]{6}|transparent)$/i.test(v))throw Error('颜色不正确');
  if(k==='midColor'&&['linear','radial'].includes(o.type)&&(!/^#[0-9a-f]{6}$/i.test(v)||!Number.isFinite(o.midAt)||o.midAt<1||o.midAt>99))throw Error('渐变色标无效');
  if(k==='stops'&&['linear','radial'].includes(o.type)&&(!Array.isArray(v)||v.length>8||v.some(s=>!s||!Number.isFinite(s.at)||s.at<1||s.at>99||!/^#[0-9a-f]{6}$/i.test(s.color))))throw Error('渐变色标无效');
+ if((k==='cx'||k==='cy')&&o.type==='radial'&&!(typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100))throw Error('径向渐变中心点无效');
  if(k==='tapMotion'&&!validTapMotion(v))throw Error('点按动效数据无效');
  if(k==='nativePressFill'&&(!pressHosts.has(o)||!validNativePressHex(v)))throw Error('按下填色仅适用于普通原生链接区域，且必须是完整的 HEX 颜色');
  if(k==='stateInks'&&(owner!=='visitorToggle'||!validStateInks(v)))throw Error('互动文字颜色仅适用于有效的访客切换。');

@@ -1279,7 +1279,8 @@ function realPathPaint(v,layer){
   // gradient normal, not just its endpoints, to preserve the canvas angle
   // across non-square SVG bounds. This follows the same CSS angle metric.
   const ux=g.x*b.w,uy=g.y*b.h,len=ux*ux+uy*uy||1,dx=g.half*ux/len,dy=g.half*uy/len;
-  const svgData={type:layer.type,start:{x:.5-dx,y:.5-dy},end:{x:.5+dx,y:.5+dy},cx:.5,cy:.5,radius:Math.SQRT1_2,
+  const [rcx,rcy]=layer.type==='radial'?radialCenter(layer):[50,50];
+  const svgData={type:layer.type,start:{x:.5-dx,y:.5-dy},end:{x:.5+dx,y:.5+dy},cx:rcx/100,cy:rcy/100,radius:Math.SQRT1_2,
     stops:gradientValues(layer).map(s=>({position:s.at/100,color:s.color,opacity:1}))};
   const id='wc-pathpaint-'+(++pathGradientSerial),defs=formalVectorPaint.svg(svgData,id);
   return {fill:'url(#'+id+')',defs}

@@ -1357,7 +1357,7 @@ function restoreLook(o,k){
 function capturePartAppearanceTask(o,key,entry){
  if(!entry?.matches('#right .instanceInfo [data-a=openPart]')||!floating||fold||special!=='look'||compare||bench||master||preview||editing||modal.open||gradientDraft||effectColorDraft)return null;
  const v=inspected(o),list=paintList(v),g=gradientCurrent(),stop=gradientSession?.stop;
- const gradient=g?.o===o&&g.layer.type==='linear'&&gradientValues(g.layer).some(s=>s.key===stop)?{key:g.key,stop}:null;
+ const gradient=g?.o===o&&['linear','radial'].includes(g.layer.type)&&gradientValues(g.layer).some(s=>s.key===stop)?{key:g.key,stop}:null;
  if(v.hidden||o.locked||list.length&&!list[fxIndex])return null;
  return {owner:doc,page:pg(),o,key,original:doc.parts[key],member:o.part,dev,scope,rev,stamp:JSON.stringify(list),index:fxIndex,gradient};
 }
