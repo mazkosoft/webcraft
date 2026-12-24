@@ -1840,7 +1840,8 @@ function aquaButtonComponent(pill=true){
  for(const [i,n] of parts.entries()){
   const [x,y,nw,nh,nr]=mobile[i];
   const tablet=Object.fromEntries(geo.filter(k=>typeof n[k]==='number').map(k=>[k,n[k]]));
-  n.variants={1:tablet,2:{x,y,w:nw,h:nh,...(nr!=null?{r:nr}:{})}}
+  const tk=n.kind==='text'?{size:n.size,lh:n.lh}:{};
+  n.variants={1:{...tablet,...tk},2:{x,y,w:nw,h:nh,...(nr!=null?{r:nr}:{}),...tk}}
  }
  return parts
 }
@@ -1894,7 +1895,8 @@ function pearlButtonComponent(pill=true){
  for(const [i,n] of parts.entries()){
   const [x,y,nw,nh,nr]=mobile[i];
   const tablet=Object.fromEntries(geo.filter(k=>typeof n[k]==='number').map(k=>[k,n[k]]));
-  n.variants={1:tablet,2:{x,y,w:nw,h:nh,...(nr!=null?{r:nr}:{})}}
+  const tk=n.kind==='text'?{size:n.size,lh:n.lh}:{};
+  n.variants={1:{...tablet,...tk},2:{x,y,w:nw,h:nh,...(nr!=null?{r:nr}:{}),...tk}}
  }
  return parts
 }
@@ -1941,7 +1943,8 @@ function aeroPanelComponent(){
  for(const [i,n] of parts.entries()){
   const [x,y,w,h]=mobile[i];
   const tablet=Object.fromEntries(geo.filter(k=>typeof n[k]==='number').map(k=>[k,n[k]]));
-  n.variants={1:tablet,2:{x,y,w,h,...(n.r?{r:n.r}:{})}}
+  const tk=n.kind==='text'?{size:n.size,lh:n.lh}:{};
+  n.variants={1:{...tablet,...tk},2:{x,y,w,h,...(n.r?{r:n.r}:{}),...tk}}
  }
  return parts
 }
@@ -1990,7 +1993,8 @@ function aeroWorkCardComponent(){
  for(const [i,n] of parts.entries()){
   const [x,y,w,h]=mobile[i];
   const tablet=Object.fromEntries(geo.filter(k=>typeof n[k]==='number').map(k=>[k,n[k]]));
-  n.variants={1:tablet,2:{x,y,w,h,...(n.r?{r:i===2?30:n.r}:{})}}
+  const tk=n.kind==='text'?{size:n.size,lh:n.lh}:{};
+  n.variants={1:{...tablet,...tk},2:{x,y,w,h,...(n.r?{r:i===2?30:n.r}:{}),...tk}}
  }
  return parts
 }
