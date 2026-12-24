@@ -951,13 +951,14 @@ function independentCopyMenuAvailable(sources){
   !sources.some(o=>deviceOnlyRoot(o))&&!!maskCopyPlan(sources)
 }
 function objectMenu(el,point=null,keyboard=false){
+ const side=!el?.isPoint;
  if(compareClipReadOnlySource(point?.pickTop?point.top:one())||!point?.pickTop&&compareClipReadOnlyGroup()){
   const message='<p>'+compareClipReadOnlyNote+'</p>';
-  if(point){popup(el,menu('showPointLayers','layers','选择此处图层')+'<hr>'+message,true);activatePointLayerMenu(point,false)}else popup(el,message,true);
+  if(point){popup(el,menu('showPointLayers','layers','选择此处图层')+'<hr>'+message,side);activatePointLayerMenu(point,false)}else popup(el,message,side);
   return
  }
  const outer=!point?.pickTop&&currentNestedClipGroup();
- if(outer)return popup(el,nestedClipMenu(outer)+menu('renameGroup','pencil','重命名外层组')+menu('ungroupRegular','layers','解除外层组，保留内组','Ctrl Shift G'));
+ if(outer)return popup(el,nestedClipMenu(outer)+menu('renameGroup','pencil','重命名外层组')+menu('ungroupRegular','layers','解除外层组，保留内组','Ctrl Shift G'),side);
  const virtual=!point?.pickTop&&currentVirtualGroup();
  let body;
  if(virtual){
@@ -982,9 +983,9 @@ function objectMenu(el,point=null,keyboard=false){
   const frame=!point?frameSelectionMenu():'';
   body=(!point?maskPairMenu():'')+(!point?.pickTop?punchButton(true):'')+(frame?frame+'<hr>':'')+g+local+vector+order+copy+saveMask+(copyBuffer?.length?menu('pasteObject','files','粘贴','Ctrl V'):'')+(o&&(!owner||o===owner)?menu('delete','trash-2',selectionRemovalLabel(),'Del'):'')+menu('keys','keyboard','快捷键');
  }
- if(!point){popup(el,body,true);if(keyboard&&virtual&&el.closest('#right'))focusGroupMaskLabPrimary();return}
+ if(!point){popup(el,body,side);if(keyboard&&virtual&&el.closest('#right'))focusGroupMaskLabPrimary();return}
  // Keep exactly what this right click would have selected for existing commands.
- popup(el,menu('showPointLayers','layers','选择此处图层')+'<hr>'+body,true);
+ popup(el,menu('showPointLayers','layers','选择此处图层')+'<hr>'+body,side);
  activatePointLayerMenu(point,false);
 }
 window.addEventListener('resize',()=>{if(dockedChoice||pointLayerMenu)dismiss();if(!doc)fitThumb();else if(preview)drawPreview();else{if(refreshRailAppearanceOnResize())return;if(!editing)paint();fitThumb();positionFloat();coach();setupCrop();setupPaperCrop()}});
@@ -1654,7 +1655,7 @@ function openPointLayerList(m){
   return '<button class="menuAction pointLayerItem" data-a="pickPointLayer:'+esc(o.id)+'"><span class="pointLayerInk" style="background:'+esc(v.color)+'"></span>'+I(kindIcon[v.kind],14)+'<span>'+esc(name)+'</span><small>'+esc(position)+'</small></button>'
  }).join('');
  const help=m.original?'只列当前原版此处可选的普通图形':'只列此处可选的普通图形与文字';
- dismiss();popup({getBoundingClientRect:()=>({left:m.x,y:m.y})},'<h4 id="pointLayerTitle">选择此处图层</h4><p>'+help+'</p>'+rows);activatePointLayerMenu(m,true)
+ dismiss();popup({getBoundingClientRect:()=>({left:m.x,top:m.y,right:m.x,bottom:m.y,x:m.x,y:m.y,width:0,height:0})},'<h4 id="pointLayerTitle">选择此处图层</h4><p>'+help+'</p>'+rows);activatePointLayerMenu(m,true)
 }
 function pickPointLayer(id,button){
  const m=pointLayerMenu;if(!samePointLayerMenu(m)||!pop.contains(button)||!m.ids.includes(id)){dismiss();return}
@@ -1695,7 +1696,7 @@ document.addEventListener('contextmenu',e=>{
  // moves to the upper layer unless the author explicitly commits that row.
  if(point?.original){openPointLayerList(point);return}
  if(!point&&k&&!sel.includes(k))selected(k);
- objectMenu({getBoundingClientRect:()=>({left:e.clientX+224,y:e.clientY})},point)
+ objectMenu({getBoundingClientRect:()=>({left:e.clientX,top:e.clientY,right:e.clientX,bottom:e.clientY,x:e.clientX,y:e.clientY,width:0,height:0}),isPoint:true},point)
 });
 
 let dragId='',dragPhoto,treeDrag=null,treeSlotPreview=null;

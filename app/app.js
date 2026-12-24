@@ -110,7 +110,29 @@ let referencePicker=null;
 function dismiss(){if(typeof clearPointLayerMenu==='function')clearPointLayerMenu();referencePicker=null;resetVectorMaskChoice();pop.hidden=true;closeDockedChoice();pop.innerHTML=''}
 function dialog(html,wide=false){dismiss();modal.className=wide?'wide':'';modal.innerHTML=html;modal.showModal()}
 const dialogHead=t=>`<header><h2>${t}</h2>${ico('cancel','x','关闭')}</header>`;
-function popup(el,html,side=false,task=false){resetVectorMaskChoice();closeDockedChoice();pop.innerHTML=html;pop.hidden=false;if(task&&openDockedChoice(el,task))return;const r=el.getBoundingClientRect();pop.style.left=clamp(side?r.left-pop.offsetWidth-8:r.left,8,innerWidth-pop.offsetWidth-8)+'px';pop.style.top=clamp(side?r.y:r.bottom+6,8,innerHeight-pop.offsetHeight-8)+'px';if(['reuse','link'].includes(lessonActivePath()?.topic))lessonRefresh()}
+function popup(el,html,side=false,task=false){
+ const fromPopup=el instanceof Element&&pop.contains(el)&&!pop.hidden;
+ const prevRect=fromPopup?pop.getBoundingClientRect():null;
+ const raw=el?.getBoundingClientRect?.()||{};
+ const rx=Number.isFinite(raw.left)?raw.left:Number.isFinite(raw.x)?raw.x:8;
+ const ry=Number.isFinite(raw.top)?raw.top:Number.isFinite(raw.y)?raw.y:8;
+ const rw=Number.isFinite(raw.width)?raw.width:0,rh=Number.isFinite(raw.height)?raw.height:0;
+ const r={left:rx,top:ry,right:Number.isFinite(raw.right)?raw.right:rx+rw,bottom:Number.isFinite(raw.bottom)?raw.bottom:ry+rh,width:rw,height:rh};
+ resetVectorMaskChoice();closeDockedChoice();pop.innerHTML=html;pop.style.left='0px';pop.style.top='0px';pop.hidden=false;
+ if(task&&openDockedChoice(el,task))return;
+ const pw=pop.offsetWidth,ph=pop.offsetHeight,maxL=Math.max(8,innerWidth-pw-8),maxT=Math.max(8,innerHeight-ph-8);
+ let left,top;
+ if(prevRect){
+  left=side?prevRect.right-pw:prevRect.left;top=prevRect.top;
+ }else if(side){
+  left=r.left-pw-8;if(left<8&&r.right+8+pw<=innerWidth-8)left=r.right+8;top=r.top;
+ }else{
+  const gap=r.height?6:0,below=r.bottom+gap,above=r.top-ph-gap;
+  left=r.left;top=below+ph<=innerHeight-8||above<8?below:above;
+ }
+ pop.style.left=clamp(left,8,maxL)+'px';pop.style.top=clamp(top,8,maxT)+'px';
+ if(['reuse','link'].includes(lessonActivePath()?.topic))lessonRefresh()
+}
 // Miniature page compositions, drawn with the same neutral ink as the workspace.
 function startChoices(){
  const scene=(a,name,detail,art)=>B(a,'','<svg class="startPrint" viewBox="0 0 100 74" fill="none" aria-hidden="true">'+art+'</svg><span><b>'+name+'</b><small>'+detail+'</small></span>'+I('arrow-up-right',17));
