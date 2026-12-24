@@ -1797,7 +1797,7 @@ function aquaButtonComponent(pill=true){
   ?{commands:[{type:'M',values:[195,0]},{type:'L',values:[805,0]},{type:'C',values:[925,0,1000,260,1000,680]},{type:'C',values:[1000,940,770,1000,500,1000]},{type:'C',values:[230,1000,0,940,0,680]},{type:'C',values:[0,260,75,0,195,0]},{type:'Z',values:[]}]}
   :{commands:[{type:'M',values:[26,0]},{type:'L',values:[974,0]},{type:'C',values:[994,0,1000,100,1000,240]},{type:'L',values:[1000,760]},{type:'C',values:[1000,930,780,1000,500,1000]},{type:'C',values:[220,1000,0,930,0,760]},{type:'L',values:[0,240]},{type:'C',values:[0,100,6,0,26,0]},{type:'Z',values:[]}]};
  const root=shape('frame',0,0,w,h,{
-  name:pill?'晴空蓝玻璃胶囊按钮':'晴空蓝玻璃矩形按钮',r,color:'#0c5bc9',
+  name:pill?'蓝玻璃胶囊按钮':'蓝玻璃矩形按钮',r,color:'#0c5bc9',
   motion:{state:'hover',effect:'lift',ms:160},
   paints:[
    stk('#1b70c6',1,96),
@@ -1820,7 +1820,7 @@ function aquaButtonComponent(pill=true){
   name:'底边透光回光',parent:root.id,r:1,color:'transparent',
   paints:[lin('#48ecff','#48ecff',90,[{at:26,color:'#38e6ff',alpha:70},{at:50,color:'#9cfaff',alpha:96},{at:74,color:'#38e6ff',alpha:70}],{startAlpha:0,endAlpha:0})]
  });
- const labelText=text(pill?'晴空玻璃按钮':'立即体验',0,Math.round((h-18)/2),13,{
+ const labelText=text(pill?'开始浏览':'查看详情',0,Math.round((h-18)/2),13,{
   name:'按钮文字',parent:root.id,w,h:18,lh:18,align:'center',weight:600,font:'Microsoft YaHei',
   color:'#ffffff',shadow:true,dx:0,dy:1,blur:2,ink:'#042a66'
  });
@@ -1849,31 +1849,32 @@ function pearlButtonComponent(){
  const w=132,h=36,r=18,mw=140,mh=38,mr=19;
  const meniscus={commands:[{type:'M',values:[195,0]},{type:'L',values:[805,0]},{type:'C',values:[925,0,1000,260,1000,680]},{type:'C',values:[1000,940,770,1000,500,1000]},{type:'C',values:[230,1000,0,940,0,680]},{type:'C',values:[0,260,75,0,195,0]},{type:'Z',values:[]}]};
  const root=shape('frame',0,0,w,h,{
-  name:'珍珠银玻璃按钮',r,color:'#e6f3fd',
+  name:'纯白玻璃按钮',r,color:'#ffffff',
   motion:{state:'hover',effect:'lift',ms:160},
   paints:[
-   stk('#5388bd',1,98),
+   stk('#8c9db0',1,98),
    inn('#ffffff',0,1,0,100),
-   inn('#ffffff',2,0,3,86),
-   inn('#ffffff',-2,0,3,86),
-   inn('#72dcff',0,-1,3,76),
-   rad('#8aeaff','#5ad6ff',50,100,82,72,[{at:46,color:'#5ad6ff',alpha:42},{at:84,color:'#5ad6ff',alpha:0}],{startAlpha:82,endAlpha:0}),
-   lin('#ffffff','#f4fbff',180,[{at:24,color:'#e8f4fe'},{at:48,color:'#b4d5f2'},{at:56,color:'#cce7fc'},{at:80,color:'#def4ff'}]),
-   shd('#ffffff',0,1,0,82),
-   shd('#104e8e',0,2,6,22)
+   inn('#ffffff',2,0,2,92),
+   inn('#ffffff',-2,0,2,92),
+   inn('#b4c0ce',0,-1,3,56),
+   rad('#ffffff','#f4f7fa',50,100,84,70,[{at:48,color:'#f4f7fa',alpha:56},{at:84,color:'#f4f7fa',alpha:0}],{startAlpha:96,endAlpha:0}),
+   lin('#ffffff','#ffffff',180,[{at:26,color:'#f8fafc'},{at:49,color:'#dfe6ee'},{at:55,color:'#eef2f7'},{at:82,color:'#f8fafc'}]),
+   shd('#ffffff',0,1,0,90),
+   shd('#1e324a',0,1,2,22),
+   shd('#2c4460',0,3,7,16)
   ]
  });
  const gloss=shape('path',4,1,w-8,Math.round(h*.46),{
   name:'顶部曲面高光',parent:root.id,color:'transparent',pathData:meniscus,
-  paints:[lin('#ffffff','#ffffff',180,[{at:50,color:'#ffffff',alpha:72},{at:86,color:'#eef9ff',alpha:18}],{startAlpha:98,endAlpha:0})]
+  paints:[lin('#ffffff','#ffffff',180,[{at:52,color:'#ffffff',alpha:76},{at:86,color:'#f5f7fa',alpha:20}],{startAlpha:98,endAlpha:0})]
  });
  const glint=shape('rect',Math.round(w*.16),h-3,Math.round(w*.68),2,{
-  name:'底边冰青微光',parent:root.id,r:1,color:'transparent',
-  paints:[lin('#72ecff','#72ecff',90,[{at:28,color:'#64e6ff',alpha:62},{at:50,color:'#ccf8ff',alpha:94},{at:72,color:'#64e6ff',alpha:62}],{startAlpha:0,endAlpha:0})]
+  name:'底边纯白微光',parent:root.id,r:1,color:'transparent',
+  paints:[lin('#ffffff','#ffffff',90,[{at:26,color:'#ffffff',alpha:64},{at:50,color:'#ffffff',alpha:96},{at:74,color:'#ffffff',alpha:64}],{startAlpha:0,endAlpha:0})]
  });
- const labelText=text('珍珠玻璃按钮',0,Math.round((h-18)/2),13,{
+ const labelText=text('了解更多',0,Math.round((h-18)/2),13,{
   name:'按钮文字',parent:root.id,w,h:18,lh:18,align:'center',weight:600,font:'Microsoft YaHei',
-  color:'#103b69',shadow:true,dx:0,dy:1,blur:0,ink:'#ffffff'
+  color:'#1e2e42',shadow:true,dx:0,dy:1,blur:0,ink:'#ffffff'
  });
  const parts=[root,gloss,glint,labelText];
  const mobile=[
