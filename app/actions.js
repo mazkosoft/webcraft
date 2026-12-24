@@ -2555,8 +2555,10 @@ function validate(p){
  if(['x','y','w','h','size','spacing','lh','weight','opacity','rotation','blur','focus','focusY','r','dy','dx','stroke'].includes(k)&&!(typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<50000))throw Error('尺寸不正确');
  if(['bg','color','edge','ink'].includes(k)&&!/^(#[a-f0-9]{6}|transparent)$/i.test(v))throw Error('颜色不正确');
  if(k==='midColor'&&['linear','radial'].includes(o.type)&&(!/^#[0-9a-f]{6}$/i.test(v)||!Number.isFinite(o.midAt)||o.midAt<1||o.midAt>99))throw Error('渐变色标无效');
- if(k==='stops'&&['linear','radial'].includes(o.type)&&(!Array.isArray(v)||v.length>8||v.some(s=>!s||!Number.isFinite(s.at)||s.at<1||s.at>99||!/^#[0-9a-f]{6}$/i.test(s.color))))throw Error('渐变色标无效');
+ if(k==='stops'&&['linear','radial'].includes(o.type)&&(!Array.isArray(v)||v.length>8||v.some(s=>!s||!Number.isFinite(s.at)||s.at<1||s.at>99||!/^#[0-9a-f]{6}$/i.test(s.color)||(s.alpha!==undefined&&!(typeof s.alpha==='number'&&Number.isFinite(s.alpha)&&s.alpha>=0&&s.alpha<=100)))))throw Error('渐变色标无效');
+ if((k==='startAlpha'||k==='endAlpha')&&['linear','radial'].includes(o.type)&&!(typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100))throw Error('渐变色标透明度无效');
  if((k==='cx'||k==='cy')&&o.type==='radial'&&!(typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=100))throw Error('径向渐变中心点无效');
+ if((k==='rx'||k==='ry')&&o.type==='radial'&&!(typeof v==='number'&&Number.isFinite(v)&&v>=10&&v<=200))throw Error('径向渐变半径无效');
  if(k==='radius'&&o.type==='backdrop'&&!(typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=60))throw Error('背景模糊参数无效');
  if(k==='tapMotion'&&!validTapMotion(v))throw Error('点按动效数据无效');
  if(k==='nativePressFill'&&(!pressHosts.has(o)||!validNativePressHex(v)))throw Error('按下填色仅适用于普通原生链接区域，且必须是完整的 HEX 颜色');

@@ -5,10 +5,14 @@ const motionEffects=[['lift','上浮'],['zoom','轻放大'],['fade','淡入'],['
 const paintList=v=>v.paints||[];
 const hexAlpha=(c,n)=>c+Math.round(n*2.55).toString(16).padStart(2,'0');
 const paintStops=l=>l.stops??(l.midColor!=null?[{at:l.midAt,color:l.midColor}]:[]);
+const stopAlphaVal=n=>typeof n==='number'&&Number.isFinite(n)?clamp(round(n),0,100):100;
+const stopColorCss=(hex,a)=>{const alpha=stopAlphaVal(a);if(alpha>=100)return hex;const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return `rgba(${r},${g},${b},${+(alpha/100).toFixed(3)})`};
 const radialCenter=l=>[Number.isFinite(l.cx)?clamp(l.cx,0,100):50,Number.isFinite(l.cy)?clamp(l.cy,0,100):50];
+const radialSize=l=>[Number.isFinite(l.rx)?clamp(round(l.rx),10,200):null,Number.isFinite(l.ry)?clamp(round(l.ry),10,200):null];
 const radialPosKey=(l,k)=>l?.type==='radial'&&(k==='cx'||k==='cy');
+const radialSizeKey=(l,k)=>l?.type==='radial'&&(k==='rx'||k==='ry');
 function editableGradient(l){l=clone(l);if(Object.hasOwn(l,'midColor')){l.stops=paintStops(l);delete l.midColor;delete l.midAt}return l}
-const paintColor=l=>{if(l.type==='backdrop')return 'linear-gradient(135deg,#edf8ff,#8bc6e8)';if(!['linear','radial'].includes(l.type))return l.color;const stops=paintStops(l).slice().sort((a,b)=>a.at-b.at).map(s=>s.color+" "+s.at+"%,").join("");if(l.type==='radial'){const [cx,cy]=radialCenter(l),pos=cx===50&&cy===50?'center':cx+'% '+cy+'%';return `radial-gradient(ellipse at ${pos},${l.color},${stops}${l.endColor})`}return `linear-gradient(${l.angle}deg,${l.color},${stops}${l.endColor})`};
+const paintColor=l=>{if(l.type==='backdrop')return 'linear-gradient(135deg,#edf8ff,#8bc6e8)';if(!['linear','radial'].includes(l.type))return l.color;const start=stopColorCss(l.color,l.startAlpha),end=stopColorCss(l.endColor,l.endAlpha),stops=paintStops(l).slice().sort((a,b)=>a.at-b.at).map(s=>stopColorCss(s.color,s.alpha)+" "+s.at+"%,").join("");if(l.type==='radial'){const [cx,cy]=radialCenter(l),pos=cx===50&&cy===50?'center':cx+'% '+cy+'%',[rx,ry]=radialSize(l),shape=rx!=null||ry!=null?`ellipse ${rx??100}% ${ry??100}%`:'ellipse';return `radial-gradient(${shape} at ${pos},${start},${stops}${end})`}return `linear-gradient(${l.angle}deg,${start},${stops}${end})`};
 const dashName=s=>['dotted','dashed','double'].includes(s)?s:'solid';
 
 function innerAlphaPrimitives(dx,dy,sx,sy,color){
@@ -240,13 +244,14 @@ function gradientCurrent(){
  const g=gradientSubject();return g&&gradientSession?.key===g.key?g:null
 }
 function gradientValues(l){
- return [{key:'start',at:0,color:l.color},...paintStops(l).map((s,i)=>({...s,key:String(i)})),{key:'end',at:100,color:l.endColor}]
+ return [{key:'start',at:0,color:l.color,alpha:stopAlphaVal(l.startAlpha)},...paintStops(l).map((s,i)=>({...s,alpha:stopAlphaVal(s.alpha),key:String(i)})),{key:'end',at:100,color:l.endColor,alpha:stopAlphaVal(l.endAlpha)}]
 }
 function gradientMark(l){
  const stops=gradientValues(l),current=stops.find(s=>s.key===gradientSession?.stop)||stops[0];
- const strip='<div class="gradientRail" style="--color-strip:'+esc(paintColor({...l,type:'linear',angle:90}))+'">'+stops.map(s=>'<button type="button" data-a="gradientStop:'+s.key+'" style="--at:'+s.at+'%;--dot:'+esc(s.color)+'" aria-label="渐变色标 '+s.at+'%" aria-pressed="'+(s.key===current.key)+'"></button>').join('')+'</div>';
+ const strip='<div class="gradientRail" style="--color-strip:'+esc(paintColor({...l,type:'linear',angle:90}))+'">'+stops.map(s=>'<button type="button" data-a="gradientStop:'+s.key+'" style="--at:'+s.at+'%;--dot:'+esc(stopColorCss(s.color,s.alpha))+'" aria-label="渐变色标 '+s.at+'%" aria-pressed="'+(s.key===current.key)+'"></button>').join('')+'</div>';
  return strip+pair(chip('gradColor',current.color,'色标颜色'),current.key==='start'||current.key==='end'?label(current.at+'%','dim'):fxNum('gradAt',current.at,'位置 %',1,99))+
- pair(B('gradientAdd','plus','色标', 'subaction','添加中间色标',paintStops(l).length>=8?'disabled':''),current.key==='start'||current.key==='end'?'':B('gradientRemove','minus','','subaction','移除色标'))
+ pair(fxNum('gradAlpha',current.alpha,'色标不透明 %',0,100),current.key==='start'||current.key==='end'?'':B('gradientRemove','minus','','subaction','移除色标'))+
+ B('gradientAdd','plus','色标','subaction','添加中间色标',paintStops(l).length>=8?'disabled':'')
 }
 function editGradient(operation){
  const g=gradientCurrent();if(!g)return;
@@ -272,8 +277,15 @@ function gradientSet(l,k,value){
   if(!/^#[0-9a-f]{6}$/i.test(value))return;
   if(active==='start')l.color=value;else if(active==='end')l.endColor=value;else if(l.stops?.[active])l.stops[active].color=value;
  }
- if(k==='gradAt'&&l.stops?.[active]&&Number.isFinite(value))l.stops[active].at=clamp(round(value),1,99)
+ if(k==='gradAt'&&l.stops?.[active]&&Number.isFinite(value))l.stops[active].at=clamp(round(value),1,99);
+ if(k==='gradAlpha'&&Number.isFinite(value)){
+  const a=clamp(round(value),0,100);
+  if(active==='start'){if(a>=100)delete l.startAlpha;else l.startAlpha=a}
+  else if(active==='end'){if(a>=100)delete l.endAlpha;else l.endAlpha=a}
+  else if(l.stops?.[active]){if(a>=100)delete l.stops[active].alpha;else l.stops[active].alpha=a}
+ }
  if(radialPosKey(l,k)&&Number.isFinite(value)){const v=clamp(round(value),0,100);if(v===50)delete l[k];else l[k]=v}
+ if(radialSizeKey(l,k)&&Number.isFinite(value))l[k]=clamp(round(value),10,200)
 }
 function gradientGeometry(w,h,angle){
  const a=angle*Math.PI/180,x=Math.sin(a),y=-Math.cos(a);
@@ -286,9 +298,9 @@ function gradientAxis(v){
  const g=gradientCurrent();if(!g||!['linear','radial'].includes(g.layer.type)||g.o.id!==v.id||v.w<12||v.h<5)return '';
  const l=validGradientDraft(g)?.layer||g.layer,b=projectedPathPaintBounds(v);
  if(g.layer.type==='radial'){
-  const [cx,cy]=radialCenter(l),px=round(b.x+b.w*cx/100),py=round(b.y+b.h*cy/100);
-  const rx=round(Math.max(8,b.w*0.25)),ry=round(Math.max(8,b.h*0.25));
-  const handle='<button type="button" data-grad-handle="center" style="left:'+px+'px;top:'+py+'px;--dot:'+esc(l.color)+'" aria-label="径向渐变中心点 · 拖动或方向键调整（'+cx+'%, '+cy+'%）" class="gradCurrent"></button>';
+  const [cx,cy]=radialCenter(l),[rrx,rry]=radialSize(l),px=round(b.x+b.w*cx/100),py=round(b.y+b.h*cy/100);
+  const rx=round(Math.max(8,b.w*(rrx??50)/200)),ry=round(Math.max(8,b.h*(rry??50)/200));
+  const handle='<button type="button" data-grad-handle="center" style="left:'+px+'px;top:'+py+'px;--dot:'+esc(stopColorCss(l.color,l.startAlpha))+'" aria-label="径向渐变中心点 · 拖动或方向键调整（'+cx+'%, '+cy+'%）" class="gradCurrent"></button>';
   return '<div class="gradientAxis"><svg viewBox="0 0 '+v.w+' '+v.h+'" preserveAspectRatio="none" aria-hidden="true"><ellipse class="gradRadialGuide" cx="'+px+'" cy="'+py+'" rx="'+rx+'" ry="'+ry+'"/></svg>'+handle+'</div>'
  }
  const d=gradientGeometry(b.w,b.h,l.angle);
@@ -393,10 +405,10 @@ function fxEditor(v,commonBase=false){
   if(filter)inner=fxNum('radius',l.radius,t==='blur'?'模糊 px':t==='backdrop'?'背景模糊 px':'饱和 %',0,t==='blur'?40:t==='backdrop'?60:300);
   else{
    inner=pair(chip('color',l.color,'颜色'),fxNum('alpha',l.alpha,'不透明 %',0,100));
-   const [rcx,rcy]=t==='radial'?radialCenter(l):[50,50];
+   const [rcx,rcy]=t==='radial'?radialCenter(l):[50,50],[rrx,rry]=t==='radial'?radialSize(l):[null,null];
    if(['linear','radial'].includes(t)&&!(vector&&!v.pathData)&&gradientCurrent()){
     inner=gradientMark(l)+pair(fxNum('alpha',l.alpha,'不透明 %',0,100),t==='linear'?fxNum('angle',l.angle,'角度 °',-360,360):'')+
-     (t==='radial'?pair(fxNum('cx',rcx,'中心 X %',0,100),fxNum('cy',rcy,'中心 Y %',0,100)):'');
+     (t==='radial'?pair(fxNum('cx',rcx,'中心 X %',0,100),fxNum('cy',rcy,'中心 Y %',0,100))+pair(fxNum('rx',rrx??100,'半径 X %',10,200),fxNum('ry',rry??100,'半径 Y %',10,200)):'');
    }else if(['linear','radial'].includes(t)){
     inner+=pair(chip('endColor',l.endColor,'终点'),t==='linear'?fxNum('angle',l.angle,'角度 °',-360,360):'')+
      (t==='radial'?pair(fxNum('cx',rcx,'中心 X %',0,100),fxNum('cy',rcy,'中心 Y %',0,100)):'');
@@ -577,8 +589,8 @@ function appearanceNumberOwner(t){
  if(!t?.matches('input[type="number"][data-layer-val]')||['tapMs','ms'].includes(k)||t.disabled||t.readOnly||bench||master||partEdit||preview)return null;
  const o=one();
  if(!o||sel.length!==1||o.locked||resolved(o).hidden||!appearanceTaskActive(o))return null;
- const list=paintList(inspected(o)),layer=list[fxIndex],gradient=k==='gradAt'?gradientCurrent():null;
- if(!layer||(k==='gradAt'?!gradient||!gradient.layer.stops?.[gradientSession.stop]:!Object.hasOwn(layer,k)&&!radialPosKey(layer,k)))return null;
+ const list=paintList(inspected(o)),layer=list[fxIndex],gradient=k==='gradAt'||k==='gradAlpha'?gradientCurrent():null;
+ if(!layer||(k==='gradAt'?!gradient||!gradient.layer.stops?.[gradientSession.stop]:k==='gradAlpha'?!gradient:!Object.hasOwn(layer,k)&&!radialPosKey(layer,k)&&!radialSizeKey(layer,k)))return null;
  return {doc,page:pg(),o,dev,scope,rev,list,layer,index:fxIndex,rail:railAppearanceShown,
   gradient:gradient?gradientSession:null,stop:gradient?gradientSession.stop:null,k,
   stamp:JSON.stringify(list)};
@@ -594,6 +606,7 @@ function commitAppearanceNumber(t,inPlace=false){
  const list=clone(now.list),l=list[now.index],v=clamp(n,Number(t.min),Number(t.max));
  if(now.gradient){list[now.index]=editableGradient(l);gradientSet(list[now.index],now.k,v)}
  else if(radialPosKey(l,now.k)){const rv=clamp(round(v),0,100);if(rv===50)delete l[now.k];else l[now.k]=rv}
+ else if(radialSizeKey(l,now.k))l[now.k]=clamp(round(v),10,200);
  else l[now.k]=v;
  if(JSON.stringify(list)===now.stamp)return true;
  appearanceNumberJobs.set(t,null);
@@ -621,8 +634,9 @@ document.addEventListener('change',e=>{
  if(k==='glyphStrokePosition'){glyphStrokeChoice(t,t.value);return}
  if(k==='tapMs'){tapConfigure(t);return}
  let value=t.type==='number'?clamp(Number(t.value),Number(t.min),Number(t.max)):t.value;
- if(k==='gradColor'||k==='gradAt'){editGradient(l=>gradientSet(l,k,value));return}
+ if(k==='gradColor'||k==='gradAt'||k==='gradAlpha'){editGradient(l=>gradientSet(l,k,value));return}
  if(k==='cx'||k==='cy'){fxEdit((a,l)=>{if(!radialPosKey(l,k))return;const rv=clamp(round(value),0,100);if(rv===50)delete l[k];else l[k]=rv});return}
+ if(k==='rx'||k==='ry'){fxEdit((a,l)=>{if(!radialSizeKey(l,k))return;l[k]=clamp(round(value),10,200)});return}
  if(k==='ms')set('motion',{...resolved(one()).motion,ms:value});else fxEdit((a,l)=>l[k]=value)
 });
 document.head.insertAdjacentHTML('beforeend','<style>'+motionCSS+'</style>')

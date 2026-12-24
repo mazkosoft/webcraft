@@ -1281,7 +1281,7 @@ function realPathPaint(v,layer){
   const ux=g.x*b.w,uy=g.y*b.h,len=ux*ux+uy*uy||1,dx=g.half*ux/len,dy=g.half*uy/len;
   const [rcx,rcy]=layer.type==='radial'?radialCenter(layer):[50,50];
   const svgData={type:layer.type,start:{x:.5-dx,y:.5-dy},end:{x:.5+dx,y:.5+dy},cx:rcx/100,cy:rcy/100,radius:Math.SQRT1_2,
-    stops:gradientValues(layer).map(s=>({position:s.at/100,color:s.color,opacity:1}))};
+    stops:gradientValues(layer).map(s=>({position:s.at/100,color:s.color,opacity:s.alpha/100}))};
   const id='wc-pathpaint-'+(++pathGradientSerial),defs=formalVectorPaint.svg(svgData,id);
   return {fill:'url(#'+id+')',defs}
  }catch{return null}

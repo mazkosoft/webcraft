@@ -13,13 +13,13 @@ const portableEnum=values=>v=>values.includes(v);
 const portableBool=b=>typeof b==='boolean';
 const portableBlend=portableEnum(['normal','multiply','screen','overlay','soft-light','difference']);
 const portablePaintTypes=['fill','linear','radial','stroke','shadow','glow','blur','backdrop','tone'];
-const portableStop=o=>portableRecord(o,['at','color'])&&portableNumber(o.at,1,99)&&portableHex(o.color);
+const portableStop=o=>portableRecord(o,['at','color','alpha'])&&portableNumber(o.at,1,99)&&portableHex(o.color)&&(o.alpha===undefined||portableNumber(o.alpha,0,100));
 const portablePaintRules={
  type:portableEnum(portablePaintTypes),target:portableEnum(['shape']),enabled:portableBool,mode:portableBlend,alpha:portableRange(0,100),
- color:portableHex,endColor:portableHex,angle:portableRange(-360,720),radius:portableRange(0,1000),x:portableRange(-1000,1000),y:portableRange(-1000,1000),spread:portableRange(-1000,1000),
+ color:portableHex,endColor:portableHex,startAlpha:portableRange(0,100),endAlpha:portableRange(0,100),angle:portableRange(-360,720),radius:portableRange(0,1000),x:portableRange(-1000,1000),y:portableRange(-1000,1000),spread:portableRange(-1000,1000),
  width:portableRange(0,1000),pattern:portableEnum(['solid','dashed','dotted','double']),place:portableEnum(['inside','center','outer']),
  join:portableEnum(['round','miter','bevel']),cap:portableEnum(['round','butt','square']),
- midColor:portableHex,midAt:portableRange(1,99),stops:s=>Array.isArray(s)&&s.length<=8&&s.every(portableStop),cx:portableRange(0,100),cy:portableRange(0,100)
+ midColor:portableHex,midAt:portableRange(1,99),stops:s=>Array.isArray(s)&&s.length<=8&&s.every(portableStop),cx:portableRange(0,100),cy:portableRange(0,100),rx:portableRange(10,200),ry:portableRange(10,200)
 };
 function portableFields(obj,rules){
  if(!portableRecord(obj,Object.keys(rules))||Object.entries(obj).some(([k,v])=>!rules[k](v)))portabilityError();
