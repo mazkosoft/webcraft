@@ -703,6 +703,7 @@ function siteCommands(a,k,el){
  if(a==='pearlRectPart'){placeLinked(pearlButtonComponent(false),'pearlRect');return true}
  if(a==='aeroPanelPart'){placeLinked(aeroPanelComponent(),'aeroPanel');return true}
  if(a==='aeroWorkCardPart'){placeLinked(aeroWorkCardComponent(),'aeroWorkCard');return true}
+ if(a==='applyStylePreset'){applyStylePreset(k);return true}
  if(a==='replacePartImage'){if(photoAssetRecord(one()))return notice('此图使用共用原图。请在普通页面使用「换共用图」。'),true;if(linkedVectorModel(one()))return notice('可编辑矢量请使用编辑原版，未替换。'),true;sourceId='part-'+one().part;$('#picture').click();return true}
  switch(a){
  case 'lib':library(k);return true; case 'closeTemplateFork':cancelPersonalTemplate();return true;
@@ -1997,6 +1998,185 @@ function aeroWorkCardComponent(){
   n.variants={1:{...tablet,...tk},2:{x,y,w,h,...(n.r?{r:i===2?30:n.r}:{}),...tk}}
  }
  return parts
+}
+
+const AERO_STYLE_PRESETS=[
+ {
+  key:'skyBlueGlass',group:'glass',name:'晴空钴蓝玻璃',create:'pill',color:'#0c7ee8',
+  chip:'linear-gradient(180deg,rgba(255,255,255,.72) 0%,rgba(255,255,255,.08) 46%,rgba(255,255,255,0) 50%),radial-gradient(ellipse 84% 72% at 50% 100%,rgba(90,244,255,.94),rgba(16,200,255,0) 80%),linear-gradient(180deg,#063d9c 0%,#0e6fe0 48%,#16b4ff 84%,#38dcff 100%)',
+  chipBorder:'#1b70c6',
+  build:(fx,stk,inn,shd,lin,rad,blurBg)=>[
+   stk('#1b70c6',1,96),inn('#ffffff',0,1,0,84),inn('#38dcff',0,-2,7,82),
+   rad('#8ef8ff','#24e2ff',50,96,52,38,[{at:50,color:'#58f0ff',alpha:74},{at:86,color:'#24e2ff',alpha:0}],{startAlpha:96,endAlpha:0}),
+   rad('#3ceeff','#10cbff',50,100,86,76,[{at:38,color:'#1ed2ff',alpha:76},{at:72,color:'#0aa4ff',alpha:28},{at:92,color:'#00c4ff',alpha:0}],{startAlpha:92,endAlpha:0}),
+   lin('#ffffff','#ffffff',180,[{at:42,color:'#e4f8ff',alpha:32},{at:49,color:'#ffffff',alpha:0}],{startAlpha:72,endAlpha:0}),
+   lin('#063d9c','#38dcff',180,[{at:18,color:'#0a56c4'},{at:38,color:'#0e6fe0'},{at:58,color:'#128cf2'},{at:78,color:'#16b4ff'}]),
+   shd('#0b56b2',0,4,10,34)
+  ]
+ },
+ {
+  key:'crystalWhiteGlass',group:'glass',name:'高透白晶玻璃',create:'pill',color:'transparent',
+  chip:'linear-gradient(180deg,rgba(255,255,255,.92) 0%,rgba(255,255,255,.22) 44%,rgba(255,255,255,0) 48%),radial-gradient(ellipse 80% 60% at 50% 100%,#ffffff 0%,rgba(235,246,255,0) 84%),linear-gradient(180deg,#70b0e4 0%,#78b6e8 30%,#6caae2 48%,#b4daf9 68%,#ffffff 100%)',
+  chipBorder:'#5490ca',
+  build:(fx,stk,inn,shd,lin,rad,blurBg)=>[
+   blurBg(8),stk('#5490ca',1,95),inn('#ffffff',0,1,0,96),inn('#c0e6ff',2,0,4,66),inn('#c0e6ff',-2,0,4,66),inn('#ffffff',0,-1,3,98),
+   rad('#ffffff','#e8f6ff',50,100,68,48,[{at:54,color:'#ffffff',alpha:92},{at:86,color:'#e8f6ff',alpha:0}],{startAlpha:100,endAlpha:0}),
+   rad('#ffffff','#d8efff',50,100,92,70,[{at:46,color:'#f8fcff',alpha:90},{at:74,color:'#e0f2ff',alpha:34},{at:90,color:'#d8efff',alpha:0}],{startAlpha:100,endAlpha:0}),
+   lin('#ffffff','#ffffff',180,[{at:40,color:'#f6fbff',alpha:48},{at:48,color:'#ffffff',alpha:0}],{startAlpha:92,endAlpha:0}),
+   lin('#6eaee4','#ffffff',180,[{at:28,color:'#78b6e8',alpha:88},{at:48,color:'#6caae2',alpha:90},{at:63,color:'#aed7fa',alpha:86},{at:81,color:'#ebf6ff',alpha:96}],{startAlpha:86,endAlpha:98}),
+   shd('#1462b6',0,3,9,24)
+  ]
+ },
+ {
+  key:'silverTitleGlass',group:'glass',name:'银雾玻璃标题栏',create:'bar',color:'#d8eaf9',
+  chip:'linear-gradient(180deg,rgba(255,255,255,.88) 0%,rgba(255,255,255,.15) 44%,rgba(255,255,255,0) 50%),linear-gradient(180deg,#eef7fe 0%,#d4e8f9 42%,#a8cceb 49%,#bddaf3 56%,#f7fbff 100%)',
+  chipBorder:'#70a2cf',
+  build:(fx,stk,inn,shd,lin,rad,blurBg)=>[
+   stk('#70a2cf',1,92),inn('#ffffff',0,1,0,100),inn('#8ec4f0',0,-1,1,52),
+   lin('#ffffff','#ffffff',180,[{at:42,color:'#f6fbff',alpha:42},{at:50,color:'#ffffff',alpha:0}],{startAlpha:90,endAlpha:0}),
+   lin('#eef7fe','#f7fbff',180,[{at:42,color:'#d4e8f9'},{at:49,color:'#a8cceb'},{at:56,color:'#bddaf3'},{at:84,color:'#e4f2fd'}])
+  ]
+ },
+ {
+  key:'frostedCardGlass',group:'glass',name:'毛玻璃容器底板',create:'card',color:'transparent',
+  chip:'linear-gradient(180deg,#ffffff 0%,#f2f9fe 52%,#dcecf9 100%)',
+  chipBorder:'#649ace',
+  build:(fx,stk,inn,shd,lin,rad,blurBg)=>[
+   blurBg(10),stk('#5c95c8',1,96),inn('#ffffff',0,1,0,98),inn('#b6daf6',0,-1,2,46),
+   lin('#ffffff','#deedf9',180,[{at:46,color:'#f3f9fe',alpha:94},{at:84,color:'#e6f3fc',alpha:95}],{startAlpha:96,endAlpha:95}),
+   shd('#0f4a8e',0,5,16,18)
+  ]
+ },
+ {
+  key:'aeroCrystalOrb',group:'graphic',name:'晴空晶球质感',create:'orb',color:'transparent',
+  chip:'radial-gradient(ellipse 56% 34% at 36% 22%,rgba(255,255,255,.95),rgba(255,255,255,0) 78%),radial-gradient(circle at 36% 28%,#ffffff 0%,#98ecff 36%,#1a84e2 74%,#0a4aa2 100%)',
+  chipBorder:'#80c8f4',
+  build:(fx,stk,inn,shd,lin,rad,blurBg)=>[
+   stk('#ffffff',1,80),inn('#ffffff',0,2,6,94),inn('#82ecff',0,-8,20,74),
+   rad('#ffffff','#ffffff',36,20,56,32,[{at:46,color:'#e6faff',alpha:54},{at:82,color:'#ffffff',alpha:0}],{startAlpha:96,endAlpha:0}),
+   rad('#ffffff','#0a4aa2',34,26,100,100,[{at:32,color:'#a4eeff',alpha:48},{at:70,color:'#1a84e2',alpha:28}],{startAlpha:88,endAlpha:22}),
+   shd('#0a4894',0,6,18,24)
+  ]
+ },
+ {
+  key:'skyStudioBackdrop',group:'graphic',name:'晴空流光底板',create:'card',color:'#dff1ff',
+  chip:'radial-gradient(circle at 20% 18%,rgba(255,255,255,.92),transparent 54%),radial-gradient(circle at 82% 24%,rgba(84,206,255,.68),transparent 52%),linear-gradient(180deg,#98d6fc 0%,#d4eeff 52%,#f4faff 100%)',
+  chipBorder:'#78b8e6',
+  build:(fx,stk,inn,shd,lin,rad,blurBg)=>[
+   rad('#ffffff','#ffffff',18,12,56,42,[{at:48,color:'#ffffff',alpha:68},{at:86,color:'#ffffff',alpha:0}],{startAlpha:94,endAlpha:0}),
+   rad('#52c8ff','#52c8ff',84,22,52,40,[{at:48,color:'#8ee0ff',alpha:52},{at:88,color:'#52c8ff',alpha:0}],{startAlpha:64,endAlpha:0}),
+   lin('#9cd8fd','#f4faff',180,[{at:44,color:'#d4eeff'},{at:74,color:'#e9f6ff'}])
+  ]
+ },
+ {
+  key:'deepOceanGlass',group:'graphic',name:'深海微光玻璃',create:'card',color:'#084290',
+  chip:'linear-gradient(180deg,rgba(255,255,255,.46) 0%,rgba(255,255,255,0) 46%),radial-gradient(ellipse 72% 62% at 62% 84%,rgba(66,238,255,.82),transparent 76%),linear-gradient(148deg,#042254 0%,#084c9e 54%,#1088e6 100%)',
+  chipBorder:'#246cb4',
+  build:(fx,stk,inn,shd,lin,rad,blurBg)=>[
+   stk('#246cb4',1,95),inn('#88eeff',0,1,2,74),inn('#42e8ff',0,-2,8,64),
+   lin('#ffffff','#ffffff',180,[{at:28,color:'#d0f6ff',alpha:24},{at:46,color:'#ffffff',alpha:0}],{startAlpha:52,endAlpha:0}),
+   rad('#4aefff','#04255c',64,74,66,60,[{at:46,color:'#0d76d8',alpha:64}],{startAlpha:86,endAlpha:0}),
+   lin('#042254','#1088e6',148,[{at:54,color:'#084c9e'}]),
+   shd('#031c48',0,6,18,30)
+  ]
+ },
+ {
+  key:'floatingGlassPane',group:'graphic',name:'透明折射光片',create:'card',color:'transparent',
+  chip:'linear-gradient(148deg,rgba(255,255,255,.78) 0%,rgba(218,244,255,.36) 52%,rgba(148,224,255,.22) 100%)',
+  chipBorder:'#b8e4fa',
+  build:(fx,stk,inn,shd,lin,rad,blurBg)=>[
+   blurBg(8),stk('#ffffff',1,80),inn('#ffffff',0,1,0,92),
+   lin('#ffffff','#a2ecff',148,[{at:46,color:'#dff8ff',alpha:38}],{startAlpha:58,endAlpha:22}),
+   shd('#0a4690',0,6,16,18)
+  ]
+ },
+ {
+  key:'sunsetAmberGlass',group:'palette',name:'暮光琥珀玻璃',create:'pill',color:'#d66812',
+  chip:'linear-gradient(180deg,rgba(255,255,255,.72) 0%,rgba(255,255,255,.06) 46%,rgba(255,255,255,0) 50%),radial-gradient(ellipse 84% 70% at 50% 100%,rgba(255,232,126,.94),rgba(255,176,40,0) 80%),linear-gradient(180deg,#9c3a06 0%,#d45e10 48%,#f29822 82%,#ffd25a 100%)',
+  chipBorder:'#b85214',
+  build:(fx,stk,inn,shd,lin,rad,blurBg)=>[
+   stk('#b85214',1,96),inn('#ffffff',0,1,0,84),inn('#ffe27a',0,-2,7,82),
+   rad('#fff4b8','#ffbe3c',50,96,54,40,[{at:50,color:'#ffda68',alpha:76},{at:86,color:'#ffbe3c',alpha:0}],{startAlpha:96,endAlpha:0}),
+   rad('#ffda66','#f59b1e',50,100,86,74,[{at:40,color:'#ffb42c',alpha:74},{at:84,color:'#f59b1e',alpha:0}],{startAlpha:90,endAlpha:0}),
+   lin('#ffffff','#ffffff',180,[{at:42,color:'#fff6e0',alpha:32},{at:49,color:'#ffffff',alpha:0}],{startAlpha:72,endAlpha:0}),
+   lin('#9c3a06','#ffd25a',180,[{at:22,color:'#be4b0c'},{at:46,color:'#d86412'},{at:72,color:'#f29822'}]),
+   shd('#8c3808',0,4,10,32)
+  ]
+ },
+ {
+  key:'lagoonJadeGlass',group:'palette',name:'深海青玉玻璃',create:'pill',color:'#0a7e8e',
+  chip:'linear-gradient(180deg,rgba(255,255,255,.72) 0%,rgba(255,255,255,.06) 46%,rgba(255,255,255,0) 50%),radial-gradient(ellipse 84% 70% at 50% 100%,rgba(116,252,238,.92),rgba(20,210,200,0) 80%),linear-gradient(180deg,#054e5e 0%,#0a7c8c 48%,#14b4bc 82%,#46ece2 100%)',
+  chipBorder:'#147a8a',
+  build:(fx,stk,inn,shd,lin,rad,blurBg)=>[
+   stk('#147a8a',1,96),inn('#ffffff',0,1,0,84),inn('#62f4ea',0,-2,7,82),
+   rad('#a8fff8','#2ae4dc',50,96,54,40,[{at:50,color:'#64f6ec',alpha:76},{at:86,color:'#2ae4dc',alpha:0}],{startAlpha:96,endAlpha:0}),
+   rad('#4cf0e6','#12bcc2',50,100,86,74,[{at:42,color:'#24d2d6',alpha:74},{at:86,color:'#12bcc2',alpha:0}],{startAlpha:90,endAlpha:0}),
+   lin('#ffffff','#ffffff',180,[{at:42,color:'#e4fffc',alpha:32},{at:49,color:'#ffffff',alpha:0}],{startAlpha:72,endAlpha:0}),
+   lin('#054e5e','#46ece2',180,[{at:22,color:'#076474'},{at:46,color:'#0c8292'},{at:74,color:'#16b4bc'}]),
+   shd('#064c5a',0,4,10,32)
+  ]
+ },
+ {
+  key:'irisCrystalGlass',group:'palette',name:'晨雾紫晶玻璃',create:'pill',color:'#5852cc',
+  chip:'linear-gradient(180deg,rgba(255,255,255,.72) 0%,rgba(255,255,255,.06) 46%,rgba(255,255,255,0) 50%),radial-gradient(ellipse 84% 70% at 50% 100%,rgba(198,202,255,.94),rgba(124,124,240,0) 80%),linear-gradient(180deg,#302888 0%,#524cc6 48%,#7c7cf0 82%,#b4baff 100%)',
+  chipBorder:'#524cc0',
+  build:(fx,stk,inn,shd,lin,rad,blurBg)=>[
+   stk('#524cc0',1,96),inn('#ffffff',0,1,0,84),inn('#c4c8ff',0,-2,7,82),
+   rad('#e4e6ff','#969cff',50,96,54,40,[{at:50,color:'#c2c6ff',alpha:76},{at:86,color:'#969cff',alpha:0}],{startAlpha:96,endAlpha:0}),
+   rad('#b2b8ff','#7276ee',50,100,86,74,[{at:42,color:'#8e92f8',alpha:74},{at:86,color:'#7276ee',alpha:0}],{startAlpha:90,endAlpha:0}),
+   lin('#ffffff','#ffffff',180,[{at:42,color:'#f2f4ff',alpha:32},{at:49,color:'#ffffff',alpha:0}],{startAlpha:72,endAlpha:0}),
+   lin('#302888','#b4baff',180,[{at:22,color:'#403aa6'},{at:46,color:'#5650cc'},{at:74,color:'#7e7ef2'}]),
+   shd('#2c247c',0,4,10,32)
+  ]
+ },
+ {
+  key:'roseQuartzGlass',group:'palette',name:'樱露玫瑰玻璃',create:'pill',color:'#cc2e74',
+  chip:'linear-gradient(180deg,rgba(255,255,255,.72) 0%,rgba(255,255,255,.06) 46%,rgba(255,255,255,0) 50%),radial-gradient(ellipse 84% 70% at 50% 100%,rgba(255,196,224,.94),rgba(238,86,152,0) 80%),linear-gradient(180deg,#88144a 0%,#c42a6e 48%,#ec5698 82%,#ffa2cc 100%)',
+  chipBorder:'#b62868',
+  build:(fx,stk,inn,shd,lin,rad,blurBg)=>[
+   stk('#b62868',1,96),inn('#ffffff',0,1,0,84),inn('#ffb2d6',0,-2,7,82),
+   rad('#ffe0ef','#ff88be',50,96,54,40,[{at:50,color:'#ffb8da',alpha:76},{at:86,color:'#ff88be',alpha:0}],{startAlpha:96,endAlpha:0}),
+   rad('#ff9ec8','#e4488c',50,100,86,74,[{at:42,color:'#f268a4',alpha:74},{at:86,color:'#e4488c',alpha:0}],{startAlpha:90,endAlpha:0}),
+   lin('#ffffff','#ffffff',180,[{at:42,color:'#fff0f7',alpha:32},{at:49,color:'#ffffff',alpha:0}],{startAlpha:72,endAlpha:0}),
+   lin('#88144a','#ffa2cc',180,[{at:22,color:'#a81e5c'},{at:46,color:'#cc2e74'},{at:74,color:'#ee589a'}]),
+   shd('#7c1244',0,4,10,32)
+  ]
+ }
+];
+
+function buildStylePresetPaints(preset){
+ const fx=(type,color,extra={})=>({...newPaint(type,'shape'),color,alpha:100,...extra});
+ const stk=(color,width=1,alpha=96)=>fx('stroke',color,{width,alpha,place:'inside'});
+ const inn=(color,x,y,radius,alpha)=>fx('inner',color,{x,y,radius,spread:0,alpha});
+ const shd=(color,x,y,radius,alpha)=>fx('shadow',color,{x,y,radius,spread:0,alpha});
+ const lin=(color,endColor,angle=180,stops=[],extra={})=>fx('linear',color,{endColor,angle,...(stops.length?{stops}:{}),...extra});
+ const rad=(color,endColor,cx,cy,rx,ry,stops=[],extra={})=>fx('radial',color,{endColor,cx,cy,rx,ry,...(stops.length?{stops}:{}),...extra});
+ const blurBg=(radius=8)=>fx('backdrop','#bfe2f5',{radius});
+ return preset.build(fx,stk,inn,shd,lin,rad,blurBg);
+}
+
+function applyStylePreset(key){
+ const preset=AERO_STYLE_PRESETS.find(p=>p.key===key);if(!preset)return;
+ const list=writable();
+ const targets=list.filter(o=>['frame','rect','circle','path'].includes(o.kind));
+ if(list.length&&!targets.length){notice('样式预设适用于画框、矩形、圆形或路径；取消选中可直接创建样块。');return}
+ change(()=>{
+  if(targets.length){
+   for(const o of targets){
+    write(o,'color',preset.color);
+    write(o,'paints',buildStylePresetPaints(preset));
+   }
+  }else{
+   const kind=preset.create==='orb'?'circle':'frame';
+   const [w,h,r]=preset.create==='orb'?[112,112,56]:preset.create==='card'?[280,156,8]:preset.create==='bar'?[320,34,6]:[168,42,21];
+   const x=Math.max(24,Math.round((width()-w)/2));
+   const y=Math.max(36,Math.min(height()-h-36,120));
+   const o=shape(kind,x,y,w,h,{name:preset.name,r,color:preset.color,paints:buildStylePresetPaints(preset)});
+   items().push(o);
+   sel=[o.id];
+  }
+ });
+ notice(targets.length?`已套用「${preset.name}」 · 右侧参数可自由微调`:`已创建「${preset.name}」样块 · 可自由缩放改色`);
 }
 
 function movePaintIndex(list,index,delta){

@@ -76,6 +76,23 @@ function kitShelf(){
   (!parts.some(([,p])=>p.aeroWorkCard)?sharedPartButton('aeroWorkCardPart','layout-grid','玻璃作品小卡片'):'');
  return group('部件',cards+readyCard+example,B('importResourcePack','folder-open','导入资源包','quiet'))+sharedLayoutShelf()
 }
+function stylePresetShelf(){
+ if(typeof AERO_STYLE_PRESETS==='undefined')return '';
+ const groups=[
+  ['glass','玻璃材质'],
+  ['graphic','光影与球体'],
+  ['palette','协调换色玻璃'],
+ ];
+ const body=groups.map(([g,title])=>{
+  const cards=AERO_STYLE_PRESETS.filter(p=>p.group===g).map(p=>
+   `<button type="button" class="stylePresetCard" data-a="applyStylePreset:${p.key}" title="套用到选中图形，或未选中时直接创建样块">`+
+   `<span class="stylePresetChip${p.create==='orb'?' orb':''}" style="background:${p.chip};border-color:${p.chipBorder}"></span>`+
+   `<span>${esc(p.name)}</span></button>`
+  ).join('');
+  return `<div class="presetSubhead">${title}</div><div class="stylePresetGrid">${cards}</div>`;
+ }).join('');
+ return group('光学样式预设',body+'<p class="hint">选中任意画框、矩形、圆形或路径即可一键套用，所有渐变与光效保持完全可调；未选中时点击直接创建样块。</p>');
+}
 function kitAuthoring(){
  return div('block',B('enterBench','layout-template',doc.card?'编辑整套样式画板':'设计整套样式画板','outline'))
 }

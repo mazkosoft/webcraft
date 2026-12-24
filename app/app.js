@@ -246,7 +246,7 @@ function styleShelf(){
    hint=back?'返回编辑位置':itemName(o)+details;
   return `<button class="refItem ${sel.includes(o.id)?'on':''}" data-a="${esc(action)}" title="${esc(title)}"${back?' aria-label="'+esc(title)+'"':''}><span class="pagePic">${thumb(doc,i)}</span><span><strong>${esc(p.name)}</strong><small>${esc(hint)}</small></span></button>`
  })).join(''):'';
- return div('shelfScroll',(master?'':kitShelf())+group('共享样式',shelf+(master?'':'<p class="hint">'+(shelf?'点样式名称编辑原版。套用只改选中对象，各屏共用，保留单独设置。':'')+(sharedStyleNeedsAll()?'切到「所有屏幕」后，可用 ＋ 创建共享样式。':shelf?'':'选中一个对象，用 ＋ 保存它的外观。')+'</p>'),master?'':sharedStyleCreateEntry(true))+(master?group('关联位置',used):kitAuthoring()))
+ return div('shelfScroll',(master?'':kitShelf()+stylePresetShelf())+group('共享样式',shelf+(master?'':'<p class="hint">'+(shelf?'点样式名称编辑原版。套用只改选中对象，各屏共用，保留单独设置。':'')+(sharedStyleNeedsAll()?'切到「所有屏幕」后，可用 ＋ 创建共享样式。':shelf?'':'选中一个对象，用 ＋ 保存它的外观。')+'</p>'),master?'':sharedStyleCreateEntry(true))+(master?group('关联位置',used):kitAuthoring()))
 }
 const refs=k=>doc.pages.flatMap(p=>p.layers.filter(o=>o.style===k));
 function updateStatus(){let el=$('#savedMark');if(!el)return;const recovered=recoveryLabel();el.innerHTML=drafts.size?'<small>正文未应用</small>':dirty?(recovered?'<small>'+esc(recovered)+'</small>':'<u></u>'):doc.time?I('check',15):'';el.title=dirty?'有未保存的修改':doc.time?'已保存到本机':'正在编辑独立副本'}
