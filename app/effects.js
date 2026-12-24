@@ -1,5 +1,5 @@
 'use strict';
-const fxNames={fill:'纯色填充',linear:'线性渐变',radial:'径向渐变',stroke:'描边',shadow:'外投影',inner:'内阴影',contourInner:'轮廓内阴影',glow:'外发光',blur:'高斯模糊',tone:'饱和度'};
+const fxNames={fill:'纯色填充',linear:'线性渐变',radial:'径向渐变',stroke:'描边',shadow:'外投影',inner:'内阴影',contourInner:'轮廓内阴影',glow:'外发光',blur:'高斯模糊',backdrop:'背景模糊',tone:'饱和度'};
 const blends=[['normal','正常'],['multiply','正片叠底'],['screen','滤色'],['overlay','叠加'],['soft-light','柔光'],['difference','差值']];
 const motionEffects=[['lift','上浮'],['zoom','轻放大'],['fade','淡入'],['turn','轻旋转']];
 const paintList=v=>v.paints||[];
@@ -8,7 +8,7 @@ const paintStops=l=>l.stops??(l.midColor!=null?[{at:l.midAt,color:l.midColor}]:[
 const radialCenter=l=>[Number.isFinite(l.cx)?clamp(l.cx,0,100):50,Number.isFinite(l.cy)?clamp(l.cy,0,100):50];
 const radialPosKey=(l,k)=>l?.type==='radial'&&(k==='cx'||k==='cy');
 function editableGradient(l){l=clone(l);if(Object.hasOwn(l,'midColor')){l.stops=paintStops(l);delete l.midColor;delete l.midAt}return l}
-const paintColor=l=>{if(!['linear','radial'].includes(l.type))return l.color;const stops=paintStops(l).slice().sort((a,b)=>a.at-b.at).map(s=>s.color+" "+s.at+"%,").join("");if(l.type==='radial'){const [cx,cy]=radialCenter(l),pos=cx===50&&cy===50?'center':cx+'% '+cy+'%';return `radial-gradient(ellipse at ${pos},${l.color},${stops}${l.endColor})`}return `linear-gradient(${l.angle}deg,${l.color},${stops}${l.endColor})`};
+const paintColor=l=>{if(l.type==='backdrop')return 'linear-gradient(135deg,#edf8ff,#8bc6e8)';if(!['linear','radial'].includes(l.type))return l.color;const stops=paintStops(l).slice().sort((a,b)=>a.at-b.at).map(s=>s.color+" "+s.at+"%,").join("");if(l.type==='radial'){const [cx,cy]=radialCenter(l),pos=cx===50&&cy===50?'center':cx+'% '+cy+'%';return `radial-gradient(ellipse at ${pos},${l.color},${stops}${l.endColor})`}return `linear-gradient(${l.angle}deg,${l.color},${stops}${l.endColor})`};
 const dashName=s=>['dotted','dashed','double'].includes(s)?s:'solid';
 
 function innerAlphaPrimitives(dx,dy,sx,sy,color){
@@ -65,7 +65,7 @@ function glyphInset(v,l,body,attrs){
 
 function renderLooks(v,body,maskSource=null){
  const glyph=v.kind==='text',vector=v.kind==='path',open=openNativePath(v);
- let under='',above='',filter=[],base='',top='';
+ let under='',above='',filter=[],backdrop=[],base='',top='';
  const attrs=`position:absolute;inset:0;pointer-events:none;box-sizing:border-box;border-radius:inherit;white-space:inherit;overflow-wrap:inherit;`;
  const layer=(css,content='')=>`<span aria-hidden="true" style="${esc(attrs+css)}">${content}</span>`;
  const path=(fill,stroke='none',w=0,cap='round',join='round',dash='')=>pathMarkup(v,fill,stroke,w,cap,join,dash);
@@ -76,6 +76,7 @@ function renderLooks(v,body,maskSource=null){
   if(open&&fill)continue;
   if(g&&type==='inner'){above+=glyphInset(v,l,body,attrs);continue}
   if(type==='contourInner'){above+=contourInset(v,l,maskSource);continue}
+  if(type==='backdrop'){if(!vector&&!g)backdrop.push('blur('+clamp(Number(l.radius)||0,0,60)+'px)');continue}
   if(type==='blur'||type==='tone'){filter.push(type==='blur'?'blur('+l.radius+'px)':'saturate('+l.radius+'%)');continue}
   if(vector&&v.pathData&&['linear','radial'].includes(type)){const p=realPathPaint(v,l);if(p)above+=layer(prefix,pathMarkup(v,p.fill,'none',0,'round','round','',p.defs));continue}
  if(vector&&['fill','stroke'].includes(type)){
@@ -98,6 +99,7 @@ function renderLooks(v,body,maskSource=null){
   }
  }
  if(filter.length)base+='filter:'+filter.join(' ')+';';
+ if(backdrop.length)base+='backdrop-filter:'+backdrop.join(' ')+';-webkit-backdrop-filter:'+backdrop.join(' ')+';';
  if(v.blend)base+='mix-blend-mode:'+v.blend+';';
  base+=v.clipPathRef?pathMaskStyle(v,maskSource):maskCss(v);
  if(v.motion)base+='transition:scale '+v.motion.ms+'ms,translate '+v.motion.ms+'ms,rotate '+v.motion.ms+'ms,filter '+v.motion.ms+'ms;';
@@ -111,7 +113,7 @@ const chip=(k,v,name)=>'<button type="button" class="fxColor fxPaintButton" data
 function newPaint(type,target=one().kind==='text'?fxTarget:'shape'){
  if(type==='contourInner')return {type,target:'shape',enabled:true,mode:'normal',alpha:44,color:'#191a19',radius:9,x:1.5,y:5};
  const int=type==='inner'&&target==='glyph';
- return {type,target,enabled:true,mode:'normal',alpha:int?42:['shadow','inner'].includes(type)?36:type==='fill'?82:100,color:['shadow','stroke','inner'].includes(type)?'#191a19':type==='glow'?'#ffd056':'#f37832',endColor:'#6c36d8',angle:125,radius:int?3:type==='tone'?50:type==='blur'?3:18,x:int?1.5:0,y:int?2.5:['inner','shadow'].includes(type)?7:0,spread:0,width:2,pattern:'solid',place:'inside',join:'round',cap:'round'}
+ return {type,target,enabled:true,mode:'normal',alpha:int?42:['shadow','inner'].includes(type)?36:type==='fill'?82:100,color:['shadow','stroke','inner'].includes(type)?'#191a19':type==='glow'?'#ffd056':type==='backdrop'?'#bfe2f5':'#f37832',endColor:'#6c36d8',angle:125,radius:int?3:type==='tone'?50:type==='blur'?3:type==='backdrop'?14:18,x:int?1.5:0,y:int?2.5:['inner','shadow'].includes(type)?7:0,spread:0,width:2,pattern:'solid',place:'inside',join:'round',cap:'round'}
 }
 
 
@@ -194,7 +196,7 @@ function fxEdit(fn){
 function paintPicker(el){
  const text=one().kind==='text',vector=one().kind==='path',open=openNativePath(one());
  const contour=canAddContourInset();
- const allowed=Object.entries(fxNames).filter(([t])=>(t!=='contourInner'||contour)&&!(t==='inner'&&vector)&&!(open&&['fill','linear','radial'].includes(t))&&!(vector&&!one().pathData&&['linear','radial'].includes(t)));
+ const allowed=Object.entries(fxNames).filter(([t])=>(t!=='contourInner'||contour)&&!(t==='inner'&&vector)&&!(t==='backdrop'&&(vector||text&&fxTarget==='glyph'))&&!(open&&['fill','linear','radial'].includes(t))&&!(vector&&!one().pathData&&['linear','radial'].includes(t)));
  popup(el,'<h4>添加到'+(text?fxTarget==='glyph'?'字形':'文字框':vector?'路径':'对象')+'</h4>'+
  (pastePaintTarget()?menu('pastePaint','files','叠加'+fxNames[paintClipboard.type],scope==='all'?'所有屏幕':'仅'+deviceNames[dev])+'<hr>':'')+allowed.map(([k,s])=>menu('addFx:'+k,k==='stroke'?'square':k==='fill'?'circle':'blend',s)).join('')+contourStrokeAddItem(),true,'paint')
 }
@@ -382,13 +384,13 @@ function legacyGlyphEffects(v){
 function fxEditor(v,commonBase=false){
  const list=paintList(v),glyph=v.kind==='text',vector=v.kind==='path',l=currentEffect(v);
  const nav=glyph?div('segments fxTarget',['glyph','box'].map((k,i)=>B('fxTarget:'+k,i?'square':'type',i?'文字框':'字形',fxTarget===k?'on':'')).join('')):'';
- const rows=list.map((r,i)=>`<div class="fxRow ${i===fxIndex?'current':''}">${ico('toggleLayer:'+i,r.enabled?'eye':'eye-off',r.enabled?'停用':'启用')}<button data-a="fxPick:${i}"><span class="fxSample" style="background:${esc(paintColor(r))}"></span>${fxNames[r.type]}<small>${glyph?['tone','blur'].includes(r.type)?'整体':r.target==='glyph'?'字形':'框':''}</small></button>${ico('removeFx:'+i,'x','移除')}</div>`).join('');
+ const rows=list.map((r,i)=>`<div class="fxRow ${i===fxIndex?'current':''}">${ico('toggleLayer:'+i,r.enabled?'eye':'eye-off',r.enabled?'停用':'启用')}<button data-a="fxPick:${i}"><span class="fxSample" style="background:${esc(paintColor(r))}"></span>${fxNames[r.type]}<small>${glyph?['tone','blur','backdrop'].includes(r.type)?'整体':r.target==='glyph'?'字形':'框':''}</small></button>${ico('removeFx:'+i,'x','移除')}</div>`).join('');
  const instanceScope=appearInstancePaintScope(v);
  const stack=group('外观层'+(instanceScope?label(instanceScope,'fxInstanceScope'):''),nav+rows+div('fxAdd',B('addPaint','plus','添加外观层')+(l&&list.length>1?B('fxUp','','↑','','上移',movePaintIndex(list,fxIndex,-1)>=0?'':'disabled')+B('fxDown','','↓','','下移',movePaintIndex(list,fxIndex,1)>=0?'':'disabled'):'')),list.length?label(list.length+' 层','count'):'','fxStackBlock'+(instanceScope?' hasInstancePaintScope':''));
  let inner='';
  if(l){
-  const t=l.type,g=glyph&&l.target==='glyph',filter=t==='blur'||t==='tone';
-  if(filter)inner=fxNum('radius',l.radius,t==='blur'?'模糊 px':'饱和 %',0,t==='blur'?40:300);
+  const t=l.type,g=glyph&&l.target==='glyph',filter=t==='blur'||t==='tone'||t==='backdrop';
+  if(filter)inner=fxNum('radius',l.radius,t==='blur'?'模糊 px':t==='backdrop'?'背景模糊 px':'饱和 %',0,t==='blur'?40:t==='backdrop'?60:300);
   else{
    inner=pair(chip('color',l.color,'颜色'),fxNum('alpha',l.alpha,'不透明 %',0,100));
    const [rcx,rcy]=t==='radial'?radialCenter(l):[50,50];
@@ -549,7 +551,7 @@ function fxCommands(a,k,el){
  }
  case 'copyPaint':copyPaintLayer();return true;
  case 'pastePaint':pastePaintLayer();return true;
- case 'addFx':{const o=one();if(!o||openNativePath(o)&&['fill','linear','radial'].includes(k)||k==='contourInner'&&!canAddContourInset(o)||(o.kind==='path'&&!o.pathData&&['linear','radial'].includes(k)))return true;fxIndex=0;fxEdit(list=>list.unshift(newPaint(k)));if(k==='radial'||o.kind==='path'&&o.pathData&&k==='linear'){openGradient(true);render()}return true}
+ case 'addFx':{const o=one();if(!o||openNativePath(o)&&['fill','linear','radial'].includes(k)||k==='contourInner'&&!canAddContourInset(o)||k==='backdrop'&&(o.kind==='path'||o.kind==='text'&&fxTarget==='glyph')||(o.kind==='path'&&!o.pathData&&['linear','radial'].includes(k)))return true;fxIndex=0;fxEdit(list=>list.unshift(newPaint(k)));if(k==='radial'||o.kind==='path'&&o.pathData&&k==='linear'){openGradient(true);render()}return true}
  case 'cloneFx':fxEdit((list,l)=>list.splice(fxIndex,0,clone(l)));return true;
  case 'toggleLayer':fxEdit(list=>list[k].enabled=!list[k].enabled);return true;
  case 'removeFx':fxEdit(list=>{list.splice(+k,1);if(+k<fxIndex)fxIndex--});return true;

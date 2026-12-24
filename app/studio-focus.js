@@ -223,12 +223,14 @@ function studioMaterials(v,inline=false,task=false){
  const scopeName=appearInstancePaintScope(v);
  const glyphWorkflow=textLayerWorkflow(v),title=glyphWorkflow?'图层样式':task?'专业外观':'外观与效果';
  const head=div('jump studioLook'+(inline?' inkHead':''),B('special:look','blend',title+(layers.length?' · '+layers.length:'')+(scopeName?'<small>'+scopeName+'</small>':''),'',(glyphWorkflow?'图层样式':'外观与效果')+(scopeName?'，'+scopeName:''))+I('chevron-right',14));
- if(glyphWorkflow||!layers.length)return head;
- return head+div('studioStack',layers.map((r,i)=>{
-  const target=v.kind!=='text'?'':['tone','blur'].includes(r.type)?'整体':r.target==='glyph'?'字形':'文字框';
+ const o=one(),canQuick=!glyphWorkflow&&o&&!o.locked&&!bench&&!master&&!partEdit&&!preview&&['frame','rect','circle','image'].includes(v.kind);
+ const quick=canQuick?div('studioQuickFx',[['linear','+ 渐变','添加线性渐变'],['radial','+ 径向','添加径向渐变'],['shadow','+ 投影','添加外投影'],['backdrop','+ 玻璃模糊','添加背景模糊（透光毛玻璃）']].map(([k,t,tip])=>B('quickFx:'+k,'',t,'studioQuickBtn',tip)).join('')):'';
+ if(glyphWorkflow||!layers.length)return head+quick;
+ return head+quick+div('studioStack',layers.map((r,i)=>{
+  const target=v.kind!=='text'?'':['tone','blur','backdrop'].includes(r.type)?'整体':r.target==='glyph'?'字形':'文字框';
   const name=fxNames[r.type]||'外观';
   const sample='<span class="fxSample" style="background:'+esc(paintColor(r)||'#717171')+'"></span>';
-  const filter=['blur','tone'].includes(r.type),gradient=['linear','radial'].includes(r.type);
+  const filter=['blur','tone','backdrop'].includes(r.type),gradient=['linear','radial'].includes(r.type);
   const chip=filter?'':B((gradient?'studioPaint:':'studioInk:')+i,'',sample,'studioSwatch',(gradient?'编辑':'调整')+target+name+(gradient?'色标':'颜色'));
   const amount=filter||!Number.isFinite(r.alpha)?'':'<label class="studioAmount"><input data-strength="'+i+'" inputmode="decimal" aria-label="'+target+name+'不透明度" value="'+r.alpha+'"><span title="拖动调整不透明度">%</span></label>';
   return div('studioLayer'+(r.enabled?'':' muted'),chip+B('studioPaint:'+i,'',name+'<small>'+target+'</small>','studioName','编辑'+target+name)+amount+ico('toggleLayer:'+i,r.enabled?'eye':'eye-off',(r.enabled?'停用':'启用')+name))
@@ -260,6 +262,14 @@ function studioCommand(a,k,el){
   return true
  }
  if(a==='studioInk'){studioInk(+k,el);return true}
+ if(a==='quickFx'){
+  const o=one();
+  if(!o||o.locked||!['frame','rect','circle','image'].includes(o.kind)||!['linear','radial','shadow','backdrop'].includes(k))return true;
+  if(!proTabs.includes('look'))proTabs=['look'];
+  special='look';fold=false;requestedRail='';railAppearanceShown='';
+  fxCommands('addFx',k,el);
+  return true
+ }
  if(a!=='studioPaint')return false;
  const o=one();
  if(!o||o.locked||!paintList(inspected(o))[k])return true;

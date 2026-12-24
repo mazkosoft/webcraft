@@ -12,7 +12,7 @@ const portableRange=(min,max)=>n=>portableNumber(n,min,max);
 const portableEnum=values=>v=>values.includes(v);
 const portableBool=b=>typeof b==='boolean';
 const portableBlend=portableEnum(['normal','multiply','screen','overlay','soft-light','difference']);
-const portablePaintTypes=['fill','linear','radial','stroke','shadow','glow','blur','tone'];
+const portablePaintTypes=['fill','linear','radial','stroke','shadow','glow','blur','backdrop','tone'];
 const portableStop=o=>portableRecord(o,['at','color'])&&portableNumber(o.at,1,99)&&portableHex(o.color);
 const portablePaintRules={
  type:portableEnum(portablePaintTypes),target:portableEnum(['shape']),enabled:portableBool,mode:portableBlend,alpha:portableRange(0,100),

@@ -469,7 +469,7 @@ function inspector(rail=false){
   const interactionInObject=shell&&workShellQuickPageLink(o,v)&&tapEditing(o);
   const rest=quickPanel(v,true,v.kind==='path',interactionInObject)+objectAccess(o);
   return title+(shell?div('workShellScope',esc(appearanceEditScope(o))):'')+
-   div('insBody taskInspector',ordinaryHead+(interactionInObject?workShellInteraction(v,o):'')+plateRoutePanel(o)+taskHead+ink+taskGeo+(shell?div('workShellReuse',rest):rest))
+   div('insBody taskInspector',ordinaryHead+plateRoutePanel(o)+taskHead+(interactionInObject?workShellInteraction(v,o):'')+ink+taskGeo+(shell?div('workShellReuse',rest):rest))
  }
  if(!rail)return (master?tab:'')+title+div('insBody',ordinaryHead+content);
  const geometry=div('railTransformDock',div('railPosition transformBlock',position)+'<details class="railTransform"><summary>变换 '+I('chevron-down',14)+'</summary>'+group('',dimensions,ratio,'transformBlock')+'</details>');
@@ -512,7 +512,7 @@ function firstCanvasControls(){
   const gesture={text:'点一下画布，开始写字',frame:'拖出画框，或点一下放置',image:'点一下放图片，或拖出大小'}[intent];
   return '<div class="starter starterIntent"><div role="status" id="firstCanvasGesture"><strong>'+gesture+'</strong><small>Enter 放置 · Esc 返回</small></div></div>'
  }
- return tool==='select'&&!guide&&noCanvasItems()?`<div class="starter">${B('tool:text','type','写文字')}${B('tool:image','image','放图片')}${B('tool:frame','frame','画框')}</div>`:''
+ return tool==='select'&&!guide&&noCanvasItems()?`<div class="starter"${globalThis.firstSitePaperStep?.()?' hidden':''}>${B('tool:text','type','写文字')}${B('tool:image','image','放图片')}${B('tool:frame','frame','画框')}</div>`:''
 }
 function syncFirstCanvasIntent(board){
  if(firstCanvasIntent()){

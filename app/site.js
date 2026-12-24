@@ -1782,7 +1782,7 @@ function glassComponent(){
 }
 
 function movePaintIndex(list,index,delta){
- const plane=r=>['blur','tone'].includes(r.type)?'filter':r.target==='glyph'?(['shadow','glow'].includes(r.type)?'under':'above'):['stroke','inner'].includes(r.type)?'above':'under';
+ const plane=r=>['blur','backdrop','tone'].includes(r.type)?'filter':r.target==='glyph'?(['shadow','glow'].includes(r.type)?'under':'above'):['stroke','inner'].includes(r.type)?'above':'under';
  for(let i=index+delta;list[i];i+=delta)if(plane(list[i])===plane(list[index]))return i;
  return -1
 }

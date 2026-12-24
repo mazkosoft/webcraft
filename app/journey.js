@@ -889,14 +889,17 @@ function playLessonDemo(target,trace,reveal=false){
  const pts=observed.length>1&&observed.every(Boolean)?observed:[dest0].filter(Boolean);
  if(!pts.length){syncLessonCues();return}
  const dest=pts.at(-1),move=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- const start=pts.length>1?pts[0]:{x:clamp(dest.x+(dest.x>innerWidth/2?-59:59),2,innerWidth-22),y:clamp(dest.y+(dest.y>innerHeight/2?-36:36),2,innerHeight-22)};
+ const isBoard=dest.el.matches('#board');
+ const tipX=isBoard?dest.x:clamp(dest.r.right-16,dest.x+8,innerWidth-20);
+ const tipY=isBoard?dest.y:clamp(dest.r.bottom-8,dest.y,innerHeight-20);
+ const start=pts.length>1?pts[0]:{x:clamp(tipX+(tipX>innerWidth/2?-59:59),2,innerWidth-22),y:clamp(tipY+(tipY>innerHeight/2?-36:36),2,innerHeight-22)};
  const playback=lessonReplay={points:pts,w:innerWidth,h:innerHeight};
  lessonDemoCue={target:dest.el};syncLessonCues();
  if(lessonReplay!==playback)return;
  if(move){
   const el=playback.cursor=document.createElement('i');
   el.className='lessonMove journeyCursor';el.setAttribute('aria-hidden','true');
-  el.style.cssText='left:'+start.x+'px;top:'+start.y+'px;--move-x:'+(dest.x-start.x)+'px;--move-y:'+(dest.y-start.y)+'px';el.innerHTML=I('mouse-pointer-2',16);
+  el.style.cssText='left:'+start.x+'px;top:'+start.y+'px;--move-x:'+(tipX-start.x)+'px;--move-y:'+(tipY-start.y)+'px';el.innerHTML=I('mouse-pointer-2',16);
   app.append(el)
  }
  // Between existing scroll/focus events, catch reflows that change a real
@@ -970,7 +973,9 @@ function lessonRefresh(focus='',locate=false){
  lessonCueAnchor=null;stopLessonReplay(false);syncLessonCues();
  $('.proofRun')?.remove();$('.pathCard')?.remove();$('.journeyCursor')?.remove();$$('.lessonMoveFrom').forEach(n=>n.classList.remove('lessonMoveFrom'));
  if(preview||textCheckUI())return;
- const t=lessonActivePath();if(!t||focusMode)return;
+ const t=lessonActivePath();
+ const st=$('#board .starter');if(st)st.hidden=firstSitePaperStep(t);
+ if(!t||focusMode)return;
  const host=$('#left');if(!host)return;
  const el=document.createElement('div');el.className='pathCard intentCard'+(t.pause?' resting':'')+(t.narrowAccess?' lessonNarrowAccess':'');
  el.setAttribute('role','region');el.setAttribute('aria-label','跟着做');
@@ -1004,8 +1009,23 @@ function lessonRefresh(focus='',locate=false){
  el.addEventListener('keydown',e=>{if((e.key==='Tab'||e.key===' ')&&e.target.matches('.lessonDirectoryHelp summary,.lessonNavReuseHelp summary'))e.stopPropagation()});
  if(showDemo&&!t.pause&&!t.catalog&&!modal.open&&target!=='#board')lessonCueAnchor=target;
  const pos=t.pos;
- function move(x,y){el.classList.add('freePath');el.style.left=clamp(x,5,innerWidth-el.offsetWidth-5)+'px';el.style.top=clamp(y,5,innerHeight-el.offsetHeight-5)+'px';queueLessonCues()}
- if(pos)move(...pos);syncLessonCues();
+ function move(x,y){el.classList.remove('lessonNearRight');el.classList.add('freePath');el.style.left=clamp(x,5,innerWidth-el.offsetWidth-5)+'px';el.style.top=clamp(y,5,innerHeight-el.offsetHeight-5)+'px';queueLessonCues()}
+ if(pos)move(...pos);
+ else if(!t.pause&&!t.catalog&&showDemo&&innerWidth>=1180){
+  const targetEl=lessonVisible(target)?.el,rail=targetEl?.closest('#right'),body=rail?.querySelector('.insBody,.proBody');
+  if(rail&&body){
+   const rr=rail.getBoundingClientRect(),kids=[...body.children].filter(c=>c.getClientRects().length);
+   const lastBottom=kids.length?Math.max(...kids.map(c=>c.getBoundingClientRect().bottom)):rr.top+48;
+   const cardH=el.offsetHeight||180;
+   if(lastBottom+cardH+24<=rr.bottom&&rr.width>=210){
+    el.classList.add('lessonNearRight');
+    el.style.left=Math.round(rr.left+10)+'px';
+    el.style.width=Math.round(rr.width-20)+'px';
+    el.style.bottom='14px';
+   }
+  }
+ }
+ syncLessonCues();
  if((playing||t.demonstrate)&&!t.pause&&!modal.open&&showDemo)playLessonDemo(target,trace,playing);
  t.demonstrate=false;
  if(focus==='chapterStep'){
