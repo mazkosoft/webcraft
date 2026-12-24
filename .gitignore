@@ -1,11 +1,5 @@
 ﻿Webcraft.local-port
+.DS_Store
+Thumbs.db
 node_modules/
-.artifacts/
-tmp/
-cache/
-profile*/
-downloads*/
 *.log
-*.err
-PRIVATE-*
-private.wcp.json
