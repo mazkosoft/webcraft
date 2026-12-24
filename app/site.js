@@ -697,6 +697,8 @@ function siteCommands(a,k,el){
  if(a==='restoreLook'){change(()=>restoreLook(one(),k));return true}
  if(a==='followInstanceY'){applyInstanceYFollow(k);return true}
  if(a==='glassPart'){placeLinked(glassComponent(),true);return true}
+ if(a==='aquaPillPart'){placeLinked(aquaButtonComponent(true),'aquaPill');return true}
+ if(a==='aquaRectPart'){placeLinked(aquaButtonComponent(false),'aquaRect');return true}
  if(a==='replacePartImage'){if(photoAssetRecord(one()))return notice('此图使用共用原图。请在普通页面使用「换共用图」。'),true;if(linkedVectorModel(one()))return notice('可编辑矢量请使用编辑原版，未替换。'),true;sourceId='part-'+one().part;$('#picture').click();return true}
  switch(a){
  case 'lib':library(k);return true; case 'closeTemplateFork':cancelPersonalTemplate();return true;
@@ -942,7 +944,7 @@ function placeLinked(nodes,glass=false,component=false){
   boxes.push({rects,x:x-start,y:y-top,bottom:Math.ceil(y+edge-top+gap)})
  }
  const before=snapshot();push(before);
- if(glass){const key=createPart(tree,root,root.name);doc.parts[key].glass=true}
+ if(glass){const key=createPart(tree,root,root.name);doc.parts[key][glass===true?'glass':glass]=true}
  positionLinkedTree(tree,boxes,screens);finishLinkedPlacement(tree,root,boxes,before)
 }
 function positionLinkedTree(tree,boxes,screens){
@@ -1777,6 +1779,61 @@ function glassComponent(){
   const phone={x,y,w,h,...(size?{size,lh,spacing:i===5?.8:n.spacing}:{})};
   if(n.r)phone.r=i===14?23:n.r;
   n.variants={1:tablet,2:phone}
+ }
+ return parts
+}
+
+function aquaButtonComponent(pill=true){
+ const fx=(type,color,extra={})=>({...newPaint(type,'shape'),color,alpha:100,...extra});
+ const stk=(color,width=1,alpha=96)=>fx('stroke',color,{width,alpha,place:'inside'});
+ const inn=(color,x,y,radius,alpha)=>fx('inner',color,{x,y,radius,spread:0,alpha});
+ const shd=(color,x,y,radius,alpha)=>fx('shadow',color,{x,y,radius,spread:0,alpha});
+ const lin=(color,endColor,angle=180,stops=[],extra={})=>fx('linear',color,{endColor,angle,...(stops.length?{stops}:{}),...extra});
+ const rad=(color,endColor,cx,cy,rx,ry,stops=[],extra={})=>fx('radial',color,{endColor,cx,cy,rx,ry,...(stops.length?{stops}:{}),...extra});
+ const w=pill?132:124,h=pill?36:32,r=pill?18:5,mw=pill?140:132,mh=pill?38:34,mr=pill?19:5;
+ const ix=pill?4:2,mix=pill?4:2;
+ const meniscus=pill
+  ?{commands:[{type:'M',values:[195,0]},{type:'L',values:[805,0]},{type:'C',values:[925,0,1000,260,1000,680]},{type:'C',values:[1000,940,770,1000,500,1000]},{type:'C',values:[230,1000,0,940,0,680]},{type:'C',values:[0,260,75,0,195,0]},{type:'Z',values:[]}]}
+  :{commands:[{type:'M',values:[26,0]},{type:'L',values:[974,0]},{type:'C',values:[994,0,1000,100,1000,240]},{type:'L',values:[1000,760]},{type:'C',values:[1000,930,780,1000,500,1000]},{type:'C',values:[220,1000,0,930,0,760]},{type:'L',values:[0,240]},{type:'C',values:[0,100,6,0,26,0]},{type:'Z',values:[]}]};
+ const root=shape('frame',0,0,w,h,{
+  name:pill?'晴空蓝玻璃胶囊按钮':'晴空蓝玻璃矩形按钮',r,color:'#0c5bc9',
+  motion:{state:'hover',effect:'lift',ms:160},
+  paints:[
+   stk('#1b70c6',1,96),
+   inn('#b8eaff',0,1,0,70),
+   inn('#38d8ff',2,0,4,52),
+   inn('#38d8ff',-2,0,4,52),
+   inn('#58f0ff',0,-1,3,94),
+   rad('#8ef8ff','#00c4ff',50,100,52,38,[{at:48,color:'#24e2ff',alpha:48},{at:86,color:'#00c4ff',alpha:0}],{startAlpha:86,endAlpha:0}),
+   rad('#3ceeff','#0aa4ff',50,100,86,76,[{at:38,color:'#10cbff',alpha:80},{at:70,color:'#0aa4ff',alpha:28},{at:90,color:'#0aa4ff',alpha:0}],{startAlpha:96,endAlpha:0}),
+   lin('#063d9c','#38dcff',180,[{at:22,color:'#0a56c4'},{at:44,color:'#0e6fe0'},{at:62,color:'#128cf2'},{at:82,color:'#16b4ff'}]),
+   shd('#ffffff',0,1,0,72),
+   shd('#0c86e4',0,3,9,40)
+  ]
+ });
+ const gloss=shape('path',ix,1,w-ix*2,Math.round(h*.46),{
+  name:'顶部曲面高光',parent:root.id,color:'transparent',pathData:meniscus,
+  paints:[lin('#ffffff','#ffffff',180,[{at:48,color:'#eafaff',alpha:62},{at:86,color:'#d2f4ff',alpha:20}],{startAlpha:96,endAlpha:0})]
+ });
+ const glint=shape('rect',Math.round(w*.14),h-3,Math.round(w*.72),2,{
+  name:'底边透光回光',parent:root.id,r:1,color:'transparent',
+  paints:[lin('#48ecff','#48ecff',90,[{at:26,color:'#38e6ff',alpha:70},{at:50,color:'#9cfaff',alpha:96},{at:74,color:'#38e6ff',alpha:70}],{startAlpha:0,endAlpha:0})]
+ });
+ const labelText=text(pill?'晴空玻璃按钮':'立即体验',0,Math.round((h-18)/2),13,{
+  name:'按钮文字',parent:root.id,w,h:18,lh:18,align:'center',weight:600,font:'Microsoft YaHei',
+  color:'#ffffff',shadow:true,dx:0,dy:1,blur:2,ink:'#042a66'
+ });
+ const parts=[root,gloss,glint,labelText];
+ const mobile=[
+  [0,0,mw,mh,mr],
+  [mix,1,mw-mix*2,Math.round(mh*.46)],
+  [Math.round(mw*.14),mh-3,Math.round(mw*.72),2,1],
+  [0,Math.round((mh-18)/2),mw,18]
+ ];
+ for(const [i,n] of parts.entries()){
+  const [x,y,nw,nh,nr]=mobile[i];
+  const tablet=Object.fromEntries(geo.filter(k=>typeof n[k]==='number').map(k=>[k,n[k]]));
+  n.variants={1:tablet,2:{x,y,w:nw,h:nh,...(nr!=null?{r:nr}:{})}}
  }
  return parts
 }

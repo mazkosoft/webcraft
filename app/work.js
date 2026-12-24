@@ -67,7 +67,9 @@ function kitShelf(){
  const parts=Object.entries(doc.parts||{});
  const cards=parts.filter(([k,p])=>!p.root||p.root===k).map(([k,p])=>partTile(k,p)).join('');
  const readyCard=doc.card?B('installCard','plus','插入完整内容框','primary')+B('autoStyle',doc.defaults?'check':'square','新画框套用样式','menuAction'):'';
- const example=!parts.some(([,p])=>p.glass)?sharedPartButton('glassPart','layers','玻璃档案窗'):'';
+ const example=(!parts.some(([,p])=>p.glass)?sharedPartButton('glassPart','layers','玻璃档案窗'):'')+
+  (!parts.some(([,p])=>p.aquaPill)?sharedPartButton('aquaPillPart','sparkle','晴空蓝玻璃胶囊按钮'):'')+
+  (!parts.some(([,p])=>p.aquaRect)?sharedPartButton('aquaRectPart','square','晴空蓝玻璃矩形按钮'):'');
  return group('部件',cards+readyCard+example,B('importResourcePack','folder-open','导入资源包','quiet'))+sharedLayoutShelf()
 }
 function kitAuthoring(){
