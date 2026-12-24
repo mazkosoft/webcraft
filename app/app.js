@@ -160,7 +160,7 @@ async function home(mode='start'){
    (local&&mode==='start'&&i===0&&hasPhoneDesign(p)?studioCover(p):'<div class="thumb">'+thumb(p)+'</div>')+
    '<div class="caption"><strong'+(resume?' title="'+esc(p.name)+'"':'')+'>'+esc(p.name)+'</strong>'+
    (resume?'<span class="homeResumeCTA" aria-hidden="true">继续编辑 '+I('arrow-up-right',14)+'</span>':I('arrow-up-right'))+
-   '<small>'+p.pages.length+' 个页面　·　'+(local&&isLegacyProject(p)?'旧库 · 打开副本':local?new Date(p.time).toLocaleString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):['自由图文与共享样式','原版构图对照','图像与文字','三端晴空玻璃 · 可复用模板'][i])+'</small></div></button>'+
+   '<small>'+p.pages.length+' 个页面　·　'+(local&&isLegacyProject(p)?'旧库 · 打开副本':local?new Date(p.time).toLocaleString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'三端晴空玻璃 · 可复用模板')+'</small></div></button>'+
    (local&&p.id===lessonReturnId?'<span class="returnLabel">重新打开 · 继续跟着做</span>':'')+
    (local&&!isLegacyProject(p)?ico('remove:'+i,'trash-2','删除本机副本'):'')+'</article>'
  };
@@ -168,7 +168,7 @@ async function home(mode='start'){
  const lead=newest&&recentRows.find(row=>row.p===newest);
  if(lead&&!startRows.includes(lead))startRows[2]=lead;
  const recent=(mode==='start'?startRows:recentRows).map(({p,i})=>card(p,i,true));
- const featured=edition&&(mode==='templates'||mode==='start'&&!recent.length);
+ const featured=samples[0]&&(mode==='templates'||mode==='start');
  const address=/^https?:$/.test(location.protocol)?location.origin:'';
  app.innerHTML=`<main class="home${lead?' hasRecentContinue':''}"><nav class="homeNav"><div class="wordmark">${mark}Webcraft</div>
  ${mode==='start'?'':B('new','plus','新建网页','primary big')}${B('open','folder-open','打开工程或网页','big outline')}${B('lib:layout','layout-template','版式与模板','big')}
@@ -178,7 +178,7 @@ async function home(mode='start'){
  ${mode==='start'?startChoices():''}
  ${mode==='mine'?recoveryShelf():''}
  ${mode!=='templates'&&recent.length?`<h3>${mode==='start'?'最近保存':'所有项目'}<span>${recentRows.length}</span></h3><div class="cards">${recent.join('')}</div>`:mode==='mine'?`<div class="emptyHome"><h2>${recoveryRows.length?'这里还没有正式保存的工程':'这里还没有工程'}</h2><p>旧稿不在这里？用原浏览器打开原地址。在旧工作区下载可编辑工程，再到新版打开。</p>${B('new','plus','新建网页','primary')}</div>`:''}
- ${mode!=='mine'?`<h3>设计示例 <small>打开副本，自由编辑</small></h3>${featured?editionCard(edition):''}<div class="gallery ${recent.length||featured?'compact':''}">${samples.map((p,i)=>card(p,i)).join('')}</div>`:''}
+ ${mode!=='mine'&&featured?`<h3>设计示例 <small>打开副本，自由编辑</small></h3>${aeroFeatureCard(samples[0])}`:''}
  </div></section></main>`;fitThumb()
 }
 function startDialog(){

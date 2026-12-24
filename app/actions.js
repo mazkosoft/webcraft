@@ -682,7 +682,7 @@ placeInput.addEventListener('change',async e=>{
 });
 function supplemental(a,el){
  if(a==='keys'){dialog(dialogHead('快捷键')+[...mainTools.map(t=>[t[2],t[3]]),['编辑文字','双击文字图层'],['选择多个对象','Shift + 单击 / 空白处拖框'],['编组 / 解组','Ctrl + G / Ctrl + Shift + G'],['复制 / 粘贴外观','Ctrl + Alt + C / Ctrl + Alt + V'],['复制选区','Ctrl + D'],['撤销 / 重做','Ctrl + Z / Ctrl + Shift + Z'],['平移画布','空格 + 拖动'],['适应窗口','Ctrl + 0'],['专注模式 / 预览','Tab / P'],['保存到本机','Ctrl + S'],['退出当前操作','Esc']].map(([s,k])=>div('keyRow',s+label(k))).join(''));return true}
- if(a==='about'){modalInfo('Webcraft · 独立交互原型','使用真实的图层、选择与样式数据探索视觉设计流程。保存和打开使用原型自己的工程格式。示例中的原版构图取自《纸上风速》，未连接正式工程存储。');return true}
+ if(a==='about'){modalInfo('Webcraft · 静态网页可视化编辑器','纯离线、零外链依赖的可视化静态网页编辑器，支持三端独立响应排版、光学玻璃材质与样式预设、联动部件复用，以及静态 HTML/CSS ZIP 一键导出。');return true}
  if(a==='start'||a==='mine'||a==='templates'){home(a);return true}
  if(a==='new'){startDialog();return true}
  if(a==='open'){$('#document').click();return true}

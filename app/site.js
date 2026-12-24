@@ -59,7 +59,7 @@ function basic(cols){
  p.pages=[{...page('首页',list),height:1560}];return p
 }
 function library(tab='layout'){
- const choices={layout:[basic(1),basic(2)],full:[makeSite(),paper(),...(globalThis.aeroTemplate?[clone(globalThis.aeroTemplate)]:[])],my:saved.filter(s=>s.template)}[tab];
+ const choices={layout:[basic(1),basic(2)],full:[...(globalThis.aeroTemplate?[clone(globalThis.aeroTemplate)]:[])],my:saved.filter(s=>s.template)}[tab];
  dialog(dialogHead('从版式与模板开始')+div('segments libraryTabs',[['layout','基础版式'],['full','完整网站'],['my','个人模板']].map(([a,s])=>B('lib:'+a,'',s,tab===a?'on':'')).join(''))+div('templateCards',choices.map((p,i)=>`<button data-a="pickSite:${i}"><div class="thumb">${thumb(p)}</div><b>${esc(p.name)}</b><small>${p.pages.length} 页 · 创建可编辑副本</small></button>`).join('')||'<p>在编辑器中点项目名称，选择「存为个人模板」。</p>'),true);
  templateOptions=choices;fitThumb()
 }

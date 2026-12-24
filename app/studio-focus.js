@@ -2,13 +2,14 @@
 
 // Optional native sample. No service or database write on home load.
 let editionRequest,editionDoc;
-function loadEditionSample(){
- if(location.protocol==='file:')return null;
- return editionRequest??=fetch('FOLD.wcp.json').then(r=>r.ok?r.json():null).then(p=>editionDoc=p).catch(()=>null)
-}
+function loadEditionSample(){return null}
 function editionCard(p){
  return '<div class="cards studioFeature"><article class="card"><button data-a="openEdition">'+studioCover(p)+
   '<div class="caption"><small>FOLD　 /　 BOOK FAIR</small><strong>'+esc(p.name)+'</strong><small>两页展览网站 · 桌面、平板与手机</small><span>打开可编辑副本 '+I('arrow-up-right',15)+'</span></div></button></article></div>'
+}
+function aeroFeatureCard(p){
+ return '<div class="cards studioFeature"><article class="card"><button data-a="sample:0">'+studioCover(p)+
+  '<div class="caption"><small>SORA　 /　 FRUTIGER AERO</small><strong>'+esc(p.name)+'</strong><small>三端响应晴空玻璃网站 · 桌面、平板与手机</small><span>打开可编辑副本 '+I('arrow-up-right',15)+'</span></div></button></article></div>'
 }
 // The most recent responsive project is recognizable even before reopening it.
 // Both surfaces are rendered from native layers, clipped to their first viewport.
