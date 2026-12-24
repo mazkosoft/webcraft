@@ -160,7 +160,7 @@ async function home(mode='start'){
    (local&&mode==='start'&&i===0&&hasPhoneDesign(p)?studioCover(p):'<div class="thumb">'+thumb(p)+'</div>')+
    '<div class="caption"><strong'+(resume?' title="'+esc(p.name)+'"':'')+'>'+esc(p.name)+'</strong>'+
    (resume?'<span class="homeResumeCTA" aria-hidden="true">继续编辑 '+I('arrow-up-right',14)+'</span>':I('arrow-up-right'))+
-   '<small>'+p.pages.length+' 个页面　·　'+(local&&isLegacyProject(p)?'旧库 · 打开副本':local?new Date(p.time).toLocaleString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):['自由图文与共享样式','原版构图对照','图像与文字'][i])+'</small></div></button>'+
+   '<small>'+p.pages.length+' 个页面　·　'+(local&&isLegacyProject(p)?'旧库 · 打开副本':local?new Date(p.time).toLocaleString('zh-CN',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):['自由图文与共享样式','原版构图对照','图像与文字','三端晴空玻璃 · 可复用模板'][i])+'</small></div></button>'+
    (local&&p.id===lessonReturnId?'<span class="returnLabel">重新打开 · 继续跟着做</span>':'')+
    (local&&!isLegacyProject(p)?ico('remove:'+i,'trash-2','删除本机副本'):'')+'</article>'
  };

@@ -70,7 +70,10 @@ function kitShelf(){
  const example=(!parts.some(([,p])=>p.glass)?sharedPartButton('glassPart','layers','玻璃档案窗'):'')+
   (!parts.some(([,p])=>p.aquaPill)?sharedPartButton('aquaPillPart','sparkle','蓝玻璃胶囊按钮'):'')+
   (!parts.some(([,p])=>p.aquaRect)?sharedPartButton('aquaRectPart','square','蓝玻璃矩形按钮'):'')+
-  (!parts.some(([,p])=>p.pearlPill)?sharedPartButton('pearlPillPart','droplet','纯白玻璃按钮'):'');
+  (!parts.some(([,p])=>p.pearlPill)?sharedPartButton('pearlPillPart','droplet','高透白玻璃胶囊按钮'):'')+
+  (!parts.some(([,p])=>p.pearlRect)?sharedPartButton('pearlRectPart','square','高透白玻璃矩形按钮'):'')+
+  (!parts.some(([,p])=>p.aeroPanel)?sharedPartButton('aeroPanelPart','panel-top','银雾圆珠玻璃模块'):'')+
+  (!parts.some(([,p])=>p.aeroWorkCard)?sharedPartButton('aeroWorkCardPart','layout-grid','玻璃作品小卡片'):'');
  return group('部件',cards+readyCard+example,B('importResourcePack','folder-open','导入资源包','quiet'))+sharedLayoutShelf()
 }
 function kitAuthoring(){

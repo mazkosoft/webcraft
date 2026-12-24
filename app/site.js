@@ -59,7 +59,7 @@ function basic(cols){
  p.pages=[{...page('首页',list),height:1560}];return p
 }
 function library(tab='layout'){
- const choices={layout:[basic(1),basic(2)],full:[makeSite(),paper()],my:saved.filter(s=>s.template)}[tab];
+ const choices={layout:[basic(1),basic(2)],full:[makeSite(),paper(),...(globalThis.aeroTemplate?[clone(globalThis.aeroTemplate)]:[])],my:saved.filter(s=>s.template)}[tab];
  dialog(dialogHead('从版式与模板开始')+div('segments libraryTabs',[['layout','基础版式'],['full','完整网站'],['my','个人模板']].map(([a,s])=>B('lib:'+a,'',s,tab===a?'on':'')).join(''))+div('templateCards',choices.map((p,i)=>`<button data-a="pickSite:${i}"><div class="thumb">${thumb(p)}</div><b>${esc(p.name)}</b><small>${p.pages.length} 页 · 创建可编辑副本</small></button>`).join('')||'<p>在编辑器中点项目名称，选择「存为个人模板」。</p>'),true);
  templateOptions=choices;fitThumb()
 }
@@ -699,7 +699,10 @@ function siteCommands(a,k,el){
  if(a==='glassPart'){placeLinked(glassComponent(),true);return true}
  if(a==='aquaPillPart'){placeLinked(aquaButtonComponent(true),'aquaPill');return true}
  if(a==='aquaRectPart'){placeLinked(aquaButtonComponent(false),'aquaRect');return true}
- if(a==='pearlPillPart'){placeLinked(pearlButtonComponent(),'pearlPill');return true}
+ if(a==='pearlPillPart'){placeLinked(pearlButtonComponent(true),'pearlPill');return true}
+ if(a==='pearlRectPart'){placeLinked(pearlButtonComponent(false),'pearlRect');return true}
+ if(a==='aeroPanelPart'){placeLinked(aeroPanelComponent(),'aeroPanel');return true}
+ if(a==='aeroWorkCardPart'){placeLinked(aeroWorkCardComponent(),'aeroWorkCard');return true}
  if(a==='replacePartImage'){if(photoAssetRecord(one()))return notice('此图使用共用原图。请在普通页面使用「换共用图」。'),true;if(linkedVectorModel(one()))return notice('可编辑矢量请使用编辑原版，未替换。'),true;sourceId='part-'+one().part;$('#picture').click();return true}
  switch(a){
  case 'lib':library(k);return true; case 'closeTemplateFork':cancelPersonalTemplate();return true;
@@ -1784,6 +1787,12 @@ function glassComponent(){
  return parts
 }
 
+function aeroMeniscus(pill){
+ return pill
+  ?{commands:[{type:'M',values:[165,0]},{type:'L',values:[835,0]},{type:'C',values:[945,0,1000,250,1000,660]},{type:'C',values:[1000,900,760,1000,500,1000]},{type:'C',values:[240,1000,0,900,0,660]},{type:'C',values:[0,250,55,0,165,0]},{type:'Z',values:[]}]}
+  :{commands:[{type:'M',values:[42,0]},{type:'L',values:[958,0]},{type:'C',values:[986,0,1000,120,1000,280]},{type:'L',values:[1000,660]},{type:'C',values:[1000,900,760,1000,500,1000]},{type:'C',values:[240,1000,0,900,0,660]},{type:'L',values:[0,280]},{type:'C',values:[0,120,14,0,42,0]},{type:'Z',values:[]}]};
+}
+
 function aquaButtonComponent(pill=true){
  const fx=(type,color,extra={})=>({...newPaint(type,'shape'),color,alpha:100,...extra});
  const stk=(color,width=1,alpha=96)=>fx('stroke',color,{width,alpha,place:'inside'});
@@ -1791,11 +1800,8 @@ function aquaButtonComponent(pill=true){
  const shd=(color,x,y,radius,alpha)=>fx('shadow',color,{x,y,radius,spread:0,alpha});
  const lin=(color,endColor,angle=180,stops=[],extra={})=>fx('linear',color,{endColor,angle,...(stops.length?{stops}:{}),...extra});
  const rad=(color,endColor,cx,cy,rx,ry,stops=[],extra={})=>fx('radial',color,{endColor,cx,cy,rx,ry,...(stops.length?{stops}:{}),...extra});
- const w=pill?132:124,h=pill?36:32,r=pill?18:5,mw=pill?140:132,mh=pill?38:34,mr=pill?19:5;
- const ix=pill?4:2,mix=pill?4:2;
- const meniscus=pill
-  ?{commands:[{type:'M',values:[195,0]},{type:'L',values:[805,0]},{type:'C',values:[925,0,1000,260,1000,680]},{type:'C',values:[1000,940,770,1000,500,1000]},{type:'C',values:[230,1000,0,940,0,680]},{type:'C',values:[0,260,75,0,195,0]},{type:'Z',values:[]}]}
-  :{commands:[{type:'M',values:[26,0]},{type:'L',values:[974,0]},{type:'C',values:[994,0,1000,100,1000,240]},{type:'L',values:[1000,760]},{type:'C',values:[1000,930,780,1000,500,1000]},{type:'C',values:[220,1000,0,930,0,760]},{type:'L',values:[0,240]},{type:'C',values:[0,100,6,0,26,0]},{type:'Z',values:[]}]};
+ const w=pill?132:124,h=pill?36:32,r=pill?18:6,mw=pill?140:132,mh=pill?38:34,mr=pill?19:6;
+ const ix=pill?3:2;
  const root=shape('frame',0,0,w,h,{
   name:pill?'蓝玻璃胶囊按钮':'蓝玻璃矩形按钮',r,color:'#0c5bc9',
   motion:{state:'hover',effect:'lift',ms:160},
@@ -1812,8 +1818,8 @@ function aquaButtonComponent(pill=true){
    shd('#0c86e4',0,3,9,40)
   ]
  });
- const gloss=shape('path',ix,1,w-ix*2,Math.round(h*.46),{
-  name:'顶部曲面高光',parent:root.id,color:'transparent',pathData:meniscus,
+ const gloss=shape('path',ix,1,w-ix*2,Math.round(h*.48),{
+  name:'顶部曲面高光',parent:root.id,color:'transparent',pathData:aeroMeniscus(pill),
   paints:[lin('#ffffff','#ffffff',180,[{at:48,color:'#eafaff',alpha:62},{at:86,color:'#d2f4ff',alpha:20}],{startAlpha:96,endAlpha:0})]
  });
  const glint=shape('rect',Math.round(w*.14),h-3,Math.round(w*.72),2,{
@@ -1827,7 +1833,7 @@ function aquaButtonComponent(pill=true){
  const parts=[root,gloss,glint,labelText];
  const mobile=[
   [0,0,mw,mh,mr],
-  [mix,1,mw-mix*2,Math.round(mh*.46)],
+  [ix,1,mw-ix*2,Math.round(mh*.48)],
   [Math.round(mw*.14),mh-3,Math.round(mw*.72),2,1],
   [0,Math.round((mh-18)/2),mw,18]
  ];
@@ -1839,54 +1845,152 @@ function aquaButtonComponent(pill=true){
  return parts
 }
 
-function pearlButtonComponent(){
+function pearlButtonComponent(pill=true){
  const fx=(type,color,extra={})=>({...newPaint(type,'shape'),color,alpha:100,...extra});
- const stk=(color,width=1,alpha=98)=>fx('stroke',color,{width,alpha,place:'inside'});
+ const stk=(color,width=1,alpha=95)=>fx('stroke',color,{width,alpha,place:'inside'});
  const inn=(color,x,y,radius,alpha)=>fx('inner',color,{x,y,radius,spread:0,alpha});
  const shd=(color,x,y,radius,alpha)=>fx('shadow',color,{x,y,radius,spread:0,alpha});
  const lin=(color,endColor,angle=180,stops=[],extra={})=>fx('linear',color,{endColor,angle,...(stops.length?{stops}:{}),...extra});
  const rad=(color,endColor,cx,cy,rx,ry,stops=[],extra={})=>fx('radial',color,{endColor,cx,cy,rx,ry,...(stops.length?{stops}:{}),...extra});
- const w=132,h=36,r=18,mw=140,mh=38,mr=19;
- const meniscus={commands:[{type:'M',values:[195,0]},{type:'L',values:[805,0]},{type:'C',values:[925,0,1000,260,1000,680]},{type:'C',values:[1000,940,770,1000,500,1000]},{type:'C',values:[230,1000,0,940,0,680]},{type:'C',values:[0,260,75,0,195,0]},{type:'Z',values:[]}]};
+ const blurBg=(radius=8)=>fx('backdrop','#bfe2f5',{radius});
+ const w=pill?132:124,h=pill?36:32,r=pill?18:6,mw=pill?140:132,mh=pill?38:34,mr=pill?19:6;
+ const ix=pill?3:2;
  const root=shape('frame',0,0,w,h,{
-  name:'纯白玻璃按钮',r,color:'#ffffff',
+  name:pill?'高透白玻璃胶囊按钮':'高透白玻璃矩形按钮',r,color:'transparent',
   motion:{state:'hover',effect:'lift',ms:160},
   paints:[
-   stk('#8c9db0',1,98),
-   inn('#ffffff',0,1,0,100),
-   inn('#ffffff',2,0,2,92),
-   inn('#ffffff',-2,0,2,92),
-   inn('#b4c0ce',0,-1,3,56),
-   rad('#ffffff','#f4f7fa',50,100,84,70,[{at:48,color:'#f4f7fa',alpha:56},{at:84,color:'#f4f7fa',alpha:0}],{startAlpha:96,endAlpha:0}),
-   lin('#ffffff','#ffffff',180,[{at:26,color:'#f8fafc'},{at:49,color:'#dfe6ee'},{at:55,color:'#eef2f7'},{at:82,color:'#f8fafc'}]),
-   shd('#ffffff',0,1,0,90),
-   shd('#1e324a',0,1,2,22),
-   shd('#2c4460',0,3,7,16)
+   blurBg(8),
+   stk('#5490ca',1,95),
+   inn('#ffffff',0,1,0,96),
+   inn('#c0e6ff',2,0,4,66),
+   inn('#c0e6ff',-2,0,4,66),
+   inn('#ffffff',0,-1,3,98),
+   rad('#ffffff','#e8f6ff',50,100,68,48,[{at:54,color:'#ffffff',alpha:92},{at:86,color:'#e8f6ff',alpha:0}],{startAlpha:100,endAlpha:0}),
+   rad('#ffffff','#d8efff',50,100,92,70,[{at:46,color:'#f8fcff',alpha:90},{at:74,color:'#e0f2ff',alpha:34},{at:90,color:'#d8efff',alpha:0}],{startAlpha:100,endAlpha:0}),
+   lin('#6eaee4','#ffffff',180,[{at:28,color:'#78b6e8',alpha:88},{at:48,color:'#6caae2',alpha:90},{at:63,color:'#aed7fa',alpha:86},{at:81,color:'#ebf6ff',alpha:96}],{startAlpha:86,endAlpha:98}),
+   shd('#ffffff',0,1,0,88),
+   shd('#1462b6',0,3,9,26)
   ]
  });
- const gloss=shape('path',4,1,w-8,Math.round(h*.46),{
-  name:'顶部曲面高光',parent:root.id,color:'transparent',pathData:meniscus,
-  paints:[lin('#ffffff','#ffffff',180,[{at:52,color:'#ffffff',alpha:76},{at:86,color:'#f5f7fa',alpha:20}],{startAlpha:98,endAlpha:0})]
+ const gloss=shape('path',ix,1,w-ix*2,Math.round(h*.45),{
+  name:'顶部曲面高光',parent:root.id,color:'transparent',pathData:aeroMeniscus(pill),
+  paints:[lin('#ffffff','#ffffff',180,[{at:50,color:'#ffffff',alpha:84},{at:84,color:'#f4faff',alpha:24}],{startAlpha:100,endAlpha:0})]
  });
- const glint=shape('rect',Math.round(w*.16),h-3,Math.round(w*.68),2,{
-  name:'底边纯白微光',parent:root.id,r:1,color:'transparent',
-  paints:[lin('#ffffff','#ffffff',90,[{at:26,color:'#ffffff',alpha:64},{at:50,color:'#ffffff',alpha:96},{at:74,color:'#ffffff',alpha:64}],{startAlpha:0,endAlpha:0})]
+ const glint=shape('rect',Math.round(w*.14),h-3,Math.round(w*.72),2,{
+  name:'底边透白回光',parent:root.id,r:1,color:'transparent',
+  paints:[lin('#ffffff','#ffffff',90,[{at:26,color:'#f2faff',alpha:82},{at:50,color:'#ffffff',alpha:100},{at:74,color:'#f2faff',alpha:82}],{startAlpha:0,endAlpha:0})]
  });
- const labelText=text('了解更多',0,Math.round((h-18)/2),13,{
+ const labelText=text(pill?'了解更多':'切换选项',0,Math.round((h-18)/2),13,{
   name:'按钮文字',parent:root.id,w,h:18,lh:18,align:'center',weight:600,font:'Microsoft YaHei',
-  color:'#1e2e42',shadow:true,dx:0,dy:1,blur:0,ink:'#ffffff'
+  color:'#0c386a',shadow:true,dx:0,dy:1,blur:1,ink:'#ffffff'
  });
  const parts=[root,gloss,glint,labelText];
  const mobile=[
   [0,0,mw,mh,mr],
-  [4,1,mw-8,Math.round(mh*.46)],
-  [Math.round(mw*.16),mh-3,Math.round(mw*.68),2,1],
+  [ix,1,mw-ix*2,Math.round(mh*.45)],
+  [Math.round(mw*.14),mh-3,Math.round(mw*.72),2,1],
   [0,Math.round((mh-18)/2),mw,18]
  ];
  for(const [i,n] of parts.entries()){
   const [x,y,nw,nh,nr]=mobile[i];
   const tablet=Object.fromEntries(geo.filter(k=>typeof n[k]==='number').map(k=>[k,n[k]]));
   n.variants={1:tablet,2:{x,y,w:nw,h:nh,...(nr!=null?{r:nr}:{})}}
+ }
+ return parts
+}
+
+function aeroPanelComponent(){
+ const fx=(type,color,extra={})=>({...newPaint(type,'shape'),color,alpha:100,...extra});
+ const stk=(color,width=1,alpha=96)=>fx('stroke',color,{width,alpha,place:'inside'});
+ const inn=(color,x,y,radius,alpha)=>fx('inner',color,{x,y,radius,spread:0,alpha});
+ const shd=(color,x,y,radius,alpha)=>fx('shadow',color,{x,y,radius,spread:0,alpha});
+ const lin=(color,endColor,angle=180,stops=[],extra={})=>fx('linear',color,{endColor,angle,...(stops.length?{stops}:{}),...extra});
+ const rad=(color,endColor,cx,cy,rx,ry,stops=[],extra={})=>fx('radial',color,{endColor,cx,cy,rx,ry,...(stops.length?{stops}:{}),...extra});
+ const blurBg=(radius=10)=>fx('backdrop','#bfe2f5',{radius});
+ const root=shape('frame',0,0,460,220,{
+  name:'银雾圆珠玻璃模块',r:6,color:'transparent',
+  paints:[
+   blurBg(10),stk('#5c95c8',1,96),inn('#ffffff',0,1,0,98),inn('#b6daf6',0,-1,2,42),
+   lin('#ffffff','#deedf9',180,[{at:46,color:'#f3f9fe',alpha:93},{at:84,color:'#e6f3fc',alpha:94}],{startAlpha:96,endAlpha:95}),
+   shd('#0f4a8e',0,4,14,18),shd('#124886',0,1,2,12)
+  ]
+ });
+ const bar=shape('frame',1,1,458,30,{
+  name:'银雾标题栏',parent:root.id,r:5,color:'#dcecf9',
+  paints:[
+   inn('#ffffff',0,1,0,100),inn('#7cb8ec',0,-1,1,74),
+   lin('#ffffff','#ffffff',180,[{at:42,color:'#ffffff',alpha:54},{at:48,color:'#ffffff',alpha:0}],{startAlpha:92,endAlpha:0}),
+   lin('#eef7fe','#f7fbff',180,[{at:43,color:'#d6e9f9'},{at:49,color:'#a8cceb'},{at:55,color:'#bddaf3'},{at:84,color:'#e4f2fd'}])
+  ]
+ });
+ const line=shape('rect',1,31,458,1,{name:'标题底线',parent:root.id,color:'#70a2cf'});
+ const bead=shape('circle',10,10,11,11,{
+  name:'高光圆珠',parent:root.id,r:6,color:'#1b82e2',
+  paints:[
+   stk('#1a66b2',1,94),inn('#aaf8ff',0,-1,2,92),
+   rad('#ffffff','#ffffff',42,22,62,44,[{at:42,color:'#dcf6ff',alpha:66},{at:78,color:'#dcf6ff',alpha:0}],{startAlpha:98,endAlpha:0}),
+   rad('#a6f4ff','#0c52a8',50,82,100,100,[{at:48,color:'#2ea0f2'}]),
+   shd('#104684',0,1,2,34)
+  ]
+ });
+ const title=text('模块标题',27,7,12.5,{name:'模块标题字',parent:root.id,w:200,h:18,lh:18,weight:700,font:'Microsoft YaHei',color:'#113f6e',shadow:true,dx:0,dy:1,blur:0,ink:'#ffffff'});
+ const meta=text('MODULE · 01',322,8,10.5,{name:'右侧标注',parent:root.id,w:126,h:16,lh:16,weight:600,align:'right',font:'Courier New',color:'#3d6992',shadow:true,dx:0,dy:1,blur:0,ink:'#ffffff'});
+ const body=text('可自由放置图文、展窗或按钮的晴空玻璃容器模块。',16,50,12.5,{name:'模块正文',parent:root.id,w:428,h:44,lh:20,font:'Microsoft YaHei',color:'#254a70',paragraph:true});
+ const parts=[root,bar,line,bead,title,meta,body];
+ const mobile=[[0,0,348,210],[1,1,346,30],[1,31,346,1],[10,10,11,11],[27,7,180,18],[214,8,122,16],[16,48,316,52]];
+ for(const [i,n] of parts.entries()){
+  const [x,y,w,h]=mobile[i];
+  const tablet=Object.fromEntries(geo.filter(k=>typeof n[k]==='number').map(k=>[k,n[k]]));
+  n.variants={1:tablet,2:{x,y,w,h,...(n.r?{r:n.r}:{})}}
+ }
+ return parts
+}
+
+function aeroWorkCardComponent(){
+ const fx=(type,color,extra={})=>({...newPaint(type,'shape'),color,alpha:100,...extra});
+ const stk=(color,width=1,alpha=96)=>fx('stroke',color,{width,alpha,place:'inside'});
+ const inn=(color,x,y,radius,alpha)=>fx('inner',color,{x,y,radius,spread:0,alpha});
+ const shd=(color,x,y,radius,alpha)=>fx('shadow',color,{x,y,radius,spread:0,alpha});
+ const lin=(color,endColor,angle=180,stops=[],extra={})=>fx('linear',color,{endColor,angle,...(stops.length?{stops}:{}),...extra});
+ const rad=(color,endColor,cx,cy,rx,ry,stops=[],extra={})=>fx('radial',color,{endColor,cx,cy,rx,ry,...(stops.length?{stops}:{}),...extra});
+ const blurBg=(radius=6)=>fx('backdrop','#bfe2f5',{radius});
+ const root=shape('frame',0,0,196,196,{
+  name:'玻璃作品小卡片',r:6,color:'#ffffff',motion:{state:'hover',effect:'lift',ms:160},
+  paints:[stk('#7aaad4',1,96),inn('#ffffff',0,1,0,100),inn('#b8daf4',0,-1,2,50),lin('#ffffff','#dcecf9',180,[{at:58,color:'#f2f8fe'}]),shd('#145294',0,3,8,14)]
+ });
+ const thumbBox=shape('frame',7,7,182,96,{
+  name:'作品封面',parent:root.id,r:4,color:'#72c4f8',
+  paints:[
+   stk('#5c96cc',1,95),inn('#ffffff',0,1,2,82),
+   lin('#ffffff','#ffffff',180,[{at:32,color:'#e4f7ff',alpha:28},{at:46,color:'#ffffff',alpha:0}],{startAlpha:64,endAlpha:0}),
+   rad('#ffffff','#3ca4f2',58,38,64,72,[{at:38,color:'#c4f4ff',alpha:58},{at:78,color:'#3ca4f2',alpha:0}],{startAlpha:92,endAlpha:0}),
+   lin('#146fd8','#9ae4ff',155,[{at:50,color:'#4cb6fb'}])
+  ]
+ });
+ const orb=shape('circle',108,24,54,54,{
+  name:'静物晶球',parent:root.id,r:27,color:'transparent',
+  paints:[
+   stk('#ffffff',1,78),inn('#ffffff',0,2,6,92),inn('#82ecff',0,-8,20,72),
+   rad('#ffffff','#ffffff',36,20,56,32,[{at:46,color:'#e6faff',alpha:54},{at:82,color:'#ffffff',alpha:0}],{startAlpha:96,endAlpha:0}),
+   rad('#ffffff','#0a4aa2',34,26,100,100,[{at:32,color:'#a4eeff',alpha:46},{at:70,color:'#1a84e2',alpha:24}],{startAlpha:88,endAlpha:16}),
+   shd('#0a4894',0,6,18,22)
+  ]
+ });
+ const badge=shape('frame',13,13,42,16,{
+  name:'序号徽章',parent:root.id,r:8,color:'transparent',
+  paints:[blurBg(6),stk('#ffffff',1,72),lin('#ffffff','#d8f0ff',180,[],{startAlpha:62,endAlpha:38})]
+ });
+ const badgeTxt=text('NO.01',13,14,9,{name:'序号字',parent:root.id,w:42,h:14,lh:14,weight:700,align:'center',font:'Courier New',color:'#104072'});
+ const nameTxt=text('玻璃球与晴空',10,111,12.5,{name:'作品名',parent:root.id,w:176,h:18,lh:18,weight:700,font:'Microsoft YaHei',color:'#124272'});
+ const subTxt=text('2026 · 静物摄影',10,131,10.5,{name:'作品标注',parent:root.id,w:176,h:16,lh:15,font:'Courier New',color:'#4c749c'});
+ const sep=shape('rect',10,155,176,1,{name:'底分隔线',parent:root.id,color:'#cfe3f5'});
+ const cta=text('查看详情 »',10,163,11.5,{name:'详情链接',parent:root.id,w:176,h:16,lh:16,weight:600,underline:true,font:'Microsoft YaHei',color:'#0d5db4'});
+ const parts=[root,thumbBox,orb,badge,badgeTxt,nameTxt,subTxt,sep,cta];
+ const mobile=[[0,0,342,188],[8,8,326,98],[214,24,60,60],[14,14,44,17],[14,15,44,15],[10,114,322,18],[10,134,322,16],[10,154,322,1],[10,161,322,16]];
+ for(const [i,n] of parts.entries()){
+  const [x,y,w,h]=mobile[i];
+  const tablet=Object.fromEntries(geo.filter(k=>typeof n[k]==='number').map(k=>[k,n[k]]));
+  n.variants={1:tablet,2:{x,y,w,h,...(n.r?{r:i===2?30:n.r}:{})}}
  }
  return parts
 }
