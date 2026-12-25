@@ -7,9 +7,18 @@ function editionCard(p){
  return '<div class="cards studioFeature"><article class="card"><button data-a="openEdition">'+studioCover(p)+
   '<div class="caption"><small>FOLD　 /　 BOOK FAIR</small><strong>'+esc(p.name)+'</strong><small>两页展览网站 · 桌面、平板与手机</small><span>打开可编辑副本 '+I('arrow-up-right',15)+'</span></div></button></article></div>'
 }
-function aeroFeatureCard(p){
- return '<div class="cards studioFeature"><article class="card"><button data-a="sample:0">'+studioCover(p)+
-  '<div class="caption"><small>SORA　 /　 FRUTIGER AERO</small><strong>'+esc(p.name)+'</strong><small>三端响应晴空玻璃网站 · 桌面、平板与手机</small><span>打开可编辑副本 '+I('arrow-up-right',15)+'</span></div></button></article></div>'
+function aeroFeatureCard(p,index=0){
+ const meta={
+  'tpl-mono-split-v1':['MONO SPLIT　 /　 SPLIT-SCREEN · V4 ARCHIVE','左右分屏暗墨技术档案 · 工业硬件实拍与履历时间轴'],
+  'tpl-kinetic-editorial-v1':['KINETIC 09　 /　 SWISS BRUTALIST · RELLAX','先锋大字报建筑展刊 · 粗野混凝土实拍与遮罩视差'],
+  'tpl-shiro-paper-v1':['SHIRO　 /　 PAPER SPINE · MINIMAL INDEX','纸上个人目录 · 居中窄栏阅读脊与细线作品表'],
+  'tpl-modern-portfolio-v1':['MODERN　 /　 EDITORIAL PORTFOLIO','3 页联动现代个人作品集 · 首页网格 / 项目详情 / 关于联系']
+ }[p?.id]||['SORA　 /　 FRUTIGER AERO','三端响应晴空玻璃网站 · 桌面、平板与手机'];
+ return '<article class="card"><button data-a="sample:'+index+'">'+studioCover(p)+
+  '<div class="caption"><small>'+meta[0]+'</small><strong>'+esc(p.name)+'</strong><small>'+meta[1]+'</small><span>打开可编辑副本 '+I('arrow-up-right',15)+'</span></div></button></article>'
+}
+function featuredSamplesGrid(list){
+ return '<div class="cards studioFeature'+(list.length>1?' dualFeature':'')+'">'+list.map((p,i)=>aeroFeatureCard(p,i)).join('')+'</div>'
 }
 // The most recent responsive project is recognizable even before reopening it.
 // Both surfaces are rendered from native layers, clipped to their first viewport.
@@ -62,7 +71,7 @@ document.addEventListener('pointerout',e=>{if(linkedHover&&e.target.closest('#bo
 const deviceFields=[
  ['size','字号与行距',['size','lh']],['spacing','字距'],['font','字体'],['weight','字重'],['color','填充颜色'],['opacity','不透明度'],
  ['stroke','描边',['stroke','edge']],['paints','外观层'],['r','圆角'],['rotation','旋转'],['align','对齐'],
- ['bg','文字框底色'],['blend','混合模式'],['shadow','投影',['shadow','ink','dx','dy','blur']],
+ ['bg','文字框底色'],['blend','混合模式'],['shadow','投影',['shadow','ink','dx','dy','blur']],['hoverFx','悬停与按下'],
  ['x','横向位置'],['y','纵向位置',['y','placement']],['w','宽度与换行',['w','paragraph','pointFit']],['h','高度']
 ];
 function localGroups(o){
@@ -224,8 +233,11 @@ function studioMaterials(v,inline=false,task=false){
  const scopeName=appearInstancePaintScope(v);
  const glyphWorkflow=textLayerWorkflow(v),title=glyphWorkflow?'图层样式':task?'专业外观':'外观与效果';
  const head=div('jump studioLook'+(inline?' inkHead':''),B('special:look','blend',title+(layers.length?' · '+layers.length:'')+(scopeName?'<small>'+scopeName+'</small>':''),'',(glyphWorkflow?'图层样式':'外观与效果')+(scopeName?'，'+scopeName:''))+I('chevron-right',14));
- const o=one(),canQuick=!glyphWorkflow&&o&&!o.locked&&!bench&&!master&&!partEdit&&!preview&&['frame','rect','circle','image'].includes(v.kind);
- const quick=canQuick?div('studioQuickFx',[['linear','+ 渐变','添加线性渐变'],['radial','+ 径向','添加径向渐变'],['shadow','+ 投影','添加外投影'],['backdrop','+ 玻璃模糊','添加背景模糊（透光毛玻璃）']].map(([k,t,tip])=>B('quickFx:'+k,'',t,'studioQuickBtn',tip)).join('')):'';
+ const o=one(),canQuick=o&&!o.locked&&!bench&&!master&&!partEdit&&!preview;
+ const canShapeQuick=!glyphWorkflow&&canQuick&&['frame','rect','circle','image'].includes(v.kind);
+ const canTextQuick=canQuick&&v.kind==='text';
+ const quick=canShapeQuick?div('studioQuickFx',[['linear','+ 渐变','添加线性渐变'],['radial','+ 径向','添加径向渐变'],['shadow','+ 投影','添加外投影'],['backdrop','+ 毛玻璃','添加背景模糊（透光毛玻璃）']].map(([k,t,tip])=>B('quickFx:'+k,'',t,'studioQuickBtn',tip)).join('')):
+  canTextQuick?div('studioQuickFx cols2',[['textLinear','+ 文字渐变','给字形添加渐变填充'],['textShadow','+ 字形投影','给字形添加外投影']].map(([k,t,tip])=>B('quickFx:'+k,'',t,'studioQuickBtn',tip)).join('')):'';
  if(glyphWorkflow||!layers.length)return head+quick;
  return head+quick+div('studioStack',layers.map((r,i)=>{
   const target=v.kind!=='text'?'':['tone','blur','backdrop'].includes(r.type)?'整体':r.target==='glyph'?'字形':'文字框';
@@ -265,7 +277,22 @@ function studioCommand(a,k,el){
  if(a==='studioInk'){studioInk(+k,el);return true}
  if(a==='quickFx'){
   const o=one();
-  if(!o||o.locked||!['frame','rect','circle','image'].includes(o.kind)||!['linear','radial','shadow','backdrop'].includes(k))return true;
+  if(!o||o.locked)return true;
+  if(o.kind==='text'&&['textLinear','textShadow'].includes(k)){
+   if(!proTabs.includes('look'))proTabs=['look'];
+   special='look';fold=false;requestedRail='';railAppearanceShown='';fxTarget='glyph';
+   if(k==='textLinear'){
+    fxIndex=0;
+    fxEdit(list=>list.unshift({...newPaint('linear','glyph'),color:'#0b6be8',endColor:'#47c6ff',angle:180,alpha:100}));
+    openGradient(true);render();
+   }else{
+    fxIndex=0;
+    fxEdit(list=>list.unshift({...newPaint('shadow','glyph'),color:'#0a3668',alpha:32,x:0,y:2,radius:8}));
+    render();
+   }
+   return true;
+  }
+  if(!['frame','rect','circle','image'].includes(o.kind)||!['linear','radial','shadow','backdrop'].includes(k))return true;
   if(!proTabs.includes('look'))proTabs=['look'];
   special='look';fold=false;requestedRail='';railAppearanceShown='';
   fxCommands('addFx',k,el);
@@ -420,12 +447,12 @@ document.addEventListener('pointerdown',e=>{
 let workShellView='object',workShellKey='',workShellDoc='',workShellDrawer='closed';
 const workShellSmall=matchMedia('(max-width:1180px)');
 function workShellAvailable(trial=currentColumnTrial()){
- return !!doc&&!trial&&!bench&&!master&&!partEdit&&!preview&&!focusMode&&!separateBoards()&&!tour&&!lessonActivePath()&&variant==='rail'
+ return !!doc&&!trial&&!bench&&!master&&!partEdit&&!preview&&!focusMode&&!separateBoards()&&!tour&&variant==='rail'
 }
 function workShellSubject(){
  const o=one(),v=o&&inspected(o);
  return workShellAvailable()&&o&&sel.length===1&&!o.locked&&!v.hidden&&!currentNestedClipGroup()&&!currentVirtualGroup()&&
-  !compareClipReadOnlySource(o)&&['text','image','path'].includes(o.kind)?o:null
+  !compareClipReadOnlySource(o)&&['text','image','path','rect','circle','frame','embed'].includes(o.kind)?o:null
 }
 // Explicit return-to-layout and site repair keep their existing link action and workspace.
 function workShellQuickPageLink(o,v){
@@ -443,10 +470,10 @@ function workShellCurrent(){
 function workShellTasks(s){
  if(!s?.o)return '';
  const btn=(key,text,tip)=>'<button type="button" data-work-shell-tab="'+key+'" aria-pressed="'+(s.view===key)+'" title="'+esc(tip)+'">'+text+'</button>';
- const directLink=workShellQuickPageLink(s.o,inspected(s.o));
  return '<nav class="workShellTasks" aria-label="当前对象的工作区">'+
-  btn('object','对象',directLink?'编辑文字、位置与访客操作':'编辑内容、形状或此处取景')+btn('look','外观','编辑现有的图层样式与蒙版')+
-  btn('reuse','尺寸与复用',directLink?'查看精确尺寸和现有复用动作':'查看精确尺寸、链接和现有复用动作')+'</nav>'
+  btn('object','对象','编辑对象内容、填色、排版与变换')+
+  btn('look','外观','编辑分层外观、渐变、投影、毛玻璃与蒙版')+
+  btn('reuse','交互与复用','设置页面链接、悬停与按下状态、动效与保存复用')+'</nav>'
 }
 function workShellLayers(s){
  if(!s)return '';
@@ -466,18 +493,18 @@ function workShellDrawerView(mode){
 function workShellAction(key){
  const here=workShellSubject(),root=$('#right');
  if(!here||!root||editing||pathEditing||modal.open)return;
- const native=(name,home=document)=>home.querySelector('[data-a="'+name+'"]')?.click();
- const close=()=>native('closePro',root.querySelector('.pro')||$('.pro.floating')||root);
  if(key==='look'){
-  if(!appearanceTaskActive(here)){
-   if(special&&special!=='look')close();
-   native('special:look',$('#right'));
-  }else $('.proHeader,.railAppearanceHead')?.focus({preventScroll:true});
-  return
+  workShellView='look';
+  if(!proTabs.includes('look'))proTabs=['look'];
+  special='look';fold=false;requestedRail='';railAppearanceShown='';
+  render();
+  $('#right [data-work-shell-tab="look"]')?.focus({preventScroll:true});
+  return;
  }
  workShellView=key;
- if(special||railAppearanceShown)close();
- else render();
+ special='';railAppearanceShown='';railAppearanceDismissed='';
+ openDetail=(key==='reuse'?'motion':'');
+ render();
  $('#right [data-work-shell-tab="'+key+'"]')?.focus({preventScroll:true})
 }
 document.addEventListener('click',e=>{

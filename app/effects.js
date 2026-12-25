@@ -7,12 +7,82 @@ const hexAlpha=(c,n)=>c+Math.round(n*2.55).toString(16).padStart(2,'0');
 const paintStops=l=>l.stops??(l.midColor!=null?[{at:l.midAt,color:l.midColor}]:[]);
 const stopAlphaVal=n=>typeof n==='number'&&Number.isFinite(n)?clamp(round(n),0,100):100;
 const stopColorCss=(hex,a)=>{const alpha=stopAlphaVal(a);if(alpha>=100)return hex;const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return `rgba(${r},${g},${b},${+(alpha/100).toFixed(3)})`};
+const GRAD_STYLES=[['linear','线性'],['radial','径向'],['conic','角度'],['reflected','对称（镜像）'],['diamond','菱形']];
+const GRAD_METHODS=[['classic','古典'],['perceptual','感知（鲜亮）'],['smooth','平滑（柔顺）']];
+const gradStyleOf=l=>['linear','radial','conic','reflected','diamond'].includes(l?.gradStyle)?l.gradStyle:(l?.type==='radial'?'radial':'linear');
+const gradMethodOf=l=>['classic','perceptual','smooth'].includes(l?.gradMethod)?l.gradMethod:'classic';
 const radialCenter=l=>[Number.isFinite(l.cx)?clamp(l.cx,0,100):50,Number.isFinite(l.cy)?clamp(l.cy,0,100):50];
 const radialSize=l=>[Number.isFinite(l.rx)?clamp(round(l.rx),10,200):null,Number.isFinite(l.ry)?clamp(round(l.ry),10,200):null];
-const radialPosKey=(l,k)=>l?.type==='radial'&&(k==='cx'||k==='cy');
-const radialSizeKey=(l,k)=>l?.type==='radial'&&(k==='rx'||k==='ry');
+const radialPosKey=(l,k)=>['radial','conic','diamond'].includes(gradStyleOf(l))&&(k==='cx'||k==='cy');
+const radialSizeKey=(l,k)=>gradStyleOf(l)==='radial'&&(k==='rx'||k==='ry');
 function editableGradient(l){l=clone(l);if(Object.hasOwn(l,'midColor')){l.stops=paintStops(l);delete l.midColor;delete l.midAt}return l}
-const paintColor=l=>{if(l.type==='backdrop')return 'linear-gradient(135deg,#edf8ff,#8bc6e8)';if(!['linear','radial'].includes(l.type))return l.color;const start=stopColorCss(l.color,l.startAlpha),end=stopColorCss(l.endColor,l.endAlpha),stops=paintStops(l).slice().sort((a,b)=>a.at-b.at).map(s=>stopColorCss(s.color,s.alpha)+" "+s.at+"%,").join("");if(l.type==='radial'){const [cx,cy]=radialCenter(l),pos=cx===50&&cy===50?'center':cx+'% '+cy+'%',[rx,ry]=radialSize(l),shape=rx!=null||ry!=null?`ellipse ${rx??100}% ${ry??100}%`:'ellipse';return `radial-gradient(${shape} at ${pos},${start},${stops}${end})`}return `linear-gradient(${l.angle}deg,${start},${stops}${end})`};
+const stopStartAt=l=>typeof l.startAt==='number'&&Number.isFinite(l.startAt)?clamp(round(l.startAt),0,99):0;
+const stopEndAt=l=>typeof l.endAt==='number'&&Number.isFinite(l.endAt)?clamp(round(l.endAt),1,100):100;
+function hexRgbParts(hex){return [parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)]}
+function mixStopColor(a,b,t){
+ const ra=hexRgbParts(a.color),rb=hexRgbParts(b.color);
+ const r=Math.round(ra[0]+(rb[0]-ra[0])*t),g=Math.round(ra[1]+(rb[1]-ra[1])*t),bl=Math.round(ra[2]+(rb[2]-ra[2])*t);
+ const hex='#'+[r,g,bl].map(x=>clamp(x,0,255).toString(16).padStart(2,'0')).join('');
+ return {color:hex,alpha:round(a.alpha+(b.alpha-a.alpha)*t)};
+}
+function buildGradStopList(l,opts={}){
+ const raw=[{at:stopStartAt(l),color:l.color,alpha:stopAlphaVal(l.startAlpha)},...paintStops(l).map(s=>({at:s.at,color:s.color,alpha:stopAlphaVal(s.alpha)})),{at:stopEndAt(l),color:l.endColor,alpha:stopAlphaVal(l.endAlpha)}].sort((a,b)=>a.at-b.at);
+ const method=gradMethodOf(l);
+ let pts=raw;
+ if(method==='smooth'){
+  pts=[];
+  for(let i=0;i<raw.length;i++){
+   pts.push(raw[i]);
+   if(i<raw.length-1){
+    const a=raw[i],b=raw[i+1];
+    if(b.at-a.at>=2){
+     for(const f of [0.2,0.4,0.6,0.8]){
+      const ease=0.5-0.5*Math.cos(Math.PI*f);
+      const m=mixStopColor(a,b,ease);
+      pts.push({at:round(a.at+(b.at-a.at)*f),color:m.color,alpha:m.alpha});
+     }
+    }
+   }
+  }
+ }
+ if(opts.reflect){
+  const forward=pts.map(s=>({...s,at:round(50+s.at*0.5)}));
+  const backward=pts.slice().reverse().map(s=>({...s,at:round(50-s.at*0.5)}));
+  pts=[...backward,...forward];
+ }
+ return pts.map((s,idx)=>{
+  const pos=opts.conic?round(s.at*3.6)+'deg':s.at+'%';
+  if(!opts.conic&&!opts.reflect&&idx===0&&s.at===0&&method!=='smooth')return stopColorCss(s.color,s.alpha);
+  if(!opts.conic&&!opts.reflect&&idx===pts.length-1&&s.at===100&&method!=='smooth')return stopColorCss(s.color,s.alpha);
+  return stopColorCss(s.color,s.alpha)+' '+pos;
+ }).join(',');
+}
+const paintColor=l=>{
+ if(l.type==='backdrop')return 'linear-gradient(135deg,#edf8ff,#8bc6e8)';
+ if(!['linear','radial'].includes(l.type))return l.color;
+ const style=gradStyleOf(l),method=gradMethodOf(l),space=method==='perceptual'?' in oklch':'';
+ const [cx,cy]=radialCenter(l),pos=cx===50&&cy===50?'center':cx+'% '+cy+'%';
+ if(style==='radial'){
+  const [rx,ry]=radialSize(l),shape=rx!=null||ry!=null?`ellipse ${rx??100}% ${ry??100}%`:'ellipse';
+  return `radial-gradient(${shape} at ${pos}${space},${buildGradStopList(l)})`;
+ }
+ if(style==='conic'){
+  const ang=Number.isFinite(l.angle)?l.angle:0;
+  return `conic-gradient(from ${ang}deg at ${pos}${space},${buildGradStopList(l,{conic:true})})`;
+ }
+ if(style==='reflected'){
+  return `linear-gradient(${l.angle}deg${space},${buildGradStopList(l,{reflect:true})})`;
+ }
+ if(style==='diamond'){
+  const stopStr=buildGradStopList(l);
+  const w1=clamp(cx,1,99),w2=100-w1,h1=clamp(cy,1,99),h2=100-h1;
+  return `linear-gradient(to top left${space},${stopStr}) 0 0/${w1}% ${h1}% no-repeat,`+
+   `linear-gradient(to top right${space},${stopStr}) 100% 0/${w2}% ${h1}% no-repeat,`+
+   `linear-gradient(to bottom left${space},${stopStr}) 0 100%/${w1}% ${h2}% no-repeat,`+
+   `linear-gradient(to bottom right${space},${stopStr}) 100% 100%/${w2}% ${h2}% no-repeat`;
+ }
+ return `linear-gradient(${l.angle}deg${space},${buildGradStopList(l)})`;
+};
 const dashName=s=>['dotted','dashed','double'].includes(s)?s:'solid';
 
 function innerAlphaPrimitives(dx,dy,sx,sy,color){
@@ -80,7 +150,7 @@ function renderLooks(v,body,maskSource=null){
   if(open&&fill)continue;
   if(g&&type==='inner'){above+=glyphInset(v,l,body,attrs);continue}
   if(type==='contourInner'){above+=contourInset(v,l,maskSource);continue}
-  if(type==='backdrop'){if(!vector&&!g)backdrop.push('blur('+clamp(Number(l.radius)||0,0,60)+'px)');continue}
+  if(type==='backdrop'){if(!vector&&!g){const sat=Number.isFinite(l.saturate)?clamp(round(l.saturate),50,250):100;backdrop.push('blur('+clamp(Number(l.radius)||0,0,60)+'px)'+(sat!==100?' saturate('+sat+'%)':''))}continue}
   if(type==='blur'||type==='tone'){filter.push(type==='blur'?'blur('+l.radius+'px)':'saturate('+l.radius+'%)');continue}
   if(vector&&v.pathData&&['linear','radial'].includes(type)){const p=realPathPaint(v,l);if(p)above+=layer(prefix,pathMarkup(v,p.fill,'none',0,'round','round','',p.defs));continue}
  if(vector&&['fill','stroke'].includes(type)){
@@ -110,14 +180,119 @@ function renderLooks(v,body,maskSource=null){
  return {style:base,body:under+(glyph&&under?'<span style="position:relative">'+body+'</span>':body)+above}
 }
 const motionCSS=['hover','pressed','focus'].flatMap((state,i)=>['lift','zoom','fade','turn'].map((effect,j)=>`:is(.previewSite,main.web) .act-${state}-${effect}:${['hover','active','focus-visible'][i]}{${['translate:0 -6px','scale:1.05','filter:opacity(.58) !important','rotate:-4deg'][j]}}`)).join('');
+const hoverFxCSS=':is(.previewSite,main.web) .wc-hfx,#board .wc-hfx.wc-hfx-sim-hover,#board .wc-hfx.wc-hfx-sim-active{transition:translate var(--wc-hfx-ms,180ms) cubic-bezier(.22,1,.36,1),scale var(--wc-hfx-ms,180ms) cubic-bezier(.22,1,.36,1),filter var(--wc-hfx-ms,180ms) ease,background-color var(--wc-hfx-ms,180ms) ease,color var(--wc-hfx-ms,180ms) ease,border-color var(--wc-hfx-ms,180ms) ease,box-shadow var(--wc-hfx-ms,180ms) ease}:is(.previewSite,main.web) .wc-hfx{cursor:pointer}:is(.previewSite,main.web) .wc-hfx:hover,#board .wc-hfx.wc-hfx-sim-hover{translate:0 var(--wc-hfx-hy,0px);scale:var(--wc-hfx-hs,1);filter:brightness(var(--wc-hfx-hb,1))}:is(.previewSite,main.web) .wc-hfx.wc-hfx-hbg:hover,#board .wc-hfx.wc-hfx-hbg.wc-hfx-sim-hover{background-color:var(--wc-hfx-hbg)!important}:is(.previewSite,main.web) .wc-hfx.wc-hfx-hfg:hover,#board .wc-hfx.wc-hfx-hfg.wc-hfx-sim-hover{color:var(--wc-hfx-hfg)!important}:is(.previewSite,main.web) .wc-hfx.wc-hfx-hbd:hover,#board .wc-hfx.wc-hfx-hbd.wc-hfx-sim-hover{border-color:var(--wc-hfx-hbd)!important}:is(.previewSite,main.web) .wc-hfx.wc-hfx-hsh:hover,#board .wc-hfx.wc-hfx-hsh.wc-hfx-sim-hover{box-shadow:0 10px 26px rgba(10,45,95,.22),0 2px 8px rgba(0,0,0,.12)!important}:is(.previewSite,main.web) .wc-hfx:active,#board .wc-hfx.wc-hfx-sim-active{translate:0 var(--wc-hfx-ay,0px);scale:var(--wc-hfx-as,1);filter:brightness(var(--wc-hfx-ab,1))}@media(prefers-reduced-motion:reduce){:is(.previewSite,main.web) .wc-hfx{transition:none}:is(.previewSite,main.web) .wc-hfx:hover,:is(.previewSite,main.web) .wc-hfx:active{translate:0 0;scale:1}}';
+const HOVER_FX_PRESETS=[
+ {key:'glass',name:'玻璃微亮轻浮',data:{ms:180,hoverY:-2,hoverScale:102,hoverBright:108,hoverBg:'',hoverColor:'',hoverBorder:'',hoverShadow:true,activeY:1,activeScale:98,activeBright:94}},
+ {key:'press',name:'按钮轻按回弹',data:{ms:140,hoverY:-1,hoverScale:101,hoverBright:105,hoverBg:'',hoverColor:'',hoverBorder:'',hoverShadow:false,activeY:2,activeScale:96,activeBright:90}},
+ {key:'card',name:'卡片柔影抬升',data:{ms:220,hoverY:-4,hoverScale:101,hoverBright:103,hoverBg:'',hoverColor:'',hoverBorder:'',hoverShadow:true,activeY:0,activeScale:99,activeBright:97}},
+ {key:'glow',name:'高亮轻放大',data:{ms:200,hoverY:0,hoverScale:105,hoverBright:112,hoverBg:'',hoverColor:'',hoverBorder:'',hoverShadow:true,activeY:0,activeScale:98,activeBright:95}}
+];
+let hoverFxSim=null;
+function activeHoverFxSim(o){return hoverFxSim&&doc&&hoverFxSim.doc===doc&&hoverFxSim.id===o?.id&&!preview&&sel.includes(o?.id)?hoverFxSim.state:''}
+function validHoverFx(v){
+ if(v===null)return true;
+ if(!v||typeof v!=='object'||Array.isArray(v))return false;
+ const num=(n,a,b)=>typeof n==='number'&&Number.isFinite(n)&&n>=a&&n<=b;
+ const hex=s=>s===''||s==null||(typeof s==='string'&&/^#[0-9a-f]{6}$/i.test(s));
+ return num(v.ms,0,2000)&&num(v.hoverY,-40,40)&&num(v.hoverScale,80,125)&&num(v.hoverBright,50,160)&&
+  num(v.activeY,-40,40)&&num(v.activeScale,80,125)&&num(v.activeBright,50,160)&&
+  typeof v.hoverShadow==='boolean'&&hex(v.hoverBg)&&hex(v.hoverColor)&&hex(v.hoverBorder);
+}
+function hoverFxVars(v){
+ const h=v.hoverFx;if(!h||!validHoverFx(h))return '';
+ return `--wc-hfx-ms:${Math.round(h.ms)}ms;--wc-hfx-hy:${h.hoverY}px;--wc-hfx-hs:${+(h.hoverScale/100).toFixed(3)};--wc-hfx-hb:${+(h.hoverBright/100).toFixed(3)};--wc-hfx-ay:${h.activeY}px;--wc-hfx-as:${+(h.activeScale/100).toFixed(3)};--wc-hfx-ab:${+(h.activeBright/100).toFixed(3)};`+
+  (h.hoverBg?`--wc-hfx-hbg:${h.hoverBg};`:'')+(h.hoverColor?`--wc-hfx-hfg:${h.hoverColor};`:'')+(h.hoverBorder?`--wc-hfx-hbd:${h.hoverBorder};`:'');
+}
+function hoverFxClass(v,o,live){
+ const h=v.hoverFx;if(!h||!validHoverFx(h))return '';
+ const sim=live?activeHoverFxSim(o):'';
+ return 'wc-hfx'+(h.hoverBg?' wc-hfx-hbg':'')+(h.hoverColor?' wc-hfx-hfg':'')+(h.hoverBorder?' wc-hfx-hbd':'')+(h.hoverShadow?' wc-hfx-hsh':'')+(sim==='hover'?' wc-hfx-sim-hover':sim==='active'?' wc-hfx-sim-active':'');
+}
+function hoverFxUI(v,source){
+ if(!source||source.locked||bench||master||partEdit||preview||source.kind==='path')return '';
+ const h=v.hoverFx&&validHoverFx(v.hoverFx)?v.hoverFx:null;
+ const presets=div('hfxPresets',HOVER_FX_PRESETS.map(p=>B('hfxPreset:'+p.key,'',p.name,'hfxPresetBtn','套用「'+p.name+'」悬停与按下反馈')).join(''));
+ if(!h)return div('hfxCard','<div class="hfxHead"><strong>悬停与按下状态</strong><small>支持链接按钮与任意卡片</small></div>'+presets);
+ const sim=activeHoverFxSim(source)||'rest';
+ const simBar=div('segments hfxSim',[['rest','常态'],['hover','预览悬停'],['active','预览按下']].map(([k,t])=>B('hfxSim:'+k,'',t,sim===k?'on':'')).join(''));
+ const num=(k,val,label,unit,min,max)=>`<label class="field"><span>${label}</span><input type="number" data-hfx="${k}" min="${min}" max="${max}" value="${Number(val)}" aria-label="${label} ${unit}"><em>${unit}</em></label>`;
+ const cBtn=(k,val,label)=>`<button type="button" class="fxColor fxPaintButton hfxColorBtn" data-a="hfxColor:${k}" title="${label}"><span style="background:${esc(val||'transparent')}"></span>${label}</button>`;
+ return div('hfxCard',
+  '<div class="hfxHead"><strong>悬停与按下状态</strong>'+B('hfxClear','','清除','quiet','移除悬停与按下反馈')+'</div>'+
+  simBar+presets+
+  '<div class="hfxSub">悬停（Hover）</div>'+
+  pair(num('hoverY',h.hoverY,'上移','px',-40,40),num('hoverScale',h.hoverScale,'缩放','%',80,125))+
+  pair(num('hoverBright',h.hoverBright,'亮度','%',50,160),num('ms',h.ms,'过渡','ms',0,2000))+
+  div('hfxColors',cBtn('hoverBg',h.hoverBg,'底色')+cBtn('hoverColor',h.hoverColor,'字色')+cBtn('hoverBorder',h.hoverBorder,'描边'))+
+  B('hfxShadow',h.hoverShadow?'check':'square','悬停柔影抬升','menuAction hfxToggle')+
+  '<div class="hfxSub">按下（Active）</div>'+
+  pair(num('activeY',h.activeY,'位移','px',-40,40),num('activeScale',h.activeScale,'缩放','%',80,125))+
+  num('activeBright',h.activeBright,'亮度','%',50,160)
+ )
+}
+function hoverFxCommand(a,k,el){
+ if(!doc||!['hfxSim','hfxPreset','hfxClear','hfxShadow','hfxColor'].includes(a))return false;
+ const o=one();
+ if(a==='hfxSim'){
+  if(!o)return true;
+  hoverFxSim=k==='rest'?null:{doc,id:o.id,state:k};
+  render();return true;
+ }
+ if(a==='hfxPreset'){
+  const p=HOVER_FX_PRESETS.find(x=>x.key===k);if(!o||o.locked||!p)return true;
+  change(()=>write(o,'hoverFx',clone(p.data)));
+  if(typeof lessonAck==='function')lessonAck('hoverFx',{id:o.id,preset:k});
+  notice('已启用「'+p.name+'」· 可点「预览悬停 / 预览按下」查看效果');
+  return true;
+ }
+ if(a==='hfxClear'){
+  if(!o||o.locked)return true;
+  hoverFxSim=null;change(()=>write(o,'hoverFx',null));return true;
+ }
+ if(a==='hfxShadow'){
+  if(!o||o.locked)return true;
+  const cur=resolved(o).hoverFx;if(!cur)return true;
+  change(()=>write(o,'hoverFx',{...cur,hoverShadow:!cur.hoverShadow}));return true;
+ }
+ if(a==='hfxColor'){
+  if(!o||o.locked||!['hoverBg','hoverColor','hoverBorder'].includes(k)||!globalThis.openBasePaint)return true;
+  const cur=resolved(o).hoverFx;if(!cur)return true;
+  const labels={hoverBg:'悬停底色',hoverColor:'悬停字色',hoverBorder:'悬停描边'};
+  const initial=cur[k]||(k==='hoverColor'?'#0b5bd3':k==='hoverBorder'?'#6bb7ff':'#eaf5ff');
+  globalThis.openBasePaint({
+   color:initial,alphaEnabled:false,hexDigits:6,rememberRecent:true,
+   title:labels[k],subject:itemName(o),clearLabel:'不覆盖此色',
+   apply:({hex,clear})=>{
+    const now=one();if(!now||now.id!==o.id||now.locked)return;
+    const latest=resolved(now).hoverFx;if(!latest)return;
+    const next=clear?'':hex.toLowerCase();
+    if((latest[k]||'')===next)return;
+    change(()=>write(now,'hoverFx',{...latest,[k]:next}));
+   }
+  });
+  return true;
+ }
+ return false;
+}
+document.addEventListener('change',e=>{
+ const k=e.target?.dataset?.hfx;if(!k||!doc||preview)return;
+ const o=one();if(!o||o.locked)return;
+ const cur=resolved(o).hoverFx;if(!cur)return;
+ const n=Number(e.target.value);if(!Number.isFinite(n))return;
+ const bounds={ms:[0,2000],hoverY:[-40,40],hoverScale:[80,125],hoverBright:[50,160],activeY:[-40,40],activeScale:[80,125],activeBright:[50,160]}[k];
+ if(!bounds)return;
+ const val=k==='ms'?Math.round(clamp(n,bounds[0],bounds[1])):round(clamp(n,bounds[0],bounds[1]));
+ if(cur[k]===val)return;
+ change(()=>write(o,'hoverFx',{...cur,[k]:val}));
+});
 const motionClass=v=>v.motion&&!v.tapMotion?'act-'+v.motion.state+'-'+v.motion.effect:'';
 const opts=(k,value,list,t)=>`<label class="pick"><select aria-label="${t}" data-layer-val="${k}">${list.map(([id,name])=>`<option value="${id}" ${value===id?'selected':''}>${name}</option>`).join('')}</select>${I('chevron-down',13)}</label>`;
-const fxNum=(k,v,name,min=0,max=200)=>`<label class="field"><span>${name}</span><input type="number" aria-label="${name}" min="${min}" max="${max}" value="${Number(v)}" data-layer-val="${k}"></label>`;
+const fxNum=(k,v,name,min=0,max=200,unit='')=>`<label class="field"><span>${name}</span><input type="number" aria-label="${name}${unit?' '+unit:''}" min="${min}" max="${max}" value="${Number(v)}" data-layer-val="${k}">${unit?`<em>${unit}</em>`:''}</label>`;
 const chip=(k,v,name)=>'<button type="button" class="fxColor fxPaintButton" data-a="fxColor:'+k+'" aria-label="'+esc(name)+'" title="'+esc(name)+'"><span style="background:'+esc(v)+'"></span>'+esc(name)+'</button>';
 function newPaint(type,target=one().kind==='text'?fxTarget:'shape'){
  if(type==='contourInner')return {type,target:'shape',enabled:true,mode:'normal',alpha:44,color:'#191a19',radius:9,x:1.5,y:5};
  const int=type==='inner'&&target==='glyph';
- return {type,target,enabled:true,mode:'normal',alpha:int?42:['shadow','inner'].includes(type)?36:type==='fill'?82:100,color:['shadow','stroke','inner'].includes(type)?'#191a19':type==='glow'?'#ffd056':type==='backdrop'?'#bfe2f5':'#f37832',endColor:'#6c36d8',angle:125,radius:int?3:type==='tone'?50:type==='blur'?3:type==='backdrop'?14:18,x:int?1.5:0,y:int?2.5:['inner','shadow'].includes(type)?7:0,spread:0,width:2,pattern:'solid',place:'inside',join:'round',cap:'round'}
+ return {type,target,enabled:true,mode:'normal',alpha:int?42:['shadow','inner'].includes(type)?36:type==='fill'?82:100,color:['shadow','stroke','inner'].includes(type)?'#191a19':type==='glow'?'#ffd056':type==='backdrop'?'#bfe2f5':type==='linear'||type==='radial'?'#dbeafe':'#3b82f6',endColor:'#3b82f6',angle:125,radius:int?3:type==='tone'?50:type==='blur'?3:type==='backdrop'?14:18,...(type==='backdrop'?{saturate:145}:{}),x:int?1.5:0,y:int?2.5:['inner','shadow'].includes(type)?7:0,spread:0,width:2,pattern:'solid',place:'inside',join:'round',cap:'round'}
 }
 
 
@@ -221,7 +396,15 @@ function currentEffect(v){
  return list[fxIndex]
 }
 
-let gradientSession=null,gradientDraft=null;
+let gradientSession=null,gradientDraft=null,gradientActiveStop='start';
+function activeGradientStop(l){
+ const stops=gradientValues(l),cur=gradientSession?.stop??gradientActiveStop;
+ return stops.some(s=>s.key===cur)?cur:'start';
+}
+function setActiveGradientStop(key){
+ gradientActiveStop=key;
+ if(gradientSession)gradientSession.stop=key;
+}
 function gradientSubject(){
  const o=one();
  if(!o||resolved(o).hidden||o.locked||sel.length!==1||preview||!appearanceTaskActive(o))return null;
@@ -238,23 +421,87 @@ function syncGradient(){
 function openGradient(reset=false){
  const g=gradientSubject();if(!g)return;
  if(!reset&&gradientSession?.key===g.key){gradientSession=null;gradientDraft=null;return}
- gradientSession={key:g.key,stop:'start'};gradientDraft=null
+ gradientSession={key:g.key,stop:activeGradientStop(g.layer)};gradientDraft=null
 }
 function gradientCurrent(){
  const g=gradientSubject();return g&&gradientSession?.key===g.key?g:null
 }
 function gradientValues(l){
- return [{key:'start',at:0,color:l.color,alpha:stopAlphaVal(l.startAlpha)},...paintStops(l).map((s,i)=>({...s,alpha:stopAlphaVal(s.alpha),key:String(i)})),{key:'end',at:100,color:l.endColor,alpha:stopAlphaVal(l.endAlpha)}]
+ return [{key:'start',at:stopStartAt(l),color:l.color,alpha:stopAlphaVal(l.startAlpha)},...paintStops(l).map((s,i)=>({...s,alpha:stopAlphaVal(s.alpha),key:String(i)})),{key:'end',at:stopEndAt(l),color:l.endColor,alpha:stopAlphaVal(l.endAlpha)}]
+}
+function gradientColorAt(l,pct){
+ const series=gradientValues(l).sort((a,b)=>a.at-b.at);
+ if(pct<=series[0].at)return {color:series[0].color,alpha:series[0].alpha};
+ const last=series[series.length-1];
+ if(pct>=last.at)return {color:last.color,alpha:last.alpha};
+ for(let i=1;i<series.length;i++){
+  const a=series[i-1],b=series[i];
+  if(pct<=b.at){
+   const t=b.at===a.at?0:(pct-a.at)/(b.at-a.at);
+   const hex='#'+[1,3,5].map(idx=>Math.round(parseInt(a.color.slice(idx,idx+2),16)*(1-t)+parseInt(b.color.slice(idx,idx+2),16)*t).toString(16).padStart(2,'0')).join('');
+   return {color:hex,alpha:round(a.alpha*(1-t)+b.alpha*t)};
+  }
+ }
+ return {color:series[0].color,alpha:series[0].alpha};
+}
+function gradientAddAt(l,pct){
+ l.stops??=[];
+ if(l.stops.length>=8)return false;
+ const at=clamp(round(pct),1,99),sample=gradientColorAt(l,at);
+ const stop={at,color:sample.color};
+ if(sample.alpha<100)stop.alpha=sample.alpha;
+ setActiveGradientStop(String(l.stops.length));
+ l.stops.push(stop);
+ return true;
+}
+function gradientRemoveStop(l,key){
+ const list=l.stops||[];
+ if(!list.length)return false;
+ if(key==='start'){
+  let best=0;for(let i=1;i<list.length;i++)if(list[i].at<list[best].at)best=i;
+  const s=list.splice(best,1)[0];
+  l.color=s.color;if(s.alpha!=null&&s.alpha<100)l.startAlpha=s.alpha;else delete l.startAlpha;
+  if(s.at>0)l.startAt=clamp(round(s.at),0,99);else delete l.startAt;
+  if(!list.length)delete l.stops;setActiveGradientStop('start');return true;
+ }
+ if(key==='end'){
+  let best=0;for(let i=1;i<list.length;i++)if(list[i].at>list[best].at)best=i;
+  const s=list.splice(best,1)[0];
+  l.endColor=s.color;if(s.alpha!=null&&s.alpha<100)l.endAlpha=s.alpha;else delete l.endAlpha;
+  if(s.at<100)l.endAt=clamp(round(s.at),1,100);else delete l.endAt;
+  if(!list.length)delete l.stops;setActiveGradientStop('end');return true;
+ }
+ const idx=+key;
+ if(!Number.isInteger(idx)||!list[idx])return false;
+ list.splice(idx,1);if(!list.length)delete l.stops;
+ setActiveGradientStop('start');return true;
+}
+function gradientReverse(l){
+ const c=l.color,ec=l.endColor,sa=l.startAlpha,ea=l.endAlpha,sat=stopStartAt(l),eat=stopEndAt(l);
+ l.color=ec;l.endColor=c;
+ if(ea!=null&&ea<100)l.startAlpha=ea;else delete l.startAlpha;
+ if(sa!=null&&sa<100)l.endAlpha=sa;else delete l.endAlpha;
+ const nSat=clamp(round(100-eat),0,99),nEat=clamp(round(100-sat),1,100);
+ if(nSat>0)l.startAt=nSat;else delete l.startAt;
+ if(nEat<100)l.endAt=nEat;else delete l.endAt;
+ if(Array.isArray(l.stops)&&l.stops.length){
+  l.stops=l.stops.map(s=>({...s,at:clamp(round(100-s.at),1,99)})).reverse();
+ }
 }
 function gradientMark(l){
- const stops=gradientValues(l),current=stops.find(s=>s.key===gradientSession?.stop)||stops[0];
- const strip='<div class="gradientRail" style="--color-strip:'+esc(paintColor({...l,type:'linear',angle:90}))+'">'+stops.map(s=>'<button type="button" data-a="gradientStop:'+s.key+'" style="--at:'+s.at+'%;--dot:'+esc(stopColorCss(s.color,s.alpha))+'" aria-label="渐变色标 '+s.at+'%" aria-pressed="'+(s.key===current.key)+'"></button>').join('')+'</div>';
- return strip+pair(chip('gradColor',current.color,'色标颜色'),current.key==='start'||current.key==='end'?label(current.at+'%','dim'):fxNum('gradAt',current.at,'位置 %',1,99))+
- pair(fxNum('gradAlpha',current.alpha,'色标不透明 %',0,100),current.key==='start'||current.key==='end'?'':B('gradientRemove','minus','','subaction','移除色标'))+
- B('gradientAdd','plus','色标','subaction','添加中间色标',paintStops(l).length>=8?'disabled':'')
+ const stops=gradientValues(l),activeKey=activeGradientStop(l),current=stops.find(s=>s.key===activeKey)||stops[0],canDel=stops.length>2;
+ const stripBg=paintColor({...l,type:'linear',gradStyle:gradStyleOf(l)==='reflected'?'reflected':'linear',angle:90});
+ const strip='<div class="gradientRail" data-grad-rail="1" title="点击色条加色标 · 左右拖动调位置 · 向下拖出删除 · 双击换色" style="--color-strip:'+esc(stripBg)+'">'+stops.map(s=>'<button type="button" data-a="gradientStop:'+s.key+'" data-grad-rail-stop="'+s.key+'" style="--at:'+s.at+'%;--dot:'+esc(stopColorCss(s.color,s.alpha))+'" title="'+s.at+'% · 左右拖动调位置'+(canDel?' · 向下拖出或按 Del 删除':'')+' · 双击换色" aria-label="渐变色标 '+s.at+'%" aria-pressed="'+(s.key===current.key)+'"></button>').join('')+'</div>';
+ const delBtn=ico('gradientRemove','trash-2',canDel?'删除当前色标（或向下拖出色条 / 按 Del）':'至少保留 2 个色标','gradDelBtn',canDel?'':'disabled');
+ const stopRow=div('gradStopRow',
+  `<button type="button" class="gradSwatchBtn" data-a="fxColor:gradColor" title="点击修改当前色标颜色与透明度" aria-label="色标颜色"><span style="background:${esc(stopColorCss(current.color,current.alpha))}"></span></button>`+
+  fxNum('gradAt',current.at,'位置',current.key==='start'?0:1,current.key==='end'?100:99,'%')+
+  fxNum('gradAlpha',current.alpha,'透明',0,100,'%')+
+  delBtn);
+ return strip+stopRow
 }
 function editGradient(operation){
- const g=gradientCurrent();if(!g)return;
+ const g=gradientSubject();if(!g)return;
  const l=editableGradient(g.layer),old=JSON.stringify(l);operation(l);
  if(JSON.stringify(l)===old)return;
  const list=clone(g.list);list[g.index]=l;change(()=>write(g.o,'paints',list))
@@ -265,19 +512,19 @@ function gradientAdd(l){
  const series=gradientValues(l).sort((a,b)=>a.at-b.at);
  let best=1;for(let n=2;n<series.length;n++)if(series[n].at-series[n-1].at>series[best].at-series[best-1].at)best=n;
  const a=series[best-1],b=series[best],at=Math.round((a.at+b.at)/2);
- const mixed='#'+[1,3,5].map(i=>{
-  const sum=[a,b].map(t=>parseInt(t.color.slice(i,i+2),16)).reduce((x,y)=>x+y,0);
-  return Number.isFinite(sum)?Math.round(sum/2).toString(16).padStart(2,'0'):'80'
- }).join('');
- gradientSession.stop=String(l.stops.length);l.stops.push({at,color:mixed})
+ gradientAddAt(l,at)
 }
 function gradientSet(l,k,value){
- const active=gradientSession?.stop;
+ const active=activeGradientStop(l);
  if(k==='gradColor'){
   if(!/^#[0-9a-f]{6}$/i.test(value))return;
   if(active==='start')l.color=value;else if(active==='end')l.endColor=value;else if(l.stops?.[active])l.stops[active].color=value;
  }
- if(k==='gradAt'&&l.stops?.[active]&&Number.isFinite(value))l.stops[active].at=clamp(round(value),1,99);
+ if(k==='gradAt'&&Number.isFinite(value)){
+  if(active==='start'){const at=clamp(round(value),0,99);if(at===0)delete l.startAt;else l.startAt=at}
+  else if(active==='end'){const at=clamp(round(value),1,100);if(at===100)delete l.endAt;else l.endAt=at}
+  else if(l.stops?.[active])l.stops[active].at=clamp(round(value),1,99);
+ }
  if(k==='gradAlpha'&&Number.isFinite(value)){
   const a=clamp(round(value),0,100);
   if(active==='start'){if(a>=100)delete l.startAlpha;else l.startAlpha=a}
@@ -396,32 +643,41 @@ function legacyGlyphEffects(v){
 function fxEditor(v,commonBase=false){
  const list=paintList(v),glyph=v.kind==='text',vector=v.kind==='path',l=currentEffect(v);
  const nav=glyph?div('segments fxTarget',['glyph','box'].map((k,i)=>B('fxTarget:'+k,i?'square':'type',i?'文字框':'字形',fxTarget===k?'on':'')).join('')):'';
- const rows=list.map((r,i)=>`<div class="fxRow ${i===fxIndex?'current':''}">${ico('toggleLayer:'+i,r.enabled?'eye':'eye-off',r.enabled?'停用':'启用')}<button data-a="fxPick:${i}"><span class="fxSample" style="background:${esc(paintColor(r))}"></span>${fxNames[r.type]}<small>${glyph?['tone','blur','backdrop'].includes(r.type)?'整体':r.target==='glyph'?'字形':'框':''}</small></button>${ico('removeFx:'+i,'x','移除')}</div>`).join('');
+ const fxRowLabel=r=>['linear','radial'].includes(r.type)?({linear:'线性渐变',radial:'径向渐变',conic:'角度渐变',reflected:'对称渐变',diamond:'菱形渐变'}[gradStyleOf(r)]||fxNames[r.type]):fxNames[r.type];
+ const rows=list.map((r,i)=>`<div class="fxRow ${i===fxIndex?'current':''}">${ico('toggleLayer:'+i,r.enabled?'eye':'eye-off',r.enabled?'停用':'启用')}<button data-a="fxPick:${i}"><span class="fxSample" style="background:${esc(paintColor(r))}"></span>${fxRowLabel(r)}<small>${glyph?['tone','blur','backdrop'].includes(r.type)?'整体':r.target==='glyph'?'字形':'框':''}</small></button>${ico('removeFx:'+i,'x','移除')}</div>`).join('');
  const instanceScope=appearInstancePaintScope(v);
- const stack=group('外观层'+(instanceScope?label(instanceScope,'fxInstanceScope'):''),nav+rows+div('fxAdd',B('addPaint','plus','添加外观层')+(l&&list.length>1?B('fxUp','','↑','','上移',movePaintIndex(list,fxIndex,-1)>=0?'':'disabled')+B('fxDown','','↓','','下移',movePaintIndex(list,fxIndex,1)>=0?'':'disabled'):'')),list.length?label(list.length+' 层','count'):'','fxStackBlock'+(instanceScope?' hasInstancePaintScope':''));
+ const stack=group('外观层'+(instanceScope?label(instanceScope,'fxInstanceScope'):''),nav+(rows?div('fxStackRows',rows):'')+div('fxAdd',B('addPaint','plus','添加外观层')+(l&&list.length>1?B('fxUp','','↑','','上移',movePaintIndex(list,fxIndex,-1)>=0?'':'disabled')+B('fxDown','','↓','','下移',movePaintIndex(list,fxIndex,1)>=0?'':'disabled'):'')),list.length?label(list.length+' 层','count'):'','fxStackBlock'+(instanceScope?' hasInstancePaintScope':''));
  let inner='';
  if(l){
-  const t=l.type,g=glyph&&l.target==='glyph',filter=t==='blur'||t==='tone'||t==='backdrop';
-  if(filter)inner=fxNum('radius',l.radius,t==='blur'?'模糊 px':t==='backdrop'?'背景模糊 px':'饱和 %',0,t==='blur'?40:t==='backdrop'?60:300);
+  const t=l.type,g=glyph&&l.target==='glyph',filter=t==='blur'||t==='tone'||t==='backdrop',isGrad=['linear','radial'].includes(t)&&!(vector&&!v.pathData);
+  if(filter)inner=t==='backdrop'?pair(fxNum('radius',l.radius,'模糊',0,60,'px'),fxNum('saturate',Number.isFinite(l.saturate)?l.saturate:100,'饱和',50,250,'%')):fxNum('radius',l.radius,t==='blur'?'模糊':'饱和',0,t==='blur'?40:300,t==='blur'?'px':'%');
   else{
-   inner=pair(chip('color',l.color,'颜色'),fxNum('alpha',l.alpha,'不透明 %',0,100));
-   const [rcx,rcy]=t==='radial'?radialCenter(l):[50,50],[rrx,rry]=t==='radial'?radialSize(l):[null,null];
-   if(['linear','radial'].includes(t)&&!(vector&&!v.pathData)&&gradientCurrent()){
-    inner=gradientMark(l)+pair(fxNum('alpha',l.alpha,'不透明 %',0,100),t==='linear'?fxNum('angle',l.angle,'角度 °',-360,360):'')+
-     (t==='radial'?pair(fxNum('cx',rcx,'中心 X %',0,100),fxNum('cy',rcy,'中心 Y %',0,100))+pair(fxNum('rx',rrx??100,'半径 X %',10,200),fxNum('ry',rry??100,'半径 Y %',10,200)):'');
+   inner=pair(chip('color',l.color,'颜色'),fxNum('alpha',l.alpha,'不透明',0,100,'%'));
+   const gStyle=isGrad?gradStyleOf(l):t,gMethod=gradMethodOf(l);
+   const hasAngle=['linear','reflected','conic'].includes(gStyle),hasCenter=['radial','conic','diamond'].includes(gStyle),hasRadii=gStyle==='radial';
+   const [rcx,rcy]=hasCenter?radialCenter(l):[50,50],[rrx,rry]=hasRadii?radialSize(l):[null,null];
+   if(isGrad){
+    const modeRow=pair(opts('gradStyle',gStyle,GRAD_STYLES,'渐变样式'),opts('gradMethod',gMethod,GRAD_METHODS,'渐变过渡方法'));
+    inner=modeRow+gradientMark(l)+pair(fxNum('alpha',l.alpha,'层透明',0,100,'%'),hasAngle?fxNum('angle',l.angle,'角度',-360,360,'°'):'')+
+     (hasCenter?pair(fxNum('cx',rcx,'中心 X',0,100,'%'),fxNum('cy',rcy,'中心 Y',0,100,'%')):'')+
+     (hasRadii?pair(fxNum('rx',rrx??100,'半径 X',10,200,'%'),fxNum('ry',rry??100,'半径 Y',10,200,'%')):'');
    }else if(['linear','radial'].includes(t)){
-    inner+=pair(chip('endColor',l.endColor,'终点'),t==='linear'?fxNum('angle',l.angle,'角度 °',-360,360):'')+
-     (t==='radial'?pair(fxNum('cx',rcx,'中心 X %',0,100),fxNum('cy',rcy,'中心 Y %',0,100)):'');
+    inner+=pair(chip('endColor',l.endColor,'终点'),t==='linear'?fxNum('angle',l.angle,'角度',-360,360,'°'):'')+
+     (t==='radial'?pair(fxNum('cx',rcx,'中心 X',0,100,'%'),fxNum('cy',rcy,'中心 Y',0,100,'%')):'');
    }
-   if(['linear','radial'].includes(t)&&!(vector&&!v.pathData)&&l.enabled)inner+=B('gradientCanvas','sliders-horizontal',gradientCurrent()?'结束画布调整':'在画布调整','subaction',t==='radial'?'在画布调整径向渐变与色标':'在画布调整线性渐变');
    if(t==='stroke'){
-    inner+=pair(fxNum('width',l.width,'粗细 px',.5,80),g?glyphStrokeControl(v,l):opts('pattern',l.pattern,[['solid','实线'],['dashed','虚线'],['dotted','点线'],...vector?[]:[['double','双线']]],'线型'));
+    inner+=pair(fxNum('width',l.width,'粗细',.5,80,'px'),g?glyphStrokeControl(v,l):opts('pattern',l.pattern,[['solid','实线'],['dashed','虚线'],['dotted','点线'],...vector?[]:[['double','双线']]],'线型'));
     if(!g)inner+=vector?pair(opts('join',l.join,[['round','圆角'],['bevel','斜角'],['miter','尖角']],'连接'),opts('cap',l.cap,[['butt','平头'],['round','圆头'],['square','方头']],'端点')):opts('place',l.place,[['inside','向内描边'],['center','居中描边'],['outer','向外描边']],'边框位置')
    }
-   if(['glow','shadow','inner','contourInner'].includes(t))inner+=pair(fxNum('x',l.x,'水平',-240,240),fxNum('y',l.y,'垂直',-240,240))+pair(fxNum('radius',l.radius,'模糊',0,200),g||vector||t==='contourInner'?'':fxNum('spread',l.spread,'扩展',-100,100));
+   if(['glow','shadow','inner','contourInner'].includes(t))inner+=pair(fxNum('x',l.x,'水平',-240,240,'px'),fxNum('y',l.y,'垂直',-240,240,'px'))+pair(fxNum('radius',l.radius,'模糊',0,200,'px'),g||vector||t==='contourInner'?'':fxNum('spread',l.spread,'扩展',-100,100,'px'));
    if(!(vector&&['glow','shadow'].includes(t)))inner+=opts('mode',l.mode,blends,'混合方式');
   }
-  inner=group(fxNames[t],inner,ico('fxLayerMenu','ellipsis','此外观层的操作'),'fxActiveBlock'+(['stroke','shadow'].includes(t)?' compactProEffect':''));
+  const gradTools=isGrad?
+   ico('gradientAdd','plus','在渐变条中间添加色标','',paintStops(l).length>=8?'disabled':'')+
+   ico('gradientReverse','move-horizontal','反向翻转渐变色标')+
+   (l.enabled&&['linear','radial','reflected'].includes(gradStyleOf(l))?ico('gradientCanvas','sliders-horizontal',gradientCurrent()?'结束画布方向调整':'在画布拖动渐变方向',gradientCurrent()?'on':''):''):'';
+  const fxTitle=isGrad?({linear:'线性渐变',radial:'径向渐变',conic:'角度渐变',reflected:'对称渐变',diamond:'菱形渐变'}[gradStyleOf(l)]||fxNames[t]):fxNames[t];
+  inner=group(fxTitle,inner,div('fxHeadActs',gradTools+ico('fxLayerMenu','ellipsis','此外观层的操作')),'fxActiveBlock'+(['stroke','shadow'].includes(t)?' compactProEffect':''));
  }
  const blend=group('对象混合方式',pick('blend',v.blend||'normal',blends,'对象混合方式'));
  const basics=textLayerWorkflow(v)&&fxTarget==='glyph'?legacyGlyphEffects(v):commonBase?'':'<details class="proBasic" data-appearance-subject="'+esc(JSON.stringify([doc.id,pg().id,v.id,dev,scope,master,partEdit?.key||'']))+'"><summary>'+I('chevron-right',14)+'基础外观</summary>'+div('proBasicContent',
@@ -527,7 +783,7 @@ function commitMasterPress(key,colors){
 }
 const motionLabel=(t,input)=>div('motionField','<small>'+t+'</small>'+input);
 const nativePageLinkButton=v=>B('link','link-2',v.link==null?'链接到页面':esc(doc.pages[v.link]?.name),'outline');
-function motionUI(v,linkInObject=false){
+function motionUI(v,linkInObject=false,inTab=false){
  const m=v.motion,tap=v.tapMotion,source=one(),toggle=visitorVisibilityUI(v,source,linkInObject),permitted=tapEditing(source)&&tapSourceSafe(source,v);
  const choices=[['hover','悬停'],['pressed','按下'],['focus','键盘聚焦'],...(permitted||tap?[['click','点按后带动一层']]:[])];
  let control='';
@@ -536,26 +792,28 @@ function motionUI(v,linkInObject=false){
   const targets=permitted?tapChoices(source):[],has=targets.some(([k])=>k===tap.target);
   control=motionLabel('触发方式',pick('state','click',choices,'触发'))+(permitted?
     motionLabel('带动图层',pick('tapTarget',has?tap.target:'',[['','选择本页图层'],...targets],'带动图层'))+
-    pair(pick('tapDirection',tap.direction,[['right','向右掠过'],['left','向左掠过'],['down','向下掠过'],['up','向上掠过']],'掠光方向'),fxNum('tapMs',tap.ms,'时长 ms',120,3000))+
+    pair(pick('tapDirection',tap.direction,[['right','向右掠过'],['left','向左掠过'],['down','向下掠过'],['up','向上掠过']],'掠光方向'),fxNum('tapMs',tap.ms,'时长',120,3000,'ms'))+
     div('tapBrief',label(has?'单次 · 回到原位':'请选择当前画板的可见图层')+(has?B('playFx','play','试播'):'')):
     '<p class="hint">这个链接仍会直接跳页。请另选一个图层承接点按。</p>')+B('motionOff','minus','移除动效')
  }else if(m){
-  control=pair(motionLabel('触发方式',pick('state',m.state,choices,'触发')),motionLabel('本对象效果',pick('effect',m.effect,motionEffects,'效果')))+pair(fxNum('ms',m.ms,'时长 ms',0,3000),B('playFx','play','试播'))+B('motionOff','minus','移除动效')
+  control=pair(motionLabel('触发方式',pick('state',m.state,choices,'触发')),motionLabel('本对象效果',pick('effect',m.effect,motionEffects,'效果')))+pair(fxNum('ms',m.ms,'时长',0,3000,'ms'),B('playFx','play','试播'))+B('motionOff','minus','移除动效')
  }else control=B('motionOn','plus','添加动效');
- return div('inlineMore',(linkInObject?'':nativePageLinkButton(v))+linkOpeningHint(source)+nativePressControls(v,source)+control)
+ const inner=(linkInObject?'':nativePageLinkButton(v))+linkOpeningHint(source)+hoverFxUI(v,source)+(typeof modernMotionUI==='function'?modernMotionUI(v,source):'')+nativePressControls(v,source)+control;
+ return inTab?div('tabMotionBody',inner):div('inlineMore',inner)
 }
 
 function fxCommands(a,k,el){
- if(contourStrokeAction(a,el)||nativePressCommand(a)||inkCommand(a,k)||visibilityCommand(a))return true;
+ if(contourStrokeAction(a,el)||nativePressCommand(a)||inkCommand(a,k)||visibilityCommand(a)||hoverFxCommand(a,k,el))return true;
  switch(a){
  case 'fxTarget':fxTarget=k;break;
  case 'fxPick':fxIndex=+k;fxTarget=paintList(inspected(one()))[fxIndex].target;openGradient(true);break;
  case 'gradientCanvas':openGradient();break;
  case 'gradientColors':openGradient(true);break;
  case 'fxColor':openEffectColor(k,el);return true;
- case 'gradientStop':if(gradientCurrent()){gradientSession.stop=k;render();$('[data-a="gradientStop:'+k+'"]')?.focus({preventScroll:true})}return true;
- case 'gradientAdd':editGradient(gradientAdd);$('[data-a="gradientStop:'+gradientSession?.stop+'"]')?.focus({preventScroll:true});return true;
- case 'gradientRemove':editGradient(l=>{const k=gradientSession.stop;if(!l.stops?.[k])return;l.stops.splice(+k,1);if(!l.stops.length)delete l.stops;gradientSession.stop='start'});$('[data-a="gradientStop:start"]')?.focus({preventScroll:true});return true;
+ case 'gradientStop':setActiveGradientStop(k);render();$('[data-a="gradientStop:'+k+'"]')?.focus({preventScroll:true});return true;
+ case 'gradientAdd':editGradient(gradientAdd);$('[data-a="gradientStop:'+gradientActiveStop+'"]')?.focus({preventScroll:true});return true;
+ case 'gradientReverse':editGradient(gradientReverse);return true;
+ case 'gradientRemove':editGradient(l=>gradientRemoveStop(l,activeGradientStop(l)));$('[data-a="gradientStop:'+gradientActiveStop+'"]')?.focus({preventScroll:true});return true;
  case 'addPaint':paintPicker(el);return true;
  case 'fxLayerMenu':{
   if(!one()||one().locked||sel.length!==1||!paintList(inspected(one()))[fxIndex])return true;
@@ -589,10 +847,11 @@ function appearanceNumberOwner(t){
  if(!t?.matches('input[type="number"][data-layer-val]')||['tapMs','ms'].includes(k)||t.disabled||t.readOnly||bench||master||partEdit||preview)return null;
  const o=one();
  if(!o||sel.length!==1||o.locked||resolved(o).hidden||!appearanceTaskActive(o))return null;
- const list=paintList(inspected(o)),layer=list[fxIndex],gradient=k==='gradAt'||k==='gradAlpha'?gradientCurrent():null;
- if(!layer||(k==='gradAt'?!gradient||!gradient.layer.stops?.[gradientSession.stop]:k==='gradAlpha'?!gradient:!Object.hasOwn(layer,k)&&!radialPosKey(layer,k)&&!radialSizeKey(layer,k)))return null;
+ const list=paintList(inspected(o)),layer=list[fxIndex],gradient=k==='gradAt'||k==='gradAlpha'?gradientSubject():null;
+ const backdropSatKey=(l,k)=>l?.type==='backdrop'&&k==='saturate';
+ if(!layer||(k==='gradAt'?!gradient:k==='gradAlpha'?!gradient:!Object.hasOwn(layer,k)&&!radialPosKey(layer,k)&&!radialSizeKey(layer,k)&&!backdropSatKey(layer,k)))return null;
  return {doc,page:pg(),o,dev,scope,rev,list,layer,index:fxIndex,rail:railAppearanceShown,
-  gradient:gradient?gradientSession:null,stop:gradient?gradientSession.stop:null,k,
+  gradient:gradient?gradient.key:null,stop:gradient?activeGradientStop(gradient.layer):null,k,
   stamp:JSON.stringify(list)};
 }
 function commitAppearanceNumber(t,inPlace=false){
@@ -607,6 +866,7 @@ function commitAppearanceNumber(t,inPlace=false){
  if(now.gradient){list[now.index]=editableGradient(l);gradientSet(list[now.index],now.k,v)}
  else if(radialPosKey(l,now.k)){const rv=clamp(round(v),0,100);if(rv===50)delete l[now.k];else l[now.k]=rv}
  else if(radialSizeKey(l,now.k))l[now.k]=clamp(round(v),10,200);
+ else if(l.type==='backdrop'&&now.k==='saturate')l.saturate=clamp(round(v),50,250);
  else l[now.k]=v;
  if(JSON.stringify(list)===now.stamp)return true;
  appearanceNumberJobs.set(t,null);
@@ -634,12 +894,26 @@ document.addEventListener('change',e=>{
  if(k==='glyphStrokePosition'){glyphStrokeChoice(t,t.value);return}
  if(k==='tapMs'){tapConfigure(t);return}
  let value=t.type==='number'?clamp(Number(t.value),Number(t.min),Number(t.max)):t.value;
+ if(k==='gradStyle'){
+  fxEdit((a,l)=>{
+   if(!['linear','radial'].includes(l.type))return;
+   if(!['linear','radial','conic','reflected','diamond'].includes(value))return;
+   l.type=value==='radial'?'radial':'linear';
+   if(value==='linear'||value==='radial')delete l.gradStyle;else l.gradStyle=value;
+  });return
+ }
+ if(k==='gradMethod'){
+  fxEdit((a,l)=>{
+   if(!['linear','radial'].includes(l.type))return;
+   if(value==='classic')delete l.gradMethod;else if(['perceptual','smooth'].includes(value))l.gradMethod=value;
+  });return
+ }
  if(k==='gradColor'||k==='gradAt'||k==='gradAlpha'){editGradient(l=>gradientSet(l,k,value));return}
  if(k==='cx'||k==='cy'){fxEdit((a,l)=>{if(!radialPosKey(l,k))return;const rv=clamp(round(value),0,100);if(rv===50)delete l[k];else l[k]=rv});return}
  if(k==='rx'||k==='ry'){fxEdit((a,l)=>{if(!radialSizeKey(l,k))return;l[k]=clamp(round(value),10,200)});return}
  if(k==='ms')set('motion',{...resolved(one()).motion,ms:value});else fxEdit((a,l)=>l[k]=value)
 });
-document.head.insertAdjacentHTML('beforeend','<style>'+motionCSS+'</style>')
+document.head.insertAdjacentHTML('beforeend','<style>'+motionCSS+hoverFxCSS+'</style>')
 
 // Coordinates are local percentages of the object, independent of screen size.
 function maskArea(v){
@@ -719,13 +993,15 @@ let effectColorDraft=null;
 function readEffectColorJob(which){
  const o=one();
  if(!o||o.locked||resolved(o).hidden||sel.length!==1||preview||!appearanceTaskActive(o))return null;
- const list=paintList(inspected(o)),layer=list[fxIndex],g=gradientCurrent();
+ const list=paintList(inspected(o)),layer=list[fxIndex],g=gradientSubject();
  if(!layer||!['color','endColor','gradColor'].includes(which)||
    (which==='endColor'&&!['linear','radial'].includes(layer.type))||(which==='gradColor'&&!g))return null;
- const stop=which==='gradColor'?gradientSession.stop:null;
- const color=stop?gradientValues(layer).find(s=>s.key===stop)?.color:layer[which];
+ const stop=which==='gradColor'?activeGradientStop(layer):null;
+ const stopObj=stop?gradientValues(layer).find(s=>s.key===stop):null;
+ const color=stop?stopObj?.color:layer[which];
+ const alpha=stop?(stopObj?.alpha??100)/100:1;
  if(!/^#[a-f0-9]{6}$/i.test(color||''))return null;
- return {owner:doc,page:pg(),layerId:o.id,dev,scope,master,rev,index:fxIndex,target:layer.target,tool:layer.type,stop,which,color,stamp:JSON.stringify(list),rail:railAppearanceShown}
+ return {owner:doc,page:pg(),layerId:o.id,dev,scope,master,rev,index:fxIndex,target:layer.target,tool:layer.type,stop,which,color,alpha,stamp:JSON.stringify(list),rail:railAppearanceShown}
 }
 function effectColorOwner(job,requireRevision=true){
  if(!job||doc!==job.owner||!doc||pg()!==job.page||job.rail&&!sameRailAppearanceContext(job.rail))return null;
@@ -733,18 +1009,19 @@ function effectColorOwner(job,requireRevision=true){
  return now&&now.layerId===job.layerId&&now.dev===job.dev&&now.scope===job.scope&&now.master===job.master&&
   now.index===job.index&&now.target===job.target&&now.tool===job.tool&&now.stop===job.stop&&(!requireRevision||now.rev===job.rev&&now.stamp===job.stamp)?now:null
 }
-function recolorEffect(layer,job,hex){
+function recolorEffect(layer,job,hex,a){
  if(!/^#[a-f0-9]{6}$/i.test(hex))return;
  if(job.which!=='gradColor'){layer[job.which]=hex;return}
- if(job.stop==='start')layer.color=hex;
- else if(job.stop==='end')layer.endColor=hex;
- else if(layer.stops?.[job.stop])layer.stops[job.stop].color=hex
+ const pct=typeof a==='number'&&Number.isFinite(a)?clamp(round(a*100),0,100):null;
+ if(job.stop==='start'){layer.color=hex;if(pct!=null){if(pct>=100)delete layer.startAlpha;else layer.startAlpha=pct}}
+ else if(job.stop==='end'){layer.endColor=hex;if(pct!=null){if(pct>=100)delete layer.endAlpha;else layer.endAlpha=pct}}
+ else if(layer.stops?.[job.stop]){layer.stops[job.stop].color=hex;if(pct!=null){if(pct>=100)delete layer.stops[job.stop].alpha;else layer.stops[job.stop].alpha=pct}}
 }
 function effectColorPaint(v,d,live){
  const state=effectColorDraft;
  if(!live||!state||d!==state.job.dev||v.id!==state.job.layerId||
    !effectColorOwner(state.job)||JSON.stringify(paintList(v))!==state.job.stamp)return v;
- const list=clone(paintList(v));recolorEffect(list[state.job.index],state.job,state.hex);
+ const list=clone(paintList(v));recolorEffect(list[state.job.index],state.job,state.hex,state.a);
  return {...v,paints:list}
 }
 // The same professional dock test as the short chooser. Only borrow space
@@ -783,18 +1060,83 @@ function openEffectColor(which,el){
  };
  const oldTitle=el.getAttribute('aria-label')||'颜色',layerTitle=job.rail&&fxNames[job.tool];
  const colorField={color:'颜色',endColor:'终点颜色',gradColor:'色标颜色'}[job.which];
- globalThis.openEffectPaint({color:job.color,alphaEnabled:false,title:layerTitle&&colorField?layerTitle+colorField:oldTitle,
+ const isGrad=job.which==='gradColor';
+ globalThis.openEffectPaint({color:job.color,alpha:isGrad?job.alpha:1,alphaEnabled:isGrad,title:layerTitle&&colorField?layerTitle+colorField:oldTitle,
   workspace:()=>paintWorkspaceArea(professionalDock(focusTarget())?.host),subject:itemName(one()),
-  preview:({hex})=>{if(effectColorOwner(job)){effectColorDraft={job,hex};paint()}},cancel,focusTarget,
-  apply:({hex})=>queueMicrotask(()=>{
+  preview:({hex,a})=>{if(effectColorOwner(job)){effectColorDraft={job,hex,a:isGrad?a:undefined};paint()}},cancel,focusTarget,
+  apply:({hex,a})=>queueMicrotask(()=>{
    if(effectColorDraft?.job===job)effectColorDraft=null;
    if(!effectColorOwner(job)){if(doc===job.owner&&!preview)paint();return}
-   if(hex===job.color){paint();return}
-   if(job.rail){const expected=clone(paintList(inspected(one())));recolorEffect(expected[job.index],job,hex);appliedStamp=JSON.stringify(expected)}
-   if(which==='gradColor')editGradient(l=>recolorEffect(l,job,hex));else fxEdit((list,l)=>recolorEffect(l,job,hex))
+   const alphaChanged=isGrad&&Math.round((a??1)*100)!==Math.round((job.alpha??1)*100);
+   if(hex===job.color&&!alphaChanged){paint();return}
+   if(job.rail){const expected=clone(paintList(inspected(one())));recolorEffect(expected[job.index],job,hex,isGrad?a:undefined);appliedStamp=JSON.stringify(expected)}
+   if(which==='gradColor')editGradient(l=>recolorEffect(l,job,hex,a));else fxEdit((list,l)=>recolorEffect(l,job,hex))
   })
  })
 }
+// PS/AI-style direct pointer interactions on .gradientRail:
+// click track -> insert stop, drag horizontally -> slide stop %, drag vertically off -> delete stop, dblclick -> color picker.
+document.addEventListener('pointerdown',e=>{
+ const rail=e.target.closest('[data-grad-rail]');
+ if(!rail||e.button!==0||!e.isPrimary)return;
+ const g=gradientSubject();if(!g)return;
+ const stopBtn=e.target.closest('[data-grad-rail-stop]');
+ const rect=rail.getBoundingClientRect();
+ if(!rect.width)return;
+ if(!stopBtn){
+  e.preventDefault();e.stopPropagation();
+  const pct=clamp(round((e.clientX-rect.left)/rect.width*100),1,99);
+  if(paintStops(g.layer).length>=8){notice('最多支持 10 个渐变色标');return}
+  editGradient(l=>gradientAddAt(l,pct));
+  return;
+ }
+ e.preventDefault();e.stopPropagation();
+ const key=stopBtn.dataset.gradRailStop;
+ setActiveGradientStop(key);
+ const snap=snapshot(),centerY=rect.top+rect.height/2,canDelete=gradientValues(g.layer).length>2;
+ let pulledOff=false,movedPct=null;
+ gesture(e,(dx,dy,ev)=>{
+  const pct=clamp(round((ev.clientX-rect.left)/rect.width*100),key==='start'?0:key==='end'?1:1,key==='end'?100:99);
+  pulledOff=canDelete&&Math.abs(ev.clientY-centerY)>28;
+  stopBtn.classList.toggle('isPullingOff',pulledOff);
+  const live=gradientSubject();if(!live)return;
+  const list=clone(live.list),layer=editableGradient(list[live.index]);
+  if(pulledOff){
+   gradientRemoveStop(layer,key);
+  }else{
+   movedPct=pct;
+   if(key==='start'){if(pct===0)delete layer.startAt;else layer.startAt=pct}
+   else if(key==='end'){if(pct===100)delete layer.endAt;else layer.endAt=pct}
+   else if(layer.stops?.[key])layer.stops[key].at=pct;
+   stopBtn.style.setProperty('--at',pct+'%');
+  }
+  list[live.index]=layer;
+  rail.style.setProperty('--color-strip',paintColor({...layer,type:'linear',angle:90}));
+  write(live.o,'paints',list);
+  paint();
+  const atInp=$('#right [data-layer-val="gradAt"]');
+  if(atInp&&!pulledOff&&movedPct!=null)atInp.value=String(movedPct);
+ },(m,c)=>{
+  stopBtn.classList.remove('isPullingOff');
+  if(!m){render();$('[data-grad-rail-stop="'+key+'"]')?.focus({preventScroll:true});return}
+  finishGesture(snap,c);
+  if(!c&&pulledOff)notice('已移除渐变色标');
+ });
+});
+document.addEventListener('dblclick',e=>{
+ const stopBtn=e.target.closest('[data-grad-rail-stop]');
+ if(!stopBtn)return;
+ setActiveGradientStop(stopBtn.dataset.gradRailStop);
+ openEffectColor('gradColor',stopBtn);
+});
+document.addEventListener('keydown',e=>{
+ const stopBtn=document.activeElement?.closest?.('[data-grad-rail-stop]');
+ if(!stopBtn||!['Delete','Backspace'].includes(e.key))return;
+ const g=gradientSubject();if(!g||gradientValues(g.layer).length<=2)return;
+ e.preventDefault();e.stopPropagation();
+ editGradient(l=>gradientRemoveStop(l,stopBtn.dataset.gradRailStop));
+ notice('已移除渐变色标');
+});
 
 
 // Basic color replaces only the authored fill or glyph base, not a text box or paint layer.
@@ -829,9 +1171,13 @@ function sameBasicFillJob(job,focus=false){
  if(doc!==job.owner||!doc||pg()!==job.page||!focus&&rev!==job.rev||scope!==job.scope||dev!==job.device)return false;
  const now=basicFillJob($(basicFillChip));return !!now&&now.o===job.o;
 }
+let livePropColorDraft=null;
 function basicColorPaint(v,d,live){
  const draft=basicColorDraft;
- return live&&draft&&d===draft.job.device&&v.id===draft.job.o.id&&sameBasicFillJob(draft.job)?{...v,color:draft.hex}:v;
+ if(live&&draft&&d===draft.job.device&&v.id===draft.job.o.id&&sameBasicFillJob(draft.job))return {...v,color:draft.hex};
+ const prop=livePropColorDraft;
+ if(live&&prop&&d===prop.device&&prop.ids.has(v.id)&&prop.valid())return {...v,[prop.field]:prop.hex};
+ return v;
 }
 function openBasicFillColor(chip){
  const job=basicFillJob(chip);if(!job||!globalThis.openBasePaint)return false;

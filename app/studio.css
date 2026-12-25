@@ -31,14 +31,20 @@ dialog.delivery{width:min(548px,96vw);padding:22px 24px 20px;background:#282828;
 .guideLink{font-size:12px;color:#efefec;text-decoration:none;gap:5px;padding:6px 0}.guideLink:hover{text-decoration:underline}.guideLinks{gap:18px;margin:0 0 11px 38px}.rememberURL{padding:12px 0;border-block:1px solid #ffffff15;color:#cdcdcd}.rememberURL input#onlineURL{min-width:0;flex:1;margin:0;padding:7px 8px;background:#191919;color:white;border:0;border-radius:4px}.rememberURL div{margin:9px 0}.rememberURL button{font-size:12px}.delivery #deliveryError:not(:empty){margin-top:12px;color:#efca98}
 @media(max-height:760px){dialog.delivery{padding:16px 20px}.delivery header,.delivery .outputTabs{margin-bottom:12px}.delivery footer{margin-top:14px}.directions li{padding-block:3px}}
 
-.pathCard{background:#2b2b2b;flex:none;position:relative;border-top:1px solid #ffffff19;padding:10px 15px 11px;z-index:7;font-size:12px;line-height:1.6}
-.pathControls{display:flex;align-items:center;gap:4px;color:#b4b4b4;cursor:grab;touch-action:none;margin:0 -4px 8px}
-.pathControls .icon{height:23px;width:23px;color:#bcbcbc}.pathControls small{font-size:11px;margin-right:auto}
-.pathCard strong{font-weight:600;font-size:14px;color:white}.pathCard p{font-size:12px;color:#c7c7c7;margin:5px 0 10px;text-wrap:pretty}
-.pathCard>.quiet{margin:6px 0 -2px -4px;color:#bababa}.pathProgress{height:2px;background:#464646}.pathProgress i{display:block;height:100%;background:#e4e1d7}
-.pathCard.freePath{position:fixed;z-index:30;width:224px;border:1px solid #ffffff22;box-shadow:0 8px 30px #0004;border-radius:10px}
-.pathHint:not(.object){outline:1px solid #b8aeff;outline-offset:2px;box-shadow:0 0 0 3px #b8aeff20;border-radius:5px}
-.object.pathHint{outline:calc(2px*var(--inv,1)) dashed #b8aeff;outline-offset:calc(3px*var(--inv,1));box-shadow:0 0 0 calc(1px*var(--inv,1)) #1b1828}
+.pathCard{background:#292638;flex:none;position:relative;border-top:2px solid #9b87ff;padding:10px 15px 11px;z-index:7;font-size:12px;line-height:1.6}
+.pathControls{display:flex;align-items:center;gap:4px;color:#c7bdf8;cursor:grab;touch-action:none;margin:0 -4px 6px}
+.pathControls .icon{height:23px;width:23px;color:#c7bdf8}.pathControls small{font-size:11px;font-weight:600;color:#d6ccff;margin-right:auto}
+.pathCard strong{font-weight:600;font-size:14px;color:white}.pathCard p{font-size:12px;color:#d6d2ea;margin:5px 0 9px;text-wrap:pretty}
+.pathCard>.quiet{margin:6px 0 -2px -4px;color:#c7bdf8}.pathProgress{height:3px;background:#3e3854;border-radius:99px;overflow:hidden;margin-bottom:8px}.pathProgress i{display:block;height:100%;background:linear-gradient(90deg,#8b74ff,#c4b5ff);transition:width 220ms ease}
+.pathCard.freePath{position:fixed;z-index:30;width:236px;border:1px solid #9b87ff66;box-shadow:0 10px 32px rgba(15,10,36,.52);border-radius:10px}
+.pathCard .primary{background:#7d66f2;color:#fff;border-color:#9b87ff}.pathCard .primary:hover{background:#8f7bff}
+.lessonZoneGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:4px 0 10px}
+.lessonZoneBtn{padding:5px 6px;border-radius:6px;border:1px solid #594d85;background:#342e4d;color:#ded8f7;font-size:11px;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lessonZoneBtn:hover{background:#433a66;border-color:#9b87ff}
+.lessonZoneBtn.on{background:#6d57e0;border-color:#c3b5ff;color:#fff;font-weight:600}
+.lessonZoneBtn.seen:not(.on){border-color:#7d66f280;color:#c9bfff}
+.pathHint:not(.object){outline:2px solid #a794ff!important;outline-offset:2px;box-shadow:0 0 0 5px rgba(155,135,255,.28)!important;border-radius:6px}
+.object.pathHint{outline:calc(2.5px*var(--inv,1)) solid #a794ff;outline-offset:calc(3px*var(--inv,1));box-shadow:0 0 0 calc(2px*var(--inv,1)) rgba(155,135,255,.35)}
 .previewShell>.pathCard:not(.freePath){position:fixed;left:12px;bottom:12px;width:min(214px,31vw);z-index:32;border:1px solid #ffffff24;border-radius:8px;background:#252525;padding:9px 12px}
 .previewShell>.pathCard:not(.freePath) :is(.pathControls,p,.quiet){margin:0}.previewShell .pathProgress{display:none}
 @media(max-height:750px){.pathCard{padding:7px 12px}.pathControls{margin-bottom:4px}.pathCard p{line-height:1.45;margin-block:4px 7px}}
@@ -83,9 +89,11 @@ dialog.delivery{width:min(548px,96vw);padding:22px 24px 20px;background:#282828;
 .row.layer:is([data-layer-drop=above],[data-layer-drop=below])::after{content:'';position:absolute;inset:0 4px auto;height:2px;background:#dedede;pointer-events:none}
 .row.layer[data-layer-drop=below]::after{inset:auto 4px 0}
 .layer.lessonMoveFrom{outline:1px solid #b8aeff;outline-offset:-1px}
-.lessonMove{display:grid;place-items:center;width:21px;height:21px;background:#352e56;color:#d4cbff;outline:1px solid #b8aeff;border-radius:50%;position:fixed;z-index:36;pointer-events:none;animation:one-layer-move 1.3s ease-in-out forwards}
-@keyframes one-layer-move{0%,18%{transform:translate(-3px,-3px);opacity:.9}76%,91%{transform:translate(calc(var(--move-x) - 3px),calc(var(--move-y) - 3px));opacity:.9}100%{transform:translate(var(--move-x),var(--move-y));opacity:0}}
-@media(prefers-reduced-motion:reduce){.lessonMove{animation:none;transform:translate(var(--move-x),var(--move-y))}}
+.lessonMove{display:grid;place-items:center;width:24px;height:24px;background:#5e49d6;color:#fff;outline:2px solid #d5cbff;border-radius:50%;position:fixed;z-index:90;pointer-events:none;box-shadow:0 4px 16px rgba(94,73,214,.55);animation:one-layer-move 1.45s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes one-layer-move{0%,12%{transform:translate(-50%,-50%) scale(.92);opacity:0}20%{transform:translate(-50%,-50%) scale(1);opacity:1}72%{transform:translate(calc(var(--move-x) - 50%),calc(var(--move-y) - 50%)) scale(1);opacity:1}82%{transform:translate(calc(var(--move-x) - 50%),calc(var(--move-y) - 50%)) scale(.84);opacity:1}100%{transform:translate(calc(var(--move-x) - 50%),calc(var(--move-y) - 50%)) scale(1);opacity:0}}
+.lessonClickRipple{position:fixed;z-index:89;width:26px;height:26px;border-radius:50%;border:2px solid #b4a2ff;background:rgba(147,124,255,.22);transform:translate(-50%,-50%) scale(.4);opacity:0;pointer-events:none;animation:lesson-ripple 1.45s ease-out forwards}
+@keyframes lesson-ripple{0%,68%{transform:translate(-50%,-50%) scale(.4);opacity:0}76%{transform:translate(-50%,-50%) scale(1.05);opacity:.95}100%{transform:translate(-50%,-50%) scale(2.1);opacity:0}}
+@media(prefers-reduced-motion:reduce){.lessonMove{animation:none;transform:translate(calc(var(--move-x) - 50%),calc(var(--move-y) - 50%))}.lessonClickRipple{display:none}}
 
 /* An ordinary empty content frame is a guide in the editor, not a painted website layer. */
 #board .object.structureCue:not(.selected),#other .object.structureCue:not(.selected){outline:calc(1px * var(--inv,1)) solid #7e7e7e;outline-offset:calc(-1px * var(--inv,1))}
@@ -148,7 +156,9 @@ dialog.delivery{width:min(548px,96vw);padding:22px 24px 20px;background:#282828;
 .intentCard .intentDemo{padding:6px 8px;margin-block:5px 0;border-left:1px solid #b8aeff;color:#e0dcf2;background:#2d293a}
 .intentCard .pathNav .icon{width:26px;height:26px}
 .journeyCursor{animation-duration:1.42s;pointer-events:none}
-.lessonActionCue{outline:1px dashed #b8aeff;outline-offset:3px}
+.lessonActionCue{outline:2px solid #a794ff!important;outline-offset:2px;box-shadow:0 0 0 5px rgba(155,135,255,.26)!important;animation:lesson-cue-pulse 1.8s ease-in-out infinite}
+.lessonActionCue.lessonCueInset{outline-offset:-3px!important;box-shadow:inset 0 0 0 3px rgba(155,135,255,.32)!important}
+@keyframes lesson-cue-pulse{0%,100%{box-shadow:0 0 0 4px rgba(155,135,255,.22)}50%{box-shadow:0 0 0 7px rgba(155,135,255,.42)}}
 
 
 /* Native path nodes use neutral editing feedback; only the selected path sees handles. */

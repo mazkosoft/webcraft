@@ -33,9 +33,53 @@ function snapPoint(a,X,Y,e,moving){
  }
  return [round(X),round(Y),lines,guide?.lines.length?lock:null]
 }
-function marks(lines,target,o){
+function smartDistanceGuides(board,o,moving){
+ if(!o||!board)return;
+ const skip=moving&&moving.size?moving:new Set([o.id]);
+ const list=[...skip].map(k=>sceneItems().find(n=>n.id===k)).filter(Boolean).map(n=>resolved(n));
+ if(!list.length)return;
+ const ax=Math.min(...list.map(r=>r.x)),ay=Math.min(...list.map(r=>r.y));
+ const ar=Math.max(...list.map(r=>r.x+r.w)),ab=Math.max(...list.map(r=>r.y+r.h));
+ const a={x:ax,y:ay,w:ar-ax,h:ab-ay,r:ar,b:ab,cx:(ax+ar)/2,cy:(ay+ab)/2};
+ const parent=o.parent?sceneItems().find(n=>n.id===o.parent):null;
+ const container=parent?resolved(parent):{x:0,y:0,w:width(),h:height()};
+ const peers=sceneItems().filter(n=>!skip.has(n.id)&&!resolved(n).hidden&&(n.parent??null)===(o.parent??null)).map(n=>resolved(n));
+ let left=null,right=null,top=null,bottom=null;
+ for(const p of peers){
+  const vOverlap=Math.min(a.b,p.y+p.h)-Math.max(a.y,p.y);
+  if(vOverlap>1){
+   const cy=(Math.max(a.y,p.y)+Math.min(a.b,p.y+p.h))/2;
+   const dl=round(a.x-(p.x+p.w));
+   if(dl>0&&dl<=420&&(!left||dl<left.d))left={x:p.x+p.w,y:cy,d:dl,peer:true};
+   const dr=round(p.x-a.r);
+   if(dr>0&&dr<=420&&(!right||dr<right.d))right={x:a.r,y:cy,d:dr,peer:true};
+  }
+  const hOverlap=Math.min(a.r,p.x+p.w)-Math.max(a.x,p.x);
+  if(hOverlap>1){
+   const cx=(Math.max(a.x,p.x)+Math.min(a.r,p.x+p.w))/2;
+   const dt=round(a.y-(p.y+p.h));
+   if(dt>0&&dt<=420&&(!top||dt<top.d))top={x:cx,y:p.y+p.h,d:dt,peer:true};
+   const db=round(p.y-a.b);
+   if(db>0&&db<=420&&(!bottom||db<bottom.d))bottom={x:cx,y:a.b,d:db,peer:true};
+  }
+ }
+ // Fall back to container/artboard edge when close or matching opposite side
+ const edgeL=round(a.x-container.x),edgeR=round(container.x+container.w-a.r);
+ const edgeT=round(a.y-container.y),edgeB=round(container.y+container.h-a.b);
+ if(!left&&edgeL>0&&(edgeL<=120||right&&Math.abs(edgeL-right.d)<=1||Math.abs(edgeL-edgeR)<=1))left={x:container.x,y:a.cy,d:edgeL,peer:false};
+ if(!right&&edgeR>0&&(edgeR<=120||left&&Math.abs(edgeR-left.d)<=1||Math.abs(edgeL-edgeR)<=1))right={x:a.r,y:a.cy,d:edgeR,peer:false};
+ if(!top&&edgeT>0&&(edgeT<=120||bottom&&Math.abs(edgeT-bottom.d)<=1||Math.abs(edgeT-edgeB)<=1))top={x:a.cx,y:container.y,d:edgeT,peer:false};
+ if(!bottom&&edgeB>0&&(edgeB<=120||top&&Math.abs(edgeB-top.d)<=1||Math.abs(edgeT-edgeB)<=1))bottom={x:a.cx,y:a.b,d:edgeB,peer:false};
+ const eqH=!!(left&&right&&Math.abs(left.d-right.d)<=1);
+ const eqV=!!(top&&bottom&&Math.abs(top.d-bottom.d)<=1);
+ const emitH=g=>g&&board.insertAdjacentHTML('beforeend',`<span class="distGuide x${eqH?' equal':''}" style="left:${g.x}px;top:${g.y}px;width:${g.d}px"><span class="distVal">${g.d}</span></span>`);
+ const emitV=g=>g&&board.insertAdjacentHTML('beforeend',`<span class="distGuide y${eqV?' equal':''}" style="left:${g.x}px;top:${g.y}px;height:${g.d}px"><span class="distVal">${g.d}</span></span>`);
+ emitH(left);emitH(right);emitV(top);emitV(bottom);
+}
+function marks(lines,target,o,moving=null){
  const board=$('#board');
  for(const [k,v,source]of lines)board.insertAdjacentHTML('beforeend',`<span class="snap ${k}" ${source==='manual'?'data-reference-snap="'+k+'"':''} style="${k==='x'?'left':'top'}:${v}px"></span>`);
+ if(o)smartDistanceGuides(board,o,moving);
  if(target){const p=resolved(target);board.insertAdjacentHTML('beforeend',`<span class="dropZone" style="left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px"></span>`)}
  if(target&&o){const a=resolved(o),p=resolved(target),gap=round(a.x-p.x);return '   ·   '+itemName(target)+'   左距 '+gap}
  return o?.parent?'   ·   移到页面':''
@@ -51,9 +95,32 @@ function applyParent(o,p,freeY){
  if(!p&&freeY!==undefined){write(o,'y',freeY,true);composeActive()}
  extend();if(old!==o.parent&&p)lessonAckPhoto(p,o)
 }
-function pageSetup(){if(partEdit)return group('部件原版',B('select:'+partEdit.root,'frame',esc(partEdit.name),'menuAction'))
- return div('insBody',(plateRoutePanel()||savedPlateStateLocator())+(separateBoards()?'':pageBase())+
- group('页面',B('renamePage','pencil','修改页面名称','menuAction')+B('pageCopy','copy','复制当前页面','menuAction')))
+function siteQuickSetup(){
+ if(separateBoards()||bench||master||partEdit)return '';
+ const cur=doc?.siteCursor||{};
+ const defKey=cur.default?.src?'自定义图片':(cur.default?.preset&&cur.default.preset!=='auto'?(typeof SITE_CURSOR_PRESETS!=='undefined'&&SITE_CURSOR_PRESETS.default?.find(x=>x.key===cur.default.preset)?.name)||cur.default.preset:'系统默认');
+ const hasCur=defKey!=='系统默认'||!!(cur.pointer?.src||(cur.pointer?.preset&&cur.pointer.preset!=='auto'));
+ const hasCode=!!(doc?.customCode?.head?.trim()||doc?.customCode?.body?.trim());
+ const statusLine=`<div class="siteQuickMeta"><span>光标：<b>${esc(defKey)}</b></span><span>${doc?.favicon?'已设图标':'未设图标'}${hasCode?' · 已加代码':''}</span></div>`;
+ const btns=div('siteQuickRow',
+  B('openSiteSettings:cursor','mouse-pointer','自定义光标','siteQuickBtn'+(hasCur?' on':''),'配置全站默认鼠标与悬停手型光标')+
+  B('openSiteSettings:meta','globe','图标与代码','siteQuickBtn','设置网站标题、Favicon 与全局代码')
+ );
+ return group('站点设置与光标',statusLine+btns);
+}
+function pageSetup(){
+ if(partEdit)return group('部件原版',B('select:'+partEdit.root,'frame',esc(partEdit.name),'menuAction'));
+ return div('insBody',(plateRoutePanel()||savedPlateStateLocator())+(separateBoards()?'':pageBase()+siteQuickSetup()));
+}
+function reuseSection(o){
+ if(!o||bench||master||o.part||separateBoards())return '';
+ const styleBtn=o.style?menu('master:'+o.style,'link','编辑样式原版'):sharedStyleCreateEntry();
+ const partBtn=editorialPartIneligible(o)
+  ?B('makePart','copy','创建部件原版<small>随工程保留</small>','menuAction editorialPartBlocked',editorialPartSaveNote,'disabled')
+  :menu('makePart','copy',o.kind==='image'?'转为智能对象':'创建部件原版');
+ const copyBtn=deviceOnlyRoot(o)?'':menu('duplicate','copy-plus',selectionDuplicateLabel('独立复制'));
+ const matBtn=materialObject(o)?menu('copyMaterial','copy','复制填充与效果')+(canPasteMaterial(o)?menu('pasteMaterial','files','粘贴独立外观'):''):'';
+ return group('保存与复用',styleBtn+partBtn+copyBtn+matBtn);
 }
 function benchLeft(){if(partEdit)return partLeft();
  return div('tabs',B('leaveBench','arrow-left','返回网页'))+group('网站部件',items().map(o=>B('select:'+o.id,kindIcon[o.kind],roleNames[o.role]||esc(itemName(o)),sel.includes(o.id)?'menuAction on':'menuAction')).join(''))+
@@ -61,20 +128,15 @@ function benchLeft(){if(partEdit)return partLeft();
  group('用于网站',(tour===1&&!paused?'':B('recordKit','check','保存整套样式','primary'))+'<p class="hint">空框沿用外观。插入整组时，同时带入标题、正文和按钮。</p>')
 }
 function topWork(){
- return B('tab:styles:project','layout-template','项目资源',section==='styles'&&!master?'benchBtn on':'benchBtn','项目资源 · 部件、版式和共享样式')
+ return B('tab:styles:project','layout-template','项目资源',section==='styles'&&!master?'benchBtn on':'benchBtn','项目资源 · 部件、版式和共享样式')+
+  B('openSiteSettings:meta','globe','站点设置','benchBtn','站点设置 · 网站标题、Favicon、自定义光标与全局代码')
 }
 function kitShelf(){
  const parts=Object.entries(doc.parts||{});
  const cards=parts.filter(([k,p])=>!p.root||p.root===k).map(([k,p])=>partTile(k,p)).join('');
  const readyCard=doc.card?B('installCard','plus','插入完整内容框','primary')+B('autoStyle',doc.defaults?'check':'square','新画框套用样式','menuAction'):'';
- const example=(!parts.some(([,p])=>p.glass)?sharedPartButton('glassPart','layers','玻璃档案窗'):'')+
-  (!parts.some(([,p])=>p.aquaPill)?sharedPartButton('aquaPillPart','sparkle','蓝玻璃胶囊按钮'):'')+
-  (!parts.some(([,p])=>p.aquaRect)?sharedPartButton('aquaRectPart','square','蓝玻璃矩形按钮'):'')+
-  (!parts.some(([,p])=>p.pearlPill)?sharedPartButton('pearlPillPart','droplet','高透白玻璃胶囊按钮'):'')+
-  (!parts.some(([,p])=>p.pearlRect)?sharedPartButton('pearlRectPart','square','高透白玻璃矩形按钮'):'')+
-  (!parts.some(([,p])=>p.aeroPanel)?sharedPartButton('aeroPanelPart','panel-top','银雾圆珠玻璃模块'):'')+
-  (!parts.some(([,p])=>p.aeroWorkCard)?sharedPartButton('aeroWorkCardPart','layout-grid','玻璃作品小卡片'):'');
- return group('部件',cards+readyCard+example,B('importResourcePack','folder-open','导入资源包','quiet'))+sharedLayoutShelf()
+ const builtIn=typeof aeroModuleShelfUI==='function'?aeroModuleShelfUI(parts):'';
+ return group('部件与布局模块',cards+readyCard+builtIn,B('importResourcePack','folder-open','导入','quiet','导入资源包'))+sharedLayoutShelf()
 }
 function stylePresetShelf(){
  if(typeof AERO_STYLE_PRESETS==='undefined')return '';
@@ -114,42 +176,70 @@ function stackGapField(o){
 }
 
 const frameAxisLabel={free:'自由',column:'竖排',row:'横排'};
+const LAYOUT_MODES=[['free','自由'],['row','横排'],['column','纵排'],['grid','网格']];
+const LAYOUT_ALIGNS=[['start','起点'],['center','居中'],['end','终点'],['between','两端']];
+function effectiveFrameLayoutMode(v){
+ if(v?.kind!=='frame')return 'free';
+ if(['row','column','grid'].includes(v.layoutMode))return v.layoutMode;
+ const legacy=frameAxisMode(v);
+ return legacy==='free'?'free':legacy;
+}
+function childLayoutPanel(o,v){
+ if(!o||!o.parent||o.locked||bench||master||partEdit||preview)return '';
+ const par=items().find(n=>n.id===o.parent&&n.kind==='frame');
+ if(!par)return '';
+ const pv=resolved(par),mode=effectiveFrameLayoutMode(pv);
+ if(mode==='free')return '';
+ const abs=!!v.layoutAbsolute,fill=!!v.layoutFill;
+ return group('容器子项 · '+esc(itemName(par)),
+  div('layoutChildRow',
+   div('segments layoutChildSeg',
+    B('childLayoutFill:0','','固定宽',!fill&&!abs?'on':'','保持自身设定的宽度',abs?'disabled':'')+
+    B('childLayoutFill:1','','填满容器',fill&&!abs?'on':'','自动撑满容器可用宽度',abs?'disabled':'')
+   )
+  )+
+  `<label class="layoutCheck"><input type="checkbox" data-a="childLayoutAbs"${abs?' checked':''}><span>脱离自动排列（自由定位装饰）</span></label>`,
+  label({row:'横排',column:'纵排',grid:'网格'}[mode]||'布局','count'),'layoutChildBlock');
+}
 function frameArrangement(v){
  if(v.kind!=='frame'||currentVirtualGroup())return '';
- const authorFrame=one(),native=dev===2&&scope==='device'&&(nativePhoneAuthorSlot(authorFrame)||nativePhoneRule(authorFrame));
- if(native){
-   const pending=nativePhoneOrderMarkup(authorFrame);if(pending)return group('内容排列',pending);
-  if(authorFrame.part){const active=!!nativePhoneRule(authorFrame);
-   return group('内容排列',B('flow:stack','layout-template',active?'修改手机阅读顺序':'试排手机阅读顺序','subaction')+
-    (active?B('flow:free','','恢复手机自由排版','quiet'):'')+'<p class="hint">只排此处的矢量与文字。桌面、平板及其他实例不动。</p>');
-  }
-  const a=frameAxisMode(v),choose=(key,title,on)=>B('flow:'+key,'',title,on?'on':'');
-  return group('内容排列',div('segments',choose('free','自由',a==='free')+choose('stack','垂直排布 · 保字号',a==='column'))+
-   '<p class="hint">仅手机 · 按原字号换行，保留已设的手机字号。桌面和平板原位置不动。</p>');
+ const o=one();
+ if(!o||o.locked)return '';
+ const authorFrame=o,native=dev===2&&scope==='device'&&(nativePhoneAuthorSlot(authorFrame)||nativePhoneRule(authorFrame));
+ if(native&&nativePhoneRule(authorFrame)){
+  const pending=nativePhoneOrderMarkup(authorFrame);if(pending)return group('内容排列',pending);
  }
- const subject=one(),regions=subject?.kind==='frame'&&orderedSectionFamily(subject)?.regions;
- const column=(regions?orderedSectionPanel(subject):'')||mixedColumnPanel(subject)||editorialPairPanel(subject)||pairPartialFramePanel(subject)||responsiveTreePanel(subject)||responsiveColumnPanel(subject);if(column)return column;
- const o=one();if(o?.part&&linkedVectorPhoneRows(doc,pg(),o,nativePhoneRule(o)))return group('内容排列','<p class="hint">切到「仅手机」为此处试排；不改变部件原版。</p>');
- const scoped=frameAxisTarget(o),common=scope==='all',visible=frameAxisMode(v);
- const linked=linkedFrameAxisSelection(o),readOnly=!!o?.part&&hasFrameAxis(o)&&!linked;
- const active=scoped&&common?sharedFrameAxis(o):visible;
- const button=(value,key,label)=>{
-  const t=B('flow:'+key,'',label,active===value?'on':'');
-  return readOnly?t.replace('<button ','<button disabled '):t;
- };
- const modes=button('free','free','自由')+(scoped||linked?button('row','row','水平排布'):'')+button('column','stack','垂直排布');
- let status='';
- if(linked){
-  const required=minimumLinkedFrameWidth(linked.map(n=>rawResolved(n,dev)).filter(n=>!n.hidden).map(n=>n.w),'row');
-  status='此页 · 仅'+deviceNames[dev]+' · '+frameAxisLabel[visible];
-  if(v.w+.05<required&&Number.isFinite(required))status+='。横排需画框宽至少 '+required+' px，可用 W 调整。';
- }else if(readOnly){status='已保留此页各设备的排列，请在可编辑的单一设备修改。'}
- else if(scoped){
-  status=common?'共用'+frameAxisLabel[active]:deviceNames[dev]+' · '+frameAxisLabel[visible];
-  if(common&&frameAxisOverride(o,dev))status+=' · 当前'+deviceNames[dev]+'保留'+frameAxisLabel[visible];
-  if(visible==='row'&&pg().layers.some(n=>n.parent===o.id&&!resolved(n).hidden&&resolved(n).x+resolved(n).w>v.x+v.w+.1))status+=' · 内容超出画框，未自动缩小或换行';
+ const subject=o,regions=subject?.kind==='frame'&&orderedSectionFamily(subject)?.regions;
+ const legacySpecial=(regions?orderedSectionPanel(subject):'')||mixedColumnPanel(subject)||editorialPairPanel(subject)||pairPartialFramePanel(subject)||responsiveTreePanel(subject)||(subject?.responsiveColumn?responsiveColumnPanel(subject):'');
+ if(legacySpecial)return legacySpecial;
+
+ const mode=effectiveFrameLayoutMode(v);
+ const kids=pg().layers.filter(n=>n.parent===o.id&&!resolved(n).hidden);
+ const modeBtns=div('segments layoutModeBar',LAYOUT_MODES.map(([k,t])=>B('setLayoutMode:'+k,'',t,mode===k?'on':'','切换容器为'+t+'布局')).join(''));
+ if(mode==='free'){
+  return group('容器布局与响应式',
+   modeBtns+
+   '<p class="hint">'+(kids.length?'当前为自由定位（含 '+kids.length+' 个子图层）。切到横排/纵排/网格即可开启自动排版与手机端响应式折行。':'当前为空画框。可先切换横排/纵排/网格，再把图层拖进此画框自动排版。')+'</p>',
+   kids.length?label(kids.length+' 子项','count'):'','layoutCard');
  }
- return group('内容排列',div('segments fxTarget',modes)+(status?'<p class="hint" role="status">'+esc(status)+'</p>':'')+stackGapField(o))
+ const gap=Number.isFinite(v.flowGap)?round(v.flowGap):(validStackGap(v.stackGap)?round(v.stackGap):16);
+ const pad=Number.isFinite(v.flowPad)?round(v.flowPad):16;
+ const align=['start','center','end','between'].includes(v.flowAlign)?v.flowAlign:'start';
+ const cols=clamp(Math.round(v.gridCols||3),2,4);
+ const phoneStack=v.phoneStack!==false;
+ const fitH=v.frameFitH!==false;
+ const colsRow=mode==='grid'?div('layoutColsRow','<span>列数</span>'+div('segments',[2,3,4].map(n=>B('setLayoutCols:'+n,'',n+' 列',cols===n?'on':'')).join(''))):'';
+ const nums=pair(
+  `<label class="field wideField"><span>间距</span><input type="number" min="0" max="120" value="${gap}" data-layout-num="flowGap" aria-label="子项间距 px"><em>px</em></label>`,
+  `<label class="field wideField"><span>内距</span><input type="number" min="0" max="96" value="${pad}" data-layout-num="flowPad" aria-label="容器内边距 px"><em>px</em></label>`
+ );
+ const alignRow=div('segments layoutAlignBar',LAYOUT_ALIGNS.map(([k,t])=>B('setLayoutAlign:'+k,'',t,align===k?'on':'','对齐方式：'+t)).join(''));
+ const phoneRow=(mode==='row'||mode==='grid')?`<label class="layoutCheck"><input type="checkbox" data-a="toggleLayoutPhoneStack"${phoneStack?' checked':''}><span>手机端自动单列折行</span></label>`:'';
+ const fitRow=`<label class="layoutCheck"><input type="checkbox" data-a="toggleLayoutFitH"${fitH?' checked':''}><span>高度随内容自动撑开</span></label>`;
+ const activeStatus=dev===2&&phoneStack&&(mode==='row'||mode==='grid')?'当前手机端已自动折行为单列（桌面保持'+({row:'横排',grid:cols+' 列网格'}[mode])+'）':kids.length+' 个子项实时自动排布';
+ return group('容器布局与响应式',
+  modeBtns+colsRow+nums+alignRow+phoneRow+fitRow+'<p class="hint" role="status">'+esc(activeStatus)+'</p>',
+  label(kids.length+' 子项','count'),'layoutCard');
 }
 // Visitor links are flattened in board order. For simple native boxes, use the
 // existing composed click owner and cut out only layers that really intercept it.
@@ -242,7 +332,7 @@ function linkOpeningMarkup(){
 function workShellInteraction(v,o){
  const visibility=!v.motion&&!v.tapMotion&&(v.visitorToggle||(scope==='all'&&o.visitorToggle)),visitorAction=visibility||v.tapMotion,expanded=openDetail==='motion';
  const readOnly=!!visibility&&sharedPlateActionReadOnly(o);
- const action=visibility?(readOnly?'查看两态切换':'切换显示'):v.tapMotion?'点按一次':v.motion?'反馈 · '+(motionEffects.find(s=>s[0]===v.motion.effect)?.[1]||'动效'):v.link!=null?'反馈与动效':'设置动作或反馈';
+ const action=visibility?(readOnly?'查看两态切换':'切换显示'):v.tapMotion?'点按一次':v.hoverFx?'悬停与按下状态 · 已启用':v.motion?'反馈 · '+(motionEffects.find(s=>s[0]===v.motion.effect)?.[1]||'动效'):v.link!=null?'悬停与动效':'设置悬停或动效';
  // An existing click action owns the pointer activation; remove it explicitly
  // before assigning another action to the same layer.
  const link=(!visitorAction||v.link!=null)?div('workShellVisitorLink','<small>站内链接 · 各屏共用</small>'+nativePageLinkButton(v)):'';
@@ -263,7 +353,7 @@ function workShellInteractionEscape(e){
 function quickPanel(v,hasInk=false,vectorLeading=false,interactionInObject=false){
  const vectors=vectorLeading?'':pathEditControl(v)+compoundPathControls(one());
  return vectors+(hasInk?'':studioMaterials(v))+frameArrangement(v)+treeLinkReturnMarkup(one())+
- (master||interactionInObject?'':div('jump',B('details:motion','play',v.visitorToggle?'动效 · 切换显示':v.tapMotion?'动效 · 点按一次':v.motion?'动效 · '+motionEffects.find(s=>s[0]===v.motion.effect)[1]:'链接与动效')+I(openDetail==='motion'?'chevron-down':'chevron-right',14))+(openDetail==='motion'?motionUI(v):''))+
+ (master||interactionInObject?'':div('jump',B('details:motion','play',v.visitorToggle?'动效 · 切换显示':v.tapMotion?'动效 · 点按一次':v.hoverFx?'悬停与按下 · 已启用':v.motion?'动效 · '+motionEffects.find(s=>s[0]===v.motion.effect)[1]:'链接与悬停动效')+I(openDetail==='motion'?'chevron-down':'chevron-right',14))+(openDetail==='motion'?motionUI(v):''))+
  (!bench&&!master&&!v.part&&!separateBoards()?div('jump',B('reuse','copy','保存与复用')+I('chevron-right',14)):'')
 }
 function inPlace(v){
@@ -291,7 +381,8 @@ function stageExtras(){
 }
 function dockHeader(ty){
  const tabset=proTabs.filter(t=>t!=='type'||one()?.kind==='text'),lookTitle=textLayerWorkflow(one())?'图层样式':'外观与效果';
- return `<div class="proHeader" data-drag="pro">${I('grip-vertical',14)}<b>${tabset.length<2?(ty?'字符与段落':lookTitle):tabset.map(t=>B('special:'+t,'',t==='type'?'字符':textLayerWorkflow(one())?lookTitle:'外观',special===t?'on':'')).join('')}</b>${one()?.kind==='text'&&tabset.length<2?ico('combine','plus','组合字符与外观'):''}${ico('float',floating?'panel-right':'panels-top-left',floating?'停靠到右侧':'浮动面板')}${ico('fold',fold?'chevron-down':'minus',fold?'展开':'折叠')}${ico('closePro','x','关闭专业面板')}</div>`
+ const showBack=!floating&&!(typeof workShellSubject==='function'&&workShellSubject()&&special==='look'&&!ty);
+ return `<div class="proHeader" data-drag="pro">${I('grip-vertical',14)}${showBack?ico('closePro','arrow-left','返回属性'):''}<b>${tabset.length<2?(ty?'字符与段落':lookTitle):tabset.map(t=>B('special:'+t,'',t==='type'?'字符':textLayerWorkflow(one())?lookTitle:'外观',special===t?'on':'')).join('')}</b>${one()?.kind==='text'&&tabset.length<2?ico('combine','plus','组合字符与外观'):''}${ico('float',floating?'panel-right':'panels-top-left',floating?'停靠到右侧':'浮动面板')}${ico('fold',fold?'chevron-down':'minus',fold?'展开':'折叠')}${floating?ico('closePro','x','关闭浮窗'):''}</div>`
 }
 function rememberPanel(){try{localStorage.setItem('studyPanel2',JSON.stringify({fxPos,floating,panelSize,proTabs,variant,pageRailFolded}))}catch{}}
 function workspaceReady(){
@@ -433,6 +524,132 @@ function composePage(p,d,draft,actualWidth=width(d)){
  }
  let bottom=0;
  function layout(parent,box,dx=0,dy=0){
+  // Modern explicit responsive container layout (row / column / grid + gap + padding + align + phoneStack + layoutAbsolute)
+  if(box&&['row','column','grid'].includes(box.layoutMode)){
+   const input=children.get(parent)||[];
+   const isNarrow=d===2||actualWidth<=640;
+   const mobileSmartMetrics=(o,r)=>{
+    if(d!==2)return r;
+    const base=rawResolved({...o,variants:undefined},0),q=o.variants?.[2]||{};
+    const out={...r};
+    if(!Object.hasOwn(q,'r')&&Number.isFinite(base.r)&&base.r>0)out.r=round(base.r);
+    if(o.kind==='text'){
+     const sz=Object.hasOwn(q,'size')?r.size:clamp(round(base.size>=32?base.size*0.6:base.size>=20?base.size*0.84:Math.max(12,base.size*0.92)),12,34);
+     const ratio=base.size>0?base.lh/base.size:1.4;
+     const isBtn=!!base.bg&&base.bg!=='transparent';
+     out.size=sz;
+     out.lh=Object.hasOwn(q,'lh')?r.lh:(isBtn?Math.max(36,round(base.h*0.9)):round(sz*ratio));
+     if(!Object.hasOwn(q,'h'))out.h=isBtn?Math.max(36,round(base.h*0.9)):Math.max(out.lh,round(base.h*(sz/Math.max(1,base.size))));
+     if(!Object.hasOwn(q,'w'))out.w=isBtn?Math.min(box.w-16,Math.max(84,round(base.w*0.95))):Math.min(box.w-16,round(base.w));
+    }else if(o.kind==='circle'){
+     const side=clamp(round(base.w*0.85),28,96);
+     if(!Object.hasOwn(q,'w'))out.w=side;
+     if(!Object.hasOwn(q,'h'))out.h=side;
+    }else if(o.kind==='rect'||o.kind==='image'||o.kind==='frame'){
+     if(!Object.hasOwn(q,'h'))out.h=base.h<=6?Math.max(1,round(base.h)):Math.max(36,round(Math.min(base.h,Math.max(140,base.h*0.85))));
+     if(!Object.hasOwn(q,'w')&&!r.layoutMode)out.w=Math.min(box.w-16,round(base.w));
+    }
+    return out;
+   };
+   const allNodes=input.map(o=>({o,r:mobileSmartMetrics(o,rawResolved(o,d))})).filter(t=>!t.r.hidden||t.o.kind==='path'&&maskSources.has(t.o.id));
+   const absNodes=allNodes.filter(t=>t.r.layoutAbsolute);
+   const flowNodes=allNodes.filter(t=>!t.r.layoutAbsolute);
+   for(const {o,r} of absNodes){
+    let ax=r.x+dx,ay=r.y+dy,aw=r.w,ah=r.h;
+    if(r.kind==='frame')ah=layout(o.id,{...r,x:ax,y:ay,w:aw},ax-r.x,ay-r.y);
+    view.set(o,{x:round(ax),y:round(ay),w:round(aw),h:round(ah),...(d===2?{size:r.size,lh:r.lh,r:r.r}:{})});
+    bottom=Math.max(bottom,ay+ah);
+   }
+   const pad=Number.isFinite(box.flowPad)?clamp(box.flowPad,0,96):16;
+   const gap=Number.isFinite(box.flowGap)?clamp(box.flowGap,0,120):16;
+   const align=['start','center','end','between'].includes(box.flowAlign)?box.flowAlign:'start';
+   const phoneStack=box.phoneStack!==false;
+   const effMode=phoneStack&&isNarrow&&(box.layoutMode==='row'||box.layoutMode==='grid')?'column':box.layoutMode;
+   const innerW=Math.max(40,box.w-pad*2);
+   const mobileExtras=r=>d===2?{...(r.kind==='text'?{size:r.size,lh:r.lh}:{}),...(Number.isFinite(r.r)?{r:r.r}:{})}:{};
+   let finalBottom=box.y+pad;
+   if(effMode==='column'){
+    let curY=box.y+pad;
+    for(const {o,r} of flowNodes){
+     const isPillBtn=r.kind==='text'&&!!r.bg&&r.bg!=='transparent'&&!r.layoutFill;
+     const shouldFill=!!r.layoutFill||box.layoutMode==='grid'||(box.layoutMode==='row'&&isNarrow&&phoneStack&&!isPillBtn&&r.kind!=='circle');
+     const w=round(shouldFill?innerW:Math.min(r.w,innerW));
+     const x=round(align==='center'?box.x+pad+(innerW-w)/2:align==='end'?box.x+pad+innerW-w:box.x+pad);
+     const paragraph=r.kind==='text'&&(r.paragraph??(r.link==null&&!r.role&&!r.bg));
+     let h=r.h;
+     if(paragraph)h=Math.max(h,paragraphHeight({...r,w,text:draft?.o===o?draft.value:r.text}));
+     if(r.kind==='frame')h=layout(o.id,{...r,x,y:curY,w},x-r.x,curY-r.y);
+     view.set(o,{...mobileExtras(r),x,y:round(curY),w,h:round(h),paragraph});
+     curY+=h+gap;
+     finalBottom=Math.max(finalBottom,curY-gap);
+     bottom=Math.max(bottom,curY-gap);
+    }
+    const contentH=flowNodes.length?finalBottom-box.y+pad:Math.max(48,box.h);
+    return round(box.frameFitH!==false?Math.max(48,contentH):Math.max(box.h,contentH));
+   }
+   if(effMode==='row'){
+    const n=flowNodes.length;
+    const fillItems=flowNodes.filter(t=>t.r.layoutFill);
+    const totalGap=Math.max(0,(n-1)*gap);
+    const fixedSum=flowNodes.filter(t=>!t.r.layoutFill).reduce((s,t)=>s+t.r.w,0);
+    const availForFill=Math.max(40,innerW-totalGap-fixedSum);
+    const fillW=fillItems.length?Math.max(36,availForFill/fillItems.length):0;
+    const widths=flowNodes.map(t=>round(t.r.layoutFill?fillW:Math.min(t.r.w,innerW)));
+    const sumW=widths.reduce((s,w)=>s+w,0);
+    const extra=Math.max(0,innerW-sumW-totalGap);
+    const stepGap=align==='between'&&n>1&&!fillItems.length?gap+extra/(n-1):gap;
+    let curX=box.x+pad+(align==='center'&&!fillItems.length?extra/2:align==='end'&&!fillItems.length?extra:0);
+    const placed=[];
+    let maxH=0;
+    for(let idx=0;idx<n;idx++){
+     const {o,r}=flowNodes[idx],w=widths[idx],x=round(curX),y0=round(box.y+pad);
+     const paragraph=r.kind==='text'&&(r.paragraph??(r.link==null&&!r.role&&!r.bg));
+     let h=r.h;
+     if(paragraph)h=Math.max(h,paragraphHeight({...r,w,text:draft?.o===o?draft.value:r.text}));
+     if(r.kind==='frame')h=layout(o.id,{...r,x,y:y0,w},x-r.x,y0-r.y);
+     maxH=Math.max(maxH,h);
+     placed.push({o,r,x,w,h,paragraph});
+     curX+=w+stepGap;
+    }
+    const rowH=box.frameFitH!==false?Math.max(32,maxH):Math.max(maxH,box.h-pad*2);
+    for(const item of placed){
+     const dyRow=align==='center'?round((rowH-item.h)/2):align==='end'?round(rowH-item.h):0;
+     const y=round(box.y+pad+dyRow);
+     if(dyRow&&item.r.kind==='frame')layout(item.o.id,{...item.r,x:item.x,y,w:item.w},item.x-item.r.x,y-item.r.y);
+     view.set(item.o,{...mobileExtras(item.r),x:item.x,y,w:item.w,h:round(item.h),paragraph:item.paragraph});
+     bottom=Math.max(bottom,y+item.h);
+    }
+    const contentH=n?rowH+pad*2:Math.max(48,box.h);
+    return round(box.frameFitH!==false?Math.max(48,contentH):Math.max(box.h,contentH));
+   }
+   if(effMode==='grid'){
+    const cols=clamp(Math.round(box.gridCols||3),2,4);
+    const colW=round(Math.max(40,(innerW-gap*(cols-1))/cols));
+    let curY=box.y+pad;
+    for(let rowStart=0;rowStart<flowNodes.length;rowStart+=cols){
+     const slice=flowNodes.slice(rowStart,rowStart+cols);
+     let rowMaxH=0;
+     const rowPlaced=[];
+     for(let c=0;c<slice.length;c++){
+      const {o,r}=slice[c],x=round(box.x+pad+c*(colW+gap)),y=round(curY);
+      const paragraph=r.kind==='text'&&(r.paragraph??(r.link==null&&!r.role&&!r.bg));
+      let h=r.h;
+      if(paragraph)h=Math.max(h,paragraphHeight({...r,w:colW,text:draft?.o===o?draft.value:r.text}));
+      if(r.kind==='frame')h=layout(o.id,{...r,x,y,w:colW},x-r.x,y-r.y);
+      rowMaxH=Math.max(rowMaxH,h);
+      rowPlaced.push({o,r,x,y,w:colW,h,paragraph});
+     }
+     for(const item of rowPlaced){
+      view.set(item.o,{...mobileExtras(item.r),x:item.x,y:item.y,w:item.w,h:round(item.h),paragraph:item.paragraph});
+      bottom=Math.max(bottom,item.y+item.h);
+     }
+     curY+=rowMaxH+gap;
+     finalBottom=Math.max(finalBottom,curY-gap);
+    }
+    const contentH=flowNodes.length?finalBottom-box.y+pad:Math.max(48,box.h);
+    return round(box.frameFitH!==false?Math.max(48,contentH):Math.max(box.h,contentH));
+   }
+  }
   const stack=box?.flow,row=stack&&box.frameAxis==='row',pad=stack&&!box.pairLayout?(box.treeBlockPadding??frameFlowPadding(box.w)):0,column=box?.responsiveLayout;
   const inline=box?.treeInlinePadding??pad;
   const top=stack&&!row?(box.phoneNativeTop??draft?.bodyInset?.get(parent)??bodyInsetTop(p,parent,d)??pad):pad;

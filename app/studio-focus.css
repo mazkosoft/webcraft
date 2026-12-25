@@ -144,6 +144,8 @@
 #left .intentCard.freePath{width:246px;box-shadow:0 8px 28px #0005}
 #left .intentCard.lessonNearRight{position:fixed;z-index:26;margin:0;border:1px solid #ffffff26;border-radius:10px;box-shadow:0 8px 26px #0005}
 .studioQuickFx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px 11px 8px;border-bottom:1px solid #383838}
+.studioQuickFx.cols2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.studioQuickFx.textInlineFx{padding:6px 0 4px;border-bottom:0}
 .studioQuickFx .studioQuickBtn{min-height:24px;height:24px;padding:0 4px;font-size:11px;font-weight:500;color:#d6d6d6;background:#2b2b2b;border:1px solid #3c3c3c;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;justify-content:center}
 .studioQuickFx .studioQuickBtn:hover{background:#3a3a3a;border-color:#575757;color:#fff}
 #left .intentCard .pathControls{display:flex;gap:2px;margin:0 -2px 10px}

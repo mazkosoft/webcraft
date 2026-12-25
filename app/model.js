@@ -3,9 +3,10 @@ const $=(q,r=document)=>r.querySelector(q), $$=(q,r=document)=>Array.from(r.quer
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;'), clone=structuredClone, id=()=>crypto.randomUUID(), round=n=>Math.round(n*10)/10, clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
 const I=(n,z=16)=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[n]||icons.square}</svg>`;
 const mark=`<svg width="32" height="28" viewBox="0 0 36 28" aria-hidden="true"><path fill="currentColor" d="M0 3h7l5 14 4-10h5l4 10 4-14h7l-8 22h-6l-4-10-4 10H8Z"/></svg>`;
-const B=(a,n,t='',c='',tip='',attrs='')=>`<button type="button" class="${c}" data-a="${a}" title="${esc(tip||t)}" aria-label="${esc(tip||t)}" ${attrs}>${n?I(n):''}${t}</button>`;
+const plainTip=s=>String(s||'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+const B=(a,n,t='',c='',tip='',attrs='')=>`<button type="button" class="${c}" data-a="${a}" title="${esc(tip||plainTip(t))}" aria-label="${esc(tip||plainTip(t))}" ${attrs}>${n?I(n):''}${t}</button>`;
 const ico=(a,n,t,c='',extra='')=>B(a,n,'','icon '+c,t,extra), div=(c,s)=>`<div class="${c}">${s}</div>`;
-const asset=n=>n?.startsWith('data:image/')?n:'assets/'+n+'.png', deviceNames=['桌面','平板','手机','自定义'], devices=['monitor','tablet','smartphone','settings-2'], titles=['封面','作品介绍','展场指南'], red='#ed3217';
+const asset=n=>n?.startsWith('data:image/')?n:(typeof bundled!=='undefined'&&bundled[n])?bundled[n]:'assets/'+n+'.png', deviceNames=['桌面','平板','手机','自定义'], devices=['monitor','tablet','smartphone','settings-2'], titles=['封面','作品介绍','展场指南'], red='#ed3217';
 const shape=(kind,x,y,w,h,extra={})=>({id:id(),kind,x,y,w,h,r:0,opacity:100,rotation:0,color:'#222222',...extra});
 const text=(s,x,y,size,extra={})=>shape('text',x,y,Math.ceil(size*Array.from(s).reduce((w,c)=>w+(c.charCodeAt(0)>255?1:.67),0)+12),Math.round(size*1.25),{text:s,size,weight:500,lh:Math.round(size*1.25),spacing:0,font:'Arial',align:'left',...extra});
 const img=(source,x,y,w,h,name='图片')=>shape('image',x,y,w,h,{source,name,fit:'cover'}), page=(name,layers=[],bg='#FFFFFF')=>({id:id(),name,bg,layers});
@@ -36,7 +37,7 @@ function paper(){
  });return project('纸上风速 · 展览网站',pages,{folio:{name:'页眉编号',values:{weight:700}},copy:{name:'展览正文',values:{weight:500}},cta:{name:'导览链接',values:{weight:600}}})
 }
 function signal(){return project('失频目录 · 影像档案',[page('首页',[img('signal',550,100,830,640,'信号图像'),text('DEAD\nCHANNEL',58,110,104,{lh:93,w:670,h:200,weight:700,spacing:-6,color:'#dbff45'}),text('SIGNAL STUDIES     /     01',64,438,23,{color:'#fafafa',spacing:1.3}),text('Signal survives as a pattern.',62,788,28,{color:'#fafafa',w:640})],'#101412')])}
-const samples=(globalThis.aeroTemplate?[()=>structuredClone(globalThis.aeroTemplate)]:[]).map(f=>f()), names={image:'图片',text:'文字',rect:'矩形',frame:'画框',circle:'椭圆',path:'路径'}, kindIcon={text:'type',rect:'square',image:'image',frame:'frame',circle:'circle',path:'pen-tool'};
+const samples=[...(globalThis.aeroTemplate?[()=>structuredClone(globalThis.aeroTemplate)]:[]),...(globalThis.monoSplitTemplate?[()=>structuredClone(globalThis.monoSplitTemplate)]:[]),...(globalThis.kineticEditorialTemplate?[()=>structuredClone(globalThis.kineticEditorialTemplate)]:[]),...(globalThis.shiroPaperTemplate?[()=>structuredClone(globalThis.shiroPaperTemplate)]:[])].map(f=>f()), names={image:'图片',text:'文字',rect:'矩形',frame:'画框',circle:'椭圆',path:'路径',embed:'HTML 代码'}, kindIcon={text:'type',rect:'square',image:'image',frame:'frame',circle:'circle',path:'pen-tool',embed:'code-xml'};
 let doc,pi=0,dev=0,sel=[],scope='device',section='layers',special='',master='',tool='select',zoom=0,pan=[0,0],focusMode=false,dirty=false,saved=[],past=[],future=[],guide=0,fold=false,floating=false,fxPos=null,variant='rail',savedRev=0,rev=0,held=false;
 const pg=()=>bench&&doc.bench?doc.bench:doc.pages[pi], items=()=>pg().layers, one=()=>sceneItems().find(o=>o.id===sel[0]), width=(d=dev)=>[doc.width,768,390,doc.custom||1100][d],height=(d=dev)=>heightFor(pg(),d);
 // The view uses a width band distinct from the design board selected for geometry.

@@ -59,8 +59,15 @@ function basic(cols){
  p.pages=[{...page('首页',list),height:1560}];return p
 }
 function library(tab='layout'){
- const choices={layout:[basic(1),basic(2)],full:[...(globalThis.aeroTemplate?[clone(globalThis.aeroTemplate)]:[])],my:saved.filter(s=>s.template)}[tab];
- dialog(dialogHead('从版式与模板开始')+div('segments libraryTabs',[['layout','基础版式'],['full','完整网站'],['my','个人模板']].map(([a,s])=>B('lib:'+a,'',s,tab===a?'on':'')).join(''))+div('templateCards',choices.map((p,i)=>`<button data-a="pickSite:${i}"><div class="thumb">${thumb(p)}</div><b>${esc(p.name)}</b><small>${p.pages.length} 页 · 创建可编辑副本</small></button>`).join('')||'<p>在编辑器中点项目名称，选择「存为个人模板」。</p>'),true);
+ const starterLayouts=Array.isArray(globalThis.starterLayoutTemplates)&&globalThis.starterLayoutTemplates.length?globalThis.starterLayoutTemplates.map(t=>clone(t)):[basic(1),basic(2)];
+ const fullSites=[...(globalThis.aeroTemplate?[clone(globalThis.aeroTemplate)]:[]),...(globalThis.monoSplitTemplate?[clone(globalThis.monoSplitTemplate)]:[]),...(globalThis.kineticEditorialTemplate?[clone(globalThis.kineticEditorialTemplate)]:[]),...(globalThis.shiroPaperTemplate?[clone(globalThis.shiroPaperTemplate)]:[]),...(globalThis.modernPortfolioTemplate?[clone(globalThis.modernPortfolioTemplate)]:[])];
+ const choices={layout:starterLayouts,full:fullSites,my:saved.filter(s=>s.template)}[tab];
+ const subLabel=(p,idx)=>tab==='layout'
+  ?(['三栏作品网 · 手机自动折行','双栏档案博客 · 手机自动堆叠','居中名片链接中心 · 开箱即用'][idx]||'响应式骨架 · 创建可编辑副本')
+  :tab==='full'
+  ?(p.pages.length+' 页 · 三端响应式完整站')
+  :(p.pages.length+' 页 · 创建可编辑副本');
+ dialog(dialogHead('从版式与模板开始')+div('segments libraryTabs',[['layout','基础版式'],['full','完整网站'],['my','个人模板']].map(([a,s])=>B('lib:'+a,'',s,tab===a?'on':'')).join(''))+div('templateCards'+(choices.length>=3?' cols3':''),choices.map((p,i)=>`<button data-a="pickSite:${i}"><div class="thumb">${thumb(p)}</div><b>${esc(p.name)}</b><small>${esc(subLabel(p,i))}</small></button>`).join('')||'<p>在编辑器中点项目名称，选择「存为个人模板」。</p>'),true);
  templateOptions=choices;fitThumb()
 }
 let templateOptions=[],templateFork=null;
@@ -872,14 +879,14 @@ function imageShelf(){
   add(o.source,o.name)
  }
  for(const old of doc.retained||[])add(old.source,old.name);
- add('paper','折光');add('signal','振幅图谱');
  return [...entries.values()]
 }
 function imageShelfUI(){
- const list=imageShelf().map(({src,label,tag},i)=>
+ const rows=imageShelf();
+ const list=rows.map(({src,label,tag},i)=>
   '<div class="assetCell"><button draggable="true" data-photo="'+i+'" data-a="asset:'+i+'" title="'+esc((label||'图片')+' · 置入副本')+'"><img src="'+esc(asset(src))+'" draggable="false" alt="'+esc(label)+'">'+
   (tag?'<small>'+tag+'</small>':'')+'</button>'+ico('assetMenu:'+i,'ellipsis','素材操作','assetMore')+'</div>').join('');
- return group('图片','<div class="images">'+list+'</div>',ico('tool:image','plus','从电脑置入图片'))
+ return group('图片',rows.length?'<div class="images">'+list+'</div>':'<p class="hint">项目里还没有图片或 SVG 素材，点击右上角 ＋ 或直接将本地图片拖入画布即可置入。</p>',ico('tool:image','plus','从电脑置入图片'))
 }
 function canPlaceSharedPart(){return !!doc&&!bench&&!preview&&!master&&!modal.open&&!separateBoards()&&scope==='all'}
 function placementMode(component=false){
@@ -1727,7 +1734,50 @@ function layerHierarchy(){
     (group&&!folded?kids.get(f.id).map(ch=>row(ch,depth+1)).join(''):'')
  };
  const roots=kids.get(null)||[];
- if(!inStructure)return virtualLayerIndex(cut?.contiguous?cut.g.id:null)+(roots.map(n=>row(n,0)).join('')||'<p class="empty">在画布上添加第一个对象</p>');
+ // Render plain virtual groups inline as clean PS/Figma-style collapsible folders (with nested subgroups) in stack order
+ const plainGroups=!bench&&!partEdit?pageGroups().filter(g=>!g.structure&&!groupMaskLabOwnsGroup(g)&&g.id!==(cut?.contiguous?cut.g.id:null)):[];
+ const plainGroupById=new Map(plainGroups.map(g=>[g.id,g]));
+ const plainMemberToGroup=new Map();
+ for(const g of plainGroups)for(const m of g.members)plainMemberToGroup.set(m,g);
+ const renderPlainGroup=(g,depth,list)=>{
+  const focus=currentVirtualGroup(),iso=typeof activeIsolatedGroup==='function'?activeIsolatedGroup():null;
+  const subGroups=plainGroups.filter(x=>x.parentGroup===g.id);
+  const directMembers=list.filter(x=>g.members.includes(x.id));
+  const totalCount=allGroupMemberIds(g).filter(id=>map.has(id)).length;
+  const opened=expandedGroups.has(g.id)||iso?.id===g.id;
+  const selectedGroup=g===focus;
+  const disclosure=ico('foldGroup:'+g.id,opened?'chevron-down':'chevron-right',opened?'收起组成员':'展开组成员','groupDisclosure','aria-expanded="'+opened+'"');
+  const pad=Math.min(64,depth*16);
+  const head='<div style="--branchSize:'+pad+'px;padding-left:'+pad+'px" class="row plainGroup folderGroup '+(selectedGroup?'sel':'')+(iso?.id===g.id?' isolated':'')+'" data-group="'+g.id+'" draggable="true">'+disclosure+
+   B('selectGroup:'+g.id,'layers','<span>'+esc(g.name)+'</span><small>'+totalCount+'</small>','groupName',g.name+' · '+totalCount+' 个对象（单击选整组，右键可取消编组/重命名，双击画布隔离编辑）')+'</div>';
+  if(!opened)return head;
+  // Render nested subgroups and direct members interleaved in stack order
+  const emittedSubs=new Set();
+  const subMemberOwner=new Map();
+  for(const sub of subGroups)for(const mid of allGroupMemberIds(sub))subMemberOwner.set(mid,sub);
+  const directSet=new Set(g.members);
+  const body=list.map(n=>{
+   const sub=subMemberOwner.get(n.id);
+   if(sub){if(emittedSubs.has(sub.id))return '';emittedSubs.add(sub.id);return renderPlainGroup(sub,depth+1,list)}
+   if(directSet.has(n.id))return row(n,depth+1);
+   return '';
+  }).join('');
+  return head+body;
+ };
+ const renderRootsInline=(list)=>{
+  const emittedTop=new Set();
+  return list.map(n=>{
+   const direct=plainMemberToGroup.get(n.id);
+   if(!direct)return row(n,0);
+   let top=direct,guard=0;
+   while(top.parentGroup&&plainGroupById.has(top.parentGroup)&&guard++<20)top=plainGroupById.get(top.parentGroup);
+   if(emittedTop.has(top.id))return '';
+   emittedTop.add(top.id);
+   return renderPlainGroup(top,0,list);
+  }).join('');
+ };
+ const nonPlainVirtual=()=>virtualLayerIndex(cut?.contiguous?cut.g.id:null,plainGroups.map(g=>g.id));
+ if(!inStructure)return nonPlainVirtual()+(renderRootsInline(roots)||'<p class="empty">在画布上添加第一个对象</p>');
  const first=roots.find(o=>cut.members.has(o.id)),folded=clipWorkspaceState(cut).folded;
  const branch=()=>'<div class="clipWorkspaceBranch" data-clip-branch role="group" aria-label="裁切组 · '+esc(cut.g.name)+'">'+clipWorkspaceGroupHead(cut,folded)+
   (folded?'':row(cut.source,1,true)+roots.filter(o=>cut.members.has(o.id)).map(o=>row(o,1,true)).join(''))+'</div>';
@@ -1737,9 +1787,9 @@ function layerHierarchy(){
   const parent='<div class="clipWorkspaceBranch" data-nested-branch role="group" aria-label="'+esc(r.name)+'"><div class="row plainGroup clipWorkspaceGroup '+(on?'sel':'')+'">'+button+
    B('selectGroup:'+r.id,'layers','<span>'+esc(r.name)+'</span><small>外层组</small>','groupName','选择外层组 · '+r.name,'aria-pressed="'+on+'"')+'</div>'+
    (opened?'<div class="nestedClipChildren">'+(contour?row(contour,0,true):'')+tops.map(o=>o===first?branch():o===direct?row(o,0,true):'').join('')+'</div>':'')+'</div>';
-  return virtualLayerIndex(cut.g.id)+roots.map(o=>o===tops[0]?parent:o===cut.source||o===contour||owned.has(o.id)?'':row(o,0)).join('')
+  return nonPlainVirtual()+roots.map(o=>o===tops[0]?parent:o===cut.source||o===contour||owned.has(o.id)?'':row(o,0)).join('')
  }
- return virtualLayerIndex(cut.g.id)+roots.map(o=>o===first?branch():o===cut.source||cut.members.has(o.id)?'':row(o,0)).join('')
+ return nonPlainVirtual()+roots.map(o=>o===first?branch():o===cut.source||cut.members.has(o.id)?'':row(o,0)).join('')
 }
 function partLeft(){
  return div('layers',div('blockhead','<strong>'+esc(partEdit.name)+'</strong>'+label('原版','count'))+div('layerRows',layerHierarchy()))+pageStrip()
@@ -2225,6 +2275,7 @@ function copyFullStyle(){
   stroke:v.stroke,edge:v.edge,
   shadow:v.shadow,dx:v.dx,dy:v.dy,blur:v.blur,ink:v.ink,
   paints:clone(v.paints||[]),
+  hoverFx:v.hoverFx?clone(v.hoverFx):null,
   ...(v.kind==='text'?{font:v.font,size:v.size,weight:v.weight,lh:v.lh,spacing:v.spacing,align:v.align,italic:v.italic,underline:v.underline,bg:v.bg}:{})
  };
  notice(`已复制「${styleClipboard.name}」全部外观 · 按 Ctrl+Alt+V 粘贴`);
@@ -2249,6 +2300,7 @@ function pasteFullStyle(){
      for(const k of ['font','size','weight','lh','spacing','align','italic','underline','bg'])if(styleClipboard[k]!==undefined)write(o,k,styleClipboard[k]);
      write(o,'paints',clone(styleClipboard.paints||[]));
     }
+    if(styleClipboard.hoverFx!==undefined)write(o,'hoverFx',styleClipboard.hoverFx?clone(styleClipboard.hoverFx):null);
    }else if(['frame','rect','circle','path'].includes(o.kind)){
     write(o,'color',styleClipboard.color);
     if(styleClipboard.opacity!=null)write(o,'opacity',styleClipboard.opacity);
@@ -2265,6 +2317,11 @@ function pasteFullStyle(){
      if(['frame','rect'].includes(o.kind)&&styleClipboard.r!=null)write(o,'r',styleClipboard.r);
      write(o,'paints',clone(styleClipboard.paints||[]));
     }
+    if(styleClipboard.hoverFx!==undefined)write(o,'hoverFx',styleClipboard.hoverFx?clone(styleClipboard.hoverFx):null);
+   }else if(o.kind==='image'){
+    if(styleClipboard.opacity!=null)write(o,'opacity',styleClipboard.opacity);
+    if(styleClipboard.r!=null)write(o,'r',styleClipboard.r);
+    if(styleClipboard.hoverFx!==undefined)write(o,'hoverFx',styleClipboard.hoverFx?clone(styleClipboard.hoverFx):null);
    }
   }
  });
@@ -2294,6 +2351,8 @@ function applyStylePreset(key){
    sel=[o.id];
   }
  });
+ const ackTarget=targets[0]||pg().layers.at(-1);
+ if(ackTarget&&typeof lessonAck==='function')lessonAck('appearance',{id:ackTarget.id,dev,preset:preset.key});
  notice(targets.length?`已套用「${preset.name}」 · 右侧参数可自由微调`:`已创建「${preset.name}」样块 · 可自由缩放改色`);
 }
 

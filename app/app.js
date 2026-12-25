@@ -19,13 +19,39 @@ function plainStructuralFrameSurface(o,v,interaction){
    !v.motion&&!v.tapMotion&&!v.visitorToggle&&!v.nativePressFill&&!v.clipPathRef&&!v.maskArea&&(!v.mask||v.mask==='none')&&
    (!v.blend||v.blend==='normal')&&!paintList(v).some(p=>p.enabled)
 }
+function passThroughToHoverAncestor(o,v,d,actualWidth){
+ if(!doc||!o)return false;
+ const page=doc.pages?.find(p=>p.layers.includes(o))||pg();
+ if(!page)return false;
+ const list=page.layers;
+ if(o.parent){
+  const byId=new Map(list.map(n=>[n.id,n]));
+  let cur=byId.get(o.parent),depth=0;
+  while(cur&&depth++<24){
+   const rv=resolved(cur,d,actualWidth);
+   if(rv.hoverFx&&validHoverFx(rv.hoverFx))return true;
+   cur=cur.parent?byId.get(cur.parent):null;
+  }
+ }
+ // Also let compact button labels and glass gloss overlays layered visually over a hoverFx button pass hover/click through
+ if(['text','path','rect','circle'].includes(v.kind)){
+  const idx=list.indexOf(o);
+  for(let i=idx-1;i>=0;i--){
+   const base=list[i];if(!['frame','rect','circle'].includes(base.kind))continue;
+   const rv=resolved(base,d,actualWidth);
+   if(!rv.hidden&&rv.hoverFx&&validHoverFx(rv.hoverFx)&&rv.w<=380&&rv.h<=96&&
+      v.x>=rv.x-4&&v.y>=rv.y-4&&v.x+v.w<=rv.x+rv.w+4&&v.y+v.h<=rv.y+rv.h+4)return true;
+  }
+ }
+ return false
+}
 function object(o,d,live=false,lessonButton='',recordVisit=false,pathModels=null,taps=null,actualWidth=width(d),viewId=d,groupMaskGuide=false,mirror=false,website=false,paintIndex=null){
  if(!onStaticBoard(o,d))return '';
  const author=live&&!mirror;
  if(!live&&pathModels?.has(o.id))return '';
  const compact=!live&&taps?.visibility.sources.get(o.id)?.compact,actionLabels=!live&&taps?.visibility.sources.get(o.id)?.actionLabels;
- const v=sharedFillColorPaint(o,basicColorPaint(effectColorPaint(gradientRender(vectorLayer(studioPreview(resolved(o,d,actualWidth),d,author),d,author),d,author),d,author),d,author),d,author),active=author&&sel.includes(o.id),body=v.kind==='image'?`<img alt="${esc(itemName(o))}" draggable="false" style="object-fit:${v.fit};object-position:${v.focus??50}% ${v.focusY??50}%" src="${asset(v.source)}">`:compact?'<span data-wc-collapsed-text>'+esc(v.text)+'</span><span data-wc-expanded-text>'+esc(compact)+'</span>':actionLabels?'<span data-wc-action-label-text>'+esc(actionLabels[0])+'</span>':esc(v.text);
- const looks=live&&pathModels?.has(o.id)?{style:'',body:pathMarkup(v,'none','#c9cfce',1,'round','round','4 4')}:renderLooks(v,body,pathModels?.get(v.clipPathRef?.id));if(!live&&v.hitOwner)looks.style+='pointer-events:none;';if(v.paragraph)looks.style+=wrapStyle;if(!pathModels?.has(o.id)&&!groupMaskGuide)looks.body+=contourStrokeMarkup(v,d,live);
+ const v=sharedFillColorPaint(o,basicColorPaint(effectColorPaint(gradientRender(vectorLayer(studioPreview(resolved(o,d,actualWidth),d,author),d,author),d,author),d,author),d,author),d,author),active=author&&sel.includes(o.id),body=v.kind==='image'?`<img alt="${esc(itemName(o))}" draggable="false" style="object-fit:${v.fit};object-position:${v.focus??50}% ${v.focusY??50}%" src="${asset(v.source)}">`:v.kind==='embed'?embedPreviewMarkup(v,live,website):compact?'<span data-wc-collapsed-text>'+esc(v.text)+'</span><span data-wc-expanded-text>'+esc(compact)+'</span>':actionLabels?'<span data-wc-action-label-text>'+esc(actionLabels[0])+'</span>':esc(v.text);
+ const looks=live&&pathModels?.has(o.id)?{style:'',body:pathMarkup(v,'none','#c9cfce',1,'round','round','4 4')}:renderLooks(v,body,pathModels?.get(v.clipPathRef?.id));if(!live&&(v.hitOwner||(v.link==null&&!v.hoverFx&&!v.motion&&!v.tapMotion&&!v.visitorToggle&&passThroughToHoverAncestor(o,v,d,actualWidth))))looks.style+='pointer-events:none;';if(v.paragraph)looks.style+=wrapStyle;if(!pathModels?.has(o.id)&&!groupMaskGuide)looks.body+=contourStrokeMarkup(v,d,live);
  const linked=!live&&v.link!=null,structure=live&&v.contentFrame&&v.color==='transparent'&&!v.stroke&&!v.shadow&&!paintList(v).some(l=>l.enabled);
  const trigger=!live&&taps?.triggers.has(o.id),toggle=!live&&taps?.visibility.sources.has(o.id),closer=!live&&taps?.visibility.targets.get(o.id)?.closer,attrs=!live?tapAttributes(o,taps)+visibilityAttrs(o,viewId,taps?.visibility):'';
  if(!live&&(recordVisit||website)&&!groupMaskGuide&&plainStructuralFrameSurface(o,v,attrs))looks.style+='pointer-events:none;';
@@ -35,7 +61,11 @@ function object(o,d,live=false,lessonButton='',recordVisit=false,pathModels=null
  if(live&&d===dev&&active&&nativePressDraft?.id===o.id&&nativePressDraft.active()&&plainNativePress(v))looks.style+='background-color:'+nativePressDraft.hex+';';
  if(live&&active&&d===dev&&sel.length===1){const j=currentVisibilityDraft(o),c=currentInk(j,o);if(c)looks.style+='color:'+c+';'}
  const extras=linked?'data-jump="'+v.link+'" role="link" tabindex="0"'+(v.visitorName?' aria-label="'+esc(v.visitorName)+'"':''):(closer||toggle)?'role="button" tabindex="0"'+(compact||actionLabels?'':' aria-label="'+esc((closer||taps?.visibility.sources.get(o.id)?.closer?'':'切换显示 · ')+itemName(v))+'"'):trigger?'role="button" tabindex="0" aria-label="'+esc('播放掠光 · '+itemName(v))+'"':!live&&v.hitOwner?'aria-hidden="true"':!live&&v.motion&&!v.tapMotion?'tabindex="0"':'';
- return '<div '+(press?'data-wc-native-press-fill ':'')+(ink?.attrs||'')+attrs+extras+(linked&&recordVisit?' data-visit-object="'+esc(o.id)+'"':'')+(recordVisit&&!live&&v.kind==='text'?' data-visit-text="'+esc(o.id)+'"':'')+(linked&&o.id===lessonButton?' data-lesson-link="'+esc(o.id)+'"':'')+' class="object '+motionClass(v)+' '+v.kind+' '+(structure?'structureCue ':'')+(live&&pathModels?.has(o.id)?'maskGuideOnly ':'')+(groupMaskGuide?'wcGroupMaskGuide ':'')+(active?'selected':'')+' '+(v.locked?'locked':'')+'" style="'+esc(styleOf(v)+looks.style+(paintIndex==null?'':'z-index:'+paintIndex+';'))+'" '+(live?(mirror?'data-mirror':'data-obj')+'="'+o.id+'"':'')+'>'+looks.body+'</div>'
+ const hfxVars=hoverFxVars(v),hfxCls=hoverFxClass(v,o,live);
+ const aAttrs=typeof animAttrs==='function'?animAttrs(v,live):'',aCls=typeof animClass==='function'?animClass(v,live):'';
+ const iso=author&&typeof activeIsolatedGroup==='function'?activeIsolatedGroup():null;
+ const isoMember=iso&&iso.members.includes(o.id);
+ return '<div '+(press?'data-wc-native-press-fill ':'')+(ink?.attrs||'')+attrs+aAttrs+extras+(linked&&recordVisit?' data-visit-object="'+esc(o.id)+'"':'')+(recordVisit&&!live&&v.kind==='text'?' data-visit-text="'+esc(o.id)+'"':'')+(linked&&o.id===lessonButton?' data-lesson-link="'+esc(o.id)+'"':'')+' class="object '+motionClass(v)+(hfxCls?' '+hfxCls:'')+(aCls?' '+aCls:'')+' '+v.kind+' '+(structure?'structureCue ':'')+(live&&pathModels?.has(o.id)?'maskGuideOnly ':'')+(groupMaskGuide?'wcGroupMaskGuide ':'')+(isoMember?'inIsolatedGroup ':'')+(active?'selected':'')+' '+(v.locked?'locked':'')+'" style="'+esc(styleOf(v)+looks.style+hfxVars+(paintIndex==null?'':'z-index:'+paintIndex+';'))+'" '+(live?(mirror?'data-mirror':'data-obj')+'="'+o.id+'"':'')+'>'+looks.body+'</div>'
 }
 function pageArt(p,d,live=false,lessonButton='',recordVisit=false,w=width(d),trial=null){const masks=pagePathModels(p,d,w,live),taps=!live?tapPlan(p,d,w,trial):null;const plans=groupMaskLabProjection(p,d,w,live);if(plans)return groupMaskLabArt(p,d,live,lessonButton,recordVisit,w,masks,taps,plans);const scene=boardScene(p,d,w);
 const draw=(o,i)=>object(o,d,live,lessonButton,recordVisit,masks,taps,w,d,false,false,false,i);
@@ -135,7 +165,7 @@ function popup(el,html,side=false,task=false){
 }
 // Miniature page compositions, drawn with the same neutral ink as the workspace.
 function startChoices(){
- const scene=(a,name,detail,art)=>B(a,'','<svg class="startPrint" viewBox="0 0 100 74" fill="none" aria-hidden="true">'+art+'</svg><span><b>'+name+'</b><small>'+detail+'</small></span>'+I('arrow-up-right',17));
+ const scene=(a,name,detail,art)=>B(a,'','<svg class="startPrint" viewBox="0 0 100 74" fill="none" aria-hidden="true">'+art+'</svg><span><b>'+name+'</b><small>'+detail+'</small></span>'+I('arrow-up-right',17),'',name+' · '+detail);
  return div('starts',scene('new','空白网页','自由创作',
   '<path d="M16 12h67v50H16z" fill="none" stroke="currentColor" stroke-dasharray="3 3"/><path d="M21 7h67v50H21z" fill="currentColor"/><path d="M48 33h14m-7-7v14" stroke="var(--stock)" stroke-width="2"/>')+
   scene('practice','跟着做','搭建并导出第一个网站',
@@ -178,7 +208,7 @@ async function home(mode='start'){
  ${mode==='start'?startChoices():''}
  ${mode==='mine'?recoveryShelf():''}
  ${mode!=='templates'&&recent.length?`<h3>${mode==='start'?'最近保存':'所有项目'}<span>${recentRows.length}</span></h3><div class="cards">${recent.join('')}</div>`:mode==='mine'?`<div class="emptyHome"><h2>${recoveryRows.length?'这里还没有正式保存的工程':'这里还没有工程'}</h2><p>旧稿不在这里？用原浏览器打开原地址。在旧工作区下载可编辑工程，再到新版打开。</p>${B('new','plus','新建网页','primary')}</div>`:''}
- ${mode!=='mine'&&featured?`<h3>设计示例 <small>打开副本，自由编辑</small></h3>${aeroFeatureCard(samples[0])}`:''}
+ ${mode!=='mine'&&featured?`<h3>设计示例 <small>打开副本，自由编辑</small></h3>${typeof featuredSamplesGrid==='function'?featuredSamplesGrid(samples):aeroFeatureCard(samples[0])}`:''}
  </div></section></main>`;fitThumb()
 }
 function startDialog(){
@@ -205,7 +235,8 @@ function pageRail(){
  const {held,closed,text,label}=pageRailState();
  const toggle=B('pageRail','chevron-right','<span>'+esc(text)+'</span>','pageRailToggle',label,
   'aria-controls="leftPageList" aria-expanded="'+!closed+'"'+(held?' disabled':''));
- return '<section class="block pgBlock"><div class="blockhead">'+toggle+ico('pageAdd','plus','新建页面')+'</div>' + `<div class="pageList" id="leftPageList"${closed?' hidden':''}>${doc.pages.map((p,i)=>`<div class="row pageRow ${pi===i?'sel':''}"><button data-a="page:${i}" title="${esc(p.name)}"><span class="pagePic">${thumb(doc,i)}</span><span>${esc(p.name)}</span></button>${ico('pageMenu:'+i,'ellipsis','页面操作','muted')}</div>`).join('')}</div>` + '</section>'
+ const siteBtn=separateBoards()?'':ico('openSiteSettings','settings-2','站点设置（标题、图标、光标与全局代码）');
+ return '<section class="block pgBlock"><div class="blockhead">'+toggle+siteBtn+ico('pageAdd','plus','新建页面')+'</div>' + `<div class="pageList" id="leftPageList"${closed?' hidden':''}>${doc.pages.map((p,i)=>`<div class="row pageRow ${pi===i?'sel':''}"><button data-a="page:${i}" title="${esc(p.name)}"><span class="pagePic">${thumb(doc,i)}</span><span>${esc(p.name)}</span></button>${ico('pageMenu:'+i,'ellipsis','页面操作','muted')}</div>`).join('')}</div>` + '</section>'
 }
 function syncPageRail(){
  const list=$('#leftPageList'),btn=$('#left .pageRailToggle');if(!list||!btn)return;
@@ -260,7 +291,11 @@ function tools(){
 }
 function stage(){
  const review=currentColumnTrial();if(review)return columnTrialStage(review);
- return `<div class="stageTop">${bench?label(partEdit?'原版画布':'样式设计','benchTitle'):B('pageList','file',(workShellAvailable()?'<span class="workShellPageLead" aria-hidden="true">页面</span>':'')+esc(pageScene())+I('chevron-down',13),'currentPage','切换页面')}${bench||separateBoards()?'':B('background','','<span class="pageDot" style="background:'+esc(pageBackground(pg()))+'"></span> 背景','bgBtn','页面背景与高度')}${selectionPath()}<div class="grow"></div>${bench?'':viewControl()}${ico('ruler','grid-3x3','标尺',rulers?'on':'')}${ico('out','minus','缩小')}${B('fit','','100%','zoom','适合首屏 Ctrl 0')}${ico('in','plus','放大')}${ico('focus',focusMode?'shrink':'maximize','专注模式 Tab')}</div><div class="well" id="well"><div id="board" class="${!bench||partEdit?'webPaper':''}"></div><div id="other" class="${bench?'':'webPaper'}" hidden></div><div id="viewNames"></div></div>${tools()}${tour?tourUI():''}<div id="coach"></div>`
+ const iso=typeof activeIsolatedGroup==='function'?activeIsolatedGroup():null;
+ const isoBar=iso?`<div class="groupIsolationBar" role="status">${I('layers',13)}<span>正在编辑组「${esc(iso.name)}」</span>${B('exitGroupIsolation','x','退出组','quiet','按 Esc 或点击空白也可退出')}</div>`:'';
+ const hasSiteCur=!!(doc?.siteCursor&&((doc.siteCursor.default?.preset&&doc.siteCursor.default.preset!=='auto')||doc.siteCursor.default?.src||(doc.siteCursor.pointer?.preset&&doc.siteCursor.pointer.preset!=='auto')||doc.siteCursor.pointer?.src));
+ const curModeBtn=hasSiteCur&&typeof canvasCursorCycleLabel==='function'?ico('cycleCanvasCursor','mouse-pointer',canvasCursorCycleLabel()+'（点击切换，不影响导出）',canvasCursorPref==='site'?'on':''):'';
+ return `<div class="stageTop">${bench?label(partEdit?'原版画布':'样式设计','benchTitle'):B('pageList','file',(workShellAvailable()?'<span class="workShellPageLead" aria-hidden="true">页面</span>':'')+esc(pageScene())+I('chevron-down',13),'currentPage','切换页面')}${bench||separateBoards()?'':B('background','','<span class="pageDot" style="background:'+esc(pageBackground(pg()))+'"></span> 背景','bgBtn','页面背景与高度')}${selectionPath()}<div class="grow"></div>${bench?'':viewControl()}${curModeBtn}${ico('ruler','grid-3x3','标尺',rulers?'on':'')}${ico('out','minus','缩小')}${B('fit','','100%','zoom','适合首屏 Ctrl 0')}${ico('in','plus','放大')}${ico('focus',focusMode?'shrink':'maximize','专注模式 Tab')}</div><div class="well" id="well">${isoBar}<div id="board" class="${!bench||partEdit?'webPaper':''}${iso?' isGroupIsolated':''}"></div><div id="other" class="${bench?'':'webPaper'}" hidden></div><div id="viewNames"></div></div>${tools()}${tour?tourUI():''}<div id="coach"></div>`
 }
 
 const field=(k,v,t='',unit='',step=1,tip='',lineWidth='')=>`<label class="field${lineWidth?' lineWidth':''}"><span class="scrub" data-scrub="${k}" title="左右拖动调整 · Shift 加速">${t.startsWith('@')?I(t.slice(1),15):esc(t)}</span><input ${dev&&k==='pw'?'disabled':''} aria-label="${esc(lineWidth==='auto'?'行宽：自动，输入固定宽度可换行':lineWidth==='fit'?'自动行宽，输入数值转为固定行宽':lineWidth==='fixed'?'行宽，像素':(({x:'X',y:'Y',w:'宽度',h:'高度',size:'字号',lh:'行距',spacing:'字距',rotation:'旋转',opacity:'不透明度',r:'圆角',stroke:'描边宽度',dx:'水平偏移',dy:'垂直偏移',blur:'模糊'})[k]||k))}" data-val="${k}" value="${lineWidth==='auto'?'':round(v??0)}"${lineWidth?' data-line-width="'+lineWidth+'"':''}${lineWidth==='auto'?' placeholder="自动"':''} inputmode="decimal" data-step="${step}"${tip?' title="'+esc(tip)+'"':''}><em>${unit}</em></label>`;
@@ -409,9 +444,10 @@ function mixedInspector(nodes,kinds){
  const maskMember=nodes.find(o=>groupMaskLabTouches([o.id]));
  const unresolved=!structure&&!direct&&maskMember?div('hint','「'+esc(itemName(maskMember))+'」属于路径蒙版结构。原位建框不会拆开裁切组。'):'';
  const status=separateBoards()||scope!=='all'?'仅'+deviceNames[dev]:'所有屏幕';
+ const wrapBtn=writableAll&&!currentVirtualGroup()?B('wrapAutoLayout','layout-grid','用响应式布局框包裹','menuAction wrapAutoBtn','将所选对象装入支持横排/纵排/网格的响应式容器画框'):'';
  return '<div class="target railTaskTarget">'+I('layers',15)+'<strong>'+nodes.length+' 个对象</strong>'+railTaskScope(status)+
   ico('objMenu','ellipsis','选区操作')+'</div>'+plateInspector()+
-  group('选区构成','<p class="hint">'+esc(types)+'</p>'+structure+direct+unresolved,'','mixedSelectionInfo')+
+  group('选区构成','<p class="hint">'+esc(types)+'</p>'+wrapBtn+structure+direct+unresolved,'','mixedSelectionInfo')+
   (writableAll?group('共同属性',opacity+arrange):group('共同属性','<p class="hint">'+
    (locked?'「'+esc(itemName(locked))+'」当前不可编辑。':'部分对象在当前范围不能编辑。')+'需要全部可编辑才显示共同控件。</p>'))+
   group('操作',B('duplicate','copy',selectionDuplicateLabel('复制选区'))+B('delete','trash-2',selectionRemovalLabel())+figureSlotMultiControls());
@@ -425,8 +461,29 @@ function inspector(rail=false){
  if(outer)return tab+railClipTarget(outer,{outer:true})+nestedClipGroupPanel(outer);
  const owner=g&&nestedClipForPage()?.inner===g?nestedClipForPage().r:null;
  if(owner)return tab+railClipTarget(g,{parent:owner})+clipWorkspaceGroupProperties(g);
- if(g)return tab+'<div class="target">'+I('layers',15)+'<strong>'+esc(g.name)+'</strong>'+(compareClipReadOnlyGroup()?'':ico('objMenu','ellipsis','普通组操作'))+'</div>'+
-  (clipWorkspaceGroupProperties(g)||groupStructure.groupPanel(g)||group(g.members.length+' 个对象',div('groupInfo',virtualGroupCanMove(g)?'普通组只管理选区，实际图层顺序不变。':'有组成员在此画板不可整组移动；可选择单层或解组。')));
+ if(g){
+  const m=typeof groupMacroMetrics==='function'?groupMacroMetrics():null;
+  const macro=m?group('宏观变换与缩放',
+   div('segments groupModeTabs',[['resize','约束拉伸'],['scale','等比缩放']].map(([k,t])=>B('groupResizeMode:'+k,'',t,groupResizeMode===k?'on':'',k==='resize'?'拉伸宽高时保留圆角、高光与字号比例':'连同字号、圆角、描边与投影一起等比放大缩小')).join(''))+
+   pair(
+    `<label class="field"><span>W</span><input type="number" min="16" max="4000" value="${m.w}" data-group-macro="w" aria-label="整组宽度 px"><em>px</em></label>`,
+    `<label class="field"><span>H</span><input type="number" min="12" max="4000" value="${m.h}" data-group-macro="h" aria-label="整组高度 px"><em>px</em></label>`
+   )+
+   '<p class="hint">'+(groupResizeMode==='resize'?'拖动选框四角/四边可自由拉长拉宽，自动保持高光与圆角协调；按住 Alt 可临时等比缩放。':'拖动选框四角可连同字号、圆角、描边与阴影整体等比缩放。')+'</p>',
+   label(m.memberCount+' 层','count'))+
+   (m.shapeCount?group('统一圆角',
+    `<label class="field wideField"><span>外框圆角</span><input type="number" min="0" max="300" value="${m.outerR??0}" data-group-macro="r" aria-label="整组统一外框圆角 px"><em>px</em></label>`+
+    div('groupRadiusRow',B('groupRadius:dec','','-2','groupChipBtn','所有多层圆角同步减小')+B('groupRadius:inc','','+2','groupChipBtn','所有多层圆角同步增大')+B('groupRadius:pill','','胶囊','groupChipBtn','一键设为协调胶囊圆角')+B('groupRadius:sharp','','直角','groupChipBtn','一键归零圆角'))+
+    '<p class="hint">修改外框圆角时，内层高光与嵌套框会自动按边距同心缩放圆角。</p>'):''):'';
+  const groupActs=group('分组操作',
+   div('groupActRow',
+    (!g.structure&&!groupMaskLabOwnsGroup(g)?B('enterGroupIso','folder-open','进入组内','groupChipBtn','进入组内隔离编辑（或直接双击画布）'):'')+
+    B('renameGroup','pencil','重命名','groupChipBtn')+
+    B('ungroupRegular','layers','取消编组','groupChipBtn','解开此组（Ctrl+Shift+G）')
+   )+(g.parentGroup?B('ejectGroupParent','corner-up-left','移出外层组','menuAction'):''));
+  return tab+'<div class="target">'+I('layers',15)+'<strong>'+esc(g.name)+'</strong>'+(compareClipReadOnlyGroup()?'':ico('objMenu','ellipsis','普通组操作'))+'</div>'+
+   div('insBody',(clipWorkspaceGroupProperties(g)||groupStructure.groupPanel(g)||'')+macro+groupActs);
+ }
  const nested=nestedClipSelectionIntent();if(nested)return tab+nestedClipSelectionPanel(nested);
  if(!v)return tab+pageSetup();
  if(count>1){
@@ -434,7 +491,7 @@ function inspector(rail=false){
   for(const n of nodes)kinds.set(n.kind,(kinds.get(n.kind)||0)+1);
   if(nodes.length===count&&kinds.size>1)return tab+mixedInspector(nodes,kinds);
  }
- if(count>1)return tab+plateInspector()+group(count+' 个对象',batchSizePanel(rail)+(!rail&&phoneTypeSelection()?div('taskLine',B('phoneTypePreview','type','手机排版起点…','subaction')):'')+arrangeControls(count)+punchButton())+appearance(v)+group('操作',B('duplicate','copy',selectionDuplicateLabel('复制选区'))+B('delete','trash-2',selectionRemovalLabel())+figureSlotMultiControls(),(canMakeVirtualGroup()||mixedLayoutAttempt())?ico('objMenu','ellipsis','选区操作'):'');
+ if(count>1)return tab+plateInspector()+group(count+' 个对象',batchSizePanel(rail)+(!rail&&phoneTypeSelection()?div('taskLine',B('phoneTypePreview','type','手机排版起点…','subaction')):'')+arrangeControls(count)+B('wrapAutoLayout','layout-grid','用响应式布局框包裹','menuAction wrapAutoBtn','将所选对象装入支持横排/纵排/网格的响应式容器画框')+punchButton())+appearance(v)+group('操作',B('duplicate','copy',selectionDuplicateLabel('复制选区'))+B('delete','trash-2',selectionRemovalLabel())+figureSlotMultiControls(),(canMakeVirtualGroup()||mixedLayoutAttempt())?ico('objMenu','ellipsis','选区操作'):'');
  const text=v.kind==='text',st=doc.styles[v.style],hasLocal=Object.keys(v.variants?.[dev]||{}).length>0;
  const title=`<div class="target">${I(editableVectorIdentity(o)?'pen-tool':kindIcon[v.kind],15)}<strong>${esc(itemName(v))}</strong>${!master&&hasLocal&&!o.locked?deviceOrigin(o):''}${ico('objMenu','ellipsis','对象操作')}</div>`;
  if(compareClipReadOnlySource(o))return tab+'<div class="target">'+I(kindIcon[o.kind],15)+'<strong>'+esc(itemName(o))+'</strong></div>'+
@@ -452,40 +509,54 @@ function inspector(rail=false){
  const compact=!master&&!rail&&!bench&&!separateBoards()&&['text','rect','circle','image','frame'].includes(v.kind);
  const glyphWorkflow=textLayerWorkflow(v);
  const more=openDetail==='quick'&&!glyphWorkflow?div('inlineMore',inPlace(v)):'';
- const content=(bench&&v.kind==='text'?group(roleNames[o.role]||'文字框',pair(color('bg',v.bg||'#ffffff','文字框底色'),field('r',v.r,'圆角','px'))):'')+
- (text?group('文字',typeFields(v,false,rail&&glyphWorkflow?basicInkFields(v,true,true):''),B('special:type','','排版 '+I('sliders-horizontal',14),'subaction','字符与段落')+treeSideTitleControl(o),typeWork?'typeWorkplace':''):v.kind==='image'?pictureInspector(o,v):'')+
- (rail&&glyphWorkflow?textBoxProperties(v):compact?studioMaterials(v,true)+inkControls(v)+geoPanel:appearance(v)+more+(master||rail?'':geoPanel))+(rail?'':quickPanel(v,compact)+objectAccess(o));
+ const shell=workShellSubject()===o;
+ const shellReuse=shell?div('workShellReuse',
+  (master?'':group('链接与动效',motionUI(v,false,true)))+
+  reuseSection(o)+objectAccess(o)):'';
  const task=!rail&&!bench&&!master&&!preview&&!partEdit&&!separateBoards()&&!v.hidden&&['text','image','path'].includes(v.kind);
  if(task){
+  const childLay=typeof childLayoutPanel==='function'?childLayoutPanel(o,v):'';
   const raster=v.kind==='image'&&!punchedPath(o)&&!staticSvgImage.is(v.source)&&(/^(?:[a-z][a-z0-9_\-]*$|data:image\/(?:png|jpeg|gif|webp);base64,)/i.test(v.source||''));
   const inTask=text||raster;
   const editTextAction=B('editText','text-cursor','编辑文字','inlineEdit','编辑正文 · '+scopeText());
   const lineEdit=orderedLine?lineControl(o,v):'';
   const lineFields=orderedLine?(lineEdit?pair(widthField,lineEdit):widthField)+
    '<small class="orderedTextLineNote">'+(scope==='device'?orderedLine.max==null?'此页手机宽度还不能核验。':(orderedLine.fixed!=null?'当前 ':'随框 ')+round(v.w)+' px；固定宽上限 '+orderedLine.max+' px。':'设手机固定行宽用「仅手机」；共用文字框宽在桌面修改。')+'</small>':pair(widthField,lineControl(o,v));
-  const typography=group('文字',div('taskLine',editTextAction+B('special:type','','排版 '+I('sliders-horizontal',14),'subaction','字符与段落'))+typeFields(v,false,text?basicInkFields(v,true,true):'')+lineFields+treeSideTitleControl(o),'','typeWorkplace');
+  const textQuickFx=text&&!o.locked&&!bench&&!master&&!partEdit?div('studioQuickFx cols2 textInlineFx',[['textLinear','+ 文字渐变','给字形添加渐变填充'],['textShadow','+ 字形投影','给字形添加外投影']].map(([k,t,tip])=>B('quickFx:'+k,'',t,'studioQuickBtn',tip)).join('')):'';
+  const typography=group('文字',div('taskLine',editTextAction+B('special:type','','排版 '+I('sliders-horizontal',14),'subaction','字符与段落'))+typeFields(v,false,text?basicInkFields(v,true,true):'')+textQuickFx+lineFields+treeSideTitleControl(o),'','typeWorkplace');
   // The same photo source, crop gesture and editing controls as the standard inspector.
   const crop=punchedPath(o)&&compoundPicture(o)?holePanel(o):v.kind==='image'?pictureInspector(o,v,true,raster):'';
   const vector=v.kind==='path'?div('taskVector',appearance(v)+pathEditControl(v)+compoundPathControls(o)+more):'';
   const taskHead='<div class="taskTools" data-task-tools="'+v.kind+'">'+(text?typography:v.kind==='image'?crop:vector)+'</div>';
-  const open=taskGeometryOpen.has(v.kind),sizes=round(v.w)+' × '+round(v.h);
-  const collapse=B('toggleTaskGeometry',open?'chevron-down':'chevron-right','尺寸与旋转 <small>'+sizes+'</small>','taskGeoToggle','尺寸与旋转','aria-expanded="'+open+'"');
+  const open=shell||taskGeometryOpen.has(v.kind),sizes=round(v.w)+' × '+round(v.h);
+  const collapse=shell?'':B('toggleTaskGeometry',open?'chevron-down':'chevron-right','尺寸与旋转 <small>'+sizes+'</small>','taskGeoToggle','尺寸与旋转','aria-expanded="'+open+'"');
   const sizeFields=text?pair(field('h',v.h,'H'),field('rotation',v.rotation,'@rotate-cw','°')):
    v.kind==='image'?pair(widthField,field('h',v.h,'H'))+field('rotation',v.rotation,'@rotate-cw','°'):dimensions;
-  const taskGeo=div('taskGeometry transformBlock',position+collapse+(open?group('',sizeFields,ratio):''));
+  const taskGeo=div('taskGeometry transformBlock',position+collapse+(open?group(shell?'尺寸与旋转':'',sizeFields,ratio):''));
   const ink=div('taskAppearance',v.kind==='path'?studioMaterials(v,false,true):(glyphWorkflow?textBoxProperties(v):inkControls(v,false,true,inTask))+studioMaterials(v,true,true));
-  const shell=workShellSubject()===o;
-
-  // One inspector for eligible native text. Protected repair/parts retain
-  // their existing route through Quick Panel.
-  const interactionInObject=shell&&workShellQuickPageLink(o,v)&&tapEditing(o);
-  const rest=quickPanel(v,true,v.kind==='path',interactionInObject)+objectAccess(o);
+  const rest=shell?shellReuse:quickPanel(v,true,v.kind==='path',false)+objectAccess(o);
   return title+(shell?div('workShellScope',esc(appearanceEditScope(o))):'')+
-   div('insBody taskInspector',ordinaryHead+plateRoutePanel(o)+taskHead+(interactionInObject?workShellInteraction(v,o):'')+ink+taskGeo+(shell?div('workShellReuse',rest):rest))
+   div('insBody taskInspector',ordinaryHead+plateRoutePanel(o)+childLay+taskHead+ink+taskGeo+rest)
  }
+ if(shell){
+  const quickFx=!o.locked&&['frame','rect','circle'].includes(v.kind)?div('studioQuickFx',[['linear','+ 渐变','添加线性渐变'],['radial','+ 径向','添加径向渐变'],['shadow','+ 投影','添加外投影'],['backdrop','+ 毛玻璃','添加背景模糊（透光毛玻璃）']].map(([k,t,tip])=>B('quickFx:'+k,'',t,'studioQuickBtn',tip)).join('')):'';
+  const childLay=typeof childLayoutPanel==='function'?childLayoutPanel(o,v):'';
+  const objPane=div('workShellObjectPane',
+   (v.kind==='frame'?frameArrangement(v):childLay)+
+   (v.kind==='embed'?embedInspectorUI(o,v):'')+
+   quickFx+
+   (v.kind==='embed'?appearance(v):inkControls(v))+
+   treeLinkReturnMarkup(one())+
+   geoPanel);
+  return title+div('workShellScope',esc(appearanceEditScope(o)))+
+   div('insBody modularInspector',ordinaryHead+plateRoutePanel(o)+objPane+shellReuse);
+ }
+ const content=(bench&&v.kind==='text'?group(roleNames[o.role]||'文字框',pair(color('bg',v.bg||'#ffffff','文字框底色'),field('r',v.r,'圆角','px'))):'')+
+ (text?group('文字',typeFields(v,false,rail&&glyphWorkflow?basicInkFields(v,true,true):''),B('special:type','','排版 '+I('sliders-horizontal',14),'subaction','字符与段落')+treeSideTitleControl(o),typeWork?'typeWorkplace':''):v.kind==='image'?pictureInspector(o,v):v.kind==='embed'?embedInspectorUI(o,v):'')+
+ (rail&&glyphWorkflow?textBoxProperties(v):compact?studioMaterials(v,true)+inkControls(v)+geoPanel:appearance(v)+more+(master||rail?'':geoPanel))+(rail?'':quickPanel(v,compact)+objectAccess(o));
  if(!rail)return (master?tab:'')+title+div('insBody',ordinaryHead+content);
  const geometry=div('railTransformDock',div('railPosition transformBlock',position)+'<details class="railTransform"><summary>变换 '+I('chevron-down',14)+'</summary>'+group('',dimensions,ratio,'transformBlock')+'</details>');
- return div('pro railAppearance',div('railAppearanceHead',B('closePro','arrow-left','返回属性','studioBack')+title+ordinaryHead)+div('proBody',geometry+fxEditor(v,true)+content+B('closePro','arrow-left','返回属性','back')))
+ return div('pro railAppearance',div('railAppearanceHead',B('closePro','arrow-left','返回属性','studioBack')+title+ordinaryHead)+div('proBody',geometry+fxEditor(v,true)+content))
 }
 function masterIntro(o){
  const names={size:'字号',color:'颜色',weight:'字重',lh:'行距',opacity:'不透明度',font:'字体',spacing:'字距',align:'对齐',bg:'底色',shadow:'投影'};
@@ -511,7 +582,7 @@ function appearanceSubject(o,v){
 function professional(){
  let o=one();if(!o||sel.length!==1||!special||o.locked)return '';
  let v=inspected(o),ty=special==='type'&&v.kind==='text';
- return dockHeader(ty)+`${fold?'':(ty?"":appearanceSubject(o,v))+div('proBody',(ty?div('target',I(kindIcon[v.kind],15)+label(itemName(v))):'')+(master?masterIntro(o):'')+(ty?group('字符',typeFields(v,true))+(textLayerWorkflow(v)?group('文字颜色',basicInkFields(v)):appearance(v))+(master?'':group('正文 · '+scopeText(),`<textarea id="copy" rows="3" spellcheck="false">${esc(drafts.get(o.id)??v.text)}</textarea><div class="copyActions">${B('discardCopy','','取消')}${B('applyCopy','','应用正文','outline')}</div>`)):fxEditor(v))+(!floating?B('closePro','arrow-left','返回属性','back'):'') )}`
+ return dockHeader(ty)+`${fold?'':(ty?"":appearanceSubject(o,v))+div('proBody',(ty?div('target',I(kindIcon[v.kind],15)+label(itemName(v))):'')+(master?masterIntro(o):'')+(ty?group('字符',typeFields(v,true))+(textLayerWorkflow(v)?group('文字颜色',basicInkFields(v)):appearance(v))+(master?'':group('正文 · '+scopeText(),`<textarea id="copy" rows="3" spellcheck="false">${esc(drafts.get(o.id)??v.text)}</textarea><div class="copyActions">${B('discardCopy','','取消')}${B('applyCopy','','应用正文','outline')}</div>`)):fxEditor(v)) )}`
 }
 const noCanvasItems=()=>!sceneItems().some(o=>onStaticBoard(o));
 function firstCanvasIntent(){
@@ -621,7 +692,7 @@ function render(lessonFocus=''){
  if(railAppearanceShown&&oldRail===railAppearanceShown&&oldGeometry)$('.railAppearance .railTransform').open=true;
  for(let [q,y] of [['.studioStack',stackY],['.layerRows',leftY],['.insBody',lastObject!==selectionKey||!!priorRight?.classList.contains('railOrderedSetup')!==!!$('.railOrderedSetup')?0:rightY],['.proBody',lastObject!==selectionKey||oldRail!==railAppearanceShown?0:proY]])if($(q))$(q).scrollTop=y;
  if(trial)columnTrialInert();
- settleSelection();paintOrigins();syncCrossDeviceTextMarks();
+ settleSelection();paintOrigins();syncCrossDeviceTextMarks();if(typeof syncCanvasCursorStyle==='function')syncCanvasCursorStyle();
 }
 function setupCrop(){
  const src=$('.cropSource'),pic=src?.querySelector('img');
@@ -732,7 +803,7 @@ function coach(){
 }
 let guidePos=null,visitorOrigin=null,visitorView=null;
 const authorScrollPanels=['.layerRows','.insBody','.proBody','.studioStack'];
-function clearVisitor(){if(platePending)platePending.running=false;preview=false;visitorOrigin=visitorView=null}
+function clearVisitor(){if(typeof stopPreviewMotion==='function')stopPreviewMotion();if(platePending)platePending.running=false;preview=false;visitorOrigin=visitorView=null}
 function rememberVisitOrigin(){
  visitorOrigin={owner:doc,pageId:pg().id,dev,sel:sel.slice(),scope,pan:pan.slice(),zoom,master,special,section,duo:duo.slice(),
   nestedGroup:currentNestedClipGroup()?.id,sideScroll:authorScrollPanels.map(q=>$(q)?.scrollTop??null),geometry:$('.railAppearance .railTransform')?.open||false};
@@ -823,17 +894,20 @@ function drawPreview(){
   flow=responsiveTreeOnPage(p),native=fixedPixels||!!platePhoneState(p,d,w)||!!(d===2&&w>=320&&orderedUnitsOnPage(p))||v1DesignPixelPreview(doc,p,d,w),projectedH=heightFor(p,d,w),title=d===2?treeSideTitleActive(p):null,docH=mixedPage?mixedTrialPageHeight(mixed,d,w):native?projectedH:linkedReading&&d===2?Math.max(ref,projectedH*w/width(d),treeSideTargetHeight(linkedReading,w)):title?Math.max(ref,projectedH*w/width(d),title.y*w/doc.width+(title.lh??title.size*1.2)*Math.ceil(title.text.length/Math.max(1,Math.floor((w-Math.min(24,w*.16))/title.size)))+24):flow?Math.max(projectedH,projectedH*w/width(d)):projectedH*w/width(d),h=Math.max(docH,ref),z=Math.min(1,(innerWidth-32)/w,(innerHeight-84)/ref);
  const html=mixedPage?mixedTrialMarkup(mixed,d,w,true):flow?responsiveTreeVisitorArt(p,flow,d,w,visitWidth!==null):linkedReading?treeSideTargetRowsMarkup(p,linkedReading,d,w):pageArt(p,d,false,!actionTrial&&lessonActive(5)&&p.id===lesson.current.page?lesson.current.button:'',true,w,actionTrial);
  const crossed=p.id!==visitorOrigin?.pageId;
- const back=B('exitPreview','arrow-left',actionTrial?'返回交互设置':mixed?'返回试排':'返回编辑');
+ const back=B('exitPreview','x',actionTrial?'返回交互设置':mixed?'返回试排':'退出预览','previewExitBtn','退出预览并返回编辑（Esc / P）');
  const edit=canEditVisitedPhone(c)?B('editVisitorDevice','','编辑手机排版','outline',p.name+' · 仅调整手机排版，正文各屏共用'):
   !mixed&&crossed?B('editVisitedPage','','编辑此页','outline','编辑此页：'+p.name):'';
  const routeTrial=platePreviewState()?.running&&platePreviewState()?.route,routeHeld=d===2&&!routeTrial&&unresolvedPlateRoute(doc,p);
  const actions=actionTrial?'<small>两种画面 · '+esc(deviceNames[d])+' '+w+' px · 草稿未应用</small>':null;
  const routeState=routeTrial?'<small>链接试排 · 未修改工程</small>':routeHeld?'<small role="status">保留已确认图版 · 新链接待纳入</small>':'';
  const paint=esc(pageBackground(p,asset,d,w)),pin=pinnedPaper(pageSurface(p));
+ document.title=(p.title||(p.name+' · '+(doc.siteTitle||doc.name)))+' · 预览';
  const backdrop=pin?'<div class="previewPaperPin" aria-hidden="true"><i style="width:'+w+'px;height:'+ref+'px;background:'+paint+';transform:scale('+z+')"></i></div>':'';
- app.innerHTML=`<div class="previewShell"><header>${edit?div('previewExit',back+edit):back}${actionTrial?'':'<div class="segments">'+devices.slice(0,mixed||separateBoards()?3:4).map((n,i)=>ico('dev:'+i,n,deviceNames[i],d===i?'on':'')).join('')+'</div>'}<div class="previewExit">${actions??(mixed?'<small>试排访客 · 工程未修改</small>':B('visitorWidth','',w+' × '+ref+I('chevron-down',13),'viewportSize','检查访客宽度'))}${visitWidth!==null?'<small>'+deviceNames[d]+'版式</small>':''}${routeState}${mixed||actionTrial?'':platePreviewState()?.running?B('plateSave','file-plus',routeTrial?'在副本中确认手机链接':'在副本中启用手机图版','primary'):B('export','arrow-up-right','导出','primary')}</div></header><div class="previewArea"><div class="previewFrame" style="width:${w*z}px;height:${ref*z}px"><div class="previewSheet${pin?' hasViewportPaper':''}" style="width:${w*z}px;height:${h*z}px;background:${esc(pageSurface(p).color)}">${backdrop}<div class="previewSite" style="width:${w}px;height:${docH}px;background:${pin?'none':paint};transform:scale(${z});${visitWidth!==null?'container-type:inline-size;':''}">${visitWidth!==null&&!flow&&!native&&!mixedPage?responsiveUnits(html,d,'cqw'):html}</div></div></div></div>${linkedReading&&d===2?'<style>'+treeSideTargetFlowCSS('.previewSite',linkedReading,w)+'</style>':title?'<style>.previewSite > .object.text{'+treeSideTitleNarrowStyle(title)+'}</style>':''}${tour?tourUI():''}</div>`;
+ const curCSS=typeof siteCursorCSS==='function'?siteCursorCSS(doc,null,'.previewSite'):'';
+ const leftInfo='<div class="previewExit previewLeft"><span class="previewPageTitle">'+I('eye',14)+'<span>'+esc(p.name)+'</span></span>'+edit+'</div>';
+ app.innerHTML=`<div class="previewShell"><header>${leftInfo}${actionTrial?'':'<div class="segments">'+devices.slice(0,mixed||separateBoards()?3:4).map((n,i)=>ico('dev:'+i,n,deviceNames[i],d===i?'on':'')).join('')+'</div>'}<div class="previewExit">${actions??(mixed?'<small>试排访客 · 工程未修改</small>':B('visitorWidth','',w+' × '+ref+I('chevron-down',13),'viewportSize','检查访客宽度'))}${visitWidth!==null?'<small>'+deviceNames[d]+'版式</small>':''}${routeState}${back}${mixed||actionTrial?'':platePreviewState()?.running?B('plateSave','file-plus',routeTrial?'在副本中确认手机链接':'在副本中启用手机图版','primary'):B('export','arrow-up-right','导出','primary')}</div></header><div class="previewArea"><div class="previewFrame" style="width:${w*z}px;height:${ref*z}px"><div class="previewSheet${pin?' hasViewportPaper':''}" style="width:${w*z}px;height:${h*z}px;background:${esc(pageSurface(p).color)}">${backdrop}<div class="previewSite" style="width:${w}px;height:${docH}px;background:${pin?'none':paint};transform:scale(${z});${visitWidth!==null?'container-type:inline-size;':''}">${visitWidth!==null&&!flow&&!native&&!mixedPage?responsiveUnits(html,d,'cqw'):html}</div></div></div></div>${curCSS?'<style>'+curCSS+'</style>':''}${linkedReading&&d===2?'<style>'+treeSideTargetFlowCSS('.previewSite',linkedReading,w)+'</style>':title?'<style>.previewSite > .object.text{'+treeSideTitleNarrowStyle(title)+'}</style>':''}${tour?tourUI():''}</div>`;
  ['.previewFrame','.previewArea'].forEach((q,i)=>{const el=$(q),pos=view.scroll[i];if(!el)return;if(pos){el.scrollLeft=pos[0];el.scrollTop=pos[1]}el.addEventListener('scroll',()=>{if(el.isConnected&&visitorContext()?.view===view)view.scroll[i]=[el.scrollLeft,el.scrollTop]},{passive:true})});
- previewTapPlayer();workspaceReady();lessonRefresh()
+ previewTapPlayer();if(typeof startPreviewMotion==='function')startPreviewMotion();workspaceReady();lessonRefresh()
 }
 
 // A camera belongs to a particular device on a particular page. Picking a side

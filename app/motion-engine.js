@@ -1,0 +1,397 @@
+'use strict';
+// Modern Motion Engine for Webcraft powered by vendored MIT open-source libraries:
+// - Anime.js v3.2.2 (juliangarnier/anime, MIT) for Scroll Reveal, Spring Physics, Stagger & Ambient Loops
+// - Rellax.js (dixonandmoe/rellax, MIT) for 60fps Scroll Parallax
+// Zero external CDN dependencies; works identically in Editor canvas replay, Visitor Preview, and Offline ZIP Export.
+
+const ANIM_REVEALS = [
+ { key: '', name: '无入场' },
+ { key: 'fadeUp', name: '淡入上浮' },
+ { key: 'blurUp', name: '柔焦浮现' },
+ { key: 'scalePop', name: '微缩弹入' },
+ { key: 'slideLeft', name: '左侧滑入' },
+ { key: 'slideRight', name: '右侧滑入' },
+ { key: 'clipUp', name: '遮罩揭开' }
+];
+const ANIM_EASES = [
+ ['easeOutExpo', '电影感 Expo'],
+ ['easeOutCubic', '丝滑减速'],
+ ['spring', '物理弹簧']
+];
+const ANIM_LOOPS = [
+ { key: '', name: '无循环' },
+ { key: 'float', name: '轻柔悬浮' },
+ { key: 'pulse', name: '呼吸微光' },
+ { key: 'drift', name: '缓慢漂移' },
+ { key: 'sway', name: '微幅摇曳' },
+ { key: 'spin', name: '缓慢自转' }
+];
+const ANIM_PARALLAX_PRESETS = [
+ [0, '关闭'],
+ [-1.5, '慢 -1.5'],
+ [1.5, '浮 +1.5'],
+ [-3, '强 -3']
+];
+
+const vendorMotionCode = { anime: '', rellax: '' };
+if (typeof fetch === 'function') {
+ fetch('assets/anime.min.js').then(r => r.ok ? r.text() : '').then(t => { if (t) vendorMotionCode.anime = t; }).catch(() => {});
+ fetch('assets/rellax.min.js').then(r => r.ok ? r.text() : '').then(t => { if (t) vendorMotionCode.rellax = t; }).catch(() => {});
+}
+
+function validAnim(a) {
+ if (a == null) return true;
+ if (typeof a !== 'object' || Array.isArray(a)) return false;
+ const okR = a.reveal == null || ['', 'fadeUp', 'blurUp', 'scalePop', 'slideLeft', 'slideRight', 'clipUp'].includes(a.reveal);
+ const okT = a.trigger == null || ['scroll', 'load'].includes(a.trigger);
+ const okE = a.ease == null || ['easeOutExpo', 'easeOutCubic', 'spring'].includes(a.ease);
+ const okMs = a.ms == null || (typeof a.ms === 'number' && Number.isFinite(a.ms) && a.ms >= 150 && a.ms <= 3000);
+ const okD = a.delay == null || (typeof a.delay === 'number' && Number.isFinite(a.delay) && a.delay >= 0 && a.delay <= 2000);
+ const okL = a.loop == null || ['', 'float', 'pulse', 'drift', 'sway', 'spin'].includes(a.loop);
+ const okLS = a.loopSec == null || (typeof a.loopSec === 'number' && Number.isFinite(a.loopSec) && a.loopSec >= 1.5 && a.loopSec <= 24);
+ const okP = a.parallax == null || (typeof a.parallax === 'number' && Number.isFinite(a.parallax) && a.parallax >= -6 && a.parallax <= 6);
+ return okR && okT && okE && okMs && okD && okL && okLS && okP;
+}
+
+function hasActiveAnim(v) {
+ const a = v?.anim;
+ return !!(a && (a.reveal || a.loop || (Number.isFinite(a.parallax) && Math.abs(a.parallax) >= 0.1)));
+}
+
+function animAttrs(v, live = false) {
+ if (live || !hasActiveAnim(v)) return '';
+ const a = v.anim;
+ let out = '';
+ if (a.reveal) {
+  out += ' data-wc-reveal="' + esc(a.reveal) + '"';
+  if (a.trigger === 'load') out += ' data-wc-trigger="load"';
+  if (Number.isFinite(a.ms)) out += ' data-wc-ms="' + Math.round(a.ms) + '"';
+  if (Number.isFinite(a.delay) && a.delay > 0) out += ' data-wc-delay="' + Math.round(a.delay) + '"';
+  if (a.ease) out += ' data-wc-ease="' + esc(a.ease) + '"';
+ }
+ if (a.loop) {
+  out += ' data-wc-loop="' + esc(a.loop) + '"';
+  if (Number.isFinite(a.loopSec)) out += ' data-wc-loop-sec="' + a.loopSec + '"';
+ }
+ if (Number.isFinite(a.parallax) && Math.abs(a.parallax) >= 0.1) {
+  out += ' data-wc-parallax="' + a.parallax + '" data-rellax-speed="' + a.parallax + '"';
+ }
+ return out;
+}
+
+function animClass(v, live = false) {
+ if (live || !hasActiveAnim(v)) return '';
+ const a = v.anim, cls = [];
+ if (a.reveal) cls.push('wc-anim-reveal');
+ if (a.loop) cls.push('wc-anim-loop');
+ if (Number.isFinite(a.parallax) && Math.abs(a.parallax) >= 0.1) cls.push('wc-rellax');
+ return cls.join(' ');
+}
+
+const modernMotionCSS =
+ '@keyframes wc-kf-float{0%,100%{translate:0 0}50%{translate:0 -10px}}' +
+ '@keyframes wc-kf-pulse{0%,100%{opacity:1;scale:1}50%{opacity:.72;scale:1.03}}' +
+ '@keyframes wc-kf-drift{0%,100%{translate:0 0}50%{translate:8px -6px}}' +
+ '@keyframes wc-kf-sway{0%,100%{rotate:-2deg}50%{rotate:2deg}}' +
+ '@keyframes wc-kf-spin{from{rotate:0deg}to{rotate:360deg}}' +
+ '@media(prefers-reduced-motion:reduce){.wc-anim-reveal,.wc-anim-loop,.wc-rellax{animation:none!important;transition:none!important;opacity:1!important;filter:none!important;clip-path:none!important;translate:0 0!important}}';
+
+document.head.insertAdjacentHTML('beforeend', '<style>' + modernMotionCSS + '</style>');
+
+// Unified Anime.js + Rellax.js runtime (used in BOTH Visitor Preview AND standalone Offline Export!)
+function mountModernMotion(root, scrollContainer) {
+ if (typeof window === 'undefined') return null;
+ if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+ const cleanups = [];
+ const useAnime = typeof window.anime === 'function';
+
+ const easeOf = name => name === 'spring' ? 'spring(1, 80, 12, 0)' : (name === 'easeOutCubic' ? 'easeOutCubic' : 'easeOutExpo');
+
+ const runReveal = (el) => {
+  if (el.dataset.wcRevealed === '1') return;
+  el.dataset.wcRevealed = '1';
+  const kind = el.dataset.wcReveal;
+  const ms = Math.max(150, Number(el.dataset.wcMs) || 680);
+  const delay = Math.max(0, Number(el.dataset.wcDelay) || 0);
+  const ease = easeOf(el.dataset.wcEase || 'easeOutExpo');
+  if (useAnime) {
+   const cfg = { targets: el, duration: ms, delay, easing: ease, complete: () => { el.style.willChange = ''; } };
+   el.style.willChange = 'transform, opacity, filter';
+   if (kind === 'fadeUp') Object.assign(cfg, { opacity: [0, 1], translateY: [28, 0] });
+   else if (kind === 'blurUp') Object.assign(cfg, { opacity: [0, 1], translateY: [20, 0], filter: ['blur(10px)', 'blur(0px)'] });
+   else if (kind === 'scalePop') Object.assign(cfg, { opacity: [0, 1], scale: [0.9, 1], translateY: [14, 0] });
+   else if (kind === 'slideLeft') Object.assign(cfg, { opacity: [0, 1], translateX: [-36, 0] });
+   else if (kind === 'slideRight') Object.assign(cfg, { opacity: [0, 1], translateX: [36, 0] });
+   else if (kind === 'clipUp') Object.assign(cfg, { opacity: [0.01, 1], clipPath: ['inset(100% 0% 0% 0%)', 'inset(0% 0% 0% 0%)'], translateY: [18, 0] });
+   const inst = window.anime(cfg);
+   cleanups.push(() => { try { inst.pause(); } catch {} });
+  } else {
+   el.style.transition = 'opacity ' + ms + 'ms cubic-bezier(.16,1,.3,1) ' + delay + 'ms, transform ' + ms + 'ms cubic-bezier(.16,1,.3,1) ' + delay + 'ms';
+   el.style.opacity = '1';
+   el.style.transform = 'none';
+  }
+ };
+
+ const reveals = [...root.querySelectorAll('[data-wc-reveal]')];
+ if (reveals.length) {
+  const scrollEls = [];
+  for (const el of reveals) {
+   el.style.opacity = '0';
+   if (el.dataset.wcTrigger === 'load') runReveal(el);
+   else scrollEls.push(el);
+  }
+  if (scrollEls.length && typeof IntersectionObserver === 'function') {
+   const io = new IntersectionObserver((entries) => {
+    for (const ent of entries) {
+     if (ent.isIntersecting) {
+      runReveal(ent.target);
+      io.unobserve(ent.target);
+     }
+    }
+   }, { root: scrollContainer || null, threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+   for (const el of scrollEls) io.observe(el);
+   cleanups.push(() => io.disconnect());
+   // Immediately reveal items already visible inside initial fold
+   const safety = setTimeout(() => {
+    const viewRect = scrollContainer ? scrollContainer.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
+    for (const el of scrollEls) {
+     if (el.dataset.wcRevealed === '1') continue;
+     const r = el.getBoundingClientRect();
+     if (r.top < viewRect.bottom + 20 && r.bottom > viewRect.top - 20) runReveal(el);
+    }
+   }, 80);
+   cleanups.push(() => clearTimeout(safety));
+  } else {
+   for (const el of scrollEls) runReveal(el);
+  }
+ }
+
+ const loops = [...root.querySelectorAll('[data-wc-loop]')];
+ for (const el of loops) {
+  const kind = el.dataset.wcLoop;
+  const sec = Math.max(1.5, Number(el.dataset.wcLoopSec) || 5);
+  const kfMap = { float: 'wc-kf-float', pulse: 'wc-kf-pulse', drift: 'wc-kf-drift', sway: 'wc-kf-sway', spin: 'wc-kf-spin' };
+  const kf = kfMap[kind];
+  if (kf) {
+   el.style.animation = kf + ' ' + sec + 's ' + (kind === 'spin' ? 'linear' : 'ease-in-out') + ' infinite';
+   cleanups.push(() => { el.style.animation = ''; });
+  }
+ }
+
+ // Scroll Parallax via vendored MIT Rellax.js (or clean scroll rAF inside scaled preview wrapper)
+ const parallaxEls = [...root.querySelectorAll('[data-wc-parallax]')];
+ if (parallaxEls.length) {
+  if (!scrollContainer && typeof window.Rellax === 'function') {
+   try {
+    const rx = new window.Rellax('.wc-rellax', { center: true });
+    cleanups.push(() => { try { rx.destroy(); } catch {} });
+   } catch {}
+  } else if (scrollContainer) {
+   let rafId = 0;
+   const update = () => {
+    rafId = 0;
+    const st = scrollContainer.scrollTop;
+    for (const el of parallaxEls) {
+     const sp = Number(el.dataset.wcParallax) || 0;
+     el.style.translate = '0 ' + Math.round(st * sp * 0.08) + 'px';
+    }
+   };
+   const onScroll = () => { if (!rafId) rafId = requestAnimationFrame(update); };
+   scrollContainer.addEventListener('scroll', onScroll, { passive: true });
+   cleanups.push(() => { scrollContainer.removeEventListener('scroll', onScroll); if (rafId) cancelAnimationFrame(rafId); });
+  }
+ }
+
+ return () => { for (const fn of cleanups) try { fn(); } catch {} };
+}
+
+let activePreviewMotionStop = null;
+function stopPreviewMotion() {
+ if (activePreviewMotionStop) { activePreviewMotionStop(); activePreviewMotionStop = null; }
+}
+function startPreviewMotion() {
+ stopPreviewMotion();
+ const site = $('.previewSite'), frame = $('.previewFrame');
+ if (site) activePreviewMotionStop = mountModernMotion(site, frame || null);
+}
+
+// Replay reveal or loop motion right inside the editor canvas using Anime.js!
+function replayEditorAnim(o = one()) {
+ if (!o || !hasActiveAnim(resolved(o))) return;
+ const el = $('#board [data-obj="' + CSS.escape(o.id) + '"]');
+ if (!el) return;
+ const a = resolved(o).anim;
+ if (a.reveal && typeof window.anime === 'function') {
+  window.anime.remove(el);
+  const ms = Math.max(150, Number(a.ms) || 680);
+  const ease = a.ease === 'spring' ? 'spring(1, 80, 12, 0)' : (a.ease === 'easeOutCubic' ? 'easeOutCubic' : 'easeOutExpo');
+  const cfg = { targets: el, duration: ms, easing: ease, complete: () => { el.style.opacity = ''; el.style.filter = ''; el.style.clipPath = ''; el.style.transform = ''; } };
+  if (a.reveal === 'fadeUp') Object.assign(cfg, { opacity: [0, 1], translateY: [28, 0] });
+  else if (a.reveal === 'blurUp') Object.assign(cfg, { opacity: [0, 1], translateY: [20, 0], filter: ['blur(10px)', 'blur(0px)'] });
+  else if (a.reveal === 'scalePop') Object.assign(cfg, { opacity: [0, 1], scale: [0.9, 1], translateY: [14, 0] });
+  else if (a.reveal === 'slideLeft') Object.assign(cfg, { opacity: [0, 1], translateX: [-36, 0] });
+  else if (a.reveal === 'slideRight') Object.assign(cfg, { opacity: [0, 1], translateX: [36, 0] });
+  else if (a.reveal === 'clipUp') Object.assign(cfg, { opacity: [0.01, 1], clipPath: ['inset(100% 0% 0% 0%)', 'inset(0% 0% 0% 0%)'], translateY: [18, 0] });
+  window.anime(cfg);
+  notice('正在画布试播「' + (ANIM_REVEALS.find(x => x.key === a.reveal)?.name || '入场动效') + '」');
+ } else if (a.loop) {
+  const kf = { float: 'wc-kf-float', pulse: 'wc-kf-pulse', drift: 'wc-kf-drift', sway: 'wc-kf-sway', spin: 'wc-kf-spin' }[a.loop];
+  if (kf) {
+   el.style.animation = kf + ' ' + Math.min(2.2, Number(a.loopSec) || 2) + 's ease-in-out 1';
+   setTimeout(() => { if (el.isConnected) el.style.animation = ''; }, 2400);
+   notice('正在画布试播「' + (ANIM_LOOPS.find(x => x.key === a.loop)?.name || '环境动效') + '」');
+  }
+ }
+}
+
+function modernMotionUI(v, source) {
+ if (!source || source.locked || bench || master || partEdit || preview) return '';
+ const a = v.anim && validAnim(v.anim) ? v.anim : {};
+ const rev = a.reveal || '', loop = a.loop || '', par = Number.isFinite(a.parallax) ? a.parallax : 0;
+ const trig = a.trigger || 'scroll', ease = a.ease || 'easeOutExpo';
+ const ms = Number.isFinite(a.ms) ? Math.round(a.ms) : 680;
+ const delay = Number.isFinite(a.delay) ? Math.round(a.delay) : 0;
+ const loopSec = Number.isFinite(a.loopSec) ? a.loopSec : 5;
+
+ const revChips = div('animChipGrid', ANIM_REVEALS.map(r =>
+  B('animReveal:' + r.key, '', r.name, 'animChip' + (rev === r.key ? ' on' : ''), '入场动效：' + r.name)
+ ).join(''));
+ const revDetail = rev ? (
+  div('segments animTrigSeg', [['scroll', '滚入视口触发'], ['load', '页面加载播放']].map(([k, t]) =>
+   B('animTrigger:' + k, '', t, trig === k ? 'on' : '')
+  ).join('')) +
+  pair(
+   `<label class="field wideField"><span>时长</span><input type="number" min="150" max="3000" step="50" value="${ms}" data-anim-num="ms" aria-label="入场时长 ms"><em>ms</em></label>`,
+   `<label class="field wideField"><span>延迟</span><input type="number" min="0" max="2000" step="40" value="${delay}" data-anim-num="delay" aria-label="交错延迟 ms"><em>ms</em></label>`
+  ) +
+  `<label class="pick animEasePick"><select data-anim-sel="ease" aria-label="缓动曲线">${ANIM_EASES.map(([k, t]) => `<option value="${k}"${ease === k ? ' selected' : ''}>${t}</option>`).join('')}</select>${I('chevron-down', 13)}</label>`
+ ) : '';
+
+ const loopChips = div('animChipGrid', ANIM_LOOPS.map(l =>
+  B('animLoop:' + l.key, '', l.name, 'animChip' + (loop === l.key ? ' on' : ''), '持续微动效：' + l.name)
+ ).join(''));
+ const loopDetail = loop ? `<label class="field wideField animLoopSec"><span>周期</span><input type="number" min="1.5" max="24" step="0.5" value="${loopSec}" data-anim-num="loopSec" aria-label="循环周期 秒"><em>s</em></label>` : '';
+
+ const parRow = div('segments animParSeg', ANIM_PARALLAX_PRESETS.map(([val, lbl]) =>
+  B('animParallax:' + val, '', lbl, Math.abs(par - val) < 0.05 ? 'on' : '', 'Rellax 滚动视差速率 ' + val)
+ ).join(''));
+
+ const replayBtn = (rev || loop) ? B('animReplay', 'play', '试播', 'quiet animReplayBtn', '在画布实时重播当前动效') : '';
+ const clearBtn = (rev || loop || Math.abs(par) >= 0.1) ? B('animClear', '', '清空', 'quiet') : '';
+
+ return div('animCard',
+  '<div class="hfxHead"><strong>入场 · 循环 · 视差动效</strong><div class="animHeadActs">' + replayBtn + clearBtn + '</div></div>' +
+  '<div class="animSub">入场 / 滚动显现（Anime.js）</div>' + revChips + revDetail +
+  '<div class="animSub">持续环境微动效</div>' + loopChips + loopDetail +
+  '<div class="animSub">滚动视差景深（Rellax.js）</div>' + parRow
+ );
+}
+
+function updateLayerAnim(o, patch) {
+ if (!o || o.locked) return;
+ change(() => {
+  const next = { ...(o.anim || {}), ...patch };
+  if (!next.reveal) { delete next.reveal; delete next.trigger; delete next.ms; delete next.delay; delete next.ease; }
+  if (!next.loop) { delete next.loop; delete next.loopSec; }
+  if (!Number.isFinite(next.parallax) || Math.abs(next.parallax) < 0.1) delete next.parallax;
+  if (!Object.keys(next).length) delete o.anim;
+  else o.anim = next;
+  if (o.variants) for (const q of Object.values(o.variants)) if (q && Object.hasOwn(q, 'anim')) delete q.anim;
+ });
+}
+
+function modernMotionCommand(a, k) {
+ if (!doc || !['animReveal', 'animTrigger', 'animLoop', 'animParallax', 'animReplay', 'animClear'].includes(a)) return false;
+ const o = one();
+ if (!o || o.locked) return true;
+ if (a === 'animReveal') {
+  updateLayerAnim(o, { reveal: k || '', ...(k && !o.anim?.ms ? { ms: 680, ease: 'easeOutExpo', trigger: 'scroll' } : {}) });
+  if (k) { replayEditorAnim(o); if (typeof lessonAck === 'function') lessonAck('modernMotion', { id: o.id, kind: k }); }
+  return true;
+ }
+ if (a === 'animTrigger') { updateLayerAnim(o, { trigger: k === 'load' ? 'load' : 'scroll' }); return true; }
+ if (a === 'animLoop') {
+  updateLayerAnim(o, { loop: k || '', ...(k && !o.anim?.loopSec ? { loopSec: 5 } : {}) });
+  if (k) { replayEditorAnim(o); if (typeof lessonAck === 'function') lessonAck('modernMotion', { id: o.id, kind: k }); }
+  return true;
+ }
+ if (a === 'animParallax') {
+  const n = Number(k);
+  if (Number.isFinite(n)) {
+   updateLayerAnim(o, { parallax: clamp(n, -6, 6) });
+   if (Math.abs(n) >= 0.1 && typeof lessonAck === 'function') lessonAck('modernMotion', { id: o.id, kind: 'parallax' });
+  }
+  return true;
+ }
+ if (a === 'animReplay') { replayEditorAnim(o); return true; }
+ if (a === 'animClear') { updateLayerAnim(o, { reveal: '', loop: '', parallax: 0 }); return true; }
+ return false;
+}
+
+document.addEventListener('change', e => {
+ if (!doc || preview) return;
+ const an = e.target?.dataset?.animNum;
+ if (an && e.target.isConnected) {
+  const o = one(), n = Number(e.target.value);
+  if (o && !o.locked && Number.isFinite(n)) {
+   const bounds = { ms: [150, 3000], delay: [0, 2000], loopSec: [1.5, 24] }[an];
+   if (bounds) {
+    const val = an === 'loopSec' ? round(clamp(n, bounds[0], bounds[1])) : Math.round(clamp(n, bounds[0], bounds[1]));
+    e.target.blur();
+    updateLayerAnim(o, { [an]: val });
+   }
+  }
+  return;
+ }
+ const as = e.target?.dataset?.animSel;
+ if (as === 'ease' && e.target.isConnected) {
+  const o = one();
+  if (o && !o.locked && ['easeOutExpo', 'easeOutCubic', 'spring'].includes(e.target.value)) {
+   updateLayerAnim(o, { ease: e.target.value });
+  }
+ }
+});
+
+// Export helper: bundles vendored MIT Anime.js + Rellax.js into exported ZIP when any layer uses modern motion
+function attachMotionExportAssets(project, files) {
+ const needsAnime = project.pages.some(p => p.layers.some(o => o.anim?.reveal));
+ const needsRellax = project.pages.some(p => p.layers.some(o => Number.isFinite(o.anim?.parallax) && Math.abs(o.anim.parallax) >= 0.1));
+ const tags = [];
+ if (needsAnime && vendorMotionCode.anime) {
+  files['assets/anime.min.js'] = new TextEncoder().encode(vendorMotionCode.anime);
+  tags.push('<script src="assets/anime.min.js"></script>');
+ }
+ if (needsRellax && vendorMotionCode.rellax) {
+  files['assets/rellax.min.js'] = new TextEncoder().encode(vendorMotionCode.rellax);
+  tags.push('<script src="assets/rellax.min.js"></script>');
+ }
+ return { needsAny: needsAnime || needsRellax || project.pages.some(p => p.layers.some(o => o.anim?.loop)), tags: tags.join('') };
+}
+function exportedMotionScriptTag(hasModernAnim, vendorTags) {
+ if (!hasModernAnim) return '';
+ return vendorTags + '<script>(function(){const run=' + mountModernMotion.toString() + ';document.addEventListener("DOMContentLoaded",function(){run(document,null)});})();<\/script>';
+}
+
+// Canvas Cursor 3-Mode Display Preference (G12 / B14): 'auto' | 'site' | 'editor'
+// Affects ONLY the authoring canvas preference; NEVER alters saved project siteCursor or export.
+let canvasCursorPref = 'auto';
+function canvasCursorCSS() {
+ if (!doc || preview || canvasCursorPref === 'editor') return '';
+ if (canvasCursorPref === 'auto' && tool !== 'select') return '';
+ return typeof siteCursorCSS === 'function' ? siteCursorCSS(doc, null, '#board') : '';
+}
+function canvasCursorCycleLabel() {
+ return { auto: '画布光标：自动', site: '画布光标：网站光标', editor: '画布光标：编辑光标' }[canvasCursorPref] || '画布光标：自动';
+}
+function syncCanvasCursorStyle() {
+ let el = document.getElementById('wcCanvasCursorStyle');
+ if (!el) { el = document.createElement('style'); el.id = 'wcCanvasCursorStyle'; document.head.appendChild(el); }
+ el.textContent = canvasCursorCSS();
+}
+function cycleCanvasCursorPref() {
+ const order = ['auto', 'site', 'editor'];
+ canvasCursorPref = order[(order.indexOf(canvasCursorPref) + 1) % order.length];
+ syncCanvasCursorStyle();
+ render();
+ notice(canvasCursorCycleLabel() + '（仅影响画布显示，导出仍保留网站光标）');
+}

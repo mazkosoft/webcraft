@@ -2,16 +2,66 @@
 // Like the formal editor's virtual group.members: this is a page index, not an
 // object, a scene parent or an instruction to change the physical paint order.
 let groupFocus=null;
+let isolatedGroup=null;
 const expandedGroups=new Set();
 const pageGroups=(p=pg())=>p.groups||[];
 function currentVirtualGroup(){
  return doc&&!bench&&!master&&groupFocus?.page===pg().id&&groupFocus.selection===sel?pageGroups().find(g=>g.id===groupFocus.id):undefined
 }
+function activeIsolatedGroup(){
+ if(!doc||bench||master||preview||!isolatedGroup||isolatedGroup.doc!==doc||isolatedGroup.page!==pg().id)return undefined;
+ const g=pageGroups().find(x=>x.id===isolatedGroup.id);
+ if(!g||g.structure||groupMaskLabOwnsGroup(g)){isolatedGroup=null;return undefined}
+ return g
+}
+function enterGroupIsolation(g,memberId=null){
+ if(!g||g.structure||groupMaskLabOwnsGroup(g))return;
+ isolatedGroup={doc,page:pg().id,id:g.id};
+ groupFocus=null;
+ expandedGroups.add(g.id);
+ const pick=memberId&&g.members.includes(memberId)?memberId:activeVirtualMembers(g).find(o=>!resolved(o).hidden)?.id;
+ sel=pick?[pick]:[];
+ master=special='';tool='select';
+ render();
+ notice('已进入组「'+g.name+'」隔离编辑 · 点击空白或按 Esc 退出',2600)
+}
+function exitGroupIsolation(reselectGroup=true){
+ const g=activeIsolatedGroup();
+ if(!g)return false;
+ isolatedGroup=null;
+ if(reselectGroup)selectVirtualGroup(g.id,true);else render();
+ return true
+}
 function restoreVirtualFocus(key){
  groupFocus=key&&doc&&!bench&&(pageGroups().some(g=>g.id===key)||pg().nestedClipGroup?.id===key)?{page:pg().id,id:key,selection:sel}:null
 }
-function groupContaining(key){return !bench&&key?pageGroups().find(g=>g.members.includes(key)):undefined}
-function activeVirtualMembers(g){const ids=new Set(g.members);return sceneItems().filter(o=>ids.has(o.id))}
+function groupContaining(key,p=pg()){return !bench&&key?pageGroups(p).find(g=>g.members.includes(key)):undefined}
+function childGroupsOf(gid,p=pg()){return pageGroups(p).filter(g=>g.parentGroup===gid)}
+function isGroupDescendant(childId,ancestorId,p=pg()){
+ if(!childId||!ancestorId)return false;
+ if(childId===ancestorId)return true;
+ const byId=new Map(pageGroups(p).map(g=>[g.id,g]));
+ let cur=byId.get(childId),depth=0;
+ while(cur?.parentGroup&&depth++<50){
+  if(cur.parentGroup===ancestorId)return true;
+  cur=byId.get(cur.parentGroup);
+ }
+ return false
+}
+function allGroupMemberIds(g,p=pg(),seen=new Set()){
+ if(!g||seen.has(g.id))return [];
+ seen.add(g.id);
+ const out=[...(g.members||[])];
+ for(const sub of childGroupsOf(g.id,p))out.push(...allGroupMemberIds(sub,p,seen));
+ return out
+}
+function topGroupOf(g,p=pg()){
+ const byId=new Map(pageGroups(p).map(x=>[x.id,x]));
+ let cur=g,depth=0;
+ while(cur?.parentGroup&&byId.has(cur.parentGroup)&&depth++<50)cur=byId.get(cur.parentGroup);
+ return cur
+}
+function activeVirtualMembers(g){const ids=new Set(allGroupMemberIds(g));return sceneItems().filter(o=>ids.has(o.id))}
 function eligibleVirtualNodes(list){
  if(list.length<2||list.some(o=>deviceOnlyRoot(o)||(o.parent??null)!==(list[0].parent??null)))return false;
  const index=new Map(items().map(o=>[o.id,o])),siblings=new Set(list.map(o=>o.id));
@@ -26,12 +76,21 @@ function eligibleVirtualNodes(list){
  return !items().some(o=>moving.has(o.id)&&o.locked)
 }
 function virtualGroupCanMove(g){
- const list=activeVirtualMembers(g);return list.length===g.members.length&&eligibleVirtualNodes(list)
+ const allIds=allGroupMemberIds(g),list=activeVirtualMembers(g);
+ return list.length===allIds.length&&eligibleVirtualNodes(list)
+}
+function commonDirectPlainGroup(list){
+ const gs=list.map(o=>groupContaining(o.id));
+ const first=gs[0];
+ if(!first)return gs.every(g=>!g)?null:undefined;
+ if(first.structure||groupMaskLabOwnsGroup(first))return undefined;
+ return gs.every(g=>g===first)?first:undefined
 }
 function canMakeVirtualGroup(){
  if(bench||master||currentVirtualGroup()||currentNestedClipGroup()||sel.length<2)return false;if(nestedClipSelection())return true;
  const list=items().filter(o=>sel.includes(o.id));
- return list.length===sel.length&&!list.some(o=>groupContaining(o.id))&&eligibleVirtualNodes(list)
+ if(list.length!==sel.length||!eligibleVirtualNodes(list))return false;
+ return commonDirectPlainGroup(list)!==undefined
 }
 function selectVirtualGroup(key,draw=true){
  if(bench)return;
@@ -44,9 +103,18 @@ function selectVirtualGroup(key,draw=true){
 function makeVirtualGroup(){
  const nested=nestedClipSelectionIntent();if(nested?.candidate)return makeNestedClipGroup(nested.candidate);
  if(nested)return notice(nested.reason);
- if(!canMakeVirtualGroup())return notice('请选择同一层级、可自由移动且未编组的对象');
- const g={id:id(),name:'组',members:items().filter(o=>sel.includes(o.id)).map(o=>o.id)};
- change(()=>{(pg().groups??=[]).push(g);selectVirtualGroup(g.id,false);section='layers'})
+ if(!canMakeVirtualGroup())return notice('请选择同一层级、可自由移动且同属一个分组或未编组的对象');
+ const list=items().filter(o=>sel.includes(o.id)),ids=list.map(o=>o.id);
+ const owner=commonDirectPlainGroup(list);
+ const g={id:id(),name:owner?'子组':'组',members:ids,...(owner?{parentGroup:owner.id}:{})};
+ change(()=>{
+  if(owner){
+   owner.members=owner.members.filter(k=>!ids.includes(k));
+   expandedGroups.add(owner.id);
+  }
+  (pg().groups??=[]).push(g);
+  selectVirtualGroup(g.id,false);section='layers'
+ })
 }
 
 // Create an organizational frame around existing root objects. The native
@@ -319,9 +387,93 @@ function saveGroupPart(){
   notice('已存到「部件与样式」，画布上的原组保持独立。')
  })
 }
-function dissolveVirtualGroup(){if(groupMaskLabOwnsGroup(currentVirtualGroup()))return notice('请先移除路径蒙版，再解开普通组。');
- const g=currentVirtualGroup();if(!g)return;
- change(()=>{pg().groups=pageGroups().filter(o=>o.id!==g.id);if(!pg().groups.length)delete pg().groups;groupStructure.prune();groupFocus=null})
+function pruneVirtualGroups(p=pg()){
+ if(!p.groups)return;
+ let changed=true,guard=0;
+ while(changed&&guard++<20){
+  changed=false;
+  const byId=new Map(p.groups.map(g=>[g.id,g]));
+  for(const g of p.groups){
+   if(g.parentGroup&&!byId.has(g.parentGroup)){delete g.parentGroup;changed=true}
+  }
+  const drop=p.groups.find(g=>{
+   if(g.structure||groupMaskLabOwnsGroup(g))return false;
+   const subs=childGroupsOf(g.id,p);
+   return allGroupMemberIds(g,p).length<2||(g.members.length===0&&subs.length===1);
+  });
+  if(drop){
+   const parent=drop.parentGroup?byId.get(drop.parentGroup):null;
+   if(parent)parent.members.push(...drop.members);
+   for(const sub of childGroupsOf(drop.id,p)){
+    if(parent)sub.parentGroup=parent.id;else delete sub.parentGroup;
+   }
+   p.groups=p.groups.filter(x=>x!==drop);
+   changed=true;
+  }
+ }
+ if(!p.groups.length)delete p.groups;
+ groupStructure.prune()
+}
+function dissolveVirtualGroup(target=currentVirtualGroup()){
+ if(!target)return;
+ if(groupMaskLabOwnsGroup(target))return notice('请先移除路径蒙版，再解开普通组。');
+ change(()=>{
+  const p=pg(),parent=target.parentGroup?pageGroups(p).find(x=>x.id===target.parentGroup):null;
+  if(parent)parent.members.push(...target.members);
+  for(const sub of childGroupsOf(target.id,p)){
+   if(parent)sub.parentGroup=parent.id;else delete sub.parentGroup;
+  }
+  p.groups=pageGroups(p).filter(o=>o.id!==target.id);
+  if(!p.groups.length)delete p.groups;
+  groupStructure.prune();
+  groupFocus=null;
+  if(parent)selectVirtualGroup(parent.id,false);
+ })
+}
+function ejectLayerFromGroup(layerId){
+ const g=groupContaining(layerId);
+ if(!g||g.structure||groupMaskLabOwnsGroup(g))return false;
+ change(()=>{
+  const p=pg(),parent=g.parentGroup?pageGroups(p).find(x=>x.id===g.parentGroup):null;
+  g.members=g.members.filter(k=>k!==layerId);
+  if(parent)parent.members.push(layerId);
+  pruneVirtualGroups(p);
+  sel=[layerId];groupFocus=null;
+ });
+ return true
+}
+function moveLayerToPlainGroup(layerId,targetGroupId){
+ const p=pg(),o=items().find(x=>x.id===layerId);
+ if(!o||o.locked)return false;
+ const target=targetGroupId?pageGroups(p).find(g=>g.id===targetGroupId&&!g.structure&&!groupMaskLabOwnsGroup(g)):null;
+ const cur=groupContaining(layerId,p);
+ if(cur===target&&!o.parent)return false;
+ if(cur&&(cur.structure||groupMaskLabOwnsGroup(cur)))return false;
+ change(()=>{
+  if(o.parent)delete o.parent;
+  if(cur)cur.members=cur.members.filter(k=>k!==layerId);
+  if(target&&!target.members.includes(layerId)){
+   target.members.push(layerId);
+   expandedGroups.add(target.id);
+  }
+  pruneVirtualGroups(p);
+  sel=[layerId];groupFocus=null;
+ });
+ return true
+}
+function reparentPlainGroup(groupId,targetParentId){
+ const p=pg(),g=pageGroups(p).find(x=>x.id===groupId&&!x.structure&&!groupMaskLabOwnsGroup(x));
+ if(!g)return false;
+ if(targetParentId){
+  const dst=pageGroups(p).find(x=>x.id===targetParentId&&!x.structure&&!groupMaskLabOwnsGroup(x));
+  if(!dst||isGroupDescendant(dst.id,g.id,p))return false;
+  if(g.parentGroup===dst.id)return false;
+  change(()=>{g.parentGroup=dst.id;expandedGroups.add(dst.id);pruneVirtualGroups(p);selectVirtualGroup(g.id,false)});
+  return true
+ }
+ if(!g.parentGroup)return false;
+ change(()=>{delete g.parentGroup;pruneVirtualGroups(p);selectVirtualGroup(g.id,false)});
+ return true
 }
 function forgetVirtualMembers(keys){
  if(!pg().groups)return;
@@ -329,17 +481,19 @@ function forgetVirtualMembers(keys){
   const next={...g,members:g.members.filter(k=>!keys.has(k))};
   if(g.structure?.ids.some(k=>keys.has(k)))delete next.structure;
   return next
- }).filter(g=>g.members.length>=2);
- if(!pg().groups.length)delete pg().groups;
- groupStructure.prune()
+ });
+ pruneVirtualGroups(pg())
 }
-function remapVirtualMembership(g,keys,complete=false){
+function remapVirtualMembership(g,keys,complete=false,groupIds=null){
  const members=g.members.map(k=>keys.get(k)).filter(Boolean);
- return members.length>=2&&(!complete||members.length===g.members.length)?{id:id(),name:g.name,members}:null
+ const nid=groupIds?groupIds.get(g.id):id();
+ const parentGroup=g.parentGroup&&groupIds?groupIds.get(g.parentGroup):undefined;
+ if(!complete&&!members.length&&!groupIds)return null;
+ return {id:nid,name:g.name,members,...(parentGroup?{parentGroup}:{})};
 }
 function ordinaryGroupCopyEligible(g,sources){
  if(!g||g.structure||bench||master||partEdit||preview||compare||separateBoards())return false;
- const selected=new Set(sel),members=new Set(g.members),available=new Set(sources.map(o=>o.id));
+ const selected=new Set(sel),members=new Set(allGroupMemberIds(g)),available=new Set(sources.map(o=>o.id));
  if(members.size!==selected.size||[...members].some(k=>!selected.has(k)||!available.has(k)))return false;
  // Keep the earlier duplication rules for parented groups, linked members,
  // and appearance relationships the independent clone cannot safely remap.
@@ -349,29 +503,44 @@ function ordinaryGroupCopyEligible(g,sources){
 function copiedOrdinaryGroup(g,sources,copies){
  if(sources.length!==copies.length||!ordinaryGroupCopyEligible(g,sources))return null;
  const keys=new Map(sources.map((o,i)=>[o.id,copies[i].id]));
- const copy=remapVirtualMembership(g,keys,true);if(!copy)return null;
- const prefix='副本 · ';copy.name=prefix+copy.name.slice(0,80-prefix.length);return copy
+ const flatMembers=allGroupMemberIds(g).map(k=>keys.get(k)).filter(Boolean);
+ if(flatMembers.length<2)return null;
+ const prefix='副本 · ';
+ return {id:id(),name:prefix+g.name.slice(0,80-prefix.length),members:flatMembers};
 }
 function copyVirtualMembership(page0,page1){
  if(!page0.groups?.length)return;
  const keys=new Map(page0.layers.map((o,i)=>[o.id,page1.layers[i]?.id]));
- page1.groups=page0.groups.map(g=>remapVirtualMembership(g,keys)).filter(Boolean);
- if(!page1.groups.length)delete page1.groups
+ const groupIds=new Map(page0.groups.map(g=>[g.id,id()]));
+ page1.groups=page0.groups.map(g=>remapVirtualMembership(g,keys,false,groupIds)).filter(Boolean);
+ pruneVirtualGroups(page1);
+ if(!page1.groups?.length)delete page1.groups
 }
 function validVirtualMembership(p,keyOk){
  if(p.groups===undefined)return true;
- if(!Array.isArray(p.groups)||p.groups.length>p.layers.length/2)return false;
- const keys=new Set(p.layers.map(o=>o.id)),seen=new Set();
- return p.groups.every(g=>{
-  if(!g||typeof g!=='object'||Object.keys(g).some(k=>!['id','name','members','structure'].includes(k))||
+ if(!Array.isArray(p.groups)||p.groups.length>Math.max(1,p.layers.length))return false;
+ const keys=new Set(p.layers.map(o=>o.id)),seen=new Set(),groupMap=new Map();
+ for(const g of p.groups){
+  if(!g||typeof g!=='object'||Object.keys(g).some(k=>!['id','name','members','structure','parentGroup'].includes(k))||
     !keyOk(g.id)||keys.has(g.id)||seen.has(g.id)||typeof g.name!=='string'||!g.name.length||g.name.length>80||
-    !Array.isArray(g.members)||g.members.length<2||g.members.length>keys.size)return false;
-  seen.add(g.id);
-  return g.members.every(k=>{if(!keys.has(k)||seen.has(k))return false;seen.add(k);return true})
- })
+    !Array.isArray(g.members)||g.members.length>keys.size)return false;
+  if(g.parentGroup!==undefined&&(typeof g.parentGroup!=='string'||!keyOk(g.parentGroup)||g.parentGroup===g.id))return false;
+  seen.add(g.id);groupMap.set(g.id,g);
+  for(const k of g.members){if(!keys.has(k)||seen.has(k))return false;seen.add(k)}
+ }
+ for(const g of p.groups){
+  if(g.parentGroup){
+   if(!groupMap.has(g.parentGroup)||g.structure||groupMap.get(g.parentGroup).structure)return false;
+   let cur=groupMap.get(g.parentGroup),depth=0;
+   while(cur){if(cur===g||depth++>50)return false;cur=cur.parentGroup?groupMap.get(cur.parentGroup):null}
+  }
+  if(allGroupMemberIds(g,p).length<2)return false;
+ }
+ return true
 }
-function virtualLayerIndex(exclude=null){
- const groups=pageGroups().filter(g=>g.id!==exclude&&g.members.some(k=>sceneItems().some(o=>o.id===k&&onStaticBoard(o))));
+function virtualLayerIndex(exclude=null,excludeIds=[]){
+ const skip=new Set(excludeIds||[]);if(exclude)skip.add(exclude);
+ const groups=pageGroups().filter(g=>!skip.has(g.id)&&g.members.some(k=>sceneItems().some(o=>o.id===k&&onStaticBoard(o))));
  if(bench||!groups.length)return '';
  const focus=currentVirtualGroup(),index=new Map(items().map(o=>[o.id,o]));
  return '<div class="plainGroups"><div>普通组</div>'+groups.map(g=>{
@@ -402,23 +571,27 @@ function groupPathInk(v){
  const b=projectedPathPaintBounds(v),pad=Math.max(0,...paintList(v).filter(l=>l.enabled&&l.alpha>0&&l.type==='stroke').map(l=>l.width/2));
  return {x:v.x+b.x-pad,y:v.y+b.y-pad,w:b.w+2*pad,h:b.h+2*pad}
 }
-const groupScaleInScope=()=>dev===2&&scope==='device'&&tool==='select'&&!bench&&!master&&!preview&&!photoPlacement&&!editing;
+let groupResizeMode='resize'; // 'resize' = 约束拉伸（保圆角/高光/字号）, 'scale' = 整体等比缩放（字号/圆角/描边/阴影联动）
+const groupScaleInScope=()=>!!doc&&tool==='select'&&!bench&&!master&&!partEdit&&!preview&&!photoPlacement&&!editing;
 function groupScaleMembers(){
  if(!groupScaleInScope()||sel.length<2)return null;
  const g=currentVirtualGroup(),explicit=new Set(sel);
  const members=g?activeVirtualMembers(g):sceneItems().filter(o=>explicit.has(o.id));
- // A marquee or Shift-click does not dissolve, expand or assign any group.
  if(g?!virtualGroupCanMove(g):members.length!==sel.length||!eligibleVirtualNodes(members))return null;
  const keys=new Set(members.map(o=>o.id));
- const basic=new Set(['text','rect','circle','path']),paints=new Set(['fill','linear','radial','stroke']);
- if(members.some(o=>{const v=resolved(o);return o.part||o.style||o.parent||deviceOnlyRoot(o)||!basic.has(o.kind)||v.rotation||v.paragraph||v.hitOwner||
-   v.clipPathRef||v.mask&&v.mask!=="none"||v.motion||v.tapMotion||v.visitorToggle||v.placement?.id||
-   v.kind==='path'&&!groupPathPaintSafe(v)||
-   ![v.x,v.y,v.w,v.h].every(Number.isFinite)||v.w<(v.kind==='path'?.1:1)||v.h<(v.kind==='path'?.1:1)||v.kind==='text'&&(!Number.isFinite(v.size)||!Number.isFinite(v.lh)||v.size<4||v.lh<4)||
-   paintList(v).some(l=>!paints.has(l.type)||l.type==="stroke"&&!Number.isFinite(l.width))}))return null;
- if(items().some(o=>keys.has(o.parent)||[o,...Object.values(o.variants||{})].some(v=>v&&
-   (keys.has(v.placement?.id)||keys.has(v.clipPathRef?.id)||keys.has(v.tapMotion?.target)||v.visitorToggle?.targets?.some?.(k=>keys.has(k))))))return null;
- return members
+ const allowed=new Set(['text','rect','circle','frame','image','path','embed']);
+ if(members.some(o=>{
+  const v=resolved(o);
+  return o.locked||v.hidden||!allowed.has(o.kind)||![v.x,v.y,v.w,v.h].every(Number.isFinite)||v.w<(v.kind==='path'?.1:1)||v.h<(v.kind==='path'?.1:1)
+ }))return null;
+ // Include direct children of frames inside the group only if not already in members
+ const full=members.slice();
+ for(const o of items()){
+  if(!keys.has(o.id)&&o.parent&&keys.has(o.parent)&&!o.locked&&!resolved(o).hidden){
+   keys.add(o.id);full.push(o);
+  }
+ }
+ return full
 }
 function groupScaleOutline(board,members){
  const paper=board.getBoundingClientRect(),z=paper.width/width();if(!Number.isFinite(z)||z<=0)return null;
@@ -426,22 +599,11 @@ function groupScaleOutline(board,members){
  for(const o of members){
   const v=resolved(o),node=board.querySelector('[data-obj="'+CSS.escape(o.id)+'"]');if(!node)return null;
   boxes.push({x:v.x,y:v.y,w:v.w,h:v.h});data.push({o,v,node});
-  if(v.kind==='path')boxes.push(groupPathInk(v));
-  if(v.kind==='text'&&v.text?.trim()){
-   const walk=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);let child,ink=false;
-   while((child=walk.nextNode())){
-    if(!child.textContent.trim()||child.parentElement.closest('[aria-hidden=true],svg'))continue;
-    const selection=document.createRange();selection.selectNodeContents(child);
-    for(const r of selection.getClientRects())if(r.width&&r.height){
-     boxes.push({x:(r.left-paper.left)/z,y:(r.top-paper.top)/z,w:r.width/z,h:r.height/z});ink=true
-    }
-   }
-   if(!ink)return null
-  }
+  if(v.kind==='path'&&groupPathPaintSafe(v))boxes.push(groupPathInk(v));
  }
  const x=Math.min(...boxes.map(r=>r.x)),y=Math.min(...boxes.map(r=>r.y));
  const w=Math.max(...boxes.map(r=>r.x+r.w))-x,h=Math.max(...boxes.map(r=>r.y+r.h))-y;
- if(![x,y,w,h].every(Number.isFinite)||w<6||h<6||x<-.5||y<-.5||x+w>width()+.5||y+h>height()+.5)return null;
+ if(![x,y,w,h].every(Number.isFinite)||w<6||h<6)return null;
  return {x,y,w,h,z,paper,data}
 }
 function placeGroupScaleBox(box,r){
@@ -475,16 +637,18 @@ function comparisonGroupHandleVisible(handle,a){
 function paintGroupScaleBox(board){
  const members=groupScaleMembers(),b=members&&groupScaleOutline(board,members);if(!b)return;
  const paper=compare?comparisonGroupPaper(board,b.paper):null;if(compare&&(!paper||!comparisonGroupBoxFits(b,paper)))return;
- const el=document.createElement('div');el.className='bbox groupScaleBox';el.setAttribute('aria-hidden','true');
+ const el=document.createElement('div');el.className='bbox groupScaleBox'+(groupResizeMode==='scale'?' scaleMode':' resizeMode');el.setAttribute('aria-hidden','true');
  const target=currentVirtualGroup()?'组':'选区';
- el.innerHTML=['nw','ne','sw','se'].map(c=>'<b data-handle="'+c+'" data-group-handle="'+c+'" title="仅手机 · 等比缩放'+target+'"></b>').join('');
+ const modeTip=groupResizeMode==='scale'?'等比缩放（联动圆角与字号）':'约束拉伸（保圆角与高光 · 按住 Alt 切换等比缩放）';
+ const handles=groupResizeMode==='scale'?['nw','ne','sw','se']:['nw','ne','sw','se','n','s','e','w'];
+ el.innerHTML=handles.map(c=>'<b data-handle="'+c+'" data-group-handle="'+c+'" title="'+modeTip+' · '+target+'"></b>').join('');
  placeGroupScaleBox(el,b);board.append(el);
  if(paper&&Array.from(el.children).some(handle=>!comparisonGroupHandleVisible(handle,paper))){el.remove();return}
  for(const x of $$('.groupMemberBox',board))x.remove()
 }
 function groupScaleRatios(b,corner){
- const e=corner.endsWith('e'),s=corner.startsWith('s'),x=e?b.x:b.x+b.w,y=s?b.y:b.y+b.h;
- let low=.15,high=Math.min(8,(e?width()-x:x)/b.w,(s?height()-y:y)/b.h);
+ const e=corner.includes('e'),s=corner.includes('s'),x=e?b.x:b.x+b.w,y=s?b.y:b.y+b.h;
+ let low=.15,high=8;
  for(const {v} of b.data){
   const min=v.kind==='path'?.1:1;
   low=Math.max(low,min/v.w,min/v.h);
@@ -495,17 +659,137 @@ function groupScaleRatios(b,corner){
 }
 function groupScaleValues(v,anchor,k){
  const q={x:round(anchor.x+(v.x-anchor.x)*k),y:round(anchor.y+(v.y-anchor.y)*k)};
- for(const key of ['w','h','size','lh','spacing','r','stroke','blur','dx','dy'])if(Number.isFinite(v[key]))q[key]=round(v[key]*k);
+ const minDim=v.kind==='path'?.1:1;
+ for(const key of ['w','h','size','lh','spacing','r','stroke','blur','dx','dy']){
+  if(!Number.isFinite(v[key]))continue;
+  let val=round(v[key]*k);
+  if(key==='w'||key==='h')val=Math.max(minDim,val);
+  else if(key==='size'||key==='lh')val=Math.max(4,val);
+  else if(key==='r'||key==='stroke'||key==='blur')val=Math.max(0,val);
+  q[key]=val;
+ }
  const appearance=paintList(v);
- if(appearance.some(l=>l.type==='stroke'))q.paints=appearance.map(l=>l.type==='stroke'?{...l,width:round(l.width*k)}:l);
+ if(appearance.length){
+  let changed=false;
+  const nextPaints=appearance.map(l=>{
+   if(l.type==='stroke'&&Number.isFinite(l.width)){changed=true;return {...l,width:clamp(round(l.width*k),.5,80)}}
+   if(['shadow','inner','glow','contourInner'].includes(l.type)){
+    changed=true;
+    return {...l,x:clamp(round((l.x||0)*k),-240,240),y:clamp(round((l.y||0)*k),-240,240),radius:clamp(round((l.radius||0)*k),0,200),...(Number.isFinite(l.spread)?{spread:clamp(round(l.spread*k),-100,100)}:{})}
+   }
+   return l;
+  });
+  if(changed)q.paints=nextPaints;
+ }
+ return q
+}
+function groupResizeValues(v,b,nextBox){
+ const kx=nextBox.w/b.w,ky=nextBox.h/b.h;
+ const leftIn=v.x-b.x,rightIn=(b.x+b.w)-(v.x+v.w),topIn=v.y-b.y,botIn=(b.y+b.h)-(v.y+v.h);
+ const isFullPill=Number.isFinite(v.r)&&v.r>=Math.min(v.w,v.h)/2-1.5&&v.r>0;
+ const isSmallDot=(v.kind==='circle'||(Math.abs(v.w-v.h)<=2&&isFullPill))&&v.w<=Math.min(48,b.w*0.32)&&v.h<=Math.min(48,b.h*0.65);
+ const isTopStrip=v.kind!=='text'&&v.h<=Math.max(18,b.h*0.38)&&topIn<=Math.max(6,b.h*0.16)&&botIn>=b.h*0.35&&v.w>=b.w*0.45;
+ const isBotStrip=v.kind!=='text'&&v.h<=Math.max(18,b.h*0.35)&&botIn<=Math.max(6,b.h*0.16)&&topIn>=b.h*0.45&&v.w>=b.w*0.45;
+ const isShell=v.kind!=='text'&&leftIn<=Math.max(8,b.w*0.08)&&rightIn<=Math.max(8,b.w*0.08)&&topIn<=Math.max(8,b.h*0.08)&&botIn<=Math.max(8,b.h*0.08);
+ let nx,ny,nw,nh;
+ if(isSmallDot){
+  const cxRatio=(v.x+v.w/2-b.x)/b.w,cyRatio=(v.y+v.h/2-b.y)/b.h;
+  nw=v.w;nh=v.h;
+  nx=leftIn<b.w*0.25?nextBox.x+leftIn:rightIn<b.w*0.25?nextBox.x+nextBox.w-rightIn-nw:nextBox.x+cxRatio*nextBox.w-nw/2;
+  ny=topIn<b.h*0.25?nextBox.y+topIn:botIn<b.h*0.25?nextBox.y+nextBox.h-botIn-nh:nextBox.y+cyRatio*nextBox.h-nh/2;
+ }else if(isTopStrip){
+  nx=nextBox.x+leftIn;nw=Math.max(8,nextBox.w-leftIn-rightIn);
+  ny=nextBox.y+topIn;nh=v.h<=14?v.h:Math.max(4,round(v.h*Math.min(1.5,Math.max(0.65,ky))));
+ }else if(isBotStrip){
+  nx=nextBox.x+leftIn;nw=Math.max(8,nextBox.w-leftIn-rightIn);
+  nh=v.h<=14?v.h:Math.max(4,round(v.h*Math.min(1.5,Math.max(0.65,ky))));
+  ny=nextBox.y+nextBox.h-botIn-nh;
+ }else if(isShell){
+  nx=nextBox.x+leftIn;ny=nextBox.y+topIn;
+  nw=Math.max(8,nextBox.w-leftIn-rightIn);nh=Math.max(8,nextBox.h-topIn-botIn);
+ }else if(v.kind==='text'){
+  const centeredH=Math.abs(leftIn-rightIn)<=Math.max(8,b.w*0.08);
+  const centeredV=Math.abs(topIn-botIn)<=Math.max(8,b.h*0.12);
+  nw=Math.max(12,round(v.w*kx));
+  nh=v.h;
+  nx=centeredH?nextBox.x+(nextBox.w-nw)/2:nextBox.x+leftIn*kx;
+  ny=centeredV?nextBox.y+(nextBox.h-nh)/2:nextBox.y+topIn*ky;
+ }else{
+  nx=nextBox.x+leftIn*kx;ny=nextBox.y+topIn*ky;
+  nw=Math.max(4,v.w*kx);nh=Math.max(4,v.h*ky);
+ }
+ const q={x:round(nx),y:round(ny),w:round(Math.max(1,nw)),h:round(Math.max(1,nh))};
+ if(Number.isFinite(v.r)&&v.r>0){
+  if(isFullPill)q.r=round(Math.min(q.w,q.h)/2);
+  else q.r=round(Math.min(v.r,Math.min(q.w,q.h)/2));
+ }
  return q
 }
 function commitGroupScale(plan,anchor,k){
  const next=plan.data.map(({o,v})=>({o,values:groupScaleValues(v,anchor,k)}));
  change(()=>{for(const {o,values} of next)for(const [key,value] of Object.entries(values))write(o,key,value,key==='y')})
 }
+function commitGroupResize(plan,nextBox){
+ const next=plan.data.map(({o,v})=>({o,values:groupResizeValues(v,plan,nextBox)}));
+ change(()=>{for(const {o,values} of next)for(const [key,value] of Object.entries(values))write(o,key,value,key==='y')})
+}
+function applyGroupMacroSize(axis,val){
+ const members=groupScaleMembers(),board=$('#board');
+ const b=members&&board&&groupScaleOutline(board,members);
+ if(!b||!Number.isFinite(val)||val<12)return;
+ if(groupResizeMode==='scale'){
+  const k=clamp(axis==='w'?val/b.w:val/b.h,0.15,8);
+  if(Math.abs(k-1)<0.0005)return;
+  commitGroupScale(b,{x:b.x,y:b.y},k);
+ }else{
+  const nextBox={x:b.x,y:b.y,w:axis==='w'?round(val):b.w,h:axis==='h'?round(val):b.h};
+  commitGroupResize(b,nextBox);
+ }
+}
+function adjustGroupMacroRadius(mode,delta=0){
+ const members=groupScaleMembers();if(!members)return;
+ const shapes=members.filter(o=>['rect','frame'].includes(o.kind));
+ if(!shapes.length)return notice('组内没有可调圆角的矩形或画框');
+ const boxes=shapes.map(o=>({o,v:resolved(o)}));
+ const outer=boxes.reduce((a,b)=>(b.v.w*b.v.h>a.v.w*a.v.h?b:a),boxes[0]);
+ change(()=>{
+  for(const {o,v} of boxes){
+   const maxR=round(Math.min(v.w,v.h)/2);
+   let nextR=v.r||0;
+   if(mode==='delta'){
+    const ratio=outer.v.r>0&&v.r>0?clamp(v.r/outer.v.r,0.25,1.2):1;
+    nextR=clamp(round((v.r||0)+delta*ratio),0,maxR);
+   }else if(mode==='pill'){
+    const inset=Math.max(0,Math.min(v.x-outer.v.x,v.y-outer.v.y));
+    nextR=clamp(round(Math.min(v.w,v.h)/2-inset*0.2),0,maxR);
+   }else if(mode==='sharp'){
+    nextR=0;
+   }else if(mode==='set'){
+    // Concentric radius: outer gets delta, inner layers subtract their inset automatically!
+    const inset=Math.max(0,Math.round(((v.x-outer.v.x)+(v.y-outer.v.y))/2));
+    nextR=clamp(round(delta-inset),0,maxR);
+   }
+   write(o,'r',nextR);
+  }
+ });
+}
+function groupMacroMetrics(){
+ const members=groupScaleMembers();if(!members)return null;
+ const boxes=members.map(o=>resolved(o));
+ const x=Math.min(...boxes.map(r=>r.x)),y=Math.min(...boxes.map(r=>r.y));
+ const w=round(Math.max(...boxes.map(r=>r.x+r.w))-x),h=round(Math.max(...boxes.map(r=>r.y+r.h))-y);
+ const shapes=members.filter(o=>['rect','frame'].includes(o.kind)).map(o=>resolved(o));
+ const outer=shapes.length?shapes.reduce((a,b)=>(b.w*b.h>a.w*a.h?b:a),shapes[0]):null;
+ return {w,h,outerR:outer?round(outer.r||0):null,shapeCount:shapes.length,memberCount:members.length}
+}
 function previewGroupScaleMember(node,v,values){
- const proposed={...v,...values},looks=renderLooks(proposed,esc(proposed.text));
+ const proposed={...v,...values};
+ if(proposed.kind==='image'||proposed.kind==='embed'){
+  node.style.left=proposed.x+'px';node.style.top=proposed.y+'px';node.style.width=proposed.w+'px';node.style.height=proposed.h+'px';
+  if(Number.isFinite(proposed.r))node.style.borderRadius=proposed.r+'px';
+  return
+ }
+ const looks=renderLooks(proposed,esc(proposed.text||''));
  node.style.cssText=styleOf(proposed)+looks.style;
  node.innerHTML=looks.body
 }
@@ -571,26 +855,56 @@ function startComparisonGroupScale(down,handle,box,board,b,anchor){
 function startGroupScale(e,handle){
  const box=handle.closest('.groupScaleBox'),board=$('#board'),members=groupScaleMembers();
  const b=members&&groupScaleOutline(board,members);if(!box||!b)return;
- const anchor=groupScaleRatios(b,handle.dataset.groupHandle);if(anchor.low>anchor.high)return;
+ const h=handle.dataset.groupHandle||'se';
+ const isCorner=h.length===2;
+ const anchor=groupScaleRatios(b,h);if(anchor.low>anchor.high)return;
  if(compare)return startComparisonGroupScale(e,handle,box,board,b,anchor);
  const owner=doc,page=pg(),g=currentVirtualGroup(),selection=sel,frozen=sel.slice(),stamp=rev;
  const valid=()=>doc===owner&&pg()===page&&g===currentVirtualGroup()&&sel===selection&&sel.length===frozen.length&&sel.every((id,i)=>id===frozen[i])&&rev===stamp&&!compare&&groupScaleInScope()&&box.isConnected;
- const stillOnPaper=ev=>ev.clientX>=b.paper.left&&ev.clientX<=b.paper.right&&ev.clientY>=b.paper.top&&ev.clientY<=b.paper.bottom;
  const originals=b.data.map(({node})=>[node,node.style.cssText,node.innerHTML]);
- let k=1;
+ let k=1,lastNextBox=null,usedScale=groupResizeMode==='scale';
  e.preventDefault();dismiss();
- gesture(e,(dx,dy)=>{
+ gesture(e,(dx,dy,ev)=>{
   if(!valid())return;
-  k=clamp(1+(anchor.sx*b.w*dx+anchor.sy*b.h*dy)/(b.z*(b.w*b.w+b.h*b.h)),anchor.low,anchor.high);
-  const shift=(x,y)=>[(x-anchor.x)*(k-1),(y-anchor.y)*(k-1)];
-  for(const {node,v} of b.data)previewGroupScaleMember(node,v,groupScaleValues(v,anchor,k));
-  const [x,y]=shift(b.x,b.y);placeGroupScaleBox(box,{x:b.x+x,y:b.y+y,w:b.w*k,h:b.h*k})
- },(m,cancel,ev)=>{
+  const wantScale=isCorner&&(groupResizeMode==='scale'||ev.altKey);
+  usedScale=wantScale;
+  if(wantScale){
+   k=clamp(1+(anchor.sx*b.w*dx+anchor.sy*b.h*dy)/(b.z*(b.w*b.w+b.h*b.h)),anchor.low,anchor.high);
+   const shift=(x,y)=>[(x-anchor.x)*(k-1),(y-anchor.y)*(k-1)];
+   for(const {node,v} of b.data)previewGroupScaleMember(node,v,groupScaleValues(v,anchor,k));
+   const [sx,sy]=shift(b.x,b.y);lastNextBox={x:b.x+sx,y:b.y+sy,w:b.w*k,h:b.h*k};
+   placeGroupScaleBox(box,lastNextBox);
+   measurement(ev,round(lastNextBox.w)+' × '+round(lastNextBox.h)+' · 等比缩放 '+Math.round(k*100)+'%');
+  }else{
+   const ddx=dx/b.z,ddy=dy/b.z;
+   let nx=b.x,ny=b.y,nw=b.w,nh=b.h;
+   if(h.includes('e'))nw=Math.max(16,b.w+ddx);
+   if(h.includes('w')){nw=Math.max(16,b.w-ddx);nx=b.x+b.w-nw}
+   if(h.includes('s'))nh=Math.max(12,b.h+ddy);
+   if(h.includes('n')){nh=Math.max(12,b.h-ddy);ny=b.y+b.h-nh}
+   if(isCorner&&ev.shiftKey){
+    const ratio=b.w/b.h;
+    if(Math.abs(nw/b.w-1)>=Math.abs(nh/b.h-1)){nh=Math.max(12,nw/ratio);if(h.includes('n'))ny=b.y+b.h-nh}
+    else{nw=Math.max(16,nh*ratio);if(h.includes('w'))nx=b.x+b.w-nw}
+   }
+   lastNextBox={x:round(nx),y:round(ny),w:round(nw),h:round(nh)};
+   for(const {node,v} of b.data)previewGroupScaleMember(node,v,groupResizeValues(v,b,lastNextBox));
+   placeGroupScaleBox(box,lastNextBox);
+   measurement(ev,round(lastNextBox.w)+' × '+round(lastNextBox.h)+' · 约束拉伸');
+  }
+ },(m,cancel)=>{
+  measurement();
   for(const [node,style,body] of originals){node.style.cssText=style;node.innerHTML=body}
   if(!valid())return;
-  if(!m||cancel||!stillOnPaper(ev)||Math.abs(k-1)<.0005){placeGroupScaleBox(box,b);return}
-  commitGroupScale(b,anchor,k)
- },5)
+  if(!m||cancel||!lastNextBox){placeGroupScaleBox(box,b);return}
+  if(usedScale){
+   if(Math.abs(k-1)<.0005){placeGroupScaleBox(box,b);return}
+   commitGroupScale(b,anchor,k);
+  }else{
+   if(Math.abs(lastNextBox.w-b.w)<.5&&Math.abs(lastNextBox.h-b.h)<.5){placeGroupScaleBox(box,b);return}
+   commitGroupResize(b,lastNextBox);
+  }
+ },4)
 }
 function marqueeRoots(keys){
  const byId=new Map(items().map(o=>[o.id,o])),chosen=new Set(keys);

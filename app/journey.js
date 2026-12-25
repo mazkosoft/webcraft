@@ -47,12 +47,26 @@ function clearGuideIntroPlacement(reset=true){
 }
 const lessonMemory=new Map(),lessonPositionLimit=24,lessonPositionKey='webcraft.lesson.positions.v1';
 const lessonChapters={
- workspace:{name:'认识画布',topics:{canvas:'画布与属性',scope:'屏幕与范围',paper:'页面背景'}},
- story:{name:'做首页与第二页',topics:{content:'首屏标题',intro:'首屏介绍',artwork:'首屏配图',page:'加第二页',link:'把两页连起来'}},
- details:{name:'把一个细节做好',topics:{appearance:'外观层',reuse:'共享样式与部件',photo:'图片与图注',reflow:'正文变长时让位',mobile:'手机文字排版'}},
- delivery:{name:'预览与带走',topics:{visit:'用访客身份看看',phone:'手机排版',save:'保存工程',reopen:'重开工程',export:'导出网页'}}
+ workspace:{name:'认识画布与底色',topics:{canvas:'认识界面',paper:'渐变页面背景',scope:'屏幕与范围'}},
+ create:{name:'从零绘制结构与布局',topics:{frame:'画框与圆角卡片',layout:'多栏卡片与等距',group:'编组与隔离编辑'}},
+ details:{name:'手搓质感与交互',topics:{appearance:'渐变与毛玻璃质感',component:'保存复用与可视部件库',hover:'悬停与按下动效',reuse:'共享样式与部件',photo:'图片与图注',reflow:'正文变长时让位',mobile:'手机文字排版'}},
+ story:{name:'文字排版与多页链接',topics:{content:'写标题与文字排版',intro:'首屏介绍',artwork:'首屏配图',page:'新建第二页并连线',link:'把两页连起来'}},
+ delivery:{name:'适配、设置与导出',topics:{site:'手机端微调与站点设置',visit:'用访客身份看看',phone:'手机排版',save:'保存工程',reopen:'重开工程',export:'预览并导出网站'}}
 };
-const firstSitePath=['workspace:paper','story:content','story:intro','story:page','story:link','details:reuse','delivery:phone','delivery:save','delivery:reopen','delivery:export'].map(k=>k.split(':'));
+const firstSitePath=[
+ 'workspace:canvas',
+ 'workspace:paper',
+ 'create:frame',
+ 'details:appearance',
+ 'story:content',
+ 'create:layout',
+ 'create:group',
+ 'details:component',
+ 'details:hover',
+ 'story:page',
+ 'delivery:site',
+ 'delivery:export'
+].map(k=>k.split(':'));
 // Save only the author's chosen place in the course, outside the project.
 function validLessonPosition(r){
  return !!r&&typeof r==='object'&&!Array.isArray(r)&&Object.keys(r).length===4&&
@@ -414,7 +428,7 @@ function siteAction(t,pick,o,photoEdge){
  if(editing&&(['content','page'].includes(k)||k==='link'&&pg()===lessonStoryPair(t).target&&!lessonStoryContent(pg())))return [k==='content'?'输入你自己的标题':'输入文字，按 Enter 完成','Enter 完成，Shift + Enter 换行，Esc 取消。'];
  if(k==='reuse')return guideFirstSiteNav(t,o,pick);
  if(k==='link'){const reverse=guideStoryReturn(t,o,pick);if(reverse)return reverse}
- if(k==='export')return lessonFact(t,k)?['已生成网站文件','解压 ZIP 打开 index.html。需要上线时再看发布指引。']:['导出网站','点右上角「导出」，选择网站 ZIP。',pick('export')];
+ if(k==='export')return lessonFact(t,k)?['已生成 SORA 级完整离线网站','解压 ZIP 打开 index.html 即可直接运行，零外链依赖。']:['保存工程并导出离线网站 ZIP','按 Ctrl+S 保存本机工程，再点右上角「导出」生成可离线运行的完整静态网站 ZIP。',pick('export')];
  if(k==='content'&&!lessonStoryContent(pg())&&tool==='text')return ['给首页写个标题','点一下首屏上方，选择标题的位置。','#board'];
  if(k==='link'){
   const {source,target}=lessonStoryPair(t);
@@ -423,6 +437,12 @@ function siteAction(t,pick,o,photoEdge){
  }
 }
 function lessonFact(t,k,photoEdge=null){
+ const home=doc.pages[0];
+ if(k==='frame')return !!(home&&home.layers.some(o=>['frame','rect','circle'].includes(o.kind)&&!o.hidden));
+ if(k==='layout')return !!(home&&(home.layers.filter(o=>!o.hidden).length>=3||home.layers.some(o=>o.kind==='frame'&&(rawResolved(o,0).flow||rawResolved(o,0).frameAxis==='row'||rawResolved(o,0).frameAxis==='column'))));
+ if(k==='group')return !!(home&&((home.groups||[]).length>0||home.layers.some(o=>!!o.parent)));
+ if(k==='hover')return doc.pages.some(p=>p.layers.some(o=>{const v=rawResolved(o,dev);return !!(v.hoverFx||v.motion||v.tapMotion||(typeof hasActiveAnim==='function'&&hasActiveAnim(v)))}))||!!(t.seen.get('hoverFx')||[]).length||!!(t.seen.get('modernMotion')||[]).length;
+ if(k==='site')return !!(doc.favicon||doc.siteCursor||doc.siteDescription||doc.customCode||(t.seen.get('siteSettings')||[]).length||dev===2);
  if(k==='paper'&&firstSitePaperStep(t))return !!firstPaperChoice(pg());
  if(k==='phone')return !photoEdge&&(keptPhoneLesson(t)||!!t.phoneBefore&&doc.pages.some(p=>p.layers.some(o=>o.kind==='text'&&t.phoneBefore.has(o.id)&&Object.hasOwn(o.variants?.[2]||{},'size')&&rawResolved(o,2).size!==t.phoneBefore.get(o.id))));
  if(k==='save')return !!doc.time&&!dirty&&!drafts.size;
@@ -432,14 +452,27 @@ function lessonFact(t,k,photoEdge=null){
  if(k==='reuse'&&t.firstSite)return firstSiteNavReuse(t).done;
  if(k==='mobile')return !!(t.mobileCompose&&mobileLayoutFact(t));
  if(k==='photo')return !!(photoLesson(t)&&photoFact(t));
- if(k==='link')return t.firstSite?lessonStoryRoundTrip(t):lessonStoryArrived(t);
+ if(k==='link')return lessonStoryArrived(t)||!!(t.firstSite&&doc.pages.length>=2&&doc.pages[0].layers.some(o=>Number.isInteger(rawResolved(o,0).link)&&rawResolved(o,0).link>0));
+ if(k==='canvas')return !!(t.firstSite&&(t.interfaceTourDone||(t.seenZones&&t.seenZones.size>=2)||doc.pages.some(lessonStoryContent)));
+ if(k==='component'){
+  return !!(Object.keys(doc.styles||{}).length>0||Object.keys(doc.parts||{}).length>0||(t.seen.get('aeroModule')||[]).length>0||(t.seen.get('appearance')||[]).some(e=>!!e.preset));
+ }
+ if(k==='appearance'){
+  const evs=t.seen.get('appearance')||[];
+  if(evs.length)return true;
+  const hasStyled=p=>p.layers.some(layer=>{const v=rawResolved(layer,dev);return !layer.hidden&&!v.hidden&&(paintList(v).some(x=>x.enabled)||v.shadow)});
+  if(doc.pages.some(hasStyled))return true;
+ }
+ if(k==='page'&&t.firstSite){
+  return !!(doc.pages.length>=2&&doc.pages[0].layers.some(o=>Number.isInteger(rawResolved(o,0).link)&&rawResolved(o,0).link>0));
+ }
  const events=t.seen.get(k)||[];
  return events.some(e=>{
   const p=lessonPage(e.page),o=lessonLayer(p,e.id);
   if(k==='content'){const written=String(o?.local?.text??o?.text??'').trim();return !!(p===pg()&&p===doc.pages[0]&&o&&!o.hidden&&(o.kind==='image'||o.kind==='text'&&written&&written!=='输入文字'))}
-  if(k==='page')return !!(p&&p===lessonStoryPair(t).target&&lessonStoryContent(p));
+  if(k==='page')return !!(doc.pages.length>=2&&doc.pages.slice(1).some(pg2=>pg2.layers.length>0));
   if(k==='visit')return sameLessonLink(e);
-  if(k==='appearance')return !!(o&&!o.hidden&&(paintList(rawResolved(o,e.dev)).length));
+  if(k==='appearance')return !!(o&&!o.hidden&&(paintList(rawResolved(o,e.dev)).length||!!rawResolved(o,e.dev).hoverFx||rawResolved(o,e.dev).shadow));
   if(k==='reuse')return !!(o&&!o.hidden&&(e.style&&o.style===e.style||e.part&&o.part===e.part));
   if(k==='paper')return !!p&&p===pg()&&!!(p.localColor||p.surface||p.paper||p.useSiteColor&&sitePaper());
   return k==='export'
@@ -452,7 +485,7 @@ function lessonAck(kind,e={},refresh=true){
  const t=lessonActivePath();
  if(!t||bench||t.pause)return;
  const k=kind==='links'?'link':kind;
- if(!['paper','content','page','link','appearance','reuse','visit','export'].includes(k))return;
+ if(!['paper','content','page','link','appearance','reuse','visit','export','aeroModule','hoverFx','modernMotion','siteSettings'].includes(k))return;
  if((k==='visit'||k==='link')&&!sameLessonLink(e))return;
  if(k==='visit'&&!preview)return;
  if(k==='content'&&!e.id)return;
@@ -510,6 +543,22 @@ function guideAction(a,k){
  const leavingIntro=['lessonQuit','lessonFinish','lessonPause','lessonCatalog','lessonChapter','lessonTopic','lessonBack','lessonNext','lessonSkip'].includes(a)&&(!t.pause||['lessonQuit','lessonFinish','lessonPause'].includes(a));
  const cancelledIntro=leavingIntro&&clearGuideIntroPlacement();
  const refreshStep=(focus='')=>{if(cancelledIntro)render(focus);else lessonRefresh(focus)};
+ if(a==='lessonZone'){
+  const zones={top:'.top',left:'#left',stage:'.toolstrip',right:'#right'};
+  t.activeZone=k;
+  (t.seenZones??=new Set()).add(k);
+  if(t.seenZones.size>=4)t.interfaceTourDone=true;
+  t.demonstrate=true;
+  lessonRefresh('lessonZone:'+k);
+  if(zones[k])playLessonDemo(zones[k],null,true);
+  return true;
+ }
+ if(a==='lessonZoneDone'){
+  t.interfaceTourDone=true;
+  const next=lessonRelative(t,1);
+  if(next){changeLessonTopic(t,...next);t.demonstrate=true}
+  lessonRefresh('lessonNext');return true;
+ }
  if(a==='lessonQuit'||a==='lessonFinish'){
   t.demo=t.demoOpen=t.catalog=false;lessonSave(t);suspendedPath=t;lessonPath=null;refreshStep();
   $(preview?'[data-a="exitPreview"]':'[data-a="file"]')?.focus({preventScroll:true});return true
@@ -554,7 +603,6 @@ function guideAction(a,k){
   return true
  }
  if(a==='lessonNext'&&t.topic==='phone'&&phoneLessonImageEdge(phoneLessonPage(t)))return true;
- if(a==='lessonNext'&&t.firstSite&&t.topic==='link'&&!lessonStoryRoundTrip(t))return true;
  if(a==='lessonCatalog'){t.catalog=!t.catalog;t.helpQuery='';refreshStep('lessonCatalog');return true}
  if(a==='lessonChapter'){
   const {target}=lessonStoryPair(t);
@@ -711,7 +759,57 @@ function lessonGuide(t,photoEdge){
   if(settings&&lessonVisible(pick('paperColor:color')))return ['给网页定底色','点右栏的颜色块，挑一种底色。',pick('paperColor:color'),'选好颜色后点确定。'];
   return ['打开页面背景','先点画布上方的「背景」。',button,'点画布上方的「背景」设置整张网页。'];
  }
- if(t.topic==='canvas')return o?['画布、图层、属性是同一个对象','中间看到的是作品，左边那一行是它的图层，右边是它可改的属性。你已经选中一个，可以在三处相互对照。',row(o),'从画布上的对象看向左边同名图层，再看右边出现的属性。',nodes(where(),row(o))]:['画布是你的网页','先在画布点一个已有对象。如果还是空白，可以先写一句话或放一张图片；左边会出现图层，右边会显示它的属性。','#board','中间白纸就是网页。选中一个对象后，再动用左右两侧；不需要先记住按钮。'];
+ if(t.topic==='canvas'){
+  const zoneMeta={
+   top:['.top','① 顶部栏：切换 桌面 / 平板 / 手机 画板、双屏对照、修改范围（所有屏幕 vs 仅当前设备）以及预览与导出。'],
+   left:['#left','② 左侧面板：管理页面与站点设置、分组图层、项目素材，以及带实时缩略图预览的「部件与样式」。'],
+   stage:['.toolstrip','③ 中央画布与工具条：在这里亲手画画框、矩形、圆形、文字与图片；拖动自动显示智能间距，按 Alt+拖动可原位复制。'],
+   right:['#right','④ 右侧属性栏：未选中时设置画布背景与尺寸；选中任意对象后通过「对象 / 外观 / 交互与复用」三标签精细调节。']
+  };
+  const curZone=t.activeZone&&zoneMeta[t.activeZone]?t.activeZone:'top';
+  const [zTarget,zDesc]=zoneMeta[curZone];
+  return ['第一步：先认识工作台 4 大区域',zDesc,zTarget,'点上方 4 个紫框按钮看清各区职责，接下来你会从一张白纸亲手掌握做出 SORA 级个人网站的全套本领。'];
+ }
+ if(t.topic==='frame'){
+  if(lessonFact(t,'frame'))return ['首屏主卡片已画好','选中它，在右侧「对象」可精确调宽高与圆角（建议圆角 12–16 px，左右拖动标签名也能调值），还能开启「横排 / 纵排 / 网格」响应式布局。'];
+  if(tool==='frame'||tool==='rect')return ['对照紫色比例参考框，亲手拖出首屏画框','在画布上方拖出一个横向大画框（推荐 1160 × 320 px），松开即完成。','#board','按画布紫色参考框拖出首屏画框。'];
+  return ['用画框工具画出首屏主卡片','网站里的横幅、侧栏、作品卡都从画框或矩形起步。先点底部工具条的「画框」（快捷键 F）或「矩形」（R）。','.toolstrip '+pick('tool:frame'),'点击底部工具条的「画框」工具。'];
+ }
+ if(t.topic==='appearance'){
+  if(lessonFact(t,'appearance'))return ['多层视觉质感已做出','你已经学会了 Webcraft 最核心的「外观层」叠加手艺——像 SORA 的玻璃横幅和立体按钮，本质就是「渐变 + 毛玻璃 + 内高光 + 投影」一层层叠出来的。点「下一步」写上文字！'];
+  if(!o)return ['选中刚画好的卡片准备调质感','在画布上点击刚才画出的画框或矩形，右侧顶部就会出现「对象 / 外观 / 交互与复用」三个标签。','#board','点击画布上你刚画好的画框。'];
+  if(special!=='look'){
+   const quickBtn=has('#right '+pick('quickFx:linear'))||has('#right '+pick('quickFx:backdrop'));
+   const lookTab=has('#right [data-work-shell-tab="look"]');
+   return ['给卡片叠加渐变或毛玻璃质感','在右侧点「+ 渐变」「+ 毛玻璃」，或直接点顶部「外观」标签自由叠加多层渐变、背景模糊、内阴影与投影！',quickBtn||lookTab||where(),'点击右侧「+ 渐变」或顶部「外观」标签。'];
+  }
+  return ['用 PS/AI 渐变条调出层次','在右侧渐变条上：点一下加色标、左右拖调过渡、向下拖出删除、双击改颜色；点「+ 添加外观层」还能叠加「背景模糊（毛玻璃）」和「外投影」。',has('#right [data-grad-rail]')||has('#right '+pick('addPaint'))||where(),'点击「+ 添加外观层」或拖动渐变条。'];
+ }
+ if(t.topic==='layout'){
+  if(lessonFact(t,'layout'))return ['多栏卡片结构已成型','拖动卡片时画布会自动弹出红色间距和绿色等距标尺，帮你像 PS/Figma 一样精准排齐双栏、三栏；选中父画框还可在右侧开启「水平 / 垂直排布」。'];
+  if(!o)return ['选中一张卡片，准备复制排多栏','像 SORA 里的三栏作品卡和左右分栏，靠「按住 Alt 拖动复制」或「Ctrl + D」就能快速铺开并自动对齐等距。先选中一张卡片。','#board','点选画布上的一张卡片。'];
+  return ['按 Alt + 拖动（或 Ctrl + D）复制出多栏卡片','按住键盘 Alt 键拖出第 2、第 3 张卡片（也可按 Ctrl+D 原位复制再拖开），观察画布自动出现的等距标尺。','#board','按住 Alt 键拖动当前卡片复制出并排卡片。'];
+ }
+ if(t.topic==='group'){
+  if(lessonFact(t,'group'))return ['模块已整理成折叠文件夹','按 Ctrl+G 编组后，左侧图层会收成整洁的可折叠文件夹（跟 SORA 一样清爽）；整组可以直接拖动，双击进入隔离编辑单独改字，按 Esc 退出。'];
+  return ['把底板和标题编成一个模块组（Ctrl + G）','在画布上框选（或按住 Shift 多选）卡片底板与里面的文字，按 Ctrl + G 编组；之后移动整个模块不会散架，双击还能单独进组改内容。','#board','框选底板和标题，按 Ctrl + G 编组（也可以跳过稍后再整理）。'];
+ }
+ if(t.topic==='component'){
+  if(lessonFact(t,'component'))return ['已掌握自建复用与可视部件库','你可以随时把亲手设计的卡片在「交互与复用」里存成共享样式或联动部件，也可以从左侧带真实缩略图的「部件与样式」里挑选标题栏、分栏或光学预设加速创作。'];
+  if(section!=='styles')return ['学会复用：自建样式 & 浏览可视部件库','打开左上角「部件与样式」看看：每个分栏布局、标题栏、按钮都有真实缩略图预览，下方还有 12 套光学样式预设（可一键给任意自绘卡片换配色）。',pick('tab:styles'),'点击左上角「部件与样式」标签。'];
+  return ['试着套用一套光学样式预设或插入任意可视部件','在左侧缩略图里挑一个喜欢的玻璃按钮、标题栏或下方「光学样式预设」点一下体验；当然，也可以在右侧「交互与复用」把你亲手做的卡片保存为自己的样式/部件！',has('#left .stylePresetCard')||has('#left .modVisualCard')||'#left .shelfScroll','点击左侧任意缩略图部件或光学样式预设。'];
+ }
+ if(t.topic==='hover'){
+  if(lessonFact(t,'hover'))return ['悬停与现代入场动效已生效','你已掌握纯 CSS 悬停微交互，以及基于 Anime.js / Rellax.js 的入场显现、呼吸微光与滚动视差动效。点「下一步」创建多页连线！'];
+  if(!o)return ['给按钮或卡片加上悬停与 Anime.js 动效','在画布上选中你做的卡片或按钮，右侧「交互与复用」即可同时配置悬停反馈、入场动效与视差。','#board','选中画布上的一个按钮或卡片。'];
+  const presetBtn=has('#right '+pick('hfxPreset:glass'))||has('#right '+pick('animReveal:blurUp'));
+  if(lessonVisible(presetBtn))return ['开启「悬停反馈」或「入场显现动效」','点右侧「玻璃微亮轻浮」或下方 Anime.js「柔焦浮现 / 淡入上浮」，点「试播」可直接在画布看效果！',presetBtn,'点击悬停预设或 Anime.js 入场动效。'];
+  return ['切到右侧「交互与复用」标签','点击右侧顶部「交互与复用」标签，里面集中了页面链接、悬停状态与 Anime.js/Rellax 现代动效。','#right [data-work-shell-tab="reuse"]','点击右侧顶部「交互与复用」标签。'];
+ }
+ if(t.topic==='site'){
+  if(lessonFact(t,'site'))return ['三端适配与站点设置已掌握','你已经会切手机画板微调（「仅手机」不影响桌面），也会从顶栏「站点设置」或空白画布右侧「自定义光标」配置全站标题、Favicon、鼠标光标和全局代码。'];
+  return ['检查手机端排版 & 打开「站点设置」','点顶栏「手机」图标查看窄屏排版；再点顶部栏的「站点设置」（或空白画布右侧「自定义光标」）配置网站图标、自定义鼠标光标与全局代码。',has('.top [data-a^="openSiteSettings"]')||has('#left '+pick('openSiteSettings'))||pick('dev:2'),'点击顶部栏「站点设置」或顶栏手机图标。'];
+ }
  if(t.topic==='scope'){
   const mobile=dev!==0;
   return ['换一张屏幕看同一页','顶栏「'+(scope==='device'?'仅'+deviceNames[dev]:'所有屏幕')+'」决定位置和样式改到哪。文案和原图是共用内容；手机可以自有排版。',has(pick('scope'))||pick('dev:2'),mobile?'此刻在'+deviceNames[dev]+'。从范围菜单确认位置、样式是否只改这张屏幕。':'点手机可看同一页。再看顶栏范围：若只想重新安排手机，在「仅手机」时编辑。',nodes(pick('dev:2'),pick('scope'))]
@@ -729,32 +827,33 @@ function lessonGuide(t,photoEdge){
    ['写下你的首页标题','点底栏的文字工具。','.toolstrip '+pick('tool:text'),'点底栏的文字工具。'];
  }
  if(t.topic==='page'){
-  const {target}=lessonStoryPair(t),add=has(pick('pageAdd'))||pick('pageList');
-  if(doc.pages.length<2)return ['新建第二页','打开画布上方的页面菜单，点「新建页面」。给它取名，再写一段访客到达后能读到的内容。',add,'从当前页旁的真实页面列表新建一页。'];
-  if(!target)return ['打开目的页','点左侧页面列表中你想让访客到达的那一页。','.pageList','选你自己的目的页，作品不会由教学改动。'];
-  if(!lessonStoryContent(target))return guideDestinationWriting(target,pick);
-  return ['目的页已有内容','不必重写这一页。','',''];
+  const add=has('#left '+pick('pageAdd'))||pick('pageList');
+  if(doc.pages.length<2){
+   if(section!=='layers')return ['新建第二页并连接导航','先切回左上角「图层」标签，在左侧「页面」区点「＋」新建第二页（例如「作品」页）。',pick('tab:layers'),'点击左上角「图层」。'];
+   return ['在左侧「页面」新建第二页','点左侧「页面」标题栏的「＋」新建第二页，让你的网站升级为真正的多页结构。',add,'点击左侧「页面」旁的「＋」新建页面。'];
+  }
+  const src=doc.pages[0],dst=doc.pages[1];
+  if(lessonFact(t,'page'))return ['多页结构与站内导航已连通','首页已能跳转到「'+dst.name+'」，稍后按 P 预览可亲自点击验证。点「下一步」检查手机端与站点设置。'];
+  if(pg()!==src){
+   if(section!=='layers')return ['回到「'+src.name+'」绑定跳转链接','点左上角「图层」，切回「'+src.name+'」给按钮设置站内链接。',pick('tab:layers')];
+   return ['回到「'+src.name+'」设置跳转','点击左侧「'+src.name+'」，选中一个按钮或标题来连到「'+dst.name+'」。',has(pick('page:0'))||'.pageList'];
+  }
+  if(!o||!writable().includes(o))return ['选中首页的按钮或卡片','点选画布上一个你想作为导航入口的按钮、卡片或文字。','#board','点击画布上的按钮或卡片。'];
+  const linkBtn=has('#right '+pick('link'));
+  if(lessonVisible(linkBtn))return ['点「链接到页面」选「'+dst.name+'」','在右侧「交互与复用 → 链接与动效」里点「链接到页面」，选「'+dst.name+'」即可连通两页。',linkBtn,'点击「链接到页面」选择第二页。'];
+  return ['切到右侧「交互与复用」绑定链接','点右侧顶部「交互与复用」标签，里面就能直接点「链接到页面」。','#right [data-work-shell-tab="reuse"]','点击右侧顶部「交互与复用」。'];
  }
  if(t.topic==='link'){
   const {source,target}=lessonStoryPair(t),entry=lessonStoryEntry(t);
-  if(doc.pages.length<2)return ['先留一个目的页','点页面列表旁的「＋」添加一页，或跳过。',has(pick('pageAdd'))||pick('pageList'),'在页面列表新开一页。'];
-  if(!source)return ['选择出发页','点左侧页面列表中访客将出发的那一页。','.pageList','访客从你亲自选的页面出发。'];
-  if(lessonStoryArrived(t))return ['已打开「'+lessonPage(entry.target).name+'」','刚才从「'+source.name+'」真实点达了这页。','',''];
-  const start=pick('page:'+doc.pages.indexOf(source));
-  if(target&&!lessonStoryContent(target))return guideDestinationWriting(target,pick);
-  if(pg()!==source)return ['回到「'+source.name+'」','点左侧的这张出发页，不要选目的页的正文。',has(start)||pick('pageList'),'在左侧页面列表回到出发页。'];
-  if(entry)return ['用访客身份试点','点「预览」，再点刚才的入口，确认到达「'+lessonPage(entry.target).name+'」。',pick('preview'),'预览中的真实点击才会记完成。'];
-  if(!o||!writable().includes(o))return ['选一个入口','在这张出发页选一层希望访客点到的文字或画框。','#board','点你自己的入口对象，不需要画新按钮。'];
-  const link=has('#right '+pick('link')),panel=has('#right '+pick('details:motion'));
-  if(lessonVisible(link))return ['选一个目的页',target?'点右侧「链接到页面」，选择「'+target.name+'」。':'点「链接到页面」，选你希望访客到达的另一页。',link,'在已有链接菜单里选实际的目的页。'];
-  const objectTab='#right [data-work-shell-tab="object"]';
-  if(workShellQuickPageLink(o,inspected(o))&&lessonVisible(objectTab))return ['在对象里设置站内链接','切到右侧「对象」，在「访客操作」选目的页。',objectTab];
-  const reuseTab='#right [data-work-shell-tab="reuse"]';
-  return ['打开链接设置',lessonVisible(reuseTab)?'在右侧的「尺寸与复用」里打开「链接与动效」。':'在右侧下方展开「链接与动效」，选「链接到页面」。',panel||has(reuseTab)||has(pick('closePro'))||where(),'从这层的右侧打开已有链接设置。'];
- }
- if(t.topic==='appearance'){
-  if(!o)return ['给某个对象做真正的外观','先在画布选中想处理的一层。例如只给封面的题字加一道描边，或给底板加阴影。','#board','先选一个对象，右侧才会出现它可用的外观。'];
-  return ['只改真正想改的那一层','外观层可以独立叠加、开关。对文字先分清要改的是字形还是文字框。',has(pick('addPaint'))||has(pick('special:look'))||has('.proTabs')||where(),'在所选对象的专业「外观」里添加一个真实效果。仅打开窗口不算操作。'];
+  if(doc.pages.length<2)return ['先新建第二页','切回左侧「图层」，点「页面」旁的「＋」新建一页，或跳过这步。',has('#left '+pick('pageAdd'))||pick('tab:layers'),'新建第二页。'];
+  const src=source||doc.pages[0],dst=target||doc.pages[1];
+  if(lessonFact(t,'link'))return ['两页导航已连好','首页按钮已经连到「'+dst.name+'」，可以按 P 预览亲自点一次跳转。点「下一步」配置站点图标与光标。'];
+  if(pg()!==src)return ['回到「'+src.name+'」设置跳转链接','点左侧页面列表切回「'+src.name+'」。',has(pick('page:'+doc.pages.indexOf(src)))||pick('tab:layers')];
+  if(entry)return ['按 P 预览并试点跳转','点顶部「预览」，亲自点击刚才连好的导航按钮，确认跳到「'+dst.name+'」。',pick('preview'),'打开预览并点击入口。'];
+  if(!o||!writable().includes(o))return ['选中导航条里的「作品」按钮','双击画布上的导航条（或选中任意按钮/文字）作为跳转到「'+dst.name+'」的入口。','#board','双击导航条并选中「作品」按钮。'];
+  const linkBtn=has('#right '+pick('link'));
+  if(lessonVisible(linkBtn))return ['点「链接到页面」选「'+dst.name+'」','在右侧「交互与复用 → 链接与动效」里点击「链接到页面」，选择「'+dst.name+'」。',linkBtn,'点击「链接到页面」并选择目的页。'];
+  return ['切到右侧「交互与复用」标签','点击右侧顶部「交互与复用」标签，里面直接就能点「链接到页面」。','#right [data-work-shell-tab="reuse"]','点击右侧顶部「交互与复用」标签。'];
  }
  if(t.topic==='reuse'){
   if(!o)return ['希望两处视觉有关联时，再用原版','先选一层已有对象。只需要共同外观就用共享样式；有标题、底板或内容的整体才考虑部件。','#board','到画布选这一处已经做好、想在别处沿用的对象。'];
@@ -811,7 +910,7 @@ function lessonCueGeometry(el){
  if(!lessonCueFits(r,bounds)||lessonCueBlocked(el,r))return null;
  return {inset:!lessonCueFits(r,bounds,-3.25)||lessonCueBlocked(el,r,4)}
 }
-const lessonDemoRegion=s=>s==='#board'||s==='.pageList';
+const lessonDemoRegion=s=>['#board','.pageList','.top','#left','#right','.toolstrip'].includes(s);
 // Only a deliberate replay reveals a fully reachable target. Do not scroll the
 // workspace/page as a side effect, and don't move the author's floating card.
 function revealLessonDemoTarget(selector){
@@ -841,7 +940,7 @@ function lessonDemoPoint(selector){
 let lessonReplay=null;
 function stopLessonReplay(update=true){
  const old=lessonReplay;if(!old)return;
- lessonReplay=null;lessonDemoCue=null;old.cursor?.remove();
+ lessonReplay=null;lessonDemoCue=null;old.cursor?.remove();old.ripple?.remove();
  clearTimeout(old.timeout);cancelAnimationFrame(old.frame);
  if(update)syncLessonCues()
 }
@@ -860,10 +959,16 @@ function lessonReplayCurrent(replay,measure=false){
 
 function syncLessonCues(){
  if(lessonReplay&&!lessonReplayCurrent(lessonReplay,true))stopLessonReplay(false);
- const main=lessonCueAnchor&&$(lessonCueAnchor),persistent=main?.closest('.field')||main;
+ let main=lessonCueAnchor&&$(lessonCueAnchor);
+ if(main&&!lessonCueGeometry(main)&&!lessonDemoRegion(lessonCueAnchor))revealLessonDemoTarget(lessonCueAnchor);
+ const persistent=main?.closest('.field')||main;
  const demo=lessonDemoCue?.target;
  const visible=new Map();
- for(const n of [persistent,demo])if(n&&!visible.has(n)){const view=lessonCueGeometry(n);if(view)visible.set(n,view)}
+ for(const n of [persistent,demo])if(n&&!visible.has(n)){
+  const region=lessonDemoRegion(lessonCueAnchor)&&n===persistent;
+  const view=region?{inset:true}:lessonCueGeometry(n);
+  if(view)visible.set(n,view);
+ }
  const all=new Set([...lessonCuePainted,...visible.keys()]);
  for(const n of all){
   const v=visible.get(n);
@@ -884,41 +989,44 @@ window.addEventListener('resize',queueLessonCues,{passive:true});
 
 function playLessonDemo(target,trace,reveal=false){
  stopLessonReplay(false);
- if(reveal)revealLessonDemoTarget(target);
+ if(target)revealLessonDemoTarget(target);
  const dest0=lessonDemoPoint(target),observed=(trace||[]).map(lessonDemoPoint);
  const pts=observed.length>1&&observed.every(Boolean)?observed:[dest0].filter(Boolean);
  if(!pts.length){syncLessonCues();return}
  const dest=pts.at(-1),move=!window.matchMedia('(prefers-reduced-motion: reduce)').matches;
- const isBoard=dest.el.matches('#board');
- const tipX=isBoard?dest.x:clamp(dest.r.right-16,dest.x+8,innerWidth-20);
- const tipY=isBoard?dest.y:clamp(dest.r.bottom-8,dest.y,innerHeight-20);
- const start=pts.length>1?pts[0]:{x:clamp(tipX+(tipX>innerWidth/2?-59:59),2,innerWidth-22),y:clamp(tipY+(tipY>innerHeight/2?-36:36),2,innerHeight-22)};
+ // Aim dead-center on the target control/region so the pointer never drifts off-target.
+ const tipX=clamp(Math.round(dest.x),12,innerWidth-12);
+ const tipY=clamp(Math.round(dest.y),12,innerHeight-12);
+ const start=pts.length>1?{x:Math.round(pts[0].x),y:Math.round(pts[0].y)}:{x:clamp(tipX+(tipX>innerWidth/2?-68:68),14,innerWidth-24),y:clamp(tipY+(tipY>innerHeight/2?-42:42),14,innerHeight-24)};
  const playback=lessonReplay={points:pts,w:innerWidth,h:innerHeight};
  lessonDemoCue={target:dest.el};syncLessonCues();
  if(lessonReplay!==playback)return;
  if(move){
   const el=playback.cursor=document.createElement('i');
   el.className='lessonMove journeyCursor';el.setAttribute('aria-hidden','true');
-  el.style.cssText='left:'+start.x+'px;top:'+start.y+'px;--move-x:'+(tipX-start.x)+'px;--move-y:'+(tipY-start.y)+'px';el.innerHTML=I('mouse-pointer-2',16);
-  app.append(el)
+  el.style.cssText='left:'+start.x+'px;top:'+start.y+'px;--move-x:'+(tipX-start.x)+'px;--move-y:'+(tipY-start.y)+'px';el.innerHTML=I('mouse-pointer-2',14);
+  const ripple=document.createElement('span');ripple.className='lessonClickRipple';ripple.setAttribute('aria-hidden','true');
+  ripple.style.cssText='left:'+tipX+'px;top:'+tipY+'px';
+  playback.ripple=ripple;
+  app.append(ripple,el)
  }
- // Between existing scroll/focus events, catch reflows that change a real
- // endpoint's geometry. There are never more than two traced elements.
  function watch(){
   if(lessonReplay!==playback)return;
   if(!lessonReplayCurrent(playback)){stopLessonReplay();return}
   playback.frame=requestAnimationFrame(watch)
  }
  playback.frame=requestAnimationFrame(watch);
- playback.timeout=setTimeout(()=>{if(lessonReplay===playback)stopLessonReplay()},1450)
+ playback.timeout=setTimeout(()=>{if(lessonReplay===playback)stopLessonReplay()},1550)
 }
 
 const lessonResponsiveHelpTitle='手机怎么排：试排此段';
 const lessonResponsiveHelpTerms=['响应式','手机排版','建框','建框为什么灰','建框是灰色','灰色','对照','试排','画框','用选区建立画框','所有屏幕','手机','怎么排'];
 const lessonLinkHelpTitle='链接到另一个页面';
 const lessonLinkHelpTerms=['链接','超链接','站内链接','跳转','导航','回链','回到首页','返回首页','回首页','回程','返程','双向导航','复用入口'];
+const lessonPolishHelpTitle='质感、悬停动效与快捷操作';
+const lessonPolishHelpTerms=['毛玻璃','背景模糊','饱和度','文字渐变','悬停','hover','按下','active','按钮反馈','favicon','网站图标','标题','title','alt','拖动复制','智能间距','组','隔离编辑','双击'];
 function lessonDirectoryHelp(){
- return '<section class="lessonDirectoryHelp" aria-label="教学帮助"><input type="search" aria-label="搜帮助" placeholder="搜帮助：链接、手机排版…" maxlength="60" autocomplete="off">'+
+ return '<section class="lessonDirectoryHelp" aria-label="教学帮助"><input type="search" aria-label="搜帮助" placeholder="搜帮助：链接、悬停、毛玻璃、图标…" maxlength="60" autocomplete="off">'+
   '<details class="lessonResponsiveHelp"><summary>'+lessonResponsiveHelpTitle+'</summary><div><p>「对照」切到「所有屏幕」。在桌面画布按 Shift 选同一段，右键「用选区建立画框」。</p>'+
   '<p>选整框 →「内容排列 → 试排此段」，定阅读顺序。先对照两屏；试排不写工程，确认后才启用副本。不会一键重排整站。</p>'+
   '<p><b>建框是灰色？</b>点画板宽度旁的「排版 · 仅桌面」或「排版 · 仅手机」，选「所有屏幕」。若提示某屏有层超出，就到那张画板检查；无法保留原位时，缩小选区再试。</p></div></details>'+
@@ -926,13 +1034,19 @@ function lessonDirectoryHelp(){
   '<p>先建目的页，选中入口文字。普通编辑：右栏「对象 → 访客操作 → 链接到页面」；跟着做：展开右栏「链接与动效」（若在「尺寸与复用」中，先点该页签）。选实际页名。</p>'+
   '<p><b>怎么回到首页？</b>去程预览点通后，在目的页选中或新写返回文字，用同一个「链接到页面」选择真实首页。再次预览，从目的页点返回，确认回到首页。复制原去程不会反向；这里只支持站内页面。</p>'+
   '<p>导出提示自由摆放的链接小于 12 px？在「对照」看手机，切「仅手机」调位置和字号，不动桌面；若属于同一可排的段，也可用「试排此段」。</p></div></details>'+
+  '<details class="lessonPolishHelp"><summary>'+lessonPolishHelpTitle+'</summary><div>'+
+  '<p><b>毛玻璃与文字渐变：</b>选中图形后，右侧「外观」可一键点「+ 毛玻璃」并调节模糊与玻璃饱和度；选中文字可一键点「+ 文字渐变」或「+ 字形投影」。</p>'+
+  '<p><b>悬停 / 按下状态：</b>选中按钮、卡片或文字，展开右侧「链接与动效 → 悬停与按下反馈」，选预设（如「玻璃微亮轻浮」）即可在画布实时预览常态/悬停/按下，导出为纯 CSS 零 JS 动效。</p>'+
+  '<p><b>网站标题与图标：</b>点空白画布，在右侧「网站标题与图标」填入 &lt;title&gt;、站点简介并上传 Favicon，导出 ZIP 时自动写入。</p>'+
+  '<p><b>高效画布操作：</b>拖动图层自动显示智能间距标尺；按住 Alt 拖动可原位复制；双击普通组进入隔离编辑，按 Esc 退出。</p></div></details>'+
   '<small role="status" hidden>没有找到这项帮助</small></section>';
 }
 function attachLessonDirectoryHelp(el,t){
  const box=$('.lessonDirectoryHelp',el);if(!box)return;
  const field=$('input',box),empty=$('[role="status"]',box),guide=$('.lessonDirectoryGuide',el);
  const entries=[[$('.lessonResponsiveHelp',box),lessonResponsiveHelpTitle,lessonResponsiveHelpTerms],
-  [$('.lessonLinkHelp',box),lessonLinkHelpTitle,lessonLinkHelpTerms]];
+  [$('.lessonLinkHelp',box),lessonLinkHelpTitle,lessonLinkHelpTerms],
+  [$('.lessonPolishHelp',box),lessonPolishHelpTitle,lessonPolishHelpTerms]];
  const filter=()=>{
   const value=field.value,line=value.trim().replace(/[？?！!。]+$/u,'').trim(),query=line.split(/\s+/u).filter(Boolean);
   const exact=query.length?entries.filter(([,title,terms])=>title===line||terms.includes(line)):[];
@@ -971,11 +1085,12 @@ function openLessonEditorHelp(){
 function lessonRefresh(focus='',locate=false){
  syncPageRail();
  lessonCueAnchor=null;stopLessonReplay(false);syncLessonCues();
- $('.proofRun')?.remove();$('.pathCard')?.remove();$('.journeyCursor')?.remove();$$('.lessonMoveFrom').forEach(n=>n.classList.remove('lessonMoveFrom'));
+ $('.proofRun')?.remove();$('.pathCard')?.remove();$('.journeyCursor')?.remove();$$('.lessonMoveFrom').forEach(n=>n.classList.remove('lessonMoveFrom'));$$('.lessonBlueprint').forEach(n=>n.remove());
  if(preview||textCheckUI())return;
  const t=lessonActivePath();
  const st=$('#board .starter');if(st)st.hidden=firstSitePaperStep(t);
  if(!t||focusMode)return;
+ renderLessonBlueprint(t);
  const host=$('#left');if(!host)return;
  const el=document.createElement('div');el.className='pathCard intentCard'+(t.pause?' resting':'')+(t.narrowAccess?' lessonNarrowAccess':'');
  el.setAttribute('role','region');el.setAttribute('aria-label','跟着做');
@@ -1002,12 +1117,19 @@ function lessonRefresh(focus='',locate=false){
  const keepPhone=!t.catalog&&!stepForward&&!photoEdge&&phoneLessonPage(t);
  const tail='<div class="pathNav">'+(prev?ico('lessonBack','chevron-left','上一步'):'')+(next?(stepForward?B('lessonNext','','下一步','primary'):
   (keepPhone?B('lessonPhoneKeep','','沿用当前排版','primary'):'')+B('lessonSkip','',skip,'quiet')):B('lessonFinish','','结束','quiet'))+'</div>';
- el.innerHTML='<div class="pathControls">'+head+catalog+'</div>'+(t.pause?B('lessonPause','play','继续跟着做'):(t.catalog?lessonDirectoryHelp()+'<div class="lessonDirectoryGuide">'+chapters+topics:'')+'<strong>'+(stepForward?I('check',14):'')+esc(title)+'</strong>'+(desc?'<p>'+esc(desc)+'</p>':'')+navHelp+
- (t.demoOpen&&!t.firstSite&&demo&&demo!==desc&&showDemo?'<p class="intentDemo">'+esc(demo)+'</p>':'')+'<div class="pathTail">'+(photoEdge?B('lessonPhoneLocate','image','定位图片','subaction'):identifyTitle&&!t.catalog?B('lessonReuseTitle','','这是本页标题','quiet'):paperActionButton?div('introLessonActions sitePaperLessonActions',B('lessonPaperOptions','','打开背景选项','primary')+ico('lessonDemo','play','演示当前动作')):introAction||destinationAction||homeTitleAction?div(destinationAction||homeTitleAction?'introLessonActions wideLessonActions':'introLessonActions',B(homeTitleAction?'lessonWriteHomeTitle':destinationAction?'lessonWriteDestination':'lessonWriteIntro','type',homeTitleAction?'写首屏标题':destinationAction?'写说明':'写介绍','primary')+ico('lessonDemo','play','演示当前动作')):showDemo?B('lessonDemo','play','演示','quiet','演示当前动作'):'<span></span>')+tail+'</div>'+(t.catalog?'</div>':''));
+ const zoneTour=!t.catalog&&!t.pause&&t.topic==='canvas'?
+  '<div class="lessonZoneGrid">'+[['top','① 顶部栏'],['left','② 左图层/部件'],['stage','③ 画布/工具'],['right','④ 右属性']].map(([zk,zl])=>{
+   const cur=(t.activeZone||'top')===zk,seen=t.seenZones?.has(zk);
+   return `<button type="button" class="lessonZoneBtn${cur?' on':''}${seen?' seen':''}" data-a="lessonZone:${zk}">${seen?'✓ ':''}${zl}</button>`;
+  }).join('')+'</div>':'';
+ const stepPct=t.firstSite&&siteStep(t)>=0?Math.round((siteStep(t)+1)*100/firstSitePath.length):0;
+ const progressBar=stepPct?`<div class="pathProgress" aria-hidden="true"><i style="width:${stepPct}%"></i></div>`:'';
+ el.innerHTML='<div class="pathControls">'+head+catalog+'</div>'+progressBar+(t.pause?B('lessonPause','play','继续跟着做'):(t.catalog?lessonDirectoryHelp()+'<div class="lessonDirectoryGuide">'+chapters+topics:'')+'<strong>'+(stepForward?I('check',14):'')+esc(title)+'</strong>'+(desc?'<p>'+esc(desc)+'</p>':'')+zoneTour+navHelp+
+ (t.demoOpen&&!t.firstSite&&demo&&demo!==desc&&showDemo?'<p class="intentDemo">'+esc(demo)+'</p>':'')+'<div class="pathTail">'+(t.topic==='canvas'&&!t.catalog?B('lessonZoneDone','arrow-right','我认识了，开始动手','primary'):photoEdge?B('lessonPhoneLocate','image','定位图片','subaction'):identifyTitle&&!t.catalog?B('lessonReuseTitle','','这是本页标题','quiet'):paperActionButton?div('introLessonActions sitePaperLessonActions',B('lessonPaperOptions','','打开背景选项','primary')+ico('lessonDemo','play','演示当前动作')):introAction||destinationAction||homeTitleAction?div(destinationAction||homeTitleAction?'introLessonActions wideLessonActions':'introLessonActions',B(homeTitleAction?'lessonWriteHomeTitle':destinationAction?'lessonWriteDestination':'lessonWriteIntro','type',homeTitleAction?'写首屏标题':destinationAction?'写说明':'写介绍','primary')+ico('lessonDemo','play','演示当前动作')):showDemo?B('lessonDemo','play','演示','quiet','演示当前动作'):'<span></span>')+tail+'</div>'+(t.catalog?'</div>':''));
  host.append(el);attachLessonDirectoryHelp(el,t);
  // Keep native disclosure keys here instead of invoking canvas-wide Tab/Space shortcuts.
  el.addEventListener('keydown',e=>{if((e.key==='Tab'||e.key===' ')&&e.target.matches('.lessonDirectoryHelp summary,.lessonNavReuseHelp summary'))e.stopPropagation()});
- if(showDemo&&!t.pause&&!t.catalog&&!modal.open&&target!=='#board')lessonCueAnchor=target;
+ if(showDemo&&!t.pause&&!t.catalog&&!modal.open&&target)lessonCueAnchor=target;
  const pos=t.pos;
  function move(x,y){el.classList.remove('lessonNearRight');el.classList.add('freePath');el.style.left=clamp(x,5,innerWidth-el.offsetWidth-5)+'px';el.style.top=clamp(y,5,innerHeight-el.offsetHeight-5)+'px';queueLessonCues()}
  if(pos)move(...pos);
@@ -1041,3 +1163,23 @@ function lessonRefresh(focus='',locate=false){
  }
 }
 
+
+// Lightweight non-intrusive proportion reference guides on canvas (zero template auto-generation).
+const LESSON_PROPORTION_GUIDES = {
+ frame: { x: 140, y: 80, w: 1160, h: 320, label: '参考比例 · 首屏主画框（建议 1160 × 320，圆角 12–16 px）' },
+ content: { x: 184, y: 132, w: 720, h: 180, label: '参考位置 · 首屏标题区（建议字号 44–56 px + 15 px 简介）' },
+ layout: { x: 140, y: 440, w: 1160, h: 340, label: '参考区域 · 多栏卡片网格（建议 3 列，间距 20–24 px）' }
+};
+function renderLessonBlueprint(t) {
+ $$('.lessonBlueprint').forEach(n => n.remove());
+ if (!t || !t.firstSite || t.pause || t.catalog || preview || bench || master || partEdit || dev !== 0) return;
+ const spec = LESSON_PROPORTION_GUIDES[t.topic];
+ const board = $('#board');
+ if (!spec || !board || lessonFact(t, t.topic)) return;
+ const bp = document.createElement('div');
+ bp.className = 'lessonBlueprint';
+ bp.setAttribute('aria-hidden', 'true');
+ bp.style.cssText = 'left:' + spec.x + 'px;top:' + spec.y + 'px;width:' + spec.w + 'px;height:' + spec.h + 'px';
+ bp.innerHTML = '<span>' + esc(spec.label) + '</span>';
+ board.append(bp);
+}
