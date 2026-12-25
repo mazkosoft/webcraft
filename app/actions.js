@@ -734,6 +734,7 @@ document.addEventListener('click',async e=>{
  case 'recoveryDiscard':return confirmRecoveryDiscard(+k);
  case 'recoveryDiscardYes':modal.close();return useRecovery(+k,true);
  case 'sample':return launch(samples[k]);
+ case 'sampleCat':sampleCategory=k||'all';return home(homeMode);
  case 'recent':{const selected=saved[k];if(selected&&!selected.template){
    const resume=lessonReturnId===selected.id,local=!isLegacyProject(selected);lessonReturnId=null;
    launch(selected,0,false,local,false,true,null,local&&!resume?savedEditorPage(selected):null);

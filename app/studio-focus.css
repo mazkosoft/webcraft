@@ -45,6 +45,10 @@
 #right .studioLook button svg{flex:none}
 #board .object.structureCue.occupiedFrame:not(.selected):not(:hover){outline-color:transparent}
 .studioFeature{margin-bottom:18px}
+.sampleFilterRow{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 14px}
+.sampleFilterRow button{height:30px;padding:0 13px;border-radius:999px;border:1px solid #3c3c3c;background:#242424;color:#c9c9c9;font-size:12px;font-weight:500;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.sampleFilterRow button:hover{background:#2f2f2f;color:#fff;border-color:#565656}
+.sampleFilterRow button.on{background:#ecece9;color:#181818;border-color:#ecece9;font-weight:600}
 .studioFeature .card .caption span{display:inline-flex;align-items:center;gap:9px;margin-top:10px;font-size:13px;color:#ececec}
 .studioFeature .card .caption span svg{height:16px!important;width:16px!important}
 .studioFeature .card>.cardHit:first-child{cursor:pointer;display:flex;padding:0;flex-direction:column;gap:0;align-items:stretch;width:100%;text-align:left;background:none;border:0;color:inherit}

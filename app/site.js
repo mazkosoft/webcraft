@@ -60,7 +60,17 @@ function basic(cols){
 }
 function library(tab='layout'){
  const starterLayouts=Array.isArray(globalThis.starterLayoutTemplates)&&globalThis.starterLayoutTemplates.length?globalThis.starterLayoutTemplates.map(t=>clone(t)):[basic(1),basic(2)];
- const fullSites=[...(globalThis.aeroTemplate?[clone(globalThis.aeroTemplate)]:[]),...(globalThis.cargoLookbookTemplate?[clone(globalThis.cargoLookbookTemplate)]:[]),...(globalThis.win7AeroTemplate?[clone(globalThis.win7AeroTemplate)]:[]),...(globalThis.win98ArchiveTemplate?[clone(globalThis.win98ArchiveTemplate)]:[]),...(globalThis.macClassicTemplate?[clone(globalThis.macClassicTemplate)]:[]),...(globalThis.shiroPaperTemplate?[clone(globalThis.shiroPaperTemplate)]:[])];
+ const fullSites=[
+  ...(globalThis.aeroTemplate?[clone(globalThis.aeroTemplate)]:[]),
+  ...(globalThis.cargoLookbookTemplate?[clone(globalThis.cargoLookbookTemplate)]:[]),
+  ...(globalThis.auroraNoirTemplate?[clone(globalThis.auroraNoirTemplate)]:[]),
+  ...(globalThis.naviAngelTemplate?[clone(globalThis.naviAngelTemplate)]:[]),
+  ...(globalThis.win7AeroTemplate?[clone(globalThis.win7AeroTemplate)]:[]),
+  ...(globalThis.win98ArchiveTemplate?[clone(globalThis.win98ArchiveTemplate)]:[]),
+  ...(globalThis.winXpLunaTemplate?[clone(globalThis.winXpLunaTemplate)]:[]),
+  ...(globalThis.macClassicTemplate?[clone(globalThis.macClassicTemplate)]:[]),
+  ...(globalThis.shiroPaperTemplate?[clone(globalThis.shiroPaperTemplate)]:[])
+ ];
  const choices={layout:starterLayouts,full:fullSites,my:saved.filter(s=>s.template)}[tab];
  const subLabel=(p,idx)=>tab==='layout'
   ?(['三栏作品网 · 手机自动折行','双栏档案博客 · 手机自动堆叠','居中名片链接中心 · 开箱即用'][idx]||'响应式骨架 · 创建可编辑副本')

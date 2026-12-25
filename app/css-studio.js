@@ -167,6 +167,7 @@ function scopeCssRules(rawCss, scopeSel) {
   '.wc-kit-98 .wc-embed-inline,.wc-kit-98 .window{color:#000000;font-family:"Pixelated MS Sans Serif",Arial,sans-serif}' +
   '.wc-kit-7 .wc-embed-inline,.wc-kit-7 .window{color:#111111;font-family:"Segoe UI","Microsoft YaHei",sans-serif}' +
   '.wc-kit-xp .wc-embed-inline,.wc-kit-xp .window{color:#000000}' +
+  '.wc-kit-xp .wc-embed-inline button:not([aria-label]){color:#111111;text-shadow:none}' +
   '.wc-kit-system .wc-embed-inline,.wc-kit-system .window{color:#000000}'
  );
  const st = document.createElement('style');

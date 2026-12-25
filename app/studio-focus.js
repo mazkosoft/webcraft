@@ -7,12 +7,16 @@ function editionCard(p){
  return '<div class="cards studioFeature"><article class="card"><button data-a="openEdition">'+studioCover(p)+
   '<div class="caption"><small>FOLD　 /　 BOOK FAIR</small><strong>'+esc(p.name)+'</strong><small>两页展览网站 · 桌面、平板与手机</small><span>打开可编辑副本 '+I('arrow-up-right',15)+'</span></div></button></article></div>'
 }
+let sampleCategory='all';
 function aeroFeatureCard(p,index=0){
  const meta={
   'tpl-cargo-lookbook-v1':['CARGO　 /　 FULL-BLEED EDITORIAL','全幅平面画报作品集 · 首屏随滚缩放 / 跑马灯 / 跟手光点'],
-  'tpl-win7-aero-v1':['WIN7 AERO　 /　 7.CSS · AURORA GLASS','正版 7.css 极光玻璃桌面 · 毛玻璃窗框 / 动画绿进度条 / 滚动日志'],
-  'tpl-win98-archive-v1':['WIN98　 /　 98.CSS · OLD WEB','正版 98.css 复古桌面 · 树形目录 / 凹陷滚轮记事本 / 悬停换图'],
-  'tpl-mac-classic-v1':['MAC OS　 /　 SYSTEM.CSS · CLASSIC','正版 system.css 经典苹果桌面 · 黑白条纹标题栏'],
+  'tpl-aurora-noir-v1':['AURORA NOIR　 /　 NATIVE DARK GLASS','暗黑极光玻璃志（无复古 OS CSS）· 星海极光 / 多窗组件 / 区域滚动'],
+  'tpl-navi-angel-v1':['NAVI ANGEL　 /　 Y2K PEARL HARDWARE','Y2K 珍珠白硬件三栏站 · 3D 银珠导航 / PictoChat 气泡 / 88×31'],
+  'tpl-win7-aero-v1':['WIN7 PORTAL　 /　 7.CSS · LIGHT AERO','正版 7.css 浅色极光门户 · 顶部命令栏 / 动画绿进度条 / 规整多窗'],
+  'tpl-win98-archive-v1':['WIN98 BUNKER　 /　 98.CSS · OVERLAPPING','正版 98.css 自由重叠桌面 · 像素地平线 / 黑胶唱盘 / 树形目录 / 记事本'],
+  'tpl-winxp-luna-v1':['WINXP LUNA　 /　 XP.CSS · BLISS DESKTOP','正版 XP.css 蓝天绿野桌面 · 亮蓝标题栏 / MSN 状态窗 / 绿色 Start 栏'],
+  'tpl-mac-classic-v1':['MAC OS 7　 /　 SYSTEM.CSS · 1-BIT DESKTOP','正版 system.css 经典黑白重叠桌面 · 苹果菜单栏 / Happy Mac 剪贴簿'],
   'tpl-shiro-paper-v1':['SHIRO　 /　 PAPER SPINE · MINIMAL INDEX','纸上个人目录 · 居中窄栏阅读脊与细线作品表'],
   'tpl-kinetic-editorial-v1':['KINETIC 09　 /　 SWISS BRUTALIST · RELLAX','先锋大字报建筑展刊 · 粗野混凝土实拍与遮罩视差'],
   'tpl-modern-portfolio-v1':['MODERN　 /　 EDITORIAL PORTFOLIO','3 页联动现代个人作品集 · 首页网格 / 项目详情 / 关于联系']
@@ -21,7 +25,16 @@ function aeroFeatureCard(p,index=0){
   '<div class="caption"><small>'+meta[0]+'</small><strong>'+esc(p.name)+'</strong><small>'+meta[1]+'</small><span>打开可编辑副本 '+I('arrow-up-right',15)+'</span></div></div></article>'
 }
 function featuredSamplesGrid(list){
- return '<div class="cards studioFeature'+(list.length>1?' dualFeature':'')+'">'+list.map((p,i)=>aeroFeatureCard(p,i)).join('')+'</div>'
+ const indexed=list.map((p,i)=>({p,i}));
+ const isRetro=p=>Array.isArray(p?.cssKits)&&p.cssKits.length>0;
+ const cats=[
+  ['all','全部示例 ('+indexed.length+')'],
+  ['native','晴空・暗黑・Y2K・画报 ('+indexed.filter(x=>!isRetro(x.p)).length+')'],
+  ['retro','复古系统 CSS ('+indexed.filter(x=>isRetro(x.p)).length+')']
+ ];
+ const shown=sampleCategory==='native'?indexed.filter(x=>!isRetro(x.p)):sampleCategory==='retro'?indexed.filter(x=>isRetro(x.p)):indexed;
+ const tabs=list.length>4?'<div class="sampleFilterRow" role="tablist" aria-label="设计示例分类">'+cats.map(([id,lbl])=>`<button type="button" role="tab" aria-selected="${sampleCategory===id}" class="${sampleCategory===id?'on':''}" data-a="sampleCat:${id}">${lbl}</button>`).join('')+'</div>':'';
+ return tabs+'<div class="cards studioFeature'+(shown.length>1?' dualFeature':'')+'">'+shown.map(({p,i})=>aeroFeatureCard(p,i)).join('')+'</div>'
 }
 // The most recent responsive project is recognizable even before reopening it.
 // Both surfaces are rendered from native layers, clipped to their first viewport.
