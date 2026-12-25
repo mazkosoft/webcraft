@@ -11,12 +11,12 @@ let sampleCategory='all';
 function aeroFeatureCard(p,index=0){
  const meta={
   'tpl-cargo-lookbook-v1':['CARGO　 /　 FULL-BLEED EDITORIAL','全幅平面画报作品集 · 首屏随滚缩放 / 跑马灯 / 跟手光点'],
-  'tpl-aurora-noir-v1':['AURORA NOIR　 /　 NATIVE DARK GLASS','暗黑极光玻璃志（无复古 OS CSS）· 星海极光 / 多窗组件 / 区域滚动'],
+  'tpl-aurora-noir-v1':['AURORA NOIR　 /　 SPACEHEY AERO DARK','黑曜石烟熏玻璃个人站（无复古 OS CSS）· 星海翡翠极光 / 兴趣表 / 展品墙 / 留言板'],
   'tpl-navi-angel-v1':['NAVI ANGEL　 /　 Y2K PEARL HARDWARE','Y2K 珍珠白硬件三栏站 · 3D 银珠导航 / PictoChat 气泡 / 88×31'],
-  'tpl-win7-aero-v1':['WIN7 PORTAL　 /　 7.CSS · LIGHT AERO','正版 7.css 浅色极光门户 · 顶部命令栏 / 动画绿进度条 / 规整多窗'],
-  'tpl-win98-archive-v1':['WIN98 BUNKER　 /　 98.CSS · OVERLAPPING','正版 98.css 自由重叠桌面 · 像素地平线 / 黑胶唱盘 / 树形目录 / 记事本'],
-  'tpl-winxp-luna-v1':['WINXP LUNA　 /　 XP.CSS · BLISS DESKTOP','正版 XP.css 蓝天绿野桌面 · 亮蓝标题栏 / MSN 状态窗 / 绿色 Start 栏'],
-  'tpl-mac-classic-v1':['MAC OS 7　 /　 SYSTEM.CSS · 1-BIT DESKTOP','正版 system.css 经典黑白重叠桌面 · 苹果菜单栏 / Happy Mac 剪贴簿'],
+  'tpl-win7-aero-v1':['WIN7 PORTAL　 /　 7.CSS · PERSONAL PORTAL','正版 7.css 无任务栏个人门户 · 公告栏 / 10 篇滚动文章 / 4 条绿进度条 / 功能卡'],
+  'tpl-win98-archive-v1':['WIN98 BUNKER　 /　 98.CSS · OVERLAPPING SITE','正版 98.css 无任务栏重叠小站 · 7 枚高密度小窗 / AIM 好友 / 唱盘 / 投票'],
+  'tpl-winxp-luna-v1':['WINXP LUNA　 /　 XP.CSS · BLISS PORTAL','正版 XP.css 无任务栏晴空个人志 · 7 枚小组件 / 音乐盒 / 小调查 / 双进度条'],
+  'tpl-mac-classic-v1':['MAC OS 7　 /　 SYSTEM.CSS · 1-BIT ARCHIVE','正版 system.css 1-Bit 经典黑白志 · 6 枚重叠小窗 / 作品目录 / 剪贴簿 / 便签'],
   'tpl-shiro-paper-v1':['SHIRO　 /　 PAPER SPINE · MINIMAL INDEX','纸上个人目录 · 居中窄栏阅读脊与细线作品表'],
   'tpl-kinetic-editorial-v1':['KINETIC 09　 /　 SWISS BRUTALIST · RELLAX','先锋大字报建筑展刊 · 粗野混凝土实拍与遮罩视差'],
   'tpl-modern-portfolio-v1':['MODERN　 /　 EDITORIAL PORTFOLIO','3 页联动现代个人作品集 · 首页网格 / 项目详情 / 关于联系']

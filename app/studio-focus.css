@@ -64,6 +64,7 @@
 .cards .card:has(.studioCover):only-child{grid-column:1/-1}
 .cards .studioCover{display:grid;grid-template-columns:minmax(0,3.45fr) minmax(0,1fr);gap:8px;aspect-ratio:2.15;background:#151515;padding:10px;border-radius:11px}
 .studioCover .studioDevice{position:relative;min-width:0;min-height:0;overflow:hidden}
+.mini,.mini *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
 .cards .card:only-child .studioCover{aspect-ratio:auto;height:clamp(214px,33vh,352px);padding:14px 16px;gap:14px}
 .cards .card:only-child:has(.studioCover)>button:first-child{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(190px,1fr);align-items:stretch;overflow:hidden;border-radius:12px;background:#272727}
 .cards .card:only-child .studioCover+.caption{padding:22px;display:flex;flex-direction:column;gap:12px;align-items:start;justify-content:center}

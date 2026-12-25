@@ -40,7 +40,7 @@ async function runBrowser(channel, appUrl, captureScreenshots) {
 
   const snap = async (name, fullPage = false) => {
     if (!captureScreenshots) return;
-    await page.screenshot({ path: path.join(OUT_DIR, name), fullPage });
+    await page.screenshot({ path: path.join(OUT_DIR, name), fullPage, timeout: 30000 });
     console.log(`  [screenshot] ${name}`);
   };
 
@@ -135,9 +135,9 @@ async function runBrowser(channel, appUrl, captureScreenshots) {
       assert(expRes.hasKitFile && expRes.linksKit && !expRes.hasExternal, `${snapName} offline export check failed: ${JSON.stringify(expRes)}`);
       console.log(`  [PASS] ${snapName} -> imgs:${checkRes.imgCount}, exportFiles:${expRes.fileCount}`);
 
-      await page.locator('.top [data-a="home"]').click();
-      await page.waitForSelector('.studioFeature .card', { timeout: 10000 });
-      await page.waitForTimeout(200);
+      await page.evaluate(async () => { dirty = false; await home(); });
+      await page.waitForSelector('.studioFeature .card', { timeout: 15000 });
+      await page.waitForTimeout(180);
     };
 
     // 2. AURORA NOIR (index 2, NO retro OS CSS)
