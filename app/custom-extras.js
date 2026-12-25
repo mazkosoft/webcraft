@@ -193,7 +193,8 @@ function siteCustomCodeUI() {
 
 function embedSrcdoc(v, allowScripts = false) {
  const headExtra = allowScripts ? (v.head || '') : String(v.head || '').replace(/<script[\s\S]*?<\/script>/gi, '');
- const css = '*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent}' + (v.css || '');
+ const kitCss = typeof projectRawCssForIframe === 'function' ? projectRawCssForIframe(doc) : '';
+ const css = '*{box-sizing:border-box}html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:transparent}' + kitCss + '\n' + (v.css || '');
  const body = allowScripts ? (v.html || '') : String(v.html || '').replace(/<script[\s\S]*?<\/script>/gi, '');
  const jsBlock = allowScripts && v.js?.trim() ? '<script>(function(){try{' + v.js + '\n}catch(e){console.error(e)}})();<\/script>' : '';
  return '<!doctype html><html><head><meta charset="utf-8">' + headExtra + '<style>' + css + '</style></head><body>' + body + jsBlock + '</body></html>';
@@ -203,8 +204,15 @@ function embedPreviewMarkup(v, live = false, website = false) {
  if (website) {
   const cssBlock = v.css?.trim() ? '<style>' + v.css + '</style>' : '';
   const jsBlock = v.js?.trim() ? '<script>(function(){' + v.js + '\n})();<\/script>' : '';
-  return '<div class="wc-embed-root" style="width:100%;height:100%;overflow:hidden;border-radius:inherit">' +
+  return '<div class="wc-embed-root" style="width:100%;height:100%;overflow:visible;border-radius:inherit;color:#111111;text-align:left;white-space:normal">' +
    cssBlock + (v.html || '') + jsBlock + '</div>';
+ }
+ // Pure HTML/CSS retro OS kit widgets render synchronously inline so backdrop-filter glass blurs the wallpaper
+ // and Home screen thumbnails + wheel scrollboxes work instantaneously with zero iframe overhead!
+ if (v.inlineKit && !v.js?.trim()) {
+  const safeHtml = String(v.html || '').replace(/<script[\s\S]*?<\/script>/gi, '');
+  const cssBlock = v.css?.trim() ? '<style>' + v.css + '</style>' : '';
+  return '<div class="wc-embed-inline" style="' + (live ? 'pointer-events:none;' : 'pointer-events:auto;') + '">' + cssBlock + safeHtml + '</div>';
  }
  const allow = !live || !!v.runInEditor;
  const sandbox = allow ? 'allow-scripts allow-same-origin' : '';

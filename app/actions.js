@@ -719,6 +719,14 @@ document.addEventListener('click',async e=>{
  if(groupStructure.action(a,k))return;
  if(typeof modernMotionCommand==='function'&&modernMotionCommand(a,k))return;
  if(a==='openCodeWorkbench'){if(typeof openCodeWorkbench==='function')openCodeWorkbench();return}
+ if(a==='openCssStudio'){if(typeof openCssStudioDialog==='function')openCssStudioDialog(k||'kits');return}
+ if(a==='appendCssClass'){
+  const o=one();if(!o||o.locked||!k)return;
+  const parts=String(o.cssClass||'').split(/\s+/).filter(Boolean);
+  for(const tok of k.split(/\s+/).filter(Boolean))if(!parts.includes(tok))parts.push(tok);
+  change(()=>{o.cssClass=parts.join(' ').slice(0,160);if(o.variants)for(const q of Object.values(o.variants))if(q)delete q.cssClass});
+  return
+ }
  if(a==='cycleCanvasCursor'){if(typeof cycleCanvasCursorPref==='function')cycleCanvasCursorPref();return}
  if(globalThis.staticHTMLAction?.(a)||portableAction(a,el)||sharedLayoutAction(a,k)||figureSlotAction(a)||studioCommand(a,k,el)||pageAction(a,k,el)||craftAction(a,k)||siteCommands(a,k,el)||customExtrasAction(a,k,v,el)||supplemental(a,el)||fxCommands(a,k,el))return;
  switch(a){
@@ -3080,6 +3088,10 @@ function validate(p){
   if(typeof v!=='string'||(!(typeof bundled!=='undefined'&&Object.hasOwn(bundled,v))&&!/^data:image\/(jpeg|png|webp|gif);base64,[a-z0-9+/=]+$/i.test(v)))throw Error('悬停/按下切换图片无效');
  }
  if(k==='siteEffects'&&typeof validSiteEffects==='function'&&!validSiteEffects(v))throw Error('页面特效参数无效');
+ if(k==='cssKits'&&typeof validCssKits==='function'&&!validCssKits(v))throw Error('CSS 套件配置无效');
+ if(k==='customCssFiles'&&typeof validCustomCssFiles==='function'&&!validCustomCssFiles(v))throw Error('自定义 CSS 文件无效');
+ if(k==='cssClass'&&typeof validCssClass==='function'&&!validCssClass(v))throw Error('自定义 CSS 类名无效');
+ if(k==='inlineKit'&&o.kind==='embed'&&typeof v!=='boolean')throw Error('内联套件标记无效');
  if((k==='html'||k==='css'||k==='head'||k==='js')&&o.kind==='embed'&&(typeof v!=='string'||v.length>65536))throw Error('HTML 代码块内容过长或格式无效');
  if(k==='runInEditor'&&o.kind==='embed'&&typeof v!=='boolean')throw Error('HTML 代码块运行开关无效');
  if(k==='nativePressFill'&&(!pressHosts.has(o)||!validNativePressHex(v)))throw Error('按下填色仅适用于普通原生链接区域，且必须是完整的 HEX 颜色');
@@ -3186,6 +3198,7 @@ const staticFiles=(()=>{
  const cursorCss=typeof siteCursorCSS==='function'?siteCursorCSS(doc,files,'html,body'):'';
  const motionExp=typeof attachMotionExportAssets==='function'?attachMotionExportAssets(doc,files):{needsAny:false,tags:''};
  const siteFxExp=typeof attachSiteEffectsExport==='function'?attachSiteEffectsExport(doc,files):{tags:'',runtime:''};
+ const cssStudioExp=typeof attachCssStudioExport==='function'?attachCssStudioExport(doc,files):{links:'',hasAny:false};
  const extraHead=doc.customCode?.head?.trim()||'';
  const extraBody=doc.customCode?.body?.trim()||'';
  for(const [index,p] of doc.pages.entries()){
@@ -3248,7 +3261,7 @@ if(taps.visibility.sources.get(o.id)?.actionLabels)hasActionLabels=true;
  rules+=Number.isFinite(max)?'@media(max-width:'+max+'px){'+rule+'}':rule
  }
  const pageEmbedHead=typeof collectEmbedHeads==='function'?collectEmbedHeads(p):'';
- const combinedHead=[extraHead,pageEmbedHead].filter(Boolean).join('\n');
+ const combinedHead=[cssStudioExp.links,extraHead,pageEmbedHead].filter(Boolean).join('\n');
  const motionScript=typeof exportedMotionScriptTag==='function'?exportedMotionScriptTag(hasModernAnim,motionExp.tags):'';
  files[pageName(index)]=str('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+headMeta(p)+'<style>'+(hasInk?visitorInkCss:'')+(hasDismiss?visitorDismissCss:'')+(hasCompact?visitorCompactCss:'')+(hasNativePress?nativePressCSS:'')+(hasHoverFx?hoverFxCSS:'')+(hasModernAnim&&typeof modernMotionCSS==='string'?modernMotionCSS:'')+(hasSpecialFx&&typeof specialContainerCSS==='string'?specialContainerCSS:'')+rules+(hasGroupMask?groupMaskLabWebsiteWhitespace:'')+(flow?(flow.picture?pairCSS:treeWebsiteCSS):'')+tapFocusCss+visibilityCss+'</style>'+combinedHead+content+(hasTap?'<script>('+mountTapMotion.toString()+')(document,true,('+visibilityRuntimeSource(hasActionLabels)+'))</script>':'')+motionScript+siteFxExp.runtime+extraBody+'</html>')
  }

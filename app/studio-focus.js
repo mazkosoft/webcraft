@@ -10,14 +10,15 @@ function editionCard(p){
 function aeroFeatureCard(p,index=0){
  const meta={
   'tpl-cargo-lookbook-v1':['CARGO　 /　 FULL-BLEED EDITORIAL','全幅平面画报作品集 · 首屏随滚缩放 / 跑马灯 / 跟手光点'],
-  'tpl-gloss-dark-v1':['GLOSS 2010　 /　 SKEUO DARK GLASS','暗黑高光拟物志 · 双分界高光栏 / 区域滚动盒 / 悬停换图'],
-  'tpl-win98-archive-v1':['WIN98　 /　 OLD WEB · MF2FM FX','复古桌面滚动窗 · Win98 记事本滚轮 / 像素换图 / 魔法星尘'],
+  'tpl-win7-aero-v1':['WIN7 AERO　 /　 7.CSS · AURORA GLASS','正版 7.css 极光玻璃桌面 · 毛玻璃窗框 / 动画绿进度条 / 滚动日志'],
+  'tpl-win98-archive-v1':['WIN98　 /　 98.CSS · OLD WEB','正版 98.css 复古桌面 · 树形目录 / 凹陷滚轮记事本 / 悬停换图'],
+  'tpl-mac-classic-v1':['MAC OS　 /　 SYSTEM.CSS · CLASSIC','正版 system.css 经典苹果桌面 · 黑白条纹标题栏'],
   'tpl-shiro-paper-v1':['SHIRO　 /　 PAPER SPINE · MINIMAL INDEX','纸上个人目录 · 居中窄栏阅读脊与细线作品表'],
   'tpl-kinetic-editorial-v1':['KINETIC 09　 /　 SWISS BRUTALIST · RELLAX','先锋大字报建筑展刊 · 粗野混凝土实拍与遮罩视差'],
   'tpl-modern-portfolio-v1':['MODERN　 /　 EDITORIAL PORTFOLIO','3 页联动现代个人作品集 · 首页网格 / 项目详情 / 关于联系']
  }[p?.id]||['SORA　 /　 FRUTIGER AERO','三端响应晴空玻璃网站 · 桌面、平板与手机'];
- return '<article class="card"><button data-a="sample:'+index+'">'+studioCover(p)+
-  '<div class="caption"><small>'+meta[0]+'</small><strong>'+esc(p.name)+'</strong><small>'+meta[1]+'</small><span>打开可编辑副本 '+I('arrow-up-right',15)+'</span></div></button></article>'
+ return '<article class="card"><div class="cardHit" role="button" tabindex="0" data-a="sample:'+index+'">'+studioCover(p)+
+  '<div class="caption"><small>'+meta[0]+'</small><strong>'+esc(p.name)+'</strong><small>'+meta[1]+'</small><span>打开可编辑副本 '+I('arrow-up-right',15)+'</span></div></div></article>'
 }
 function featuredSamplesGrid(list){
  return '<div class="cards studioFeature'+(list.length>1?' dualFeature':'')+'">'+list.map((p,i)=>aeroFeatureCard(p,i)).join('')+'</div>'
@@ -30,10 +31,10 @@ function hasPhoneDesign(p){
 function studioCover(p){
  const old=doc;doc=p;
  try{
-  const page=p.pages[0];
+  const page=p.pages[0],scopeCls=typeof projectCssScopeClasses==='function'?projectCssScopeClasses(p):'';
   const panels=[0,2].map(d=>{
    composePage(page,d);
-   const html='<div class="mini" inert aria-hidden="true" style="background:'+esc(pageBackground(page,asset,d))+';width:'+width(d)+'px;height:'+Math.min(heightFor(page,d),lens(d).h)+'px">'+pageArt(page,d)+'</div>';
+   const html='<div class="mini'+scopeCls+'" inert aria-hidden="true" style="background:'+esc(pageBackground(page,asset,d))+';width:'+width(d)+'px;height:'+Math.min(heightFor(page,d),lens(d).h)+'px">'+pageArt(page,d)+'</div>';
    return div('studioDevice',html)
   });
   return div('thumb studioCover',panels.join(''))
