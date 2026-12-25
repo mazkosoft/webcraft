@@ -936,7 +936,549 @@
   };
  }
 
+ // ============================================================================
+ // 6. CARGO · 全幅平面画报 (High-Fashion Flat Graphic Editorial, Cargo.site inspired)
+ // Full-bleed 1440x860 hero with scroll-zoom, pinned Swiss corner nav,
+ // infinite black editorial marquee ticker, asymmetric museum plates + Lightbox,
+ // followingDot studio cursor.
+ // ============================================================================
+ function buildCargoLookbookTemplate() {
+  const hfxNav = { ms: 150, hoverY: 0, hoverScale: 100, hoverBright: 112, hoverBg: '', hoverColor: '#e03a26', hoverBorder: '', hoverShadow: false, activeY: 0, activeScale: 98, activeBright: 95 };
+  const hfxRow = { ms: 180, hoverY: -2, hoverScale: 100, hoverBright: 100, hoverBg: '#eeede7', hoverColor: '#e03a26', hoverBorder: '', hoverShadow: false, activeY: 0, activeScale: 99, activeBright: 98 };
+
+  const p1 = [];
+  // 1. Full-Bleed Editorial Hero Plate (Edge-to-Edge 1440 x 860 with Scroll ZoomOut!)
+  const heroPhoto = mkImg('cg-hero', '全幅建筑光影主视觉', 'editorial-arch', 0, 0, 1440, 860, {
+   r: 0, fit: 'cover', focus: 50, focusY: 46,
+   anim: { scrollFx: 'zoomOut' },
+   variants: { 1: { w: 768, h: 640 }, 2: { w: 390, h: 540 } }
+  });
+  const heroScrim = mkRect('cg-scrim', '首屏底部压暗遮罩', 0, 440, 1440, 420, {
+   color: 'transparent', r: 0,
+   paints: [linBg('#0d0d0f', '#0d0d0f', 180, [])].map(g => ({ ...g, startAlpha: 0, endAlpha: 56 })),
+   variants: { 1: { y: 300, w: 768, h: 340 }, 2: { y: 240, w: 390, h: 300 } }
+  });
+  p1.push(heroPhoto, heroScrim);
+
+  // Subordinated Pinned Swiss Corner Navigation (Sticky Top with crisp frosted readability over both photo & paper!)
+  const topBar = mkFrame('cg-nav', '极简吸顶角标导航', 0, 0, 1440, 58, {
+   color: 'transparent', sticky: 'top', stickyTop: 0,
+   paints: [
+    { type: 'fill', target: 'shape', enabled: true, mode: 'normal', alpha: 62, color: '#111111', endColor: '#111111', angle: 180, radius: 0, x: 0, y: 0, spread: 0, width: 1, pattern: 'solid', place: 'inside', join: 'round', cap: 'round' },
+    { type: 'backdrop', target: 'shape', enabled: true, mode: 'normal', alpha: 100, color: '#ffffff', endColor: '#ffffff', angle: 180, radius: 10, saturate: 120, x: 0, y: 0, spread: 0, width: 1, pattern: 'solid', place: 'inside', join: 'round', cap: 'round' }
+   ],
+   layoutMode: 'row', flow: true, flowGap: 24, flowPad: 18, flowAlign: 'between', phoneStack: false, frameFitH: false,
+   variants: { 1: { w: 768, flowPad: 14 }, 2: { w: 390, flowPad: 12, h: 48 } }
+  });
+  const brandMark = mkText('cg-brand', '画报徽标', 'ATELIER VERA ®', 0, 0, 13, 180, 20, {
+   font: 'Courier New', weight: 700, spacing: 1.6, color: '#ffffff', lh: 20, parent: topBar.id,
+   shadow: true, dx: 0, dy: 1, blur: 6, ink: '#000000'
+  });
+  const navLinks = mkFrame('cg-nlinks', '右侧角标目录', 0, 0, 340, 22, {
+   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 26, flowPad: 0, flowAlign: 'end', phoneStack: false, frameFitH: true,
+   parent: topBar.id, variants: { 2: { w: 196, flowGap: 12 } }
+  });
+  const navPlates = mkText('cg-nl1', '导航 · 画幅', '[01 PLATES]', 0, 0, 12, 92, 20, {
+   font: 'Courier New', weight: 700, spacing: 0.8, color: '#ffffff', lh: 20, parent: navLinks.id, hoverFx: hfxNav,
+   shadow: true, dx: 0, dy: 1, blur: 6, ink: '#000000'
+  });
+  const navIndex = mkText('cg-nl2', '导航 · 目录', '[02 INDEX]', 0, 0, 12, 86, 20, {
+   font: 'Courier New', weight: 700, spacing: 0.8, color: '#ffffff', lh: 20, parent: navLinks.id, hoverFx: hfxNav,
+   shadow: true, dx: 0, dy: 1, blur: 6, ink: '#000000'
+  });
+  const navAbout = mkText('cg-nl3', '导航 · 展览详录', 'NOTES ↗', 0, 0, 12, 68, 20, {
+   font: 'Courier New', weight: 700, spacing: 0.8, color: '#ffffff', lh: 20, parent: navLinks.id, link: 1, hoverFx: hfxNav,
+   shadow: true, dx: 0, dy: 1, blur: 6, ink: '#000000'
+  });
+  p1.push(topBar, brandMark, navLinks, navPlates, navIndex, navAbout);
+
+  // Oversized Swiss Editorial Display Headline over Full-Bleed Hero
+  const heroTitle = mkText('cg-h1', '首屏超大平面标题', 'SPATIAL\nARCHIVE 04', 64, 578, 92, 920, 194, {
+   font: 'Arial Black', weight: 900, spacing: -3.2, color: '#ffffff', lh: 94,
+   anim: { reveal: 'clipUp', trigger: 'load', ms: 780, ease: 'easeOutExpo', scrollFx: 'driftLeft' },
+   variants: { 1: { x: 32, y: 420, size: 64, lh: 66, w: 660, h: 140 }, 2: { x: 18, y: 356, size: 42, lh: 44, w: 354, h: 96 } }
+  });
+  const heroSub = mkText('cg-sub', '首屏角注坐标', 'GRAPHIC DIRECTION · SPATIAL OBJECTS · PRINT MONOGRAPHS\nSHANGHAI / ZURICH  —  EDITION 2026', 68, 788, 12, 560, 42, {
+   font: 'Courier New', weight: 600, spacing: 1.1, color: '#e7e5e0', lh: 20,
+   anim: { reveal: 'fadeUp', trigger: 'load', ms: 620, delay: 140 },
+   variants: { 1: { x: 32, y: 574, w: 500 }, 2: { x: 18, y: 468, w: 354, size: 11, lh: 18 } }
+  });
+  const heroScrollCue = mkText('cg-cue', '下滑提示角标', '[ SCROLL TO EXPLORE ↓ ]', 1148, 804, 12, 228, 22, {
+   font: 'Courier New', weight: 700, spacing: 1.0, color: '#ffffff', align: 'right', lh: 22,
+   anim: { loop: 'float', loopSec: 4 },
+   variants: { 1: { x: 520, y: 586, w: 216 }, 2: { x: 18, y: 512, w: 210, align: 'left' } }
+  });
+  p1.push(heroTitle, heroSub, heroScrollCue);
+
+  // 2. Stark Black Infinite Editorial Marquee Ribbon (Cargo / Fashion Ticker Tape!)
+  const mqBar = mkFrame('cg-mqbar', '平面无限跑马灯横带', 0, 860, 1440, 50, {
+   color: '#111111', r: 0,
+   variants: { 1: { y: 640, w: 768 }, 2: { y: 540, w: 390, h: 42 } }
+  });
+  const mqText = mkText('cg-mqt', '画报循环跑马文字', 'ATELIER VERA   ✦   ISSUE 04 : ARCHITECTURE & PRINT   ✦   NEW MONOGRAPH AVAILABLE   ✦   SHANGHAI · ZURICH   ✦   OPEN FOR 2026 COMMISSIONS   ✦   ', 0, 860, 13, 1440, 50, {
+   font: 'Courier New', weight: 700, spacing: 2.0, color: '#f6f5f1', lh: 50, marquee: 'left', marqueeSpeed: 22, marqueePause: true,
+   variants: { 1: { y: 640, w: 768 }, 2: { y: 540, w: 390, h: 42, lh: 42, size: 11 } }
+  });
+  p1.push(mqBar, mqText);
+
+  // 3. Asymmetric Flat Editorial Spread (NO bulky SaaS boxes — pure print typography & full-bleed plates!)
+  const spread = mkFrame('cg-spread', '非对称画报展区', 64, 984, 1312, 580, {
+   color: 'transparent',
+   layoutMode: 'row', flow: true, flowGap: 56, flowPad: 0, flowAlign: 'start', phoneStack: true, frameFitH: true,
+   variants: { 1: { x: 28, y: 744, w: 712, flowGap: 28 }, 2: { x: 16, y: 620, w: 358, flowGap: 24 } }
+  });
+  const plateCol = mkFrame('cg-pcol', '主作品图版列', 0, 0, 770, 560, {
+   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 12, flowPad: 0, flowAlign: 'start', phoneStack: true, frameFitH: true,
+   parent: spread.id, layoutFill: true
+  });
+  const plateImg = mkImg('cg-pimg', '静物陶瓷画报图版', 'paper-still-life', 0, 0, 770, 496, {
+   r: 0, fit: 'cover', parent: plateCol.id, layoutFill: true, lightbox: true,
+   anim: { reveal: 'clipUp', trigger: 'scroll', ms: 760, ease: 'easeOutExpo' },
+   variants: { 1: { h: 340 }, 2: { h: 248 } }
+  });
+  const plateCap = mkText('cg-pcap', '图版角注', 'PLATE 01  —  VESSEL & ALABASTER STUDY  (CLICK IMAGE FOR FULL-SCREEN LIGHTBOX)', 0, 0, 11, 640, 20, {
+   font: 'Courier New', weight: 600, spacing: 0.8, color: '#6b6861', lh: 20, parent: plateCol.id, layoutFill: true
+  });
+  const essayCol = mkFrame('cg-ecol', '右侧平面宣言列', 0, 0, 480, 520, {
+   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 18, flowPad: 0, flowAlign: 'start', phoneStack: true, frameFitH: true,
+   parent: spread.id
+  });
+  p1.push(spread, plateCol, plateImg, plateCap, essayCol,
+   mkText('cg-num', '朱红大编号', '01', 0, 0, 68, 120, 68, { font: 'Arial Black', weight: 900, color: '#e03a26', lh: 68, spacing: -2, parent: essayCol.id, anim: { reveal: 'fadeUp', trigger: 'scroll', ms: 580 } }),
+   mkText('cg-eh2', '宣言主标题', '以杂志跨页的节奏，\n排布每一件实体作品。', 0, 0, 30, 440, 86, { font: 'Georgia', weight: 700, color: '#111111', lh: 42, parent: essayCol.id, layoutFill: true, variants: { 2: { size: 24, lh: 34 } } }),
+   mkText('cg-ebody', '宣言正文', '抛弃圆角卡片堆砌与套壳模板感。ATELIER VERA 使用全幅摄影、高对比瑞士平面网格与克制的滚动动效，让访客第一眼只看见你的作品与视觉秩序。', 0, 0, 15, 440, 108, { color: '#45433e', lh: 27, parent: essayCol.id, layoutFill: true }),
+   mkRect('cg-erule', '朱红短尺', 0, 0, 48, 3, { color: '#e03a26', parent: essayCol.id }),
+   mkText('cg-ebtn', '阅读详录按钮', 'READ EXHIBITION ESSAY  ↗', 0, 0, 12, 232, 42, {
+    font: 'Courier New', weight: 700, spacing: 1.0, color: '#f6f5f1', bg: '#111111', r: 0, align: 'center', lh: 42,
+    parent: essayCol.id, link: 1, hoverFx: { ms: 160, hoverY: -2, hoverScale: 100, hoverBright: 100, hoverBg: '#e03a26', hoverColor: '#ffffff', hoverBorder: '', hoverShadow: false, activeY: 0, activeScale: 98, activeBright: 95 }
+   })
+  );
+
+  // 4. Flat Hairline Exhibition Index Table
+  const idxWrap = mkFrame('cg-idx', '平面极简作品索引', 64, 1624, 1312, 360, {
+   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: true, frameFitH: true,
+   variants: { 1: { x: 28, y: 1280, w: 712 }, 2: { x: 16, y: 1260, w: 358 } }
+  });
+  p1.push(idxWrap,
+   mkText('cg-idxh', '索引栏标', '02  //  SELECTED ARCHIVE INDEX  (2024 — 2026)', 0, 0, 12, 420, 32, { font: 'Courier New', weight: 700, spacing: 1.4, color: '#111111', lh: 32, parent: idxWrap.id, layoutFill: true })
+  );
+  const idxRows = [
+   ['01', 'CONCRETE LIGHT — 混凝土空间光影画册', 'ART DIRECTION / PRINT', '2026'],
+   ['02', 'VESSEL MONOGRAPH — 器物静物摄影集', 'PHOTOGRAPHY / BOOK', '2025'],
+   ['03', 'KINETIC TYPE SYSTEM — 动态平面字体展', 'IDENTITY / EXHIBITION', '2024']
+  ];
+  for (let i = 0; i < idxRows.length; i++) {
+   const [no, title, cat, yr] = idxRows[i];
+   p1.push(mkRect('cg-ir' + i, '索引细线 ' + i, 0, 0, 1312, 1, { color: '#111111', parent: idxWrap.id, layoutFill: true }));
+   const row = mkFrame('cg-row' + i, '作品行 ' + no, 0, 0, 1312, 74, {
+    color: 'transparent', layoutMode: 'row', flow: true, flowGap: 20, flowPad: 20, flowAlign: 'between', phoneStack: true, frameFitH: true,
+    parent: idxWrap.id, layoutFill: true, link: 1, hoverFx: hfxRow,
+    anim: { reveal: 'fadeUp', trigger: 'scroll', ms: 540, delay: i * 80 }
+   });
+   p1.push(row,
+    mkText('cg-rn' + i, '编号', no, 0, 0, 13, 44, 24, { font: 'Courier New', weight: 700, color: '#e03a26', lh: 24, parent: row.id }),
+    mkText('cg-rt' + i, '标题', title, 0, 0, 18, 560, 28, { weight: 700, color: '#111111', lh: 28, parent: row.id, layoutFill: true }),
+    mkText('cg-rc' + i, '分类', cat, 0, 0, 12, 220, 24, { font: 'Courier New', color: '#6b6861', lh: 24, parent: row.id }),
+    mkText('cg-ry' + i, '年份', yr + '  ↗', 0, 0, 12, 84, 24, { font: 'Courier New', weight: 700, color: '#111111', align: 'right', lh: 24, parent: row.id, variants: { 2: { align: 'left' } } })
+   );
+  }
+  p1.push(mkRect('cg-irend', '索引底线', 0, 0, 1312, 1, { color: '#111111', parent: idxWrap.id, layoutFill: true }));
+
+  // Bind smooth in-page anchor targets on pinned Cargo nav
+  navPlates.anchorTarget = spread.id;
+  navIndex.anchorTarget = idxWrap.id;
+  heroScrollCue.anchorTarget = spread.id;
+
+  // Page 2: 展览详录
+  const p2Wrap = mkFrame('cg-p2w', '展览详录主列', 180, 64, 1080, 960, {
+   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 26, flowPad: 0, flowAlign: 'start', phoneStack: true, frameFitH: true,
+   variants: { 1: { x: 36, y: 40, w: 696 }, 2: { x: 16, y: 24, w: 358 } }
+  });
+  const p2 = [
+   p2Wrap,
+   mkText('cg-p2bk', '返回画报首页', '←  RETURN TO ISSUE 04', 0, 0, 12, 200, 24, { font: 'Courier New', weight: 700, spacing: 1.0, color: '#e03a26', lh: 24, parent: p2Wrap.id, link: 0, hoverFx: hfxNav }),
+   mkText('cg-p2h1', '展览标题', 'CONCRETE LIGHT — 空间与印物详录', 0, 0, 44, 960, 56, { font: 'Georgia', weight: 700, color: '#111111', lh: 54, parent: p2Wrap.id, layoutFill: true, variants: { 2: { size: 28, lh: 36 } } }),
+   mkImg('cg-p2img', '展览主图版', 'editorial-arch', 0, 0, 1080, 460, { r: 0, parent: p2Wrap.id, layoutFill: true, lightbox: true, variants: { 2: { h: 220 } } }),
+   mkText('cg-p2txt', '策展说明', '本画报受 Cargo.site 独立出版物与瑞士平面网格启发：全幅无边距首屏进入视线，配合滚动缩放沉降与无线循环标题带，让作品与文字在极简秩序中建立强烈张力。点击任意摄影图版即可呼出全屏高清灯箱。', 0, 0, 16, 860, 88, { color: '#3a3833', lh: 30, parent: p2Wrap.id, layoutFill: true })
+  ];
+
+  return {
+   schema: 'webcraft-study-1',
+   id: 'tpl-cargo-lookbook-v1',
+   name: 'CARGO · 全幅平面画报',
+   siteTitle: 'ATELIER VERA — Cargo 风格全幅平面作品集',
+   siteDescription: '参考 Cargo.site 打造的高端全幅平面画报网站：全屏摄影随滚缩放、吸顶角标导航、无限跑马灯、极简跟手光点与全屏灯箱。',
+   siteEffects: { cursorFx: 'followingDot' },
+   width: 1440,
+   height: 2060,
+   styles: {},
+   pages: [
+    { id: 'cg-page-1', name: '全幅画报', title: 'ATELIER VERA · Issue 04', bg: '#f6f5f1', height: 2060, sizes: { 0: 2060, 1: 1860, 2: 1880 }, layers: p1 },
+    { id: 'cg-page-2', name: '展览详录', title: '展览详录 · ATELIER VERA', bg: '#f6f5f1', height: 960, sizes: { 0: 960, 1: 980, 2: 1080 }, layers: p2 }
+   ]
+  };
+ }
+
+ // ============================================================================
+ // 7. GLOSS 2010 · 暗黑高光拟物志 (SpaceHey #24806 Glossy Dark 2010 inspired!)
+ // Authentic 2010 split-specular piano-black gloss chrome bar, tactile glass pills,
+ // hover-swap glossy Play image button, real dark-glass inner scrollbox feed,
+ // high-craft dark hardware photography + Lightbox.
+ // ============================================================================
+ function buildGlossDarkTemplate() {
+  // Authentic 2010 50/50 split-specular piano-black gloss gradient
+  const glossBarGrad = linBg('#484d57', '#1c1f26', 180, [
+   { at: 49, color: '#24272f', alpha: 100 },
+   { at: 51, color: '#0d0f13', alpha: 100 }
+  ]);
+  const glossPillGrad = linBg('#565c68', '#1f232b', 180, [
+   { at: 49, color: '#2c3039', alpha: 100 },
+   { at: 51, color: '#111318', alpha: 100 }
+  ]);
+  const glossBluePill = linBg('#5da8e6', '#184e82', 180, [
+   { at: 49, color: '#266eb0', alpha: 100 },
+   { at: 51, color: '#0f3c6b', alpha: 100 }
+  ]);
+  const hfxGlossBtn = { ms: 150, hoverY: -1, hoverScale: 102, hoverBright: 118, hoverBg: '', hoverColor: '#ffffff', hoverBorder: '#7dd3fc', hoverShadow: true, activeY: 1, activeScale: 98, activeBright: 92 };
+  const hfxTrack = { ms: 160, hoverY: 0, hoverScale: 100, hoverBright: 114, hoverBg: '#1c212b', hoverColor: '#7dd3fc', hoverBorder: '#3b4a61', hoverShadow: false, activeY: 0, activeScale: 99, activeBright: 96 };
+
+  const p1 = [];
+  // 1. Pinned 2010 Glossy Black Chrome Top Navigation Bar
+  const topChrome = mkFrame('gl-top', '2010 高光黑晶导航栏', 0, 0, 1440, 62, {
+   color: '#14161b', sticky: 'top', stickyTop: 0,
+   paints: [glossBarGrad, shd(6, 20, 55, '#000000')],
+   stroke: 1, edge: '#3f4450',
+   layoutMode: 'row', flow: true, flowGap: 18, flowPad: 24, flowAlign: 'between', phoneStack: false, frameFitH: false,
+   variants: { 1: { w: 768, flowPad: 16 }, 2: { w: 390, flowPad: 12, h: 56 } }
+  });
+  const logoBadge = mkText('gl-logo', '高光徽标', 'NOIR // GLOSS 2010', 0, 0, 15, 210, 32, {
+   font: 'Arial Black', weight: 900, spacing: 0.8, color: '#f1f5f9', lh: 32, parent: topChrome.id,
+   shadow: true, dx: 0, dy: 2, blur: 4, ink: '#000000'
+  });
+  const navGroup = mkFrame('gl-navg', '高光胶囊导航组', 0, 0, 340, 34, {
+   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 10, flowPad: 0, flowAlign: 'end', phoneStack: false, frameFitH: true,
+   parent: topChrome.id, variants: { 2: { w: 190, flowGap: 6 } }
+  });
+  p1.push(topChrome, logoBadge, navGroup,
+   mkText('gl-b1', '胶囊 · 主页', 'STUDIO', 0, 0, 12, 86, 32, { weight: 700, color: '#ffffff', align: 'center', lh: 32, r: 7, stroke: 1, edge: '#6bb6f0', paints: [glossBluePill], parent: navGroup.id, hoverFx: hfxGlossBtn }),
+   mkText('gl-b2', '胶囊 · 影音', 'ARCHIVE ↗', 0, 0, 12, 98, 32, { weight: 700, color: '#e2e8f0', align: 'center', lh: 32, r: 7, stroke: 1, edge: '#4b515e', paints: [glossPillGrad], parent: navGroup.id, link: 1, hoverFx: hfxGlossBtn })
+  );
+
+  // 2. Main Glossy Media & Scrollbox Stage
+  const stage = mkFrame('gl-stage', '暗黑高光主工作台', 112, 96, 1216, 560, {
+   color: 'transparent',
+   layoutMode: 'row', flow: true, flowGap: 28, flowPad: 0, flowAlign: 'start', phoneStack: true, frameFitH: true,
+   variants: { 1: { x: 24, y: 84, w: 720, flowGap: 20 }, 2: { x: 14, y: 74, w: 362, flowGap: 20 } }
+  });
+  p1.push(stage);
+
+  // Left: Glossy Dark Hardware Player Frame with Hover-Swap Image Button!
+  const playerCard = mkFrame('gl-player', '高光影音展窗', 0, 0, 710, 556, {
+   color: '#13161c', r: 12, stroke: 1, edge: '#3a3f4b',
+   paints: [shd(14, 34, 60, '#000000')],
+   layoutMode: 'column', flow: true, flowGap: 14, flowPad: 16, flowAlign: 'start', phoneStack: true, frameFitH: true,
+   parent: stage.id, layoutFill: true
+  });
+  const playerHead = mkFrame('gl-phead', '播放器高光顶栏', 0, 0, 678, 38, {
+   color: '#1a1d24', r: 7, stroke: 1, edge: '#424856', paints: [glossBarGrad],
+   layoutMode: 'row', flow: true, flowGap: 10, flowPad: 12, flowAlign: 'between', phoneStack: false, frameFitH: false,
+   parent: playerCard.id, layoutFill: true
+  });
+  const playerPhoto = mkImg('gl-photo', '工业旋钮硬件实拍', 'dark-hardware', 0, 0, 678, 376, {
+   r: 8, stroke: 1, edge: '#2f3440', parent: playerCard.id, layoutFill: true, lightbox: true,
+   variants: { 1: { h: 260 }, 2: { h: 208 } }
+  });
+  const playerDeck = mkFrame('gl-deck', '底部高光操作条', 0, 0, 678, 66, {
+   color: '#14171e', r: 8, stroke: 1, edge: '#343946', paints: [glossBarGrad],
+   layoutMode: 'row', flow: true, flowGap: 16, flowPad: 10, flowAlign: 'between', phoneStack: true, frameFitH: true,
+   parent: playerCard.id, layoutFill: true
+  });
+  // REAL Hover-Swap Glossy Image Button!
+  const glossPlayBtn = mkImg('gl-playbtn', '高光悬停换图播放按钮', 'gloss-play', 0, 0, 176, 46, {
+   r: 8, fit: 'contain', parent: playerDeck.id, link: 1,
+   hoverSource: 'gloss-play-hover', hoverSwapFade: true
+  });
+  const deckMeta = mkText('gl-dmeta', '音轨时间码', 'M-01 ANALOG CONSOLE  ·  2010 GLOSS EDITION\n将鼠标悬停在左侧播放图钮上体验双态切换 ↗', 0, 0, 12, 340, 38, {
+   font: 'Courier New', color: '#94a3b8', lh: 19, align: 'right', parent: playerDeck.id, layoutFill: true, variants: { 2: { align: 'left' } }
+  });
+  p1.push(playerCard, playerHead,
+   mkText('gl-pht1', '窗口标题', '●  FEATURED REEL // M-01 HARDWARE', 0, 0, 12, 310, 18, { font: 'Courier New', weight: 700, color: '#e2e8f0', lh: 18, parent: playerHead.id }),
+   mkText('gl-pht2', '分辨率标记', 'HD 1080P · CLICK PHOTO', 0, 0, 11, 160, 18, { font: 'Courier New', color: '#7dd3fc', align: 'right', lh: 18, parent: playerHead.id }),
+   playerPhoto, playerDeck, glossPlayBtn, deckMeta
+  );
+
+  // Right: REAL Dark-Gloss Inner Scrollbox Feed (scrollBox: 'y', scrollSkin: 'slim')!
+  const feedShell = mkFrame('gl-feed', '暗黑高光内滚动面板', 0, 0, 478, 556, {
+   color: '#13161c', r: 12, stroke: 1, edge: '#3a3f4b',
+   paints: [shd(14, 34, 60, '#000000')],
+   layoutMode: 'column', flow: true, flowGap: 10, flowPad: 14, flowAlign: 'start', phoneStack: true, frameFitH: false,
+   parent: stage.id, variants: { 2: { h: 420 } }
+  });
+  const feedHead = mkFrame('gl-fhead', '日志栏高光标题条', 0, 0, 450, 38, {
+   color: '#1a1d24', r: 7, stroke: 1, edge: '#424856', paints: [glossBarGrad],
+   layoutMode: 'row', flow: true, flowGap: 8, flowPad: 12, flowAlign: 'between', phoneStack: false, frameFitH: false,
+   parent: feedShell.id, layoutFill: true
+  });
+  // Actual Scrollable Inner Frame (fixed 478px height, overflows to ~680px inside!)
+  const feedScroll = mkFrame('gl-scroll', '可滚轮滚动日志区', 0, 0, 450, 474, {
+   color: '#0c0e13', r: 8, stroke: 1, edge: '#262b36',
+   layoutMode: 'column', flow: true, flowGap: 10, flowPad: 12, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   scrollBox: 'y', scrollSkin: 'slim',
+   parent: feedShell.id, layoutFill: true, variants: { 2: { h: 340 } }
+  });
+  p1.push(feedShell, feedHead,
+   mkText('gl-fht1', '滚动区标题', 'ACTIVITY LOG  (区域内滚轮滚动 ↕)', 0, 0, 12, 260, 18, { font: 'Courier New', weight: 700, color: '#e2e8f0', lh: 18, parent: feedHead.id }),
+   mkText('gl-fht2', '条目数', '06 ITEMS', 0, 0, 11, 70, 18, { font: 'Courier New', color: '#7dd3fc', align: 'right', lh: 18, parent: feedHead.id }),
+   feedScroll
+  );
+  const logs = [
+   ['01 // GLOSSY CHROME SPEC', '2010 经典上下 50% 分界高光反射，告别扁平灰黑。'],
+   ['02 // INNER SCROLLBOX', '将鼠标放在本框内向下滑动滚轮，即可独立滚动长列表。'],
+   ['03 // ROLLOVER BUTTONS', '左侧 PLAY 按钮是双图悬停换图，支持 PNG 与动图 GIF。'],
+   ['04 // HARDWARE PHOTO', '点击左侧工业铝制旋钮照片，可打开全屏暗玻璃灯箱。'],
+   ['05 // LATE NIGHT TAPE', '收录 2009–2011 硬件界面、合成器与拟物视觉收藏。'],
+   ['06 // OFFLINE ZIP READY', '零外部依赖，导出静态 ZIP 后双击即可永久本地归档。']
+  ];
+  for (let i = 0; i < logs.length; i++) {
+   const [t, d] = logs[i];
+   const row = mkFrame('gl-lr' + i, '日志项 0' + (i + 1), 0, 0, 422, 92, {
+    color: '#151922', r: 8, stroke: 1, edge: '#2b3242',
+    paints: [linBg('#1e2330', '#12151d', 180)],
+    layoutMode: 'column', flow: true, flowGap: 6, flowPad: 12, flowAlign: 'start', phoneStack: false, frameFitH: true,
+    parent: feedScroll.id, layoutFill: true, hoverFx: hfxTrack
+   });
+   p1.push(row,
+    mkText('gl-lt' + i, '标题', t, 0, 0, 12, 380, 18, { font: 'Courier New', weight: 700, color: '#7dd3fc', lh: 18, parent: row.id, layoutFill: true }),
+    mkText('gl-ld' + i, '正文', d, 0, 0, 13, 380, 38, { color: '#cbd5e1', lh: 20, parent: row.id, layoutFill: true })
+   );
+  }
+
+  // 3. Bottom Glossy Dock Strip
+  const dock = mkFrame('gl-dock', '底部高光陈列条', 112, 684, 1216, 152, {
+   color: '#13161c', r: 12, stroke: 1, edge: '#3a3f4b', paints: [glossBarGrad, shd(10, 26, 50, '#000000')],
+   layoutMode: 'row', flow: true, flowGap: 20, flowPad: 24, flowAlign: 'between', phoneStack: true, frameFitH: true,
+   variants: { 1: { x: 24, y: 676, w: 720 }, 2: { x: 14, y: 1060, w: 362 } }
+  });
+  p1.push(dock,
+   mkText('gl-dkh', '底栏宣言', 'GLOSS 2010 — 致敬早期暗黑高光拟物网页\n支持区域内滚动窗、悬停换图按钮、全屏灯箱与离线导出。', 0, 0, 15, 620, 52, { weight: 600, color: '#f1f5f9', lh: 26, parent: dock.id, layoutFill: true }),
+   mkText('gl-dkb', '进入档案页', 'OPEN ARCHIVE  ↗', 0, 0, 13, 188, 44, { weight: 700, color: '#ffffff', align: 'center', lh: 44, r: 8, stroke: 1, edge: '#6bb6f0', paints: [glossBluePill], parent: dock.id, link: 1, hoverFx: hfxGlossBtn })
+  );
+
+  // Page 2: 影音档案
+  const p2W = mkFrame('gl-p2w', '影音档案主框', 160, 64, 1120, 820, {
+   color: '#13161c', r: 12, stroke: 1, edge: '#3a3f4b',
+   layoutMode: 'column', flow: true, flowGap: 20, flowPad: 28, flowAlign: 'start', phoneStack: true, frameFitH: true,
+   variants: { 1: { x: 24, y: 36, w: 720 }, 2: { x: 14, y: 24, w: 362 } }
+  });
+  const p2 = [
+   p2W,
+   mkText('gl-p2bk', '返回高光主页', '← 返回 GLOSS 2010 主页', 0, 0, 13, 210, 34, { weight: 700, color: '#7dd3fc', align: 'center', lh: 34, r: 7, stroke: 1, edge: '#4b515e', paints: [glossPillGrad], parent: p2W.id, link: 0, hoverFx: hfxGlossBtn }),
+   mkText('gl-p2h1', '档案页标题', '影音与拟物视觉收藏档案 (2010)', 0, 0, 32, 920, 44, { weight: 700, color: '#f8fafc', lh: 44, parent: p2W.id, layoutFill: true, variants: { 2: { size: 22, lh: 32 } } }),
+   mkImg('gl-p2im', '档案主图', 'dark-hardware', 0, 0, 1064, 420, { r: 8, parent: p2W.id, layoutFill: true, lightbox: true, variants: { 2: { h: 210 } } }),
+   mkText('gl-p2tx', '档案正文', '所有高光反光层、内阴影与金属描边均由 Webcraft 原生外观层叠加而成，可在右侧「外观」面板自由拖动渐变色标、改色调或替换为任意个人作品图。', 0, 0, 15, 860, 68, { color: '#cbd5e1', lh: 26, parent: p2W.id, layoutFill: true })
+  ];
+
+  return {
+   schema: 'webcraft-study-1',
+   id: 'tpl-gloss-dark-v1',
+   name: 'GLOSS 2010 · 暗黑高光拟物志',
+   siteTitle: 'NOIR // GLOSS 2010 — 暗黑高光拟物个人站',
+   siteDescription: '致敬 2010 早期拟物暗黑高光网页（SpaceHey #24806 风格）：双分界高光导航条、暗黑区域滚动盒、悬停换图按钮与全屏灯箱。',
+   width: 1440,
+   height: 920,
+   styles: {},
+   pages: [
+    { id: 'gl-page-1', name: '高光主页', title: 'NOIR // GLOSS 2010', bg: '#0c0d11', height: 920, sizes: { 0: 920, 1: 960, 2: 1280 }, layers: p1 },
+    { id: 'gl-page-2', name: '影音档案', title: '影音档案 · GLOSS 2010', bg: '#0c0d11', height: 900, sizes: { 0: 900, 1: 920, 2: 1020 }, layers: p2 }
+   ]
+  };
+ }
+
+ // ============================================================================
+ // 8. WIN98 ARCHIVE · 复古桌面滚动窗 (SpaceHey #4188 Windows 98 + MF2FM Effects!)
+ // Classic #008080 teal desktop, beveled #c0c0c0 3D windows with #000080->#1084d0
+ // titlebars, REAL retro98 inner scrollbox diary, 2 hover-swap pixel image buttons,
+ // infinite marquee status bar, MF2FM wobble text & Tinkerbell fairyDust cursor trail!
+ // ============================================================================
+ function buildWin98ArchiveTemplate() {
+  const win98TitleGrad = linBg('#000080', '#1084d0', 90);
+  const bevelRaised = [
+   { type: 'innerShadow', target: 'shape', enabled: true, mode: 'normal', alpha: 100, color: '#ffffff', endColor: '#ffffff', angle: 180, radius: 0, x: 2, y: 2, spread: 0, width: 1, pattern: 'solid', place: 'inside', join: 'round', cap: 'round' },
+   { type: 'innerShadow', target: 'shape', enabled: true, mode: 'normal', alpha: 100, color: '#808080', endColor: '#808080', angle: 180, radius: 0, x: -2, y: -2, spread: 0, width: 1, pattern: 'solid', place: 'inside', join: 'round', cap: 'round' },
+   shd(6, 0, 28, '#000000')
+  ];
+  const bevelSunken = [
+   { type: 'innerShadow', target: 'shape', enabled: true, mode: 'normal', alpha: 100, color: '#808080', endColor: '#808080', angle: 180, radius: 0, x: 2, y: 2, spread: 0, width: 1, pattern: 'solid', place: 'inside', join: 'round', cap: 'round' },
+   { type: 'innerShadow', target: 'shape', enabled: true, mode: 'normal', alpha: 100, color: '#ffffff', endColor: '#ffffff', angle: 180, radius: 0, x: -2, y: -2, spread: 0, width: 1, pattern: 'solid', place: 'inside', join: 'round', cap: 'round' }
+  ];
+
+  const p1 = [];
+  // Main Desktop Layout Shell (holds Window 1 + Window 2 side-by-side on desktop, stacked on mobile)
+  const deskShell = mkFrame('w98-desk', 'Win98 复古双窗工作区', 72, 40, 1296, 740, {
+   color: 'transparent',
+   layoutMode: 'row', flow: true, flowGap: 28, flowPad: 0, flowAlign: 'start', phoneStack: true, frameFitH: true,
+   variants: { 1: { x: 18, y: 24, w: 732, flowGap: 18 }, 2: { x: 10, y: 18, w: 370, flowGap: 18 } }
+  });
+  p1.push(deskShell);
+
+  // WINDOW 1: MY_ROOM_98.HTM (Main Retro Personal Homepage with Marquee + Wobble + Hover-Swap Image Buttons!)
+  const win1 = mkFrame('w98-w1', 'Win98 主主页窗口', 0, 0, 792, 720, {
+   color: '#c0c0c0', r: 0, stroke: 2, edge: '#404040', paints: bevelRaised,
+   layoutMode: 'column', flow: true, flowGap: 12, flowPad: 8, flowAlign: 'start', phoneStack: true, frameFitH: true,
+   parent: deskShell.id, layoutFill: true
+  });
+  const w1Bar = mkFrame('w98-w1b', 'Win98 蓝色渐变标题栏', 0, 0, 772, 32, {
+   color: '#000080', r: 0, paints: [win98TitleGrad],
+   layoutMode: 'row', flow: true, flowGap: 8, flowPad: 6, flowAlign: 'between', phoneStack: false, frameFitH: false,
+   parent: win1.id, layoutFill: true
+  });
+  const w1Body = mkFrame('w98-w1in', '主窗口内页内容框', 0, 0, 772, 650, {
+   color: '#ffffff', r: 0, stroke: 2, edge: '#808080', paints: bevelSunken,
+   layoutMode: 'column', flow: true, flowGap: 14, flowPad: 18, flowAlign: 'start', phoneStack: true, frameFitH: true,
+   parent: win1.id, layoutFill: true
+  });
+  // MF2FM Wobble Wave Title!
+  const w1Title = mkText('w98-wob', 'MF2FM 波浪标题字', '★ WELCOME TO KIKO\'S 1998 DIGITAL ROOM ★', 0, 0, 22, 720, 34, {
+   font: 'Courier New', weight: 700, color: '#000080', align: 'center', lh: 34,
+   anim: { textFx: 'wobble' },
+   parent: w1Body.id, layoutFill: true, variants: { 2: { size: 15, lh: 24 } }
+  });
+  // Classic Infinite Marquee Status Ticker!
+  const w1Marquee = mkText('w98-mq', '复古无限跑马灯状态条', '✦ NOW PLAYING: 1998 AMBIENT TAPE 03   ✦   MOVE CURSOR FOR TINKERBELL MAGIC SPARKLES   ✦   SCROLL THE NOTEPAD WINDOW ON THE RIGHT   ✦   HOVER THE PIXEL BUTTONS BELOW!   ', 0, 0, 13, 720, 32, {
+   font: 'Courier New', weight: 700, color: '#000080', bg: '#ffffcc', stroke: 1, edge: '#808080', lh: 32,
+   marquee: 'left', marqueeSpeed: 18, marqueePause: true,
+   parent: w1Body.id, layoutFill: true
+  });
+  // Two REAL Hover-Swap Pixel Image Buttons!
+  const btnRow = mkFrame('w98-btns', '悬停换图复古像素按钮排', 0, 0, 720, 56, {
+   color: '#e8e8e8', r: 0, stroke: 1, edge: '#808080',
+   layoutMode: 'row', flow: true, flowGap: 16, flowPad: 8, flowAlign: 'center', phoneStack: false, frameFitH: true,
+   parent: w1Body.id, layoutFill: true
+  });
+  const btnWorks = mkImg('w98-bw', '悬停换图 · 作品集按钮', 'win98-btn-works', 0, 0, 148, 46, {
+   r: 0, fit: 'contain', parent: btnRow.id, link: 1,
+   hoverSource: 'win98-btn-works-hover', hoverSwapFade: false
+  });
+  const btnLinks = mkImg('w98-bl', '悬停换图 · 友链按钮', 'win98-btn-links', 0, 0, 148, 46, {
+   r: 0, fit: 'contain', parent: btnRow.id, link: 1,
+   hoverSource: 'win98-btn-links-hover', hoverSwapFade: false
+  });
+  // Framed Retro Photo Viewer
+  const retroPhoto = mkImg('w98-photo', '复古画框相片', 'paper-still-life', 0, 0, 720, 340, {
+   r: 0, stroke: 2, edge: '#808080', parent: w1Body.id, layoutFill: true, lightbox: true,
+   variants: { 1: { h: 240 }, 2: { h: 196 } }
+  });
+  const counterBar = mkText('w98-cnt', '复古访客计数器', '[ HIT COUNTER: 004188 ]   ·   BEST VIEWED WITH WEBCRAFT 98   ·   CLICK ANYWHERE FOR SPARKS ✦', 0, 0, 12, 720, 28, {
+   font: 'Courier New', weight: 700, color: '#00ff66', bg: '#000000', align: 'center', lh: 28,
+   parent: w1Body.id, layoutFill: true
+  });
+
+  p1.push(win1, w1Bar,
+   mkText('w98-w1t', '标题栏文字', 'C:\\MY_ROOM_98.HTM — Webcraft Explorer', 0, 0, 13, 380, 20, { font: 'Courier New', weight: 700, color: '#ffffff', lh: 20, parent: w1Bar.id }),
+   mkText('w98-w1x', '窗口控制符', '[ _ ] [ □ ] [ × ]', 0, 0, 12, 160, 20, { font: 'Courier New', weight: 700, color: '#ffffff', align: 'right', lh: 20, parent: w1Bar.id }),
+   w1Body, w1Title, w1Marquee, btnRow, btnWorks, btnLinks, retroPhoto, counterBar
+  );
+
+  // WINDOW 2: REAL Inner Scrollable Win98 Notepad / Guestbook Window (scrollBox: 'y', scrollSkin: 'retro98')!
+  const win2 = mkFrame('w98-w2', 'Win98 区域滚动日记窗', 0, 0, 476, 720, {
+   color: '#c0c0c0', r: 0, stroke: 2, edge: '#404040', paints: bevelRaised,
+   layoutMode: 'column', flow: true, flowGap: 8, flowPad: 8, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   parent: deskShell.id, variants: { 2: { h: 460 } }
+  });
+  const w2Bar = mkFrame('w98-w2b', '记事本标题栏', 0, 0, 456, 32, {
+   color: '#000080', r: 0, paints: [win98TitleGrad],
+   layoutMode: 'row', flow: true, flowGap: 8, flowPad: 6, flowAlign: 'between', phoneStack: false, frameFitH: false,
+   parent: win2.id, layoutFill: true
+  });
+  const w2Menu = mkText('w98-w2m', '记事本菜单条', 'File   Edit   Search   Help   (滚轮滑动下方日记 ↕)', 0, 0, 12, 456, 20, {
+   font: 'Courier New', color: '#000000', lh: 20, parent: win2.id, layoutFill: true
+  });
+  // Actual Win98 Inner Scrollable Box (fixed 626px height, ~920px scrollable content inside!)
+  const w2Scroll = mkFrame('w98-scroll', 'Win98 复古内滚动日记盒', 0, 0, 456, 626, {
+   color: '#ffffff', r: 0, stroke: 2, edge: '#808080', paints: bevelSunken,
+   layoutMode: 'column', flow: true, flowGap: 14, flowPad: 14, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   scrollBox: 'y', scrollSkin: 'retro98',
+   parent: win2.id, layoutFill: true, variants: { 2: { h: 368 } }
+  });
+  p1.push(win2, w2Bar,
+   mkText('w98-w2t', '记事本标题', 'DIARY_LOG.TXT — Notepad', 0, 0, 13, 240, 20, { font: 'Courier New', weight: 700, color: '#ffffff', lh: 20, parent: w2Bar.id }),
+   mkText('w98-w2x', '关闭符', '[ × ]', 0, 0, 12, 48, 20, { font: 'Courier New', weight: 700, color: '#ffffff', align: 'right', lh: 20, parent: w2Bar.id }),
+   w2Menu, w2Scroll
+  );
+  const entries = [
+   ['1998.12.26 — 01:40 AM', '终于把我的复古小窝搭好了！这个记事本是一个真正的「区域内滚动框」，装了 6 条更新日志，鼠标放进来就能用滚轮慢慢往下翻。'],
+   ['1998.12.24 — 11:15 PM', '装上了 MF2FM 同款 Tinkerbell 魔法星尘光标拖尾，还有鼠标点击星火特效！全部由内置 MIT 开源库离线驱动。'],
+   ['1998.12.21 — 08:30 PM', '把 WORKS.EXE 和 WEB RING 做成了「图片悬停换图按钮」：鼠标移上去立刻切换成另一张高光像素图，还支持上传透明 PNG 和 GIF 动图！'],
+   ['1998.12.18 — 04:05 PM', '顶部的黄色状态条是无缝循环跑马灯（Marquee），鼠标放上去会自动暂停方便阅读，移开继续流动。'],
+   ['1998.12.14 — 09:20 PM', '欢迎在「站点设置 → 自定义光标」里把魔法星尘换成气泡、雪花、彩虹或自定义符号拖尾，也可以开启全屏飘雪或樱花！'],
+   ['1998.12.10 — 02:10 PM', '导出 ZIP 后是 100% 纯静态离线网页，不需要任何服务器，传到 GitHub Pages 或 Neocities 立刻上线。']
+  ];
+  for (let i = 0; i < entries.length; i++) {
+   const [dt, txt] = entries[i];
+   const note = mkFrame('w98-n' + i, '日记条目 0' + (i + 1), 0, 0, 404, 128, {
+    color: i % 2 === 0 ? '#f4f7fb' : '#ffffff', r: 0, stroke: 1, edge: '#c0c0c0',
+    layoutMode: 'column', flow: true, flowGap: 6, flowPad: 10, flowAlign: 'start', phoneStack: false, frameFitH: true,
+    parent: w2Scroll.id, layoutFill: true
+   });
+   p1.push(note,
+    mkText('w98-nd' + i, '日期', '>> ' + dt, 0, 0, 12, 360, 18, { font: 'Courier New', weight: 700, color: '#000080', lh: 18, parent: note.id, layoutFill: true }),
+    mkText('w98-nt' + i, '日记正文', txt, 0, 0, 13, 360, 74, { font: 'Microsoft YaHei', color: '#111111', lh: 21, parent: note.id, layoutFill: true })
+   );
+  }
+
+  // Classic Bottom Win98 Taskbar
+  const taskbar = mkFrame('w98-bar', 'Win98 底部任务栏', 0, 816, 1440, 44, {
+   color: '#c0c0c0', r: 0, stroke: 2, edge: '#ffffff', paints: bevelRaised,
+   layoutMode: 'row', flow: true, flowGap: 10, flowPad: 6, flowAlign: 'between', phoneStack: false, frameFitH: false,
+   variants: { 1: { y: 816, w: 768 }, 2: { y: 1240, w: 390 } }
+  });
+  const startBtn = mkText('w98-st', '开始按钮', '⊞ Start', 0, 0, 13, 92, 30, {
+   font: 'Courier New', weight: 700, color: '#000000', bg: '#c0c0c0', align: 'center', lh: 30, stroke: 2, edge: '#404040', paints: bevelRaised, parent: taskbar.id, link: 1
+  });
+  const trayClock = mkText('w98-clk', '右下角时钟', '✦ 01:40 AM', 0, 0, 12, 108, 30, {
+   font: 'Courier New', weight: 700, color: '#000000', bg: '#c0c0c0', align: 'center', lh: 30, stroke: 1, edge: '#808080', paints: bevelSunken, parent: taskbar.id
+  });
+  p1.push(taskbar, startBtn, trayClock);
+
+  // Page 2: 像素作品册
+  const p2Win = mkFrame('w98-p2w', '像素作品册窗口', 160, 48, 1120, 760, {
+   color: '#c0c0c0', r: 0, stroke: 2, edge: '#404040', paints: bevelRaised,
+   layoutMode: 'column', flow: true, flowGap: 14, flowPad: 10, flowAlign: 'start', phoneStack: true, frameFitH: true,
+   variants: { 1: { x: 20, y: 24, w: 728 }, 2: { x: 10, y: 18, w: 370 } }
+  });
+  const p2Bar = mkFrame('w98-p2b', '作品窗标题栏', 0, 0, 1096, 32, {
+   color: '#000080', paints: [win98TitleGrad], layoutMode: 'row', flow: true, flowGap: 8, flowPad: 6, flowAlign: 'between', phoneStack: false, frameFitH: false,
+   parent: p2Win.id, layoutFill: true
+  });
+  const p2 = [
+   p2Win, p2Bar,
+   mkText('w98-p2t', '标题', 'C:\\WORKS.EXE — Pixel Gallery', 0, 0, 13, 300, 20, { font: 'Courier New', weight: 700, color: '#ffffff', lh: 20, parent: p2Bar.id }),
+   mkText('w98-p2bk', '返回桌面', '← BACK TO MY_ROOM_98.HTM', 0, 0, 12, 210, 22, { font: 'Courier New', weight: 700, color: '#ffff00', align: 'right', lh: 22, parent: p2Bar.id, link: 0 }),
+   mkImg('w98-p2im', '展品大图', 'editorial-arch', 0, 0, 1096, 460, { r: 0, stroke: 2, edge: '#808080', parent: p2Win.id, layoutFill: true, lightbox: true, variants: { 2: { h: 220 } } }),
+   mkText('w98-p2tx', '说明', '这是通过 WORKS.EXE 悬停换图按钮跳转进入的第二页。你可以在这里放满透明 PNG 贴纸、GIF 动图或个人作品图集！', 0, 0, 14, 960, 48, { color: '#000000', bg: '#ffffff', lh: 24, stroke: 1, edge: '#808080', parent: p2Win.id, layoutFill: true })
+  ];
+
+  return {
+   schema: 'webcraft-study-1',
+   id: 'tpl-win98-archive-v1',
+   name: 'WIN98 ARCHIVE · 复古桌面滚动窗',
+   siteTitle: 'KIKO 98 — 复古桌面滚动窗与个人小窝',
+   siteDescription: '致敬 SpaceHey #4188 Windows 98 与 MF2FM 经典个人网页：真实 Win98 区域滚动记事本、悬停换图按钮、无缝跑马灯、波浪字与魔法星尘拖尾。',
+   siteEffects: { cursorFx: 'fairyDust', clickFx: 'spark' },
+   width: 1440,
+   height: 880,
+   styles: {},
+   pages: [
+    { id: 'w98-page-1', name: '桌面主页', title: 'MY_ROOM_98.HTM', bg: '#008080', height: 880, sizes: { 0: 880, 1: 920, 2: 1320 }, layers: p1 },
+    { id: 'w98-page-2', name: '像素作品册', title: 'WORKS.EXE · KIKO 98', bg: '#008080', height: 860, sizes: { 0: 860, 1: 880, 2: 960 }, layers: p2 }
+   ]
+  };
+ }
+
  window.modernPortfolioTemplate = buildModernPortfolioTemplate();
+ window.cargoLookbookTemplate = buildCargoLookbookTemplate();
+ window.glossDarkTemplate = buildGlossDarkTemplate();
+ window.win98ArchiveTemplate = buildWin98ArchiveTemplate();
  window.monoSplitTemplate = buildMonoSplitTemplate();
  window.kineticEditorialTemplate = buildKineticEditorialTemplate();
  window.shiroPaperTemplate = buildShiroPaperTemplate();

@@ -493,6 +493,13 @@ dialog.wide:has(.templateCards.cols3){width:min(760px,92vw);max-width:none}
 .curatedImages{grid-template-columns:1fr!important;gap:8px!important}
 .curatedAssetCell button img{aspect-ratio:16/9!important}
 .curatedAssetCell button small{font-size:11px;background:rgba(14,16,20,.78);backdrop-filter:blur(6px)}
+.imgRolloverBox{margin-top:8px;padding-top:8px;border-top:1px solid #353535;display:flex;flex-direction:column;gap:4px}
+.imgRolloverRow{display:flex;align-items:center;gap:6px}
+.imgRolloverRow .subaction,.imgRolloverRow .quiet{flex:1;justify-content:center}
+.rollThumb{width:30px;height:24px;object-fit:cover;border-radius:4px;border:1px solid #484848;flex:none}
+.siteFxBox{margin-top:8px;padding-top:8px;border-top:1px solid #383838;display:flex;flex-direction:column;gap:8px}
+.siteFxTwoCol{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.siteFxBox select{height:30px;padding:0 8px;border-radius:6px;border:1px solid #454545;background:#262626;color:#ececec;font-size:12px}
 .siteQuickMeta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#9e9e9e;margin-bottom:7px}
 .siteQuickMeta b{color:#e6e6e6;font-weight:600}
 .siteQuickRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}

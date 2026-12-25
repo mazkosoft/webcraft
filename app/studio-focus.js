@@ -9,9 +9,11 @@ function editionCard(p){
 }
 function aeroFeatureCard(p,index=0){
  const meta={
-  'tpl-mono-split-v1':['MONO SPLIT　 /　 SPLIT-SCREEN · V4 ARCHIVE','左右分屏暗墨技术档案 · 工业硬件实拍与履历时间轴'],
-  'tpl-kinetic-editorial-v1':['KINETIC 09　 /　 SWISS BRUTALIST · RELLAX','先锋大字报建筑展刊 · 粗野混凝土实拍与遮罩视差'],
+  'tpl-cargo-lookbook-v1':['CARGO　 /　 FULL-BLEED EDITORIAL','全幅平面画报作品集 · 首屏随滚缩放 / 跑马灯 / 跟手光点'],
+  'tpl-gloss-dark-v1':['GLOSS 2010　 /　 SKEUO DARK GLASS','暗黑高光拟物志 · 双分界高光栏 / 区域滚动盒 / 悬停换图'],
+  'tpl-win98-archive-v1':['WIN98　 /　 OLD WEB · MF2FM FX','复古桌面滚动窗 · Win98 记事本滚轮 / 像素换图 / 魔法星尘'],
   'tpl-shiro-paper-v1':['SHIRO　 /　 PAPER SPINE · MINIMAL INDEX','纸上个人目录 · 居中窄栏阅读脊与细线作品表'],
+  'tpl-kinetic-editorial-v1':['KINETIC 09　 /　 SWISS BRUTALIST · RELLAX','先锋大字报建筑展刊 · 粗野混凝土实拍与遮罩视差'],
   'tpl-modern-portfolio-v1':['MODERN　 /　 EDITORIAL PORTFOLIO','3 页联动现代个人作品集 · 首页网格 / 项目详情 / 关于联系']
  }[p?.id]||['SORA　 /　 FRUTIGER AERO','三端响应晴空玻璃网站 · 桌面、平板与手机'];
  return '<article class="card"><button data-a="sample:'+index+'">'+studioCover(p)+

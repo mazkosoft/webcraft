@@ -39,6 +39,20 @@ if (typeof fetch === 'function') {
  fetch('assets/rellax.min.js').then(r => r.ok ? r.text() : '').then(t => { if (t) vendorMotionCode.rellax = t; }).catch(() => {});
 }
 
+const ANIM_SCROLL_FX = [
+ ['', '无随滚变换'],
+ ['zoomOut', '首屏缩放沉降'],
+ ['driftLeft', '随滚向左错位'],
+ ['driftRight', '随滚向右错位'],
+ ['fadeOut', '随滚出渐隐']
+];
+const ANIM_TEXT_FX = [
+ ['', '无文字动效'],
+ ['wobble', '波浪摇摆'],
+ ['rainbow', '彩虹流动'],
+ ['glitch', '信号故障']
+];
+
 function validAnim(a) {
  if (a == null) return true;
  if (typeof a !== 'object' || Array.isArray(a)) return false;
@@ -50,16 +64,19 @@ function validAnim(a) {
  const okL = a.loop == null || ['', 'float', 'pulse', 'drift', 'sway', 'spin'].includes(a.loop);
  const okLS = a.loopSec == null || (typeof a.loopSec === 'number' && Number.isFinite(a.loopSec) && a.loopSec >= 1.5 && a.loopSec <= 24);
  const okP = a.parallax == null || (typeof a.parallax === 'number' && Number.isFinite(a.parallax) && a.parallax >= -6 && a.parallax <= 6);
- return okR && okT && okE && okMs && okD && okL && okLS && okP;
+ const okS = a.scrollFx == null || ['', 'zoomOut', 'driftLeft', 'driftRight', 'fadeOut'].includes(a.scrollFx);
+ const okTx = a.textFx == null || ['', 'wobble', 'rainbow', 'glitch'].includes(a.textFx);
+ return okR && okT && okE && okMs && okD && okL && okLS && okP && okS && okTx;
 }
 
 function hasActiveAnim(v) {
  const a = v?.anim;
  return !!(
-  (a && (a.reveal || a.loop || (Number.isFinite(a.parallax) && Math.abs(a.parallax) >= 0.1))) ||
+  (a && (a.reveal || a.loop || a.scrollFx || a.textFx || (Number.isFinite(a.parallax) && Math.abs(a.parallax) >= 0.1))) ||
   (v?.sticky && v.sticky !== 'none') ||
   v?.anchorTarget ||
-  (v?.kind === 'image' && v?.lightbox)
+  (v?.kind === 'image' && v?.lightbox) ||
+  (v?.marquee && v.marquee !== 'none')
  );
 }
 function validSticky(s) { return s == null || ['none', 'top', 'fixed'].includes(s); }
@@ -95,6 +112,9 @@ function animAttrs(v, live = false, objId = '', stickyHost = null) {
   }
   if (Number.isFinite(a.parallax) && Math.abs(a.parallax) >= 0.1) {
    out += ' data-wc-parallax="' + a.parallax + '" data-rellax-speed="' + a.parallax + '"';
+  }
+  if (a.scrollFx) {
+   out += ' data-wc-scroll-fx="' + esc(a.scrollFx) + '"';
   }
  }
  return out;
@@ -341,17 +361,52 @@ function mountModernMotion(root, scrollContainer) {
   cleanups.push(() => { closeLb(); root.removeEventListener('click', onLbClick); document.removeEventListener('keydown', onLbKey, true); });
  }
 
+ // Cargo Scroll-Choreographed Motion ([data-wc-scroll-fx])
+ const sfxEls = [...root.querySelectorAll('[data-wc-scroll-fx]')];
+ if (sfxEls.length) {
+  const scroller = scrollContainer || window;
+  let fxRaf = 0;
+  const syncScrollFx = () => {
+   fxRaf = 0;
+   const st = scrollContainer ? scrollContainer.scrollTop : (window.scrollY || document.documentElement.scrollTop || 0);
+   const vh = scrollContainer ? scrollContainer.clientHeight : window.innerHeight;
+   const p = Math.max(0, Math.min(1, st / Math.max(260, vh)));
+   for (const el of sfxEls) {
+    const kind = el.dataset.wcScrollFx;
+    if (kind === 'zoomOut') {
+     el.style.scale = (1.08 - p * 0.08).toFixed(4);
+     el.style.translate = '0 ' + Math.round(p * 36) + 'px';
+    } else if (kind === 'driftLeft') {
+     el.style.translate = Math.round(-p * 72) + 'px 0';
+    } else if (kind === 'driftRight') {
+     el.style.translate = Math.round(p * 72) + 'px 0';
+    } else if (kind === 'fadeOut') {
+     el.style.opacity = Math.max(0.12, 1 - p * 0.88).toFixed(3);
+    }
+   }
+  };
+  const onSfx = () => { if (!fxRaf) fxRaf = requestAnimationFrame(syncScrollFx); };
+  syncScrollFx();
+  scroller.addEventListener('scroll', onSfx, { passive: true });
+  cleanups.push(() => { scroller.removeEventListener('scroll', onSfx); if (fxRaf) cancelAnimationFrame(fxRaf); });
+ }
+
  return () => { for (const fn of cleanups) try { fn(); } catch {} };
 }
 
-let activePreviewMotionStop = null;
+let activePreviewMotionStop = null, activeSiteFxStop = null;
 function stopPreviewMotion() {
  if (activePreviewMotionStop) { activePreviewMotionStop(); activePreviewMotionStop = null; }
+ if (activeSiteFxStop) { activeSiteFxStop(); activeSiteFxStop = null; }
 }
 function startPreviewMotion() {
  stopPreviewMotion();
  const site = $('.previewSite'), frame = $('.previewFrame');
  if (site) activePreviewMotionStop = mountModernMotion(site, frame || null);
+ if (typeof mountSiteEffects === 'function' && typeof activeSiteEffects === 'function') {
+  const fx = activeSiteEffects(doc);
+  if (fx) activeSiteFxStop = mountSiteEffects(frame || null, fx);
+ }
 }
 
 // Replay reveal or loop motion right inside the editor canvas using Anime.js!
@@ -415,8 +470,37 @@ function modernMotionUI(v, source) {
   B('animParallax:' + val, '', lbl, Math.abs(par - val) < 0.05 ? 'on' : '', 'Rellax 滚动视差速率 ' + val)
  ).join(''));
 
+ // Cargo Scroll-Choreographed Motion
+ const curScrollFx = a.scrollFx || '';
+ const scrollFxBlock = '<div class="animSub">Cargo 随滚变换动效</div>' +
+  `<label class="pick animEasePick"><select data-anim-sel="scrollFx" aria-label="随滚变换动效">${ANIM_SCROLL_FX.map(([k, t]) => `<option value="${k}"${curScrollFx === k ? ' selected' : ''}>${t}</option>`).join('')}</select>${I('chevron-down', 13)}</label>`;
+
+ // MF2FM Text Kinetic FX (for text layers)
+ const curTextFx = a.textFx || '';
+ const textFxBlock = source.kind === 'text' ? (
+  '<div class="animSub">文字动态特效（波浪 / 彩虹 / 故障）</div>' +
+  div('segments animTrigSeg', ANIM_TEXT_FX.map(([k, t]) =>
+   B('animTextFx:' + k, '', t, curTextFx === k ? 'on' : '')
+  ).join(''))
+ ) : '';
+
+ // Infinite Marquee (for text & frame layers!)
+ const curMq = v.marquee || 'none';
+ const curMqSpeed = Number.isFinite(v.marqueeSpeed) ? Math.round(v.marqueeSpeed) : 14;
+ const mqChoices = source.kind === 'frame'
+  ? [['none', '关闭'], ['left', '向左 ←'], ['right', '向右 →'], ['up', '向上 ↑'], ['down', '向下 ↓']]
+  : [['none', '关闭'], ['left', '向左 ←'], ['right', '向右 →']];
+ const marqueeBlock = (source.kind === 'text' || source.kind === 'frame') ? (
+  '<div class="animSub">无限循环滚动（文字跑马灯 / 图片轮播带）</div>' +
+  div('segments animTrigSeg', mqChoices.map(([k, t]) => B('setMarquee:' + k, '', t, curMq === k ? 'on' : '')).join('')) +
+  (curMq !== 'none' ? (
+   `<label class="field wideField animLoopSec"><span>循环时长</span><input type="number" min="4" max="40" step="1" value="${curMqSpeed}" data-anim-num="marqueeSpeed" aria-label="循环滚动时长 秒"><em>s</em></label>` +
+   `<label class="layoutCheck"><input type="checkbox" data-a="toggleMarqueePause"${v.marqueePause === false ? '' : ' checked'}><span>鼠标悬停时暂停滚动</span></label>`
+  ) : '')
+ ) : '';
+
  const replayBtn = (rev || loop) ? B('animReplay', 'play', '试播', 'quiet animReplayBtn', '在画布实时重播当前动效') : '';
- const clearBtn = (rev || loop || Math.abs(par) >= 0.1) ? B('animClear', '', '清空', 'quiet') : '';
+ const clearBtn = (rev || loop || curScrollFx || curTextFx || Math.abs(par) >= 0.1) ? B('animClear', '', '清空', 'quiet') : '';
 
  // In-page smooth anchor target selector
  const anchorTargets = pg().layers.filter(l => l.id !== source.id && !l.hidden && (l.kind === 'frame' || l.kind === 'text' || l.kind === 'image')).slice(0, 40);
@@ -437,7 +521,7 @@ function modernMotionUI(v, source) {
   '<div class="animSub">入场 / 滚动显现（Anime.js）</div>' + revChips + revDetail +
   '<div class="animSub">持续环境微动效</div>' + loopChips + loopDetail +
   '<div class="animSub">滚动视差景深（Rellax.js）</div>' + parRow +
-  stickyBlock + anchorBlock
+  scrollFxBlock + textFxBlock + marqueeBlock + stickyBlock + anchorBlock
  );
 }
 
@@ -447,6 +531,8 @@ function updateLayerAnim(o, patch) {
   const next = { ...(o.anim || {}), ...patch };
   if (!next.reveal) { delete next.reveal; delete next.trigger; delete next.ms; delete next.delay; delete next.ease; }
   if (!next.loop) { delete next.loop; delete next.loopSec; }
+  if (!next.scrollFx) delete next.scrollFx;
+  if (!next.textFx) delete next.textFx;
   if (!Number.isFinite(next.parallax) || Math.abs(next.parallax) < 0.1) delete next.parallax;
   if (!Object.keys(next).length) delete o.anim;
   else o.anim = next;
@@ -455,9 +541,29 @@ function updateLayerAnim(o, patch) {
 }
 
 function modernMotionCommand(a, k) {
- if (!doc || !['animReveal', 'animTrigger', 'animLoop', 'animParallax', 'animReplay', 'animClear', 'animSticky', 'toggleLightbox'].includes(a)) return false;
+ if (!doc || !['animReveal', 'animTrigger', 'animLoop', 'animParallax', 'animReplay', 'animClear', 'animSticky', 'toggleLightbox', 'animTextFx', 'setMarquee', 'toggleMarqueePause'].includes(a)) return false;
  const o = one();
  if (!o || o.locked) return true;
+ if (a === 'animTextFx') {
+  updateLayerAnim(o, { textFx: k || '' });
+  notice(k ? '已应用文字动态特效（预览与导出均生效）' : '已关闭文字动态特效');
+  return true;
+ }
+ if (a === 'setMarquee') {
+  if (['none', 'left', 'right', 'up', 'down'].includes(k)) {
+   change(() => {
+    if (k === 'none') { delete o.marquee; delete o.marqueeSpeed; delete o.marqueePause; }
+    else { o.marquee = k; if (!Number.isFinite(o.marqueeSpeed)) o.marqueeSpeed = 14; if (o.marqueePause === undefined) o.marqueePause = true; }
+    if (o.variants) for (const q of Object.values(o.variants)) if (q) { delete q.marquee; delete q.marqueeSpeed; delete q.marqueePause; }
+   });
+   notice(k === 'none' ? '已关闭循环滚动' : '已开启无缝循环滚动（按 P 预览查看实时效果）');
+  }
+  return true;
+ }
+ if (a === 'toggleMarqueePause') {
+  change(() => { o.marqueePause = o.marqueePause === false ? true : false; });
+  return true;
+ }
  if (a === 'animSticky') {
   if (['none', 'top', 'fixed'].includes(k)) {
    change(() => {
@@ -500,7 +606,7 @@ function modernMotionCommand(a, k) {
   return true;
  }
  if (a === 'animReplay') { replayEditorAnim(o); return true; }
- if (a === 'animClear') { updateLayerAnim(o, { reveal: '', loop: '', parallax: 0 }); return true; }
+ if (a === 'animClear') { updateLayerAnim(o, { reveal: '', loop: '', scrollFx: '', textFx: '', parallax: 0 }); return true; }
  return false;
 }
 
@@ -513,6 +619,11 @@ document.addEventListener('change', e => {
    if (an === 'stickyTop') {
     e.target.blur();
     change(() => { o.stickyTop = Math.round(clamp(n, 0, 400)); });
+    return;
+   }
+   if (an === 'marqueeSpeed') {
+    e.target.blur();
+    change(() => { o.marqueeSpeed = Math.round(clamp(n, 4, 40)); });
     return;
    }
    const bounds = { ms: [150, 3000], delay: [0, 2000], loopSec: [1.5, 24] }[an];
@@ -529,6 +640,11 @@ document.addEventListener('change', e => {
   const o = one();
   if (o && !o.locked && ['easeOutExpo', 'easeOutCubic', 'spring'].includes(e.target.value)) {
    updateLayerAnim(o, { ease: e.target.value });
+  }
+ } else if (as === 'scrollFx' && e.target.isConnected) {
+  const o = one();
+  if (o && !o.locked && ['', 'zoomOut', 'driftLeft', 'driftRight', 'fadeOut'].includes(e.target.value)) {
+   updateLayerAnim(o, { scrollFx: e.target.value });
   }
  } else if (as === 'anchorTarget' && e.target.isConnected) {
   const o = one(), val = e.target.value;
@@ -556,7 +672,7 @@ function attachMotionExportAssets(project, files) {
   files['assets/rellax.min.js'] = new TextEncoder().encode(vendorMotionCode.rellax);
   tags.push('<script src="assets/rellax.min.js"></script>');
  }
- return { needsAny: needsAnime || needsRellax || project.pages.some(p => p.layers.some(o => o.anim?.loop || (o.sticky && o.sticky !== 'none') || o.anchorTarget || (o.kind === 'image' && o.lightbox))), tags: tags.join('') };
+ return { needsAny: needsAnime || needsRellax || project.pages.some(p => p.layers.some(o => o.anim?.loop || o.anim?.scrollFx || (o.sticky && o.sticky !== 'none') || o.anchorTarget || (o.kind === 'image' && o.lightbox))), tags: tags.join('') };
 }
 function exportedMotionScriptTag(hasModernAnim, vendorTags) {
  if (!hasModernAnim) return '';

@@ -63,7 +63,7 @@ async function startServer() {
   }));
   console.log('1. Home & Assets:', JSON.stringify(homeInfo));
   assert(homeInfo.hasAnime && homeInfo.hasRellax && homeInfo.bundledPhotos, 'MIT engines and bundled offline photos must load');
-  assert(homeInfo.titles.length === 4 && homeInfo.titles[1].includes('MONO SPLIT') && homeInfo.titles[3].includes('SHIRO'), 'Expected 4 distinct showcase templates');
+  assert(homeInfo.titles.length === 4 && homeInfo.titles[1].includes('CARGO') && homeInfo.titles[3].includes('WIN98'), 'Expected 4 distinct showcase templates');
   await page.screenshot({ path: path.join(outDir, 'after-01-home-4-distinct-showcases.png') });
 
   // 2. MONO SPLIT (sample:1) — Dark Split-Screen + Real Hardware Photo + Offline Export
@@ -83,7 +83,7 @@ async function startServer() {
   await page.waitForTimeout(900);
   const msP2 = await page.evaluate(() => document.querySelector('.previewPageTitle')?.textContent?.trim() || '');
   console.log('2. MONO SPLIT jumped to:', msP2);
-  assert(msP2.includes('硬件界面案例'), 'MONO SPLIT must jump to Page 2');
+  assert(msP2.includes('展览详录'), 'CARGO must jump to Page 2');
   await page.locator('[data-a="exitPreview"]').click();
   await page.waitForSelector('#board', { timeout: 6000 });
 
@@ -134,7 +134,7 @@ async function startServer() {
   await page.waitForTimeout(900);
   const shP2 = await page.evaluate(() => document.querySelector('.previewPageTitle')?.textContent?.trim() || '');
   console.log('4. SHIRO jumped to:', shP2);
-  assert(shP2.includes('手记与作品'), 'SHIRO must jump to Page 2');
+  assert(shP2.includes('像素作品册'), 'WIN98 must jump to Page 2');
   await page.locator('[data-a="exitPreview"]').click();
   await page.waitForSelector('#board', { timeout: 6000 });
 

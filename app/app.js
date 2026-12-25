@@ -50,7 +50,22 @@ function object(o,d,live=false,lessonButton='',recordVisit=false,pathModels=null
  const author=live&&!mirror;
  if(!live&&pathModels?.has(o.id))return '';
  const compact=!live&&taps?.visibility.sources.get(o.id)?.compact,actionLabels=!live&&taps?.visibility.sources.get(o.id)?.actionLabels;
- const v=sharedFillColorPaint(o,basicColorPaint(effectColorPaint(gradientRender(vectorLayer(studioPreview(resolved(o,d,actualWidth),d,author),d,author),d,author),d,author),d,author),d,author),active=author&&sel.includes(o.id),body=v.kind==='image'?`<img alt="${esc(itemName(o))}" draggable="false" style="object-fit:${v.fit};object-position:${v.focus??50}% ${v.focusY??50}%" src="${asset(v.source)}">`:v.kind==='embed'?embedPreviewMarkup(v,live,website):compact?'<span data-wc-collapsed-text>'+esc(v.text)+'</span><span data-wc-expanded-text>'+esc(compact)+'</span>':actionLabels?'<span data-wc-action-label-text>'+esc(actionLabels[0])+'</span>':esc(v.text);
+ const v=sharedFillColorPaint(o,basicColorPaint(effectColorPaint(gradientRender(vectorLayer(studioPreview(resolved(o,d,actualWidth),d,author),d,author),d,author),d,author),d,author),d,author),active=author&&sel.includes(o.id);
+ const hasHoverSwap=v.kind==='image'&&(!!v.hoverSource||!!v.activeSource);
+ const imgStyle=`object-fit:${v.fit};object-position:${v.focus??50}% ${v.focusY??50}%`;
+ const imgBody=hasHoverSwap
+  ?`<img class="wc-img-base${v.hoverSource?' wc-img-hide-on-hover':''}" alt="${esc(itemName(o))}" draggable="false" style="${imgStyle}" src="${asset(v.source)}">`+
+   (v.hoverSource?`<img class="wc-img-hover" alt="" aria-hidden="true" draggable="false" style="${imgStyle}" src="${asset(v.hoverSource)}">`:'')+
+   (v.activeSource?`<img class="wc-img-active" alt="" aria-hidden="true" draggable="false" style="${imgStyle}" src="${asset(v.activeSource)}">`:'')
+  :`<img alt="${esc(itemName(o))}" draggable="false" style="${imgStyle}" src="${asset(v.source)}">`;
+ const textMarquee=!live&&v.kind==='text'&&(v.marquee==='left'||v.marquee==='right');
+ const textWobble=!live&&v.kind==='text'&&v.anim?.textFx==='wobble'&&!textMarquee;
+ const plainTextBody=textMarquee
+  ?`<div class="wc-mq-text-track wc-mq-${v.marquee}${v.marqueePause===false?'':' wc-mq-pause'}" style="--wc-mq-dur:${clamp(Number(v.marqueeSpeed)||14,4,40)}s"><span>${esc(v.text)}</span><span aria-hidden="true">${esc(v.text)}</span></div>`
+  :textWobble
+  ?[...String(v.text||'')].map((ch,ci)=>ch===' '?' ':`<span class="wc-wch" style="--i:${ci}">${esc(ch)}</span>`).join('')
+  :esc(v.text);
+ const body=v.kind==='image'?imgBody:v.kind==='embed'?embedPreviewMarkup(v,live,website):compact?'<span data-wc-collapsed-text>'+esc(v.text)+'</span><span data-wc-expanded-text>'+esc(compact)+'</span>':actionLabels?'<span data-wc-action-label-text>'+esc(actionLabels[0])+'</span>':plainTextBody;
  const looks=live&&pathModels?.has(o.id)?{style:'',body:pathMarkup(v,'none','#c9cfce',1,'round','round','4 4')}:renderLooks(v,body,pathModels?.get(v.clipPathRef?.id));if(!live&&(v.hitOwner||(v.link==null&&!v.hoverFx&&!v.motion&&!v.tapMotion&&!v.visitorToggle&&passThroughToHoverAncestor(o,v,d,actualWidth))))looks.style+='pointer-events:none;';if(v.paragraph)looks.style+=wrapStyle;if(!pathModels?.has(o.id)&&!groupMaskGuide)looks.body+=contourStrokeMarkup(v,d,live);
  const linked=!live&&v.link!=null,structure=live&&v.contentFrame&&v.color==='transparent'&&!v.stroke&&!v.shadow&&!paintList(v).some(l=>l.enabled);
  const trigger=!live&&taps?.triggers.has(o.id),toggle=!live&&taps?.visibility.sources.has(o.id),closer=!live&&taps?.visibility.targets.get(o.id)?.closer,attrs=!live?tapAttributes(o,taps)+visibilityAttrs(o,viewId,taps?.visibility):'';
@@ -72,9 +87,13 @@ function object(o,d,live=false,lessonButton='',recordVisit=false,pathModels=null
   }
  }
  const aAttrs=typeof animAttrs==='function'?animAttrs(v,live,o.id,stickyHost):'',aCls=typeof animClass==='function'?animClass(v,live):'';
+ const swapCls=hasHoverSwap?(' wc-img-swap'+(v.hoverSwapFade===false?'':' wc-img-swap-fade')):'';
+ const mqEdCls=live&&v.marquee&&v.marquee!=='none'?' wc-ed-marquee':textMarquee?' wc-marquee':'';
+ const sbEdCls=live&&v.kind==='frame'&&v.scrollBox&&v.scrollBox!=='none'?' wc-ed-scrollbox':'';
+ const tfxCls=!live&&v.kind==='text'&&['wobble','rainbow','glitch'].includes(v.anim?.textFx)?(' wc-textfx-'+v.anim.textFx):'';
  const iso=author&&typeof activeIsolatedGroup==='function'?activeIsolatedGroup():null;
  const isoMember=iso&&iso.members.includes(o.id);
- return '<div '+(press?'data-wc-native-press-fill ':'')+(ink?.attrs||'')+attrs+aAttrs+extras+(linked&&recordVisit?' data-visit-object="'+esc(o.id)+'"':'')+(recordVisit&&!live&&v.kind==='text'?' data-visit-text="'+esc(o.id)+'"':'')+(linked&&o.id===lessonButton?' data-lesson-link="'+esc(o.id)+'"':'')+' class="object '+motionClass(v)+(hfxCls?' '+hfxCls:'')+(aCls?' '+aCls:'')+' '+v.kind+' '+(structure?'structureCue ':'')+(live&&pathModels?.has(o.id)?'maskGuideOnly ':'')+(groupMaskGuide?'wcGroupMaskGuide ':'')+(isoMember?'inIsolatedGroup ':'')+(active?'selected':'')+' '+(v.locked?'locked':'')+'" style="'+esc(styleOf(v)+looks.style+hfxVars+(paintIndex==null?'':'z-index:'+paintIndex+';'))+'" '+(live?(mirror?'data-mirror':'data-obj')+'="'+o.id+'"':'')+'>'+looks.body+'</div>'
+ return '<div '+(press?'data-wc-native-press-fill ':'')+(ink?.attrs||'')+attrs+aAttrs+extras+(linked&&recordVisit?' data-visit-object="'+esc(o.id)+'"':'')+(recordVisit&&!live&&v.kind==='text'?' data-visit-text="'+esc(o.id)+'"':'')+(linked&&o.id===lessonButton?' data-lesson-link="'+esc(o.id)+'"':'')+' class="object '+motionClass(v)+(hfxCls?' '+hfxCls:'')+(aCls?' '+aCls:'')+swapCls+mqEdCls+sbEdCls+tfxCls+' '+v.kind+' '+(structure?'structureCue ':'')+(live&&pathModels?.has(o.id)?'maskGuideOnly ':'')+(groupMaskGuide?'wcGroupMaskGuide ':'')+(isoMember?'inIsolatedGroup ':'')+(active?'selected':'')+' '+(v.locked?'locked':'')+'" style="'+esc(styleOf(v)+looks.style+hfxVars+(paintIndex==null?'':'z-index:'+paintIndex+';'))+'" '+(live?(mirror?'data-mirror':'data-obj')+'="'+o.id+'"':'')+'>'+looks.body+'</div>'
 }
 function pageArt(p,d,live=false,lessonButton='',recordVisit=false,w=width(d),trial=null){const masks=pagePathModels(p,d,w,live),taps=!live?tapPlan(p,d,w,trial):null;const plans=groupMaskLabProjection(p,d,w,live);if(plans)return groupMaskLabArt(p,d,live,lessonButton,recordVisit,w,masks,taps,plans);const scene=boardScene(p,d,w);
 const draw=(o,i)=>object(o,d,live,lessonButton,recordVisit,masks,taps,w,d,false,false,false,i);
@@ -94,6 +113,10 @@ if(!live&&recordVisit){
    }).join('')
   }
  }
+}
+if(!live&&typeof composeSpecialContainers==='function'){
+ const composed=composeSpecialContainers(p,scene,d,w,draw,'px');
+ if(composed!==null)return composed;
 }
 return live?scene.map(o=>draw(o)).join(''):paintNativePhoneColumns(p,scene,d,draw)}
 function thumb(project,index=0){
@@ -411,7 +434,20 @@ function pictureInspector(o,v,task=false,raster=false){
  const fields=(staticSvgImage.is(v.source)?svgStrokeControls(o,v):'')+(linkedVectorModel(o)||vectorMasterRole(o)?'':pick('fit',v.fit,[['cover','填满画框'],['contain','完整显示'],['fill','拉伸填满']],'图片显示方式'))+(v.fit==='cover'?'<div class="cropNav"><div class="cropSource" role="group" aria-label="拖动取景框" title="拖动白框调整构图"><img alt="" draggable="false" src="'+asset(v.source)+'"><i></i></div></div><div class="cropHint"><span>拖动白框取景</span>'+B('centerCrop','','居中')+'</div>':'');
  const actions=task?div('taskLine',replace+B('resetFit','maximize','原图比例','subaction','保持宽度，按图片原比例调整高度')):relation?div('taskLine',replace):'';
  const lbToggle=!bench&&!master&&!partEdit&&!o.locked?`<label class="layoutCheck imgLightboxCheck"><input type="checkbox" ${v.lightbox?'checked':''} data-a="toggleLightbox"><span>点击查看大图（灯箱预览）</span></label>`:'';
- return group(linked||bound?'此处构图':editableVectorIdentity(o)?'可编辑矢量':'图像',fields+actions+lbToggle+(raster?basicInkFields(v,true,true):''),relation||(!task?replace:''))
+ const rolloverBlock=!bench&&!master&&!partEdit&&!o.locked
+  ?'<div class="imgRolloverBox"><div class="animSub">图片按钮悬停换图 (PNG / GIF)</div>'+
+   '<div class="imgRolloverRow">'+
+    (v.hoverSource?'<img class="rollThumb" src="'+esc(asset(v.hoverSource))+'" alt="悬停形态">':'')+
+    B('pickHoverImage','image-plus',v.hoverSource?'更换悬停图':'设置悬停图','subaction','鼠标悬浮在此图上时切换为另一张 PNG/GIF')+
+    (v.hoverSource?ico('clearHoverImage','x','移除悬停图'):'')+
+   '</div>'+
+   (v.hoverSource?'<div class="imgRolloverRow" style="margin-top:5px">'+
+    (v.activeSource?'<img class="rollThumb" src="'+esc(asset(v.activeSource))+'" alt="按下形态">':'')+
+    B('pickActiveImage','mouse-pointer-click',v.activeSource?'更换按下图':'可选：按下图','quiet','鼠标按下时切换为第 3 形态图片')+
+    (v.activeSource?ico('clearActiveImage','x','移除按下图'):'')+
+   '</div><label class="layoutCheck"><input type="checkbox" '+(v.hoverSwapFade!==false?'checked':'')+' data-a="toggleHoverSwapFade"><span>悬停切换柔和淡入</span></label>':'')+
+   '</div>':'';
+ return group(linked||bound?'此处构图':editableVectorIdentity(o)?'可编辑矢量':'图像',fields+actions+lbToggle+rolloverBlock+(raster?basicInkFields(v,true,true):''),relation||(!task?replace:''))
 }
 function railTaskName(text,id){return '<span class="railTaskName" data-rail-task-subject="'+esc(id)+'" title="'+esc(text)+'">'+esc(text)+'</span>'}
 function railTaskScope(text,why=text){return '<small class="railTaskScope" title="'+esc(why)+'">'+esc(text)+'</small>'}

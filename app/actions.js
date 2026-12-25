@@ -884,6 +884,56 @@ document.addEventListener('click',async e=>{
   if(o?.kind==='frame'&&!o.locked)change(()=>{const next=resolved(o).frameFitH===false;o.frameFitH=next;if(o.variants)for(const q of Object.values(o.variants))if(q)delete q.frameFitH});
   return
  }
+ case 'setScrollBox':{
+  const o=one();
+  if(o?.kind==='frame'&&!o.locked&&['none','y','x','both'].includes(k)){
+   change(()=>{
+    if(k==='none'){delete o.scrollBox;delete o.scrollSkin}
+    else{o.scrollBox=k;if(!o.scrollSkin)o.scrollSkin='slim';o.frameFitH=false}
+    if(o.variants)for(const q of Object.values(o.variants))if(q){delete q.scrollBox;delete q.scrollSkin}
+   });
+   notice(k==='none'?'已关闭区域内滚动':'已启用区域内滚动（按 P 预览可滚轮滚动内部内容）');
+  }
+  return
+ }
+ case 'setScrollSkin':{
+  const o=one();
+  if(o?.kind==='frame'&&!o.locked&&['slim','classic','hidden','retro98'].includes(k)){
+   change(()=>{o.scrollSkin=k;if(o.variants)for(const q of Object.values(o.variants))if(q)delete q.scrollSkin});
+  }
+  return
+ }
+ case 'pickHoverImage':{
+  const o=one();if(!o||o.kind!=='image'||o.locked)return;
+  sourceId={hoverSwap:o.id,owner:doc,page:pg()};
+  return $('#picture').click()
+ }
+ case 'clearHoverImage':{
+  const o=one();if(!o||o.kind!=='image'||o.locked)return;
+  change(()=>{delete o.hoverSource;delete o.activeSource;delete o.hoverSwapFade;if(o.variants)for(const q of Object.values(o.variants))if(q){delete q.hoverSource;delete q.activeSource;delete q.hoverSwapFade}});
+  notice('已移除悬停切换图');return
+ }
+ case 'pickActiveImage':{
+  const o=one();if(!o||o.kind!=='image'||o.locked)return;
+  sourceId={activeSwap:o.id,owner:doc,page:pg()};
+  return $('#picture').click()
+ }
+ case 'clearActiveImage':{
+  const o=one();if(!o||o.kind!=='image'||o.locked)return;
+  change(()=>{delete o.activeSource;if(o.variants)for(const q of Object.values(o.variants))if(q)delete q.activeSource});
+  notice('已移除按下切换图');return
+ }
+ case 'toggleHoverSwapFade':{
+  const o=one();if(!o||o.kind!=='image'||o.locked)return;
+  change(()=>{o.hoverSwapFade=o.hoverSwapFade===false?true:false});return
+ }
+ case 'applyTiledPreset':{
+  if(typeof makeTiledPatternPng!=='function'||typeof TILED_PATTERN_PRESETS==='undefined')return;
+  const spec=TILED_PATTERN_PRESETS.find(x=>x.id===k);if(!spec)return;
+  const png=makeTiledPatternPng(k);if(!png)return;
+  applyPaper({kind:'image',source:png,color:spec.bg,fit:'tile',anchor:'top',opacity:100,pixelW:24,pixelH:24,params:{tile:{zoom:spec.zoom,x:0,y:0}}});
+  notice('已应用平铺底纹「'+spec.label+'」');return
+ }
  case 'childLayoutFill':{
   const o=one();
   if(o?.parent&&!o.locked)change(()=>{o.layoutFill=k==='1';if(o.variants)for(const q of Object.values(o.variants))if(q)delete q.layoutFill});
@@ -2840,6 +2890,24 @@ async function loadPicture(f){
  if(!rasterArtwork(f))return notice(pending?.orderedLocal?'请选择 12 MB 内的本地静态 PNG、JPEG 或 WebP，原图未改。':'请选择 12 MB 内的 PNG、JPEG、GIF 或 WebP');
  let url;try{url=await readRasterArtwork(f)}catch(err){return notice(err.message)}
  if(pending?.orderedLocal)return replaceOrderedUnitLocalPicture(pending,url);
+ if(pending?.hoverSwap){
+  if(doc!==pending.owner||pg()!==pending.page)return;
+  const target=pg().layers.find(x=>x.id===pending.hoverSwap);
+  if(target&&target.kind==='image'&&!target.locked){
+   change(()=>{target.hoverSource=url;if(target.hoverSwapFade===undefined)target.hoverSwapFade=true;if(target.variants)for(const q of Object.values(target.variants))if(q)delete q.hoverSource});
+   notice('已设置悬停切换图（按 P 预览将鼠标移到图片上即可切换）');
+  }
+  return
+ }
+ if(pending?.activeSwap){
+  if(doc!==pending.owner||pg()!==pending.page)return;
+  const target=pg().layers.find(x=>x.id===pending.activeSwap);
+  if(target&&target.kind==='image'&&!target.locked){
+   change(()=>{target.activeSource=url;if(target.variants)for(const q of Object.values(target.variants))if(q)delete q.activeSource});
+   notice('已设置按下切换图');
+  }
+  return
+ }
  if(pending?.boundPhoto){if(doc!==pending.owner||pg()!==pending.page||rev!==pending.revision||one()!==pending.o||photoAssetKey(pending.o)!==pending.boundPhoto)return notice('编辑对象已变化，未换图。');return swapBoundPhoto(pending.o,url)}
  if(pending?.group){
   const {owner,page,revision,group,o}=pending;
@@ -3002,6 +3070,16 @@ function validate(p){
  if(k==='stickyTop'&&!(typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=400))throw Error('吸顶偏移无效');
  if(k==='anchorTarget'&&v!=null&&(typeof v!=='string'||v.length>120))throw Error('页内锚点无效');
  if(k==='lightbox'&&v!=null&&typeof v!=='boolean')throw Error('图片灯箱开关无效');
+ if(k==='scrollBox'&&typeof validScrollBox==='function'&&!validScrollBox(v))throw Error('区域内滚动模式无效');
+ if(k==='scrollSkin'&&typeof validScrollSkin==='function'&&!validScrollSkin(v))throw Error('滚动条风格无效');
+ if(k==='marquee'&&typeof validMarquee==='function'&&!validMarquee(v))throw Error('循环滚动方向无效');
+ if(k==='marqueeSpeed'&&v!=null&&!(typeof v==='number'&&Number.isFinite(v)&&v>=4&&v<=40))throw Error('循环滚动时长无效');
+ if(k==='marqueePause'&&v!=null&&typeof v!=='boolean')throw Error('循环滚动暂停开关无效');
+ if(k==='hoverSwapFade'&&v!=null&&typeof v!=='boolean')throw Error('悬停换图过渡开关无效');
+ if((k==='hoverSource'||k==='activeSource')&&v!=null){
+  if(typeof v!=='string'||(!(typeof bundled!=='undefined'&&Object.hasOwn(bundled,v))&&!/^data:image\/(jpeg|png|webp|gif);base64,[a-z0-9+/=]+$/i.test(v)))throw Error('悬停/按下切换图片无效');
+ }
+ if(k==='siteEffects'&&typeof validSiteEffects==='function'&&!validSiteEffects(v))throw Error('页面特效参数无效');
  if((k==='html'||k==='css'||k==='head'||k==='js')&&o.kind==='embed'&&(typeof v!=='string'||v.length>65536))throw Error('HTML 代码块内容过长或格式无效');
  if(k==='runInEditor'&&o.kind==='embed'&&typeof v!=='boolean')throw Error('HTML 代码块运行开关无效');
  if(k==='nativePressFill'&&(!pressHosts.has(o)||!validNativePressHex(v)))throw Error('按下填色仅适用于普通原生链接区域，且必须是完整的 HEX 颜色');
@@ -3107,6 +3185,7 @@ const staticFiles=(()=>{
  }
  const cursorCss=typeof siteCursorCSS==='function'?siteCursorCSS(doc,files,'html,body'):'';
  const motionExp=typeof attachMotionExportAssets==='function'?attachMotionExportAssets(doc,files):{needsAny:false,tags:''};
+ const siteFxExp=typeof attachSiteEffectsExport==='function'?attachSiteEffectsExport(doc,files):{tags:'',runtime:''};
  const extraHead=doc.customCode?.head?.trim()||'';
  const extraBody=doc.customCode?.body?.trim()||'';
  for(const [index,p] of doc.pages.entries()){
@@ -3132,7 +3211,7 @@ const staticFiles=(()=>{
    continue
   }
  const views=websiteScenes(p);
-  let content='',rules=css,hasTap=false,hasInk=false,hasDismiss=false,hasCompact=false,hasNativePress=false,hasGroupMask=false,hasActionLabels=false,hasHoverFx=false,hasModernAnim=false;
+ let content='',rules=css,hasTap=false,hasInk=false,hasDismiss=false,hasCompact=false,hasNativePress=false,hasGroupMask=false,hasActionLabels=false,hasHoverFx=false,hasModernAnim=false,hasSpecialFx=false;
  for(const {d,max,key,w} of views){
   contourStrokeWebsiteCheck(p,d,w);
   composePage(p,d,undefined,w);const paper=';background:'+pageBackground(p,source=>placeImage({source}),d,width(d),'vw');
@@ -3141,7 +3220,7 @@ const staticFiles=(()=>{
   if(pin)content+='<div class="sitePaperPin" aria-hidden="true" style="position:fixed;inset:0;pointer-events:none;z-index:-1'+esc(paper)+'"></div>';
  const pathModels=pagePathModels(p,d,w),taps=tapPlan(p,d,w);hasTap=hasTap||!!taps.triggers.size||!!taps.visibility.sources.size;
  const scene=boardScene(p,d,w),plans=groupMaskLabWebsiteProjection(p,d,w,scene),sources=new Set(plans?.map(a=>a.source.id));const bound=nestedClipBoundSource(p);if(bound)sources.add(bound);hasGroupMask||=!!plans;
- const draw=(o,paintIndex)=>{
+ const drawRaw=(o,paintIndex)=>{
  if(flow?.idset.has(o.id))return o===flow.root?(flow.picture?pairWebsiteMarkup(p,flow,d,w,placeImage,pageName):treeWebsiteMarkup(p,flow,d,w,placeImage,pageName)):'';
  if(sources.has(o.id))return '';
  const a=resolved(o,d,w);let html=object(o,d,false,'',false,pathModels,taps,w,key,false,false,true,paintIndex);if(!html)return '';glyphStrokeCheckWebsite(a);
@@ -3149,14 +3228,21 @@ const staticFiles=(()=>{
  if(html.startsWith('<div data-wc-native-press-fill '))hasNativePress=true;
  if(html.includes(' data-wc-visibility-close='))hasDismiss=true;
  if(html.includes(' wc-hfx'))hasHoverFx=true;
- if(html.includes(' data-wc-reveal=')||html.includes(' data-wc-loop=')||html.includes(' data-wc-parallax=')||html.includes(' data-wc-sticky=')||html.includes(' data-wc-scroll-to=')||html.includes(' data-wc-lightbox='))hasModernAnim=true;
+ if(html.includes(' data-wc-reveal=')||html.includes(' data-wc-loop=')||html.includes(' data-wc-parallax=')||html.includes(' data-wc-scroll-fx=')||html.includes(' data-wc-sticky=')||html.includes(' data-wc-scroll-to=')||html.includes(' data-wc-lightbox='))hasModernAnim=true;
+ if(html.includes('wc-img-swap')||html.includes('wc-marquee')||html.includes('wc-textfx-')||(o.kind==='frame'&&((o.scrollBox&&o.scrollBox!=='none')||(o.marquee&&o.marquee!=='none'))))hasSpecialFx=true;
  if(html.includes(' data-wc-compact '))hasCompact=true;
 if(taps.visibility.sources.get(o.id)?.actionLabels)hasActionLabels=true;
- if(o.kind==='image')html=html.replace('src="'+asset(a.source)+'"','src="'+placeImage(a)+'"');
+ if(o.kind==='image'){
+  html=html.replace('src="'+asset(a.source)+'"','src="'+placeImage(a)+'"');
+  if(a.hoverSource)html=html.replace('src="'+asset(a.hoverSource)+'"','src="'+placeImage({source:a.hoverSource})+'"');
+  if(a.activeSource)html=html.replace('src="'+asset(a.activeSource)+'"','src="'+placeImage({source:a.activeSource})+'"');
+ }
  if(a.link!=null)html=html.replace(/data-jump="[0-9]+" role="link" tabindex="0"/,'').replace(/^<div /,'<a href="'+pageName(a.link)+'" ').replace(/<\/div>$/,'</a>');
- return twoPlate?platePhoneStyleHTML(html):responsiveUnits(html,d,'vw')
+ return html
  };
- content+=plans?.length?groupMaskLabCompose(scene,plans,nativePhoneColumnPaint(p,scene,d,o=>draw(o),'vw'),'vw'):(twoPlate?platePhoneScene(p,scene,d,w,draw):null)??paintNativePhoneColumns(p,scene,d,draw,'vw');
+ const draw=(o,paintIndex)=>{const raw=drawRaw(o,paintIndex);return raw?(twoPlate?platePhoneStyleHTML(raw):responsiveUnits(raw,d,'vw')):''};
+ const specialHtml=!plans?.length&&!twoPlate&&typeof composeSpecialContainers==='function'?composeSpecialContainers(p,scene,d,w,drawRaw,'vw'):null;
+ content+=specialHtml!==null?specialHtml:(plans?.length?groupMaskLabCompose(scene,plans,nativePhoneColumnPaint(p,scene,d,o=>draw(o),'vw'),'vw'):(twoPlate?platePhoneScene(p,scene,d,w,draw):null)??paintNativePhoneColumns(p,scene,d,draw,'vw'));
  content+='</main>';
  const rule='main.web[class]{display:none}main.web.view'+key+'{display:block}';
  rules+=Number.isFinite(max)?'@media(max-width:'+max+'px){'+rule+'}':rule
@@ -3164,7 +3250,7 @@ if(taps.visibility.sources.get(o.id)?.actionLabels)hasActionLabels=true;
  const pageEmbedHead=typeof collectEmbedHeads==='function'?collectEmbedHeads(p):'';
  const combinedHead=[extraHead,pageEmbedHead].filter(Boolean).join('\n');
  const motionScript=typeof exportedMotionScriptTag==='function'?exportedMotionScriptTag(hasModernAnim,motionExp.tags):'';
- files[pageName(index)]=str('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+headMeta(p)+'<style>'+(hasInk?visitorInkCss:'')+(hasDismiss?visitorDismissCss:'')+(hasCompact?visitorCompactCss:'')+(hasNativePress?nativePressCSS:'')+(hasHoverFx?hoverFxCSS:'')+(hasModernAnim&&typeof modernMotionCSS==='string'?modernMotionCSS:'')+rules+(hasGroupMask?groupMaskLabWebsiteWhitespace:'')+(flow?(flow.picture?pairCSS:treeWebsiteCSS):'')+tapFocusCss+visibilityCss+'</style>'+combinedHead+content+(hasTap?'<script>('+mountTapMotion.toString()+')(document,true,('+visibilityRuntimeSource(hasActionLabels)+'))</script>':'')+motionScript+extraBody+'</html>')
+ files[pageName(index)]=str('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'+headMeta(p)+'<style>'+(hasInk?visitorInkCss:'')+(hasDismiss?visitorDismissCss:'')+(hasCompact?visitorCompactCss:'')+(hasNativePress?nativePressCSS:'')+(hasHoverFx?hoverFxCSS:'')+(hasModernAnim&&typeof modernMotionCSS==='string'?modernMotionCSS:'')+(hasSpecialFx&&typeof specialContainerCSS==='string'?specialContainerCSS:'')+rules+(hasGroupMask?groupMaskLabWebsiteWhitespace:'')+(flow?(flow.picture?pairCSS:treeWebsiteCSS):'')+tapFocusCss+visibilityCss+'</style>'+combinedHead+content+(hasTap?'<script>('+mountTapMotion.toString()+')(document,true,('+visibilityRuntimeSource(hasActionLabels)+'))</script>':'')+motionScript+siteFxExp.runtime+extraBody+'</html>')
  }
  return files
  }

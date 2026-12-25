@@ -217,9 +217,14 @@ function frameArrangement(v){
  const mode=effectiveFrameLayoutMode(v);
  const kids=pg().layers.filter(n=>n.parent===o.id&&!resolved(n).hidden);
  const modeBtns=div('segments layoutModeBar',LAYOUT_MODES.map(([k,t])=>B('setLayoutMode:'+k,'',t,mode===k?'on':'','切换容器为'+t+'布局')).join(''));
+ const sbMode=v.scrollBox||'none',sbSkin=v.scrollSkin||'slim';
+ const scrollBoxBlock=
+  '<div class="animSub" style="margin-top:8px">区域内滚动 (Scrollbox)</div>'+
+  div('segments',[['none','不滚动'],['y','竖向 ↕'],['x','横向 ↔'],['both','双向']].map(([k,t])=>B('setScrollBox:'+k,'',t,sbMode===k?'on':'','设置容器内部滚轮滚动')).join(''))+
+  (sbMode!=='none'?'<div class="animSub" style="margin-top:5px">滚动条风格</div>'+div('segments',[['slim','极细'],['classic','经典'],['hidden','隐藏'],['retro98','Win98']].map(([k,t])=>B('setScrollSkin:'+k,'',t,sbSkin===k?'on':'')).join(''))+'<p class="hint">超出画框尺寸的子图层将在预览与导出网页内支持鼠标滚轮滚动。</p>':'');
  if(mode==='free'){
   return group('容器布局与响应式',
-   modeBtns+
+   modeBtns+scrollBoxBlock+
    '<p class="hint">'+(kids.length?'当前为自由定位（含 '+kids.length+' 个子图层）。切到横排/纵排/网格即可开启自动排版与手机端响应式折行。':'当前为空画框。可先切换横排/纵排/网格，再把图层拖进此画框自动排版。')+'</p>',
    kids.length?label(kids.length+' 子项','count'):'','layoutCard');
  }
@@ -236,10 +241,10 @@ function frameArrangement(v){
  );
  const alignRow=div('segments layoutAlignBar',LAYOUT_ALIGNS.map(([k,t])=>B('setLayoutAlign:'+k,'',t,align===k?'on':'','对齐方式：'+t)).join(''));
  const phoneRow=(mode==='row'||mode==='grid')?`<label class="layoutCheck"><input type="checkbox" data-a="toggleLayoutPhoneStack"${phoneStack?' checked':''}><span>手机端自动单列折行</span></label>`:'';
- const fitRow=`<label class="layoutCheck"><input type="checkbox" data-a="toggleLayoutFitH"${fitH?' checked':''}><span>高度随内容自动撑开</span></label>`;
- const activeStatus=dev===2&&phoneStack&&(mode==='row'||mode==='grid')?'当前手机端已自动折行为单列（桌面保持'+({row:'横排',grid:cols+' 列网格'}[mode])+'）':kids.length+' 个子项实时自动排布';
+ const fitRow=sbMode==='none'?`<label class="layoutCheck"><input type="checkbox" data-a="toggleLayoutFitH"${fitH?' checked':''}><span>高度随内容自动撑开</span></label>`:'';
+ const activeStatus=sbMode!=='none'?'已启用区域内滚动：画框高度保持固定，子项超出部分可滚轮滚动':dev===2&&phoneStack&&(mode==='row'||mode==='grid')?'当前手机端已自动折行为单列（桌面保持'+({row:'横排',grid:cols+' 列网格'}[mode])+'）':kids.length+' 个子项实时自动排布';
  return group('容器布局与响应式',
-  modeBtns+colsRow+nums+alignRow+phoneRow+fitRow+'<p class="hint" role="status">'+esc(activeStatus)+'</p>',
+  modeBtns+colsRow+nums+alignRow+phoneRow+fitRow+scrollBoxBlock+'<p class="hint" role="status">'+esc(activeStatus)+'</p>',
   label(kids.length+' 子项','count'),'layoutCard');
 }
 // Visitor links are flattened in board order. For simple native boxes, use the
@@ -586,6 +591,7 @@ function composePage(p,d,draft,actualWidth=width(d)){
      bottom=Math.max(bottom,curY-gap);
     }
     const contentH=flowNodes.length?finalBottom-box.y+pad:Math.max(48,box.h);
+    if(box.scrollBox&&box.scrollBox!=='none')return round(Math.max(48,box.h));
     return round(box.frameFitH!==false?Math.max(48,contentH):Math.max(box.h,contentH));
    }
    if(effMode==='row'){
@@ -648,6 +654,7 @@ function composePage(p,d,draft,actualWidth=width(d)){
      finalBottom=Math.max(finalBottom,curY-gap);
     }
     const contentH=flowNodes.length?finalBottom-box.y+pad:Math.max(48,box.h);
+    if(box.scrollBox&&box.scrollBox!=='none')return round(Math.max(48,box.h));
     return round(box.frameFitH!==false?Math.max(48,contentH):Math.max(box.h,contentH));
    }
   }

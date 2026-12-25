@@ -384,7 +384,21 @@ function openSiteSettingsDialog(initialTab = 'meta', pageIndex = pi) {
   '<div class="siteTabPane" data-site-pane="cursor"' + (active === 'cursor' ? '' : ' hidden') + '>' +
    cursorSlotMarkup('default', '默认光标', c.default || {}) +
    cursorSlotMarkup('pointer', '悬停按钮 / 链接光标', c.pointer || {}) +
-   '<p class="hint">按 P 预览可实时体验光标，导出静态网站 ZIP 时自动写入 assets。</p>' +
+   (() => {
+    const fx = doc.siteEffects || {};
+    const cOpts = [['none','关闭拖尾特效'],['fairyDust','Tinkerbell 魔法星尘（MF2FM 经典）'],['bubble','漂浮透明气泡'],['snowflake','飘落雪花拖尾'],['rainbow','彩虹残影拖尾'],['ghost','复古幽灵残影'],['followingDot','Cargo 极简跟手光点'],['character','自定义符号拖尾（如 ✦ ✧ ★）']];
+    const aOpts = [['none','无全屏氛围'],['snow','全屏飘雪（MF2FM）'],['petals','花瓣 / 落叶飘落'],['stars','夜空闪烁星点']];
+    const kOpts = [['none','无点击特效'],['spark','Clicksplosion 点击星火绽放'],['hearts','Clicksplosion 点击爱心绽放']];
+    return '<div class="siteFxBox">' +
+     '<div class="animSub" style="margin-top:8px">复古 / 现代互动特效（内置 MIT cursor-effects + Canvas，离线可用）</div>' +
+     '<label class="metaField"><span>光标动态拖尾</span><select id="siteCursorFx">' + cOpts.map(([k, n]) => `<option value="${k}"${(fx.cursorFx || 'none') === k ? ' selected' : ''}>${n}</option>`).join('') + '</select></label>' +
+     '<label class="metaField"><span>自定义拖尾符号（仅「自定义符号」生效）</span><input type="text" id="siteCursorFxText" maxlength="24" value="' + esc(fx.cursorText || '✦ ✧ ★ ✩') + '" placeholder="✦ ✧ ★ ✩"></label>' +
+     '<div class="siteFxTwoCol">' +
+      '<label class="metaField"><span>全屏页面氛围</span><select id="siteAmbientFx">' + aOpts.map(([k, n]) => `<option value="${k}"${(fx.ambientFx || 'none') === k ? ' selected' : ''}>${n}</option>`).join('') + '</select></label>' +
+      '<label class="metaField"><span>鼠标点击绽放</span><select id="siteClickFx">' + kOpts.map(([k, n]) => `<option value="${k}"${(fx.clickFx || 'none') === k ? ' selected' : ''}>${n}</option>`).join('') + '</select></label>' +
+     '</div></div>';
+   })() +
+   '<p class="hint">按 P 预览可实时体验光标、拖尾与氛围特效，导出静态网站 ZIP 时自动打包离线运行。</p>' +
   '</div>' +
   '<div class="siteTabPane" data-site-pane="code"' + (active === 'code' ? '' : ' hidden') + '>' +
    '<label class="codeField"><span>&lt;head&gt; 前置代码（外部库 / CSS / 字体 / Meta）</span><textarea id="siteHeadCode" rows="6" spellcheck="false" placeholder="<link rel=&quot;stylesheet&quot; href=&quot;...&quot;>\n<script src=&quot;...&quot;></script>">' + esc(cc.head || '') + '</textarea></label>' +
@@ -408,16 +422,22 @@ function openSiteSettingsDialog(initialTab = 'meta', pageIndex = pi) {
   const descVal = ($('#siteDescInput', form)?.value || '').trim().slice(0, 300);
   const head = ($('#siteHeadCode', form)?.value || '').slice(0, 65536);
   const body = ($('#siteBodyCode', form)?.value || '').slice(0, 65536);
+  const cursorFx = $('#siteCursorFx', form)?.value || 'none';
+  const cursorText = ($('#siteCursorFxText', form)?.value || '').trim().slice(0, 24);
+  const ambientFx = $('#siteAmbientFx', form)?.value || 'none';
+  const clickFx = $('#siteClickFx', form)?.value || 'none';
   siteSettingsModalState = null;
   modal.close();
   change(() => {
    const tp = doc.pages[idx] || pg();
    if (titleVal) tp.title = titleVal; else delete tp.title;
    if (descVal) doc.siteDescription = descVal; else delete doc.siteDescription;
+   if (cursorFx === 'none' && ambientFx === 'none' && clickFx === 'none') delete doc.siteEffects;
+   else doc.siteEffects = { ...(cursorFx !== 'none' ? { cursorFx } : {}), ...(cursorFx === 'character' && cursorText ? { cursorText } : {}), ...(ambientFx !== 'none' ? { ambientFx } : {}), ...(clickFx !== 'none' ? { clickFx } : {}) };
    if (!head.trim() && !body.trim()) delete doc.customCode;
    else doc.customCode = { ...(head.trim() ? { head } : {}), ...(body.trim() ? { body } : {}) };
   });
-  notice('已保存站点设置');
+  notice('已保存站点设置与特效');
  };
  form.onsubmit = e => { e.preventDefault(); commit(); };
  form.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); commit(); } });

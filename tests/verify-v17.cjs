@@ -67,20 +67,20 @@ async function runBrowser(channel, appUrl, captureScreenshots) {
     await page.goto(appUrl, { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-a="sample:1"]', { timeout: 8000 });
 
-    // 1. Open MONO SPLIT & verify Unified Motion UI + Sticky + Anchor Scroll + Lightbox
+    // 1. Open CARGO (sample:1) & verify Unified Motion UI + Sticky + Anchor Scroll + Lightbox
     await page.locator('[data-a="sample:1"]').click();
     await page.waitForSelector('#board', { timeout: 8000 });
     await page.waitForTimeout(250);
 
-    // Select leftSpine (ms-left-*) and open reuse tab
+    // Select sticky nav (cg-nav-*) and open reuse tab
     const msIds = await page.evaluate(() => {
-      const spine = pg().layers.find(o => o.id.startsWith('ms-left-'));
-      const name = pg().layers.find(o => o.id.startsWith('ms-name-'));
-      const exph = pg().layers.find(o => o.id.startsWith('ms-exph-'));
+      const spine = pg().layers.find(o => o.id.startsWith('cg-nav-'));
+      const name = pg().layers.find(o => o.id.startsWith('cg-brand-'));
+      const exph = pg().layers.find(o => o.id.startsWith('cg-idx-'));
       if (spine) selected(spine.id);
       return { spine: spine?.id, name: name?.id, exph: exph?.id };
     });
-    assert(msIds.spine && msIds.name && msIds.exph, 'Found MONO SPLIT dynamic IDs: ' + JSON.stringify(msIds));
+    assert(msIds.spine && msIds.name && msIds.exph, 'Found CARGO sticky & anchor dynamic IDs: ' + JSON.stringify(msIds));
     await page.waitForTimeout(150);
     await page.locator('#right [data-work-shell-tab="reuse"]').click();
     await page.waitForTimeout(200);
