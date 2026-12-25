@@ -761,10 +761,10 @@ function lessonGuide(t,photoEdge){
  }
  if(t.topic==='canvas'){
   const zoneMeta={
-   top:['.top','① 顶部栏：切换 桌面 / 平板 / 手机 画板、双屏对照、修改范围（所有屏幕 vs 仅当前设备）以及预览与导出。'],
-   left:['#left','② 左侧面板：管理页面与站点设置、分组图层、项目素材，以及带实时缩略图预览的「部件与样式」。'],
-   stage:['.toolstrip','③ 中央画布与工具条：在这里亲手画画框、矩形、圆形、文字与图片；拖动自动显示智能间距，按 Alt+拖动可原位复制。'],
-   right:['#right','④ 右侧属性栏：未选中时设置画布背景与尺寸；选中任意对象后通过「对象 / 外观 / 交互与复用」三标签精细调节。']
+   top:['.top','① 顶部栏：切换 桌面 / 平板 / 手机 画板、双屏对照、修改范围，以及「站点设置」「源码工作台」「预览」与离线「导出」。'],
+   left:['#left','② 左侧面板：管理页面、折叠分组图层、本项目素材（含内置离线策展摄影），以及带实时缩略图的「部件与样式」。'],
+   stage:['.toolstrip','③ 中央画布与工具条：亲手绘制画框、形状、文字与图片；拖动自动显示智能间距，按 Alt+拖动可原位复制。'],
+   right:['#right','④ 右侧属性栏：未选中时设置画布背景、尺寸与光标；选中任意对象后通过「对象 / 外观 / 交互与复用」三标签精细调节。']
   };
   const curZone=t.activeZone&&zoneMeta[t.activeZone]?t.activeZone:'top';
   const [zTarget,zDesc]=zoneMeta[curZone];
@@ -800,15 +800,15 @@ function lessonGuide(t,photoEdge){
   return ['试着套用一套光学样式预设或插入任意可视部件','在左侧缩略图里挑一个喜欢的玻璃按钮、标题栏或下方「光学样式预设」点一下体验；当然，也可以在右侧「交互与复用」把你亲手做的卡片保存为自己的样式/部件！',has('#left .stylePresetCard')||has('#left .modVisualCard')||'#left .shelfScroll','点击左侧任意缩略图部件或光学样式预设。'];
  }
  if(t.topic==='hover'){
-  if(lessonFact(t,'hover'))return ['悬停与现代入场动效已生效','你已掌握纯 CSS 悬停微交互，以及基于 Anime.js / Rellax.js 的入场显现、呼吸微光与滚动视差动效。点「下一步」创建多页连线！'];
-  if(!o)return ['给按钮或卡片加上悬停与 Anime.js 动效','在画布上选中你做的卡片或按钮，右侧「交互与复用」即可同时配置悬停反馈、入场动效与视差。','#board','选中画布上的一个按钮或卡片。'];
+  if(lessonFact(t,'hover'))return ['悬停与现代交互动效已生效','你已掌握纯 CSS 悬停反馈、Anime.js / Rellax 现代动效，以及同面板里的「滚动固定/吸顶（Sticky）」与「页内平滑锚点滚动」。点「下一步」创建多页连线！'];
+  if(!o)return ['给按钮或卡片加上悬停、Anime.js 动效或吸顶','在画布上选中你做的卡片或按钮，右侧「交互与复用」集中了悬停微交互、入场动效、滚动视差、吸顶固定与页内平滑滚动。','#board','选中画布上的一个按钮或卡片。'];
   const presetBtn=has('#right '+pick('hfxPreset:glass'))||has('#right '+pick('animReveal:blurUp'));
-  if(lessonVisible(presetBtn))return ['开启「悬停反馈」或「入场显现动效」','点右侧「玻璃微亮轻浮」或下方 Anime.js「柔焦浮现 / 淡入上浮」，点「试播」可直接在画布看效果！',presetBtn,'点击悬停预设或 Anime.js 入场动效。'];
-  return ['切到右侧「交互与复用」标签','点击右侧顶部「交互与复用」标签，里面集中了页面链接、悬停状态与 Anime.js/Rellax 现代动效。','#right [data-work-shell-tab="reuse"]','点击右侧顶部「交互与复用」标签。'];
+  if(lessonVisible(presetBtn))return ['开启「悬停反馈」或「入场显现动效」','点右侧「玻璃微亮轻浮」或下方 Anime.js「柔焦浮现 / 淡入上浮」，点「试播」看效果；选中导航或侧栏还能开启「吸顶」或「页内平滑滚动」！',presetBtn,'点击悬停预设或 Anime.js 入场动效。'];
+  return ['切到右侧「交互与复用」标签','点击右侧顶部「交互与复用」标签，里面集中了页面链接、悬停状态、滚动吸顶、锚点平滑滚动与 Anime.js 动效。','#right [data-work-shell-tab="reuse"]','点击右侧顶部「交互与复用」标签。'];
  }
  if(t.topic==='site'){
-  if(lessonFact(t,'site'))return ['三端适配与站点设置已掌握','你已经会切手机画板微调（「仅手机」不影响桌面），也会从顶栏「站点设置」或空白画布右侧「自定义光标」配置全站标题、Favicon、鼠标光标和全局代码。'];
-  return ['检查手机端排版 & 打开「站点设置」','点顶栏「手机」图标查看窄屏排版；再点顶部栏的「站点设置」（或空白画布右侧「自定义光标」）配置网站图标、自定义鼠标光标与全局代码。',has('.top [data-a^="openSiteSettings"]')||has('#left '+pick('openSiteSettings'))||pick('dev:2'),'点击顶部栏「站点设置」或顶栏手机图标。'];
+  if(lessonFact(t,'site'))return ['三端适配、站点设置与源码入口已掌握','你已经会切手机画板微调（「仅手机」不影响桌面）、配置全站 Favicon/光标，还随时可点顶部「源码」打开 PrismJS 代码工作台自由精修 CSS/JS。'];
+  return ['检查手机端排版 & 打开「站点设置」','点顶栏「手机」图标查看窄屏排版；再点顶部栏的「站点设置」（配置图标、光标、SEO）或「源码」（PrismJS 代码工作台直编 CSS/JS）。',has('.top [data-a^="openSiteSettings"]')||has('#left '+pick('openSiteSettings'))||pick('dev:2'),'点击顶部栏「站点设置」或顶栏手机图标。'];
  }
  if(t.topic==='scope'){
   const mobile=dev!==0;
@@ -1023,21 +1023,21 @@ const lessonResponsiveHelpTitle='手机怎么排：试排此段';
 const lessonResponsiveHelpTerms=['响应式','手机排版','建框','建框为什么灰','建框是灰色','灰色','对照','试排','画框','用选区建立画框','所有屏幕','手机','怎么排'];
 const lessonLinkHelpTitle='链接到另一个页面';
 const lessonLinkHelpTerms=['链接','超链接','站内链接','跳转','导航','回链','回到首页','返回首页','回首页','回程','返程','双向导航','复用入口'];
-const lessonPolishHelpTitle='质感、悬停动效与快捷操作';
-const lessonPolishHelpTerms=['毛玻璃','背景模糊','饱和度','文字渐变','悬停','hover','按下','active','按钮反馈','favicon','网站图标','标题','title','alt','拖动复制','智能间距','组','隔离编辑','双击'];
+const lessonPolishHelpTitle='质感、悬停动效、吸顶锚点与源码工作台';
+const lessonPolishHelpTerms=['毛玻璃','背景模糊','饱和度','文字渐变','悬停','hover','按下','active','按钮反馈','favicon','网站图标','标题','title','alt','拖动复制','智能间距','组','隔离编辑','双击','吸顶','sticky','固定','锚点','平滑滚动','灯箱','大图','源码','代码','css','js','导入','react','vue','html'];
 function lessonDirectoryHelp(){
- return '<section class="lessonDirectoryHelp" aria-label="教学帮助"><input type="search" aria-label="搜帮助" placeholder="搜帮助：链接、悬停、毛玻璃、图标…" maxlength="60" autocomplete="off">'+
+ return '<section class="lessonDirectoryHelp" aria-label="教学帮助"><input type="search" aria-label="搜帮助" placeholder="搜帮助：吸顶、灯箱、源码、导入、悬停、毛玻璃…" maxlength="60" autocomplete="off">'+
   '<details class="lessonResponsiveHelp"><summary>'+lessonResponsiveHelpTitle+'</summary><div><p>「对照」切到「所有屏幕」。在桌面画布按 Shift 选同一段，右键「用选区建立画框」。</p>'+
   '<p>选整框 →「内容排列 → 试排此段」，定阅读顺序。先对照两屏；试排不写工程，确认后才启用副本。不会一键重排整站。</p>'+
   '<p><b>建框是灰色？</b>点画板宽度旁的「排版 · 仅桌面」或「排版 · 仅手机」，选「所有屏幕」。若提示某屏有层超出，就到那张画板检查；无法保留原位时，缩小选区再试。</p></div></details>'+
   '<details class="lessonLinkHelp"><summary>'+lessonLinkHelpTitle+'</summary><div>'+
   '<p>先建目的页，选中入口文字。普通编辑：右栏「对象 → 访客操作 → 链接到页面」；跟着做：展开右栏「链接与动效」（若在「尺寸与复用」中，先点该页签）。选实际页名。</p>'+
   '<p><b>怎么回到首页？</b>去程预览点通后，在目的页选中或新写返回文字，用同一个「链接到页面」选择真实首页。再次预览，从目的页点返回，确认回到首页。复制原去程不会反向；这里只支持站内页面。</p>'+
-  '<p>导出提示自由摆放的链接小于 12 px？在「对照」看手机，切「仅手机」调位置和字号，不动桌面；若属于同一可排的段，也可用「试排此段」。</p></div></details>'+
+  '<p><b>页内平滑锚点：</b>单页长作品集可在右侧「交互与复用 → 滚动固定与页内锚点」选择目标区块，点击即平滑滚动定位。</p></div></details>'+
   '<details class="lessonPolishHelp"><summary>'+lessonPolishHelpTitle+'</summary><div>'+
-  '<p><b>毛玻璃与文字渐变：</b>选中图形后，右侧「外观」可一键点「+ 毛玻璃」并调节模糊与玻璃饱和度；选中文字可一键点「+ 文字渐变」或「+ 字形投影」。</p>'+
-  '<p><b>悬停 / 按下状态：</b>选中按钮、卡片或文字，展开右侧「链接与动效 → 悬停与按下反馈」，选预设（如「玻璃微亮轻浮」）即可在画布实时预览常态/悬停/按下，导出为纯 CSS 零 JS 动效。</p>'+
-  '<p><b>网站标题与图标：</b>点空白画布，在右侧「网站标题与图标」填入 &lt;title&gt;、站点简介并上传 Favicon，导出 ZIP 时自动写入。</p>'+
+  '<p><b>滚动吸顶 & 图片灯箱：</b>选中导航条或侧边目录框，在右侧「交互与复用 → 滚动固定与页内锚点」设为「吸顶 / 固定」；选中作品图，在右侧「对象」勾选「点击查看大图（灯箱预览）」。</p>'+
+  '<p><b>高级源码工作台：</b>点击顶部栏「源码」，即可使用 PrismJS 语法高亮编辑整站覆盖 CSS / 交互 JS，并实时对照桌面 / 手机 390px 预览，或直接打开外部 HTML 源码精修。</p>'+
+  '<p><b>外部 HTML / React / Vue 导入：</b>首页点「导入已有网页」支持单文件 HTML 或整站文件夹，勾选「启用 JS 运行快照」可抓取 React / Vue / SPA 渲染后的真实 DOM 与渐变/毛玻璃样式。</p>'+
   '<p><b>高效画布操作：</b>拖动图层自动显示智能间距标尺；按住 Alt 拖动可原位复制；双击普通组进入隔离编辑，按 Esc 退出。</p></div></details>'+
   '<small role="status" hidden>没有找到这项帮助</small></section>';
 }
@@ -1164,22 +1164,33 @@ function lessonRefresh(focus='',locate=false){
 }
 
 
-// Lightweight non-intrusive proportion reference guides on canvas (zero template auto-generation).
+// Lightweight non-intrusive designer proportion guides on canvas (zero template auto-generation).
 const LESSON_PROPORTION_GUIDES = {
- frame: { x: 140, y: 80, w: 1160, h: 320, label: '参考比例 · 首屏主画框（建议 1160 × 320，圆角 12–16 px）' },
- content: { x: 184, y: 132, w: 720, h: 180, label: '参考位置 · 首屏标题区（建议字号 44–56 px + 15 px 简介）' },
- layout: { x: 140, y: 440, w: 1160, h: 340, label: '参考区域 · 多栏卡片网格（建议 3 列，间距 20–24 px）' }
+ frame: [
+  { x: 140, y: 100, w: 1160, h: 320, label: '参考比例 · 首屏主画框（建议 1160 × 320，圆角 12–16 px）' },
+  { x: 140, y: 28, w: 1160, h: 52, label: '可选 · 顶部导航栏参考（1160 × 52，可设吸顶）', subtle: true }
+ ],
+ content: [
+  { x: 184, y: 148, w: 720, h: 180, label: '参考位置 · 首屏标题与简介（建议 44–56 px + 15 px）' }
+ ],
+ layout: [
+  { x: 140, y: 452, w: 368, h: 260, label: '卡片 1 · 368 × 260（间距 28 px）' },
+  { x: 536, y: 452, w: 368, h: 260, label: '卡片 2 · Alt+拖动复制对齐', subtle: true },
+  { x: 932, y: 452, w: 368, h: 260, label: '卡片 3 · 可选父框开启网格布局', subtle: true }
+ ]
 };
 function renderLessonBlueprint(t) {
  $$('.lessonBlueprint').forEach(n => n.remove());
  if (!t || !t.firstSite || t.pause || t.catalog || preview || bench || master || partEdit || dev !== 0) return;
- const spec = LESSON_PROPORTION_GUIDES[t.topic];
+ const specs = LESSON_PROPORTION_GUIDES[t.topic];
  const board = $('#board');
- if (!spec || !board || lessonFact(t, t.topic)) return;
- const bp = document.createElement('div');
- bp.className = 'lessonBlueprint';
- bp.setAttribute('aria-hidden', 'true');
- bp.style.cssText = 'left:' + spec.x + 'px;top:' + spec.y + 'px;width:' + spec.w + 'px;height:' + spec.h + 'px';
- bp.innerHTML = '<span>' + esc(spec.label) + '</span>';
- board.append(bp);
+ if (!specs || !board || lessonFact(t, t.topic)) return;
+ for (const spec of (Array.isArray(specs) ? specs : [specs])) {
+  const bp = document.createElement('div');
+  bp.className = 'lessonBlueprint' + (spec.subtle ? ' subtle' : '');
+  bp.setAttribute('aria-hidden', 'true');
+  bp.style.cssText = 'left:' + spec.x + 'px;top:' + spec.y + 'px;width:' + spec.w + 'px;height:' + spec.h + 'px';
+  bp.innerHTML = '<span>' + esc(spec.label) + '</span>';
+  board.append(bp);
+ }
 }

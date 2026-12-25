@@ -454,11 +454,11 @@
   });
   p1.push(splitShell);
 
-  // LEFT COLUMN (38%): Identity, Vertical Numbered Index Spine & Contact
+  // LEFT COLUMN (38%): Identity, Vertical Numbered Index Spine & Contact (TRUE Sticky!)
   const leftSpine = mkFrame('ms-left', '左侧身份与目录脊', 0, 0, 420, 680, {
    color: 'transparent',
    layoutMode: 'column', flow: true, flowGap: 18, flowPad: 0, flowAlign: 'start', phoneStack: true, frameFitH: true,
-   parent: splitShell.id,
+   parent: splitShell.id, sticky: 'top', stickyTop: 48,
    anim: { reveal: 'fadeUp', trigger: 'load', ms: 660, ease: 'easeOutExpo' }
   });
   const monoTag = mkText('ms-tag', '定位编号', '00 // SHANGHAI · UTC+8', 0, 0, 12, 260, 18, {
@@ -514,7 +514,7 @@
    anim: { reveal: 'fadeUp', trigger: 'load', ms: 720, delay: 80, ease: 'easeOutExpo' }
   });
   const featPhoto = mkImg('ms-photo', '工业铝制旋钮控制器实拍', 'dark-hardware', 0, 0, 728, 344, {
-   r: 5, parent: featCard.id, layoutFill: true,
+   r: 5, parent: featCard.id, layoutFill: true, lightbox: true,
    variants: { 1: { h: 240 }, 2: { h: 204 } }
   });
   const featMeta = mkFrame('ms-fmeta', '实拍图注栏', 0, 0, 728, 64, {
@@ -532,9 +532,13 @@
   );
 
   // Experience Timeline Section Header
-  p1.push(mkText('ms-exph', '履历栏头', '02 // EXPERIENCE & SELECTED SYSTEMS', 0, 0, 12, 360, 20, {
+  const expHead = mkText('ms-exph', '履历栏头', '02 // EXPERIENCE & SELECTED SYSTEMS', 0, 0, 12, 360, 20, {
    font: 'Courier New', weight: 700, spacing: 1.1, color: '#5eead4', lh: 20, parent: rightFeed.id, layoutFill: true
-  }));
+  });
+  // Bind smooth in-page anchor scrolling on left spine items 01 & 02!
+  navRows[0].anchorTarget = featCard.id; delete navRows[0].link;
+  navRows[1].anchorTarget = expHead.id; delete navRows[1].link;
+  p1.push(expHead);
 
   // 3 Clean Hairline Experience Rows (NO bulky boxes!)
   const expRows = [
@@ -677,7 +681,7 @@
    variants: { 2: { h: 256 } }
   });
   const archPhoto = mkImg('ke-archimg', '瑞士粗野建筑摄影主图', 'editorial-arch', 0, 0, 820, 440, {
-   parent: posterPlate.id, focus: 55, focusY: 48,
+   parent: posterPlate.id, focus: 55, focusY: 48, lightbox: true,
    anim: { parallax: -1.5 },
    variants: { 1: { w: 720, h: 440 }, 2: { w: 358, h: 256 } }
   });
@@ -851,7 +855,7 @@
     parent: spine.id, layoutFill: true, anim: { reveal: 'fadeUp', trigger: 'load', ms: 720, delay: 100, ease: 'easeOutExpo' }
    });
    arr.push(fig,
-    mkImg('sh-img', '白陶与亚麻笔记本晨光摄影', 'paper-still-life', 0, 0, 760, 360, { r: 6, parent: fig.id, layoutFill: true, variants: { 2: { h: 204 } } }),
+    mkImg('sh-img', '白陶与亚麻笔记本晨光摄影', 'paper-still-life', 0, 0, 760, 360, { r: 6, parent: fig.id, layoutFill: true, lightbox: true, variants: { 2: { h: 204 } } }),
     mkText('sh-cap', '摄影图注', '晨光、手造白陶与空白亚麻笔记 · 东京代官山工作室，2026 年冬', 0, 0, 12, 540, 20, { font: 'Georgia', italic: true, color: '#8f8b81', lh: 20, parent: fig.id, layoutFill: true })
    );
 

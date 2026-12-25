@@ -69,6 +69,67 @@ function combineSnapshots(measurements,expected){
 }
 
 
+function parseRgbaCss(css){
+ const v=String(css??'').trim();
+ if(/^#[a-f0-9]{6}$/i.test(v))return {color:v,alpha:100};
+ const rgb=v.match(/^rgba?\(\s*(\d+)[, ]+\s*(\d+)[, ]+\s*(\d+)(?:\s*[,/]\s*([0-9.]+))?\s*\)$/);
+ if(rgb&&rgb.slice(1,4).every(n=>+n>=0&&+n<=255)){
+  const a=rgb[4]===undefined?1:Math.max(0,Math.min(1,+rgb[4]));
+  if(a<=0.005)return null;
+  const hex='#'+rgb.slice(1,4).map(n=>(+n).toString(16).padStart(2,'0')).join('');
+  return {color:hex,alpha:Math.round(a*100)};
+ }
+ return null;
+}
+function parseLinearGradCss(bg){
+ const s=String(bg??'').trim();
+ const m=s.match(/^linear-gradient\(([\s\S]+)\)$/i);
+ if(!m)return null;
+ const parts=[];let depth=0,cur='';
+ for(const ch of m[1]){if(ch==='(')depth++;else if(ch===')')depth--;if(ch===','&&depth===0){parts.push(cur.trim());cur=''}else cur+=ch}
+ if(cur.trim())parts.push(cur.trim());
+ if(parts.length<2)return null;
+ let angle=180,startIdx=0;
+ const dir=parts[0].toLowerCase();
+ if(/deg$/.test(dir)){angle=Math.round(parseFloat(dir)||180);startIdx=1}
+ else if(dir.startsWith('to ')){
+  angle=({ 'to top':0,'to top right':45,'to right':90,'to bottom right':135,'to bottom':180,'to bottom left':225,'to left':270,'to top left':315 }[dir]??180);
+  startIdx=1;
+ }
+ const rawStops=parts.slice(startIdx).map(p=>{
+  const cm=p.match(/(rgba?\([^)]+\)|#[0-9a-f]{6})/i);
+  const c=cm?parseRgbaCss(cm[1]):null;
+  const pm=p.match(/(\d+(?:\.\d+)?)%/);
+  return c?{color:c.color,alpha:c.alpha,at:pm?Math.round(Math.max(0,Math.min(100,parseFloat(pm[1])))):null}:null;
+ }).filter(Boolean);
+ if(rawStops.length<2)return null;
+ const first=rawStops[0],last=rawStops.at(-1);
+ const mid=rawStops.slice(1,-1).map((st,i)=>({color:st.color,alpha:st.alpha,at:Math.max(1,Math.min(99,st.at??Math.round((i+1)*100/(rawStops.length-1))))}));
+ return {type:'linear',target:'shape',enabled:true,mode:'normal',alpha:100,color:first.color,endColor:last.color,startAlpha:first.alpha,endAlpha:last.alpha,angle:((angle%360)+360)%360,...(mid.length?{stops:mid}:{}),radius:0,x:0,y:0,spread:0,width:1,pattern:'solid',place:'inside',join:'round',cap:'round'};
+}
+function parseBoxShadowCss(sh){
+ const s=String(sh??'').trim();
+ if(!s||s==='none')return null;
+ const cm=s.match(/(rgba?\([^)]+\)|#[0-9a-f]{6})/i);
+ const col=cm?parseRgbaCss(cm[1]):{color:'#000000',alpha:24};
+ if(!col)return null;
+ const nums=(s.replace(cm?.[0]||'','').match(/-?\d+(?:\.\d+)?px/g)||[]).map(v=>Math.round(parseFloat(v)));
+ if(nums.length<2)return null;
+ return {type:'shadow',target:'shape',enabled:true,mode:'normal',alpha:Math.max(5,Math.min(100,col.alpha)),color:col.color,endColor:col.color,angle:180,x:Math.max(-120,Math.min(120,nums[0]||0)),y:Math.max(-120,Math.min(120,nums[1]||4)),radius:Math.max(0,Math.min(160,nums[2]??16)),spread:Math.max(-60,Math.min(60,nums[3]||0)),width:1,pattern:'solid',place:'inside',join:'round',cap:'round'};
+}
+function importedPaints(s){
+ const paints=[];
+ const grad=parseLinearGradCss(s.background);
+ if(grad)paints.push(grad);
+ else{
+  const rgba=parseRgbaCss(s.background);
+  if(rgba&&rgba.alpha<100)paints.push({type:'fill',target:'shape',enabled:true,mode:'normal',alpha:rgba.alpha,color:rgba.color,endColor:rgba.color,angle:180,radius:0,x:0,y:0,spread:0,width:1,pattern:'solid',place:'inside',join:'round',cap:'round'});
+ }
+ if(Number(s.backdropBlur)>0)paints.push({type:'backdrop',target:'shape',enabled:true,mode:'normal',alpha:100,color:'#ffffff',endColor:'#ffffff',angle:180,radius:Math.min(60,Math.round(Number(s.backdropBlur))),saturate:145,x:0,y:0,spread:0,width:1,pattern:'solid',place:'inside',join:'round',cap:'round'});
+ const sh=parseBoxShadowCss(s.shadow);
+ if(sh)paints.push(sh);
+ return paints;
+}
 function staticColor(css, fallback){
  const v=String(css??'').trim();
  if(/^#[a-f0-9]{6}$/i.test(v)||v==='transparent')return v;
@@ -98,14 +159,17 @@ function editableSnapshot(p,w=editionWidth){
     paper.layers.push(img(src,x,y,w,h,n.text||'导入图片'));
     Object.assign(paper.layers.at(-1),base,{fit:['contain','cover','fill'].includes(s.objectFit)?s.objectFit:'fill'});
    }else if(['text','heading','button'].includes(n.type)){
-    const size=staticBound(s.fontSize,16,300,1),lh=staticBound(s.lineHeight,1.2,15,.1)*size;
-    const item=text(n.text,x,y,size,{...base,w,h,color,bg,lh,font:selectedFont(s.fontFamily),
+    const size=staticBound(s.fontSize,16,300,1),isPaddedBtn=n.type==='button'&&((s.paddingTop||0)>=4||(s.paddingLeft||0)>=8);
+    const lh=isPaddedBtn&&h>=size&&h<=size*5?Math.round(h):staticBound(s.lineHeight,1.2,15,.1)*size;
+    const btnPaints=n.type==='button'?importedPaints(s):[];
+    const item=text(n.text,x,y,size,{...base,...(btnPaints.length?{paints:btnPaints}:{}),w,h,color,bg,lh,font:selectedFont(s.fontFamily),
      weight:staticBound(s.fontWeight,400,1000,100),spacing:staticBound(s.letterSpacing,0,200,-200),
-     align:['left','center','right'].includes(s.textAlign)?s.textAlign:'left',
-     italic:s.fontStyle==='italic',underline:/\bunderline\b/.test(s.textDecoration),paragraph:!!n.wrap});
+     align:isPaddedBtn?'center':['left','center','right'].includes(s.textAlign)?s.textAlign:'left',
+     italic:s.fontStyle==='italic',underline:/\bunderline\b/.test(s.textDecoration),paragraph:!!n.wrap&&!isPaddedBtn});
     paper.layers.push(item)
    }else if(n.type==='container'||n.type==='divider'){
-    paper.layers.push(shape('rect',x,y,w,h,{...base,name:n.type==='divider'?'分隔线':'网页色块',color:bg==='transparent'&&n.type==='divider'?color:bg}))
+    const extraPaints=n.type==='container'?importedPaints(s):[];
+    paper.layers.push(shape('rect',x,y,w,h,{...base,...(extraPaints.length?{paints:extraPaints}:{}),name:n.type==='divider'?'分隔线':'网页色块',color:bg==='transparent'&&n.type==='divider'?color:bg}))
    }
   }
   return paper
@@ -130,8 +194,9 @@ function importSheet(owner,head,body,foot){
  job=owner
 }
 const intents={
- source:{action:'htmlIntentSource',name:'保留原站，只改图文',detail:'修改可选中的标题、段落和图片，保留原链接，另存网站 ZIP。'},
- static:{action:'htmlIntentStatic',name:'转换为静态可编辑稿',detail:'把网页内容转换为 Webcraft 图层，不保留原站交互。'}
+ source:{action:'htmlIntentSource',name:'保留原站，只改图文',detail:'100% 保留原版渐变、布局与动画，支持单文件 HTML 或整站文件夹点选改字换图后另存。'},
+ static:{action:'htmlIntentStatic',name:'转换为 Webcraft 可编辑图层',detail:'转换文字、图片、渐变、毛玻璃、阴影与 SVG 图标为原生图层；支持可选 JS 快照导入 React / Vue 动态页面。'},
+ code:{action:'htmlIntentCode',name:'高级源码工作台直编（HTML / CSS / JS）',detail:'打开带语法高亮与实时分屏预览的代码编辑器，直接修改外部网页源码并导出。'}
 };
 const selectionLabel=owner=>'<p class="staticSelection"><strong>'+esc(owner.fileLabel||'尚未选网站文件夹')+'</strong></p>';
 function available(owner){
@@ -139,15 +204,18 @@ function available(owner){
   const choices=Object.values(intents).map((item,i)=>'<button type="button" data-a="'+item.action+'" aria-label="'+item.name+'" aria-describedby="staticIntent'+i+'" class="outline"><strong>'+item.name+'</strong><small id="staticIntent'+i+'">'+item.detail+'</small></button>').join('');
   return importSheet(owner,'打开本地网页',selectionLabel(owner)+'<div class="staticIntentChoices">'+choices+'</div>',control('cancel','取消'))
  }
- const source=owner.intent==='source',ready=owner.files?.length&&!owner.inputIssue;
- const back=control('htmlBack','返回选择'),pick=control('htmlFolder',owner.fromFolder?'更换网站文件夹':'选择网站文件夹',source&&!owner.fromFolder?'primary':'outline');
- const go=source?owner.fromFolder&&ready?control('htmlRetouch','打开图文','primary'):'':ready?control('htmlMeasure','查看可转换内容','primary'):'';
- const note=source?(owner.fromFolder?'将打开静态预览。原站脚本、外部资源和交互不会在编辑器中运行。':'请选包含网页、样式和素材的完整网站文件夹。只选一份 HTML 不能保留原站。'):'可转换单页；转换整站时请选择包含全部网页和素材的文件夹。';
+ const source=owner.intent==='source',codeMode=owner.intent==='code',ready=owner.files?.length&&!owner.inputIssue;
+ const back=control('htmlBack','返回选择'),pick=control('htmlFolder',owner.fromFolder?'更换网站文件夹':'选择网站文件夹','outline');
+ const go=codeMode?(ready?control('htmlOpenCode','打开源码工作台','primary'):''):source?(ready?control('htmlRetouch','打开图文编辑','primary'):''):(ready?control('htmlMeasure','查看可转换内容','primary'):'');
+ const jsOpt=owner.intent==='static'?'<label class="layoutCheck staticJsToggle"><input type="checkbox" id="staticRunJs"'+(owner.runScripts?' checked':'')+'><span>启用 JS 运行快照（支持 React / Vue / Tailwind 等动态渲染页面）</span></label>':'';
+ const note=codeMode?'支持单文件 HTML 或文件夹中的主页，打开后可使用带语法高亮的源码工作台实时改代码并预览导出。':source?'支持单个 HTML 文件或完整网站文件夹，原封不动保留原站样式与代码结构，仅修改选中图文。':'支持单页或整站文件夹；转换时自动还原渐变、半透明色、毛玻璃、阴影与 SVG 图标。';
  const problem=owner.inputIssue?'<p role="alert">'+esc(owner.inputIssue)+'</p>':'';
- importSheet(owner,intents[owner.intent].name,'<p>'+note+'</p>'+selectionLabel(owner)+problem,back+pick+go)
+ importSheet(owner,intents[owner.intent].name,'<p>'+note+'</p>'+selectionLabel(owner)+jsOpt+problem,back+pick+go);
+ const jsBox=$('#staticRunJs',modal);
+ if(jsBox)jsBox.onchange=()=>{owner.runScripts=!!jsBox.checked;};
 }
 function begin(f){
- available({files:f?[f]:null,fileLabel:f?.name||'',requestedHTML:f?.name||'',fromFolder:false,inputIssue:'',intent:null,owner:doc,busy:false,staged:null})
+ available({files:f?[f]:null,fileLabel:f?.name||'',requestedHTML:f?.name||'',fromFolder:false,runScripts:false,inputIssue:'',intent:null,owner:doc,busy:false,staged:null})
 }
 async function measure(owner,chosenWidth=null){
  if(!active(owner)||owner.intent!=='static'||!owner.files?.length||owner.inputIssue||owner.busy||chosenWidth!==null&&!plainSampleWidths.includes(chosenWidth))return;
@@ -157,7 +225,7 @@ async function measure(owner,chosenWidth=null){
   const recognized=await recognizeThreeScreens(owner.files);
   if(!active(owner))return;
   const sample=recognized?editionWidth:chosenWidth??editionWidth;
-  const scan=(d,w=snapshotWidths[d])=>importHTMLFolder(owner.files,{width:w,nativeView:d,keepNativeEmptyFrames:!!recognized,onProgress:m=>{
+  const scan=(d,w=snapshotWidths[d])=>importHTMLFolder(owner.files,{width:w,nativeView:d,keepNativeEmptyFrames:!!recognized,runScripts:!!owner.runScripts&&!recognized,onProgress:m=>{
    if(!active(owner))throw Error('静态转换已取消。');
    const status=$('#staticProgress');if(status)status.textContent=deviceNames[d]+' · '+m
   }});
@@ -198,14 +266,23 @@ folder.addEventListener('change',e=>{
 });
 globalThis.openStaticHTML=begin;
 globalThis.staticHTMLAction=(a)=>{
- if(!['htmlIntentSource','htmlIntentStatic','htmlBack','htmlFolder','htmlMeasure','htmlCommit','htmlAgain','htmlRetouch'].includes(a))return false;
+ if(!['htmlIntentSource','htmlIntentStatic','htmlIntentCode','htmlBack','htmlFolder','htmlMeasure','htmlCommit','htmlAgain','htmlRetouch','htmlOpenCode'].includes(a))return false;
  if(!job||!active(job)||job.owner!==doc||job.busy)return true;
- if(a==='htmlIntentSource'||a==='htmlIntentStatic'||a==='htmlBack'){
-  job.intent=a==='htmlBack'?null:a==='htmlIntentSource'?'source':'static';job.staged=null;available(job)
+ if(a==='htmlIntentSource'||a==='htmlIntentStatic'||a==='htmlIntentCode'||a==='htmlBack'){
+  job.intent=a==='htmlBack'?null:a==='htmlIntentSource'?'source':a==='htmlIntentCode'?'code':'static';job.staged=null;available(job)
  }else if(a==='htmlFolder'&&job.intent)folder.click();
  else if(a==='htmlAgain')available(job);
  else if(a==='htmlMeasure')measure(job);
- else if(a==='htmlRetouch'&&job.intent==='source'&&job.fromFolder&&!job.inputIssue){const owner=job;try{modal.close();openSourceRetouch(owner,{modal,dialog,dialogHead,download});job=null}catch(e){available(owner);notice(e.message)}}
+ else if(a==='htmlOpenCode'&&job.intent==='code'&&job.files?.length&&!job.inputIssue){
+  const owner=job,htmlFile=owner.files.find(f=>/\.html?$/i.test(f.name));
+  if(!htmlFile){notice('未找到 HTML 文件');return true}
+  job=null;modal.close();
+  htmlFile.text().then(raw=>{
+   if(typeof globalThis.openCodeWorkbench==='function')globalThis.openCodeWorkbench({mode:'external',title:htmlFile.name,html:raw});
+   else notice('源码工作台未加载');
+  });
+ }
+ else if(a==='htmlRetouch'&&job.intent==='source'&&job.files?.length&&!job.inputIssue){const owner=job;try{modal.close();openSourceRetouch(owner,{modal,dialog,dialogHead,download});job=null}catch(e){available(owner);notice(e.message)}}
  else if(a==='htmlCommit'&&job.intent==='static'&&job.staged){
   const draft=job.staged;job=null;modal.close();launch(draft,0,false,false,true);
   notice(separateBoards()?'已打开三套独立画板的静态副本。':draft.width!==editionWidth?'已打开 '+draft.width+' px 静态底稿；其他宽度需另行校对。':'已打开静态编辑副本；需另行校对手机版。')

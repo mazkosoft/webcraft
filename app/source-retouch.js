@@ -13,7 +13,7 @@ function sourceGraph(files){
   throw Error('请选择完整的本地网站文件夹（最多 1000 个文件、30 MB）。');
  const map=new Map(),known=new Map();let root=null;
  for(const file of files){
-  const [folder,...parts]=file.webkitRelativePath?.split('/')||[];
+  const rel=file.webkitRelativePath?file.webkitRelativePath.split('/'):null;const folder=rel?rel[0]:'single-html';const parts=rel?rel.slice(1):[file.name];
   const name=parts.join('/');
   if(!folder||!safeSegment(folder)||!parts.length||parts.length>24||parts.some(p=>!safeSegment(p))||name.length>=500||root!=null&&root!==folder)
    throw Error('网站文件夹中有无法安全保留的路径。未改动原文件。');
@@ -35,9 +35,9 @@ const simpleLocalRaster=raw=>/^(?:\.\/)?[-a-z0-9_. /]+\.(?:png|jpe?g|gif|webp)$/
 // Record only extremely simple literal tokens; then verify every locator in a
 // second, inert DOM parse. Nothing from this parser is used as rendered HTML.
 const sourceHeadingTag=tag=>/^h[1-6]$/.test(tag);
-const pureSourceTextTag=tag=>tag==='p'||sourceHeadingTag(tag);
+const pureSourceTextTag=tag=>['p','a','button','span','li','small','strong','label','figcaption'].includes(tag)||sourceHeadingTag(tag);
 function standaloneSourceHeading(el){
- if(el.closest('a,button,summary,label,[role~="link"],[role~="button"],[hidden],[aria-hidden="true"]'))return false;
+ if(el.closest('[hidden],[aria-hidden="true"]'))return false;
  for(let node=el;node;node=node.parentElement){
   if([...node.attributes].some(attr=>/^on/i.test(attr.name)))return false
  }
@@ -90,7 +90,7 @@ function locateSource(raw,path,graph){
 
  const attr='data-wc-retouch-'+crypto.randomUUID().replaceAll('-','');
  const entries=[],adds=[];
- const re=/<(img|p|h[1-6])\b((?:[^"'<>]|"[^"]*"|'[^']*')*)>/gi;
+ const re=/<(img|p|h[1-6]|a|button|span|li|small|strong|label|figcaption)\b((?:[^"'<>]|"[^"]*"|'[^']*')*)>/gi;
  for(const match of raw.matchAll(re)){
   const tag=match[1].toLowerCase(),input=match[2],at=match.index+match[0].length;
   let start,end,imagePath,value,name;

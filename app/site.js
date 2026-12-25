@@ -881,12 +881,20 @@ function imageShelf(){
  for(const old of doc.retained||[])add(old.source,old.name);
  return [...entries.values()]
 }
+const CURATED_OFFLINE_PHOTOS=[
+ {key:'dark-hardware',label:'暗调极简硬件'},
+ {key:'editorial-arch',label:'建筑混凝土光影'},
+ {key:'paper-still-life',label:'暖纸器物静物'}
+];
 function imageShelfUI(){
  const rows=imageShelf();
  const list=rows.map(({src,label,tag},i)=>
   '<div class="assetCell"><button draggable="true" data-photo="'+i+'" data-a="asset:'+i+'" title="'+esc((label||'图片')+' · 置入副本')+'"><img src="'+esc(asset(src))+'" draggable="false" alt="'+esc(label)+'">'+
   (tag?'<small>'+tag+'</small>':'')+'</button>'+ico('assetMenu:'+i,'ellipsis','素材操作','assetMore')+'</div>').join('');
- return group('图片',rows.length?'<div class="images">'+list+'</div>':'<p class="hint">项目里还没有图片或 SVG 素材，点击右上角 ＋ 或直接将本地图片拖入画布即可置入。</p>',ico('tool:image','plus','从电脑置入图片'))
+ const curated=CURATED_OFFLINE_PHOTOS.filter(p=>typeof bundled!=='undefined'&&bundled[p.key]).map(p=>
+  '<div class="assetCell curatedAssetCell"><button data-a="curatedPhoto:'+esc(p.key)+'" title="置入离线策展配图：'+esc(p.label)+'（默认开启点击查看大图）"><img src="'+esc(asset(p.key))+'" draggable="false" alt="'+esc(p.label)+'"><small>'+esc(p.label)+'</small></button></div>').join('');
+ return group('本项目图片',rows.length?'<div class="images">'+list+'</div>':'<p class="hint">项目里还没有图片或 SVG 素材，点击右上角 ＋ 或直接将本地图片拖入画布即可置入。</p>',ico('tool:image','plus','从电脑置入图片'))+
+  (curated?group('内置策展摄影','<div class="images curatedImages">'+curated+'</div><p class="hint">内置高质感离线实拍图，点击直接置入画布并默认开启点击灯箱放大。</p>'):'')
 }
 function canPlaceSharedPart(){return !!doc&&!bench&&!preview&&!master&&!modal.open&&!separateBoards()&&scope==='all'}
 function placementMode(component=false){

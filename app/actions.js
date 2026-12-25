@@ -718,6 +718,7 @@ document.addEventListener('click',async e=>{
  if(protectedStaticAction(a,k))return;
  if(groupStructure.action(a,k))return;
  if(typeof modernMotionCommand==='function'&&modernMotionCommand(a,k))return;
+ if(a==='openCodeWorkbench'){if(typeof openCodeWorkbench==='function')openCodeWorkbench();return}
  if(a==='cycleCanvasCursor'){if(typeof cycleCanvasCursorPref==='function')cycleCanvasCursorPref();return}
  if(globalThis.staticHTMLAction?.(a)||portableAction(a,el)||sharedLayoutAction(a,k)||figureSlotAction(a)||studioCommand(a,k,el)||pageAction(a,k,el)||craftAction(a,k)||siteCommands(a,k,el)||customExtrasAction(a,k,v,el)||supplemental(a,el)||fxCommands(a,k,el))return;
  switch(a){
@@ -961,6 +962,15 @@ document.addEventListener('click',async e=>{
   tool=k;render();if(firstCanvasIntent())$('#board')?.focus({preventScroll:true});return
  }
  case 'asset':{const photo=imageShelf()[k];return insertPhoto(photo.src,photo.label||'置入图像')}
+ case 'curatedPhoto':{
+  if(typeof bundled==='undefined'||!bundled[k])return;
+  const meta=(typeof CURATED_OFFLINE_PHOTOS!=='undefined'&&CURATED_OFFLINE_PHOTOS.find(p=>p.key===k))||{label:'策展摄影'};
+  insertPhoto(k,meta.label);
+  const placed=one();
+  if(placed&&placed.kind==='image'){placed.lightbox=true;placed.r=10;render()}
+  notice('已置入「'+meta.label+'」（已自动开启点击查看大图灯箱）');
+  return
+ }
  case 'assetMenu':return assetMenu(el,k);
  case 'photoPeers':return photoPeerMenu(el);
  case 'joinPhoto':return joinPhoto(el);
@@ -2988,6 +2998,10 @@ function validate(p){
  if(k==='tapMotion'&&!validTapMotion(v))throw Error('点按动效数据无效');
  if(k==='hoverFx'&&!validHoverFx(v))throw Error('悬停与按下状态数据无效');
  if(k==='anim'&&typeof validAnim==='function'&&!validAnim(v))throw Error('现代动效数据无效');
+ if(k==='sticky'&&typeof validSticky==='function'&&!validSticky(v))throw Error('滚动固定模式无效');
+ if(k==='stickyTop'&&!(typeof v==='number'&&Number.isFinite(v)&&v>=0&&v<=400))throw Error('吸顶偏移无效');
+ if(k==='anchorTarget'&&v!=null&&(typeof v!=='string'||v.length>120))throw Error('页内锚点无效');
+ if(k==='lightbox'&&v!=null&&typeof v!=='boolean')throw Error('图片灯箱开关无效');
  if((k==='html'||k==='css'||k==='head'||k==='js')&&o.kind==='embed'&&(typeof v!=='string'||v.length>65536))throw Error('HTML 代码块内容过长或格式无效');
  if(k==='runInEditor'&&o.kind==='embed'&&typeof v!=='boolean')throw Error('HTML 代码块运行开关无效');
  if(k==='nativePressFill'&&(!pressHosts.has(o)||!validNativePressHex(v)))throw Error('按下填色仅适用于普通原生链接区域，且必须是完整的 HEX 颜色');
@@ -3135,7 +3149,7 @@ const staticFiles=(()=>{
  if(html.startsWith('<div data-wc-native-press-fill '))hasNativePress=true;
  if(html.includes(' data-wc-visibility-close='))hasDismiss=true;
  if(html.includes(' wc-hfx'))hasHoverFx=true;
- if(html.includes(' data-wc-reveal=')||html.includes(' data-wc-loop=')||html.includes(' data-wc-parallax='))hasModernAnim=true;
+ if(html.includes(' data-wc-reveal=')||html.includes(' data-wc-loop=')||html.includes(' data-wc-parallax=')||html.includes(' data-wc-sticky=')||html.includes(' data-wc-scroll-to=')||html.includes(' data-wc-lightbox='))hasModernAnim=true;
  if(html.includes(' data-wc-compact '))hasCompact=true;
 if(taps.visibility.sources.get(o.id)?.actionLabels)hasActionLabels=true;
  if(o.kind==='image')html=html.replace('src="'+asset(a.source)+'"','src="'+placeImage(a)+'"');

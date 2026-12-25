@@ -129,7 +129,8 @@ function benchLeft(){if(partEdit)return partLeft();
 }
 function topWork(){
  return B('tab:styles:project','layout-template','项目资源',section==='styles'&&!master?'benchBtn on':'benchBtn','项目资源 · 部件、版式和共享样式')+
-  B('openSiteSettings:meta','globe','站点设置','benchBtn','站点设置 · 网站标题、Favicon、自定义光标与全局代码')
+  B('openSiteSettings:meta','globe','站点设置','benchBtn','站点设置 · 网站标题、Favicon、自定义光标与全局代码')+
+  B('openCodeWorkbench','code-xml','源码','benchBtn','高级源码工作台 · 语法高亮编辑 CSS / JS / HTML 并实时预览')
 }
 function kitShelf(){
  const parts=Object.entries(doc.parts||{});

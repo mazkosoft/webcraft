@@ -90,7 +90,7 @@ async function normalizedPaintImage(node){
 }
 
 
-const blockSelector='div,section,article,main,header,footer,nav,aside,p,h1,h2,h3,h4,h5,h6,ul,ol,li,table,figure,img,hr,details';
+const blockSelector='div,section,article,main,header,footer,nav,aside,p,h1,h2,h3,h4,h5,h6,ul,ol,li,table,figure,img,svg,hr,details';
 const imageType=path=>/\.jpe?g$/i.test(path)?'image/jpeg':/\.gif$/i.test(path)?'image/gif':/\.webp$/i.test(path)?'image/webp':'image/png';
 const bounded=(v,min,max)=>Math.min(max,Math.max(min,v));
 const number=v=>Number.parseFloat(v)||0;
@@ -115,7 +115,7 @@ async function rasterSvg(file){
  const canvas=document.createElement('canvas');canvas.width=bounded(image.naturalWidth||800,1,2048);canvas.height=bounded(image.naturalHeight||600,1,2048);canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);return canvas.toDataURL('image/png');
 }
 
-export async function importHTMLFolder(fileList,{width=960,nativeView=0,keepNativeEmptyFrames=false,sourcePreview=null,onProgress=()=>{}}={}){
+export async function importHTMLFolder(fileList,{width=960,nativeView=0,keepNativeEmptyFrames=false,runScripts=false,sourcePreview=null,onProgress=()=>{}}={}){
  const files=Array.from(fileList);if(!files.length)throw new Error('未选择文件夹');
  if(files.length>1000||files.reduce((sum,f)=>sum+f.size,0)>30*1024*1024)throw new Error('最多选 1000 个文件，合计不超过 30 MB。');
  if(!Number.isFinite(width)||width<240||width>2400)throw new Error('导入宽度需在 240–2400 px 之间');
@@ -133,7 +133,7 @@ export async function importHTMLFolder(fileList,{width=960,nativeView=0,keepNati
    try{
     let data,type,name;
     if(key.startsWith('data:')){if(!/^data:image\/(png|jpeg|gif|webp);base64,[a-zA-Z0-9+/=]+$/.test(key)||key.length>14e6)throw new Error('不支持的内嵌图片');data=key;type=key.slice(5,key.indexOf(';'));name='内嵌图片';}
-    else{const file=map.get(key);if(!file)throw new Error('文件缺失');if(file.size>10*1024*1024)throw new Error('超过 10 MB');name=key.split('/').pop();if(/\.svg$/i.test(key)){throw Error('独立 SVG 文件未转换');}else{if(!/\.(png|jpe?g|gif|webp)$/i.test(key))throw new Error('图片类型不支持');type=imageType(key);data=await fileData(new Blob([file],{type}));}}
+    else{const file=map.get(key);if(!file)throw new Error('文件缺失');if(file.size>10*1024*1024)throw new Error('超过 10 MB');name=key.split('/').pop();if(/\.svg$/i.test(key)){type='image/png';data=await rasterSvg(file);}else{if(!/\.(png|jpe?g|gif|webp)$/i.test(key))throw new Error('图片类型不支持');type=imageType(key);data=await fileData(new Blob([file],{type}));}}
     const image=new Image();image.src=data;await image.decode();
     if(project.assets.length>=60||totalData+data.length>18e6)throw new Error('项目素材数量或总大小超限');
     const a={id:uid(),name,type,data,width:image.naturalWidth,height:image.naturalHeight,size:Math.ceil(data.split(',')[1].length*.75)};totalData+=data.length;project.assets.push(a);assetCache.set(data,Promise.resolve(a));return a;
@@ -152,12 +152,15 @@ export async function importHTMLFolder(fileList,{width=960,nativeView=0,keepNati
   onProgress(`正在转换 ${pageIndex+1}/${pages.length}：${plan.source}`);
   const file=map.get(plan.source);if(file.size>2*1024*1024)throw new Error(`${plan.source} 超过 2 MB 页面限制`);
   const html=sourcePreview?sourcePreview.html:await fileText(file),template=document.createElement('template');template.innerHTML=html;
-  if(template.content.querySelector('script'))warn('检测到原站脚本：动态正文和导航不会在静态转换中生成。原站脚本不会运行，也不会加入新工程。');
+  if(template.content.querySelector('script')&&!runScripts)warn('检测到原站脚本：默认离线静态模式不运行 JS。如为 React / Vue 动态页面，可勾选「启用 JS 运行快照」重新导入。');
   if(template.content.querySelectorAll('*').length>6000)throw new Error(`${plan.source} 元素过多（最多 6000）`);
   const page=newPage(template.content.querySelector('title')?.textContent?.trim().slice(0,100)||plan.source,plan.path);page.width=width;page.title=page.name;page.description=template.content.querySelector('meta[name="description"]')?.getAttribute('content')||'';
   const doc=document.implementation.createHTMLDocument(page.title);
-  const csp=doc.createElement('meta');csp.httpEquiv='Content-Security-Policy';csp.content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; connect-src 'none'; object-src 'none'";doc.head.prepend(csp);
-  const nativeClass='view'+nativeView,importNative=!sourcePreview&&template.content.querySelector('main.web.'+nativeClass);
+  const blobUrls=[];
+  if(!runScripts){
+   const csp=doc.createElement('meta');csp.httpEquiv='Content-Security-Policy';csp.content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; connect-src 'none'; object-src 'none'";doc.head.prepend(csp);
+  }
+  const nativeClass='view'+nativeView,importNative=!sourcePreview&&!runScripts&&template.content.querySelector('main.web.'+nativeClass);
   for(const [tag,attrs]of Object.entries(rootAttributeSources(html))){const holder=document.createElement('template');holder.innerHTML='<div'+attrs+'></div>';const source=holder.content.firstElementChild,target=tag==='body'?doc.body:doc.documentElement;if(!source)continue;for(const name of ['class','id','lang','dir'])if(source.hasAttribute(name))target.setAttribute(name,source.getAttribute(name));if(source.hasAttribute('style'))target.setAttribute('style',await cssText(source.getAttribute('style'),plan.source));if(source.hasAttribute('bgcolor'))target.style.backgroundColor=source.getAttribute('bgcolor');if(source.hasAttribute('background')){const a=await asset(source.getAttribute('background'),plan.source);if(a)target.style.backgroundImage=`url("${a.data}")`;}if([...source.attributes].some(a=>/^on/i.test(a.name)))warn('已移除内联事件和脚本；导入不会运行原网页 JavaScript。');}
   for(const source of template.content.querySelectorAll('style,link[rel~="stylesheet"]')){
    let css='';if(source.localName==='style')css=await cssText(source.textContent,plan.source);else{const ref=resolveLocalPath(plan.source,source.getAttribute('href'));if(ref&&map.has(ref)){if(map.get(ref).size>1024*1024)throw new Error('单个 CSS 文件最多 1 MB');css=await cssText(await fileText(map.get(ref)),ref,new Set([ref]));}else warn(`样式表未加载：${source.getAttribute('href')}`);}
@@ -170,12 +173,22 @@ export async function importHTMLFolder(fileList,{width=960,nativeView=0,keepNati
     const tag=node.localName;if(importNative&&tag==='main'&&node.matches('main.web:not(.'+nativeClass+')'))continue;if(discard.has(tag)){if(!['style','link','meta','title','head'].includes(tag))warn(`未转换交互或嵌入元素：<${tag}>`);continue;}
     if(tag==='html'||tag==='body'){if(tag==='body'){for(const name of ['class','id'])if(node.hasAttribute(name))parent.setAttribute(name,node.getAttribute(name));if(node.hasAttribute('style'))parent.setAttribute('style',await cssText(node.getAttribute('style'),plan.source));}await copy(node,parent);continue;}
     if(node.namespaceURI==='http://www.w3.org/2000/svg'){
- if(!safeNativeSVG.has(tag.toLowerCase())||!node.closest('.object.path')){warn('不支持的内嵌向量已跳过。');continue}
+ if(node.closest('.object.path')){
+  if(!safeNativeSVG.has(tag.toLowerCase())){warn('不支持的内嵌向量已跳过。');continue}
+  const el=doc.createElementNS('http://www.w3.org/2000/svg',tag);
+  for(const name of ['id','viewBox','preserveAspectRatio','d','fill','stroke','stroke-width','stroke-linecap','stroke-linejoin','stroke-dasharray','x1','x2','y1','y2','cx','cy','r','offset','stop-color','stop-opacity'])if(node.hasAttribute(name))el.setAttribute(name,node.getAttribute(name));
+  if(tag==='svg')el.setAttribute('visibility','hidden');
+  if(tag==='path'){el.setAttribute('data-safe-fill',el.getAttribute('fill')||'none');el.setAttribute('fill','none');el.setAttribute('data-safe-stroke',el.getAttribute('stroke')||'none');el.setAttribute('stroke','none');}
+  parent.append(el);await copy(node,el);continue
+ }
+ const safeExtSvg=new Set(['svg','g','defs','lineargradient','radialgradient','stop','path','rect','circle','ellipse','line','polyline','polygon','clippath']);
+ if(!safeExtSvg.has(tag.toLowerCase()))continue;
  const el=doc.createElementNS('http://www.w3.org/2000/svg',tag);
- for(const name of ['id','viewBox','preserveAspectRatio','d','fill','stroke','stroke-width','stroke-linecap','stroke-linejoin','stroke-dasharray','x1','x2','y1','y2','cx','cy','r','offset','stop-color','stop-opacity'])if(node.hasAttribute(name))el.setAttribute(name,node.getAttribute(name));
- // Keep vector paint inert inside measurement, including all fill URLs.
- if(tag==='svg')el.setAttribute('visibility','hidden');
- if(tag==='path'){el.setAttribute('data-safe-fill',el.getAttribute('fill')||'none');el.setAttribute('fill','none');el.setAttribute('data-safe-stroke',el.getAttribute('stroke')||'none');el.setAttribute('stroke','none');}
+ for(const a of node.attributes){
+  const nm=a.name.toLowerCase();
+  if(/^on/i.test(nm)||/href/i.test(nm)||nm==='style')continue;
+  if(['width','height','viewbox','preserveaspectratio','d','fill','fill-rule','clip-rule','fill-opacity','stroke','stroke-width','stroke-linecap','stroke-linejoin','stroke-dasharray','stroke-opacity','opacity','transform','x','y','x1','x2','y1','y2','cx','cy','r','rx','ry','points','offset','stop-color','stop-opacity','class','id'].includes(nm))el.setAttribute(a.name,a.value);
+ }
  parent.append(el);await copy(node,el);continue
 }
 if(!allowed.has(tag)){await copy(node,parent);continue;}
@@ -189,18 +202,64 @@ if(!allowed.has(tag)){await copy(node,parent);continue;}
     parent.append(el);await copy(node,el);
    }
   }
-  // template parsing is inert; only the allowlisted clone enters the sandbox document.
-  await copy(template.content,doc.body);
-  if(sourcePreview)return {previewHTML:'<!doctype html>'+doc.documentElement.outerHTML};
-  const frame=document.createElement('iframe');frame.setAttribute('sandbox','allow-same-origin');frame.setAttribute('aria-hidden','true');frame.style.cssText=`position:fixed;left:-20000px;top:0;width:${width}px;height:1200px;border:0;opacity:0;pointer-events:none`;
+  let srcdocHtml='';
+  if(runScripts&&!sourcePreview){
+   // Opt-in SPA / React / Vue Hydration Sandbox: rewrite local folder assets to Blob URLs & allow scripts to render DOM
+   const dynDoc=new DOMParser().parseFromString(html,'text/html');
+   for(const s of [...dynDoc.querySelectorAll('link[rel~="stylesheet"][href]')]){
+    const ref=resolveLocalPath(plan.source,s.getAttribute('href'));
+    if(ref&&map.has(ref)){
+     const css=await cssText(await fileText(map.get(ref)),ref,new Set([ref]));
+     const st=dynDoc.createElement('style');st.textContent=css;s.replaceWith(st);
+    }
+   }
+   for(const s of [...dynDoc.querySelectorAll('script[src]')]){
+    const ref=resolveLocalPath(plan.source,s.getAttribute('src'));
+    if(ref&&map.has(ref)){
+     const u=URL.createObjectURL(new Blob([await map.get(ref).arrayBuffer()],{type:'application/javascript'}));
+     blobUrls.push(u);s.setAttribute('src',u);
+    }
+   }
+   for(const im of [...dynDoc.querySelectorAll('img[src]')]){
+    const a=await asset(im.getAttribute('src'),plan.source);
+    if(a){im.setAttribute('src',a.data);im.dataset.assetId=a.id;}
+   }
+   srcdocHtml='<!doctype html>'+dynDoc.documentElement.outerHTML;
+   warn('已启用本地沙箱运行页面脚本（支持 React / Vue 动态渲染），并仅保留最终静态视觉图层，不携带原站脚本。');
+  }else{
+   await copy(template.content,doc.body);
+   if(sourcePreview)return {previewHTML:'<!doctype html>'+doc.documentElement.outerHTML};
+   srcdocHtml='<!doctype html>'+doc.documentElement.outerHTML;
+  }
+  const frame=document.createElement('iframe');frame.setAttribute('sandbox',runScripts?'allow-scripts allow-same-origin':'allow-same-origin');frame.setAttribute('aria-hidden','true');frame.style.cssText=`position:fixed;left:-20000px;top:0;width:${width}px;height:1200px;border:0;opacity:0;pointer-events:none`;
   try{
-   const ready=new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('静态页面渲染超时')),10000);frame.onload=()=>{clearTimeout(timeout);resolve();};});frame.srcdoc='<!doctype html>'+doc.documentElement.outerHTML;document.body.append(frame);await ready;
+   const ready=new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(new Error('静态页面渲染超时')),12000);frame.onload=()=>{clearTimeout(timeout);resolve();};});frame.srcdoc=srcdocHtml;document.body.append(frame);await ready;
    const rendered=frame.contentDocument,view=frame.contentWindow;
+   if(runScripts){
+    // Wait for React/Vue hydration & DOM settle (debounce 350ms, cap 2.2s)
+    await new Promise(resolve=>{
+     let settle=setTimeout(done,450),cap=setTimeout(done,2200),obs=null;
+     function done(){clearTimeout(settle);clearTimeout(cap);if(obs)obs.disconnect();resolve();}
+     try{obs=new MutationObserver(()=>{clearTimeout(settle);settle=setTimeout(done,350);});obs.observe(rendered.body,{childList:true,subtree:true,attributes:true});}catch{done();}
+    });
+    // Tag hydrated <img> elements with local asset records
+    for(const im of [...rendered.querySelectorAll('img[src]')]){
+     if(im.dataset.assetId)continue;
+     const a=await asset(im.getAttribute('src'),plan.source);
+     if(a){im.src=a.data;im.dataset.assetId=a.id;}
+    }
+    for(const aEl of [...rendered.querySelectorAll('a[href]')])if(!aEl.dataset.originalHref)aEl.dataset.originalHref=aEl.getAttribute('href')||'#';
+   }
    await Promise.all([...rendered.images].map(img=>img.decode().catch(()=>{})));
    const bodyStyle=view.getComputedStyle(rendered.body),htmlStyle=view.getComputedStyle(rendered.documentElement);
    page.background=colorHex(readableStyle(bodyStyle.backgroundColor!=='rgba(0, 0, 0, 0)'?bodyStyle.backgroundColor:htmlStyle.backgroundColor,'#ffffff'));if(page.background==='rgba(0, 0, 0, 0)')page.background='#ffffff';
    if(bodyStyle.backgroundImage!=='none'||htmlStyle.backgroundImage!=='none')warn('html/body 背景图片未转换；可在画布添加图片作为背景。');
-   function styleOf(css){return {color:colorHex(readableStyle(css.color,'#222222')),background:readableStyle(css.backgroundImage!=='none'&&!css.backgroundImage.includes('url(')?css.backgroundImage:colorHex(css.backgroundColor),'transparent'),fontSize:bounded(number(css.fontSize),1,300),fontFamily:readableStyle(css.fontFamily,'Arial, sans-serif'),fontWeight:css.fontWeight,fontStyle:css.fontStyle,textDecoration:css.textDecoration,lineHeight:css.lineHeight==='normal'?1.2:bounded(number(css.lineHeight)/Math.max(1,number(css.fontSize)),.1,10),letterSpacing:number(css.letterSpacing),borderWidth:number(css.borderTopWidth),borderColor:colorHex(readableStyle(css.borderTopColor,'transparent')),borderRadius:number(css.borderTopLeftRadius),padding:0,textAlign:css.textAlign,shadow:readableStyle(css.boxShadow,'none')};}
+   function parseBackdropBlur(css){
+    const bf=css.backdropFilter||css.webkitBackdropFilter||'';
+    const m=bf.match(/blur\(\s*([\d.]+)px\s*\)/i);
+    return m?bounded(number(m[1]),0,60):0;
+   }
+   function styleOf(css){return {color:colorHex(readableStyle(css.color,'#222222')),background:readableStyle(css.backgroundImage!=='none'&&!css.backgroundImage.includes('url(')?css.backgroundImage:colorHex(css.backgroundColor),'transparent'),backdropBlur:parseBackdropBlur(css),fontSize:bounded(number(css.fontSize),1,300),fontFamily:readableStyle(css.fontFamily,'Arial, sans-serif'),fontWeight:css.fontWeight,fontStyle:css.fontStyle,textDecoration:css.textDecoration,lineHeight:css.lineHeight==='normal'?1.2:bounded(number(css.lineHeight)/Math.max(1,number(css.fontSize)),.1,10),letterSpacing:number(css.letterSpacing),borderWidth:number(css.borderTopWidth),borderColor:colorHex(readableStyle(css.borderTopColor,'transparent')),borderRadius:number(css.borderTopLeftRadius),padding:0,textAlign:css.textAlign,shadow:readableStyle(css.boxShadow,'none')};}
    function append(type,el,rect,values={}){
     if(page.nodes.length>=500)throw new Error(`${plan.source} 转换后超过 500 个图层，请拆分页面。`);
     const css=view.getComputedStyle(el),node=createNode(type,{x:bounded(Math.round(rect.x),-5000,12000),y:bounded(Math.round(rect.y),-5000,12000),w:bounded(Math.round(rect.width),1,5000),h:bounded(Math.ceil(rect.height),1,12000),opacity:Number(css.opacity),style:styleOf(css),...values});
@@ -247,6 +306,22 @@ if(!allowed.has(tag)){await copy(node,parent);continue;}
     if(el.localName==='img'){
      if(el.dataset.assetId)append('image',el,rect,{assetId:el.dataset.assetId,text:el.alt||'导入图片',style:{...styleOf(css),objectFit:css.objectFit||'fill'}});else append('text',el,rect,{text:el.alt||'图片缺失'});return;
     }
+    if(el.localName==='svg'&&el.namespaceURI==='http://www.w3.org/2000/svg'){
+     try{
+      const cloneSvg=el.cloneNode(true);
+      cloneSvg.setAttribute('xmlns','http://www.w3.org/2000/svg');
+      if(!cloneSvg.getAttribute('width'))cloneSvg.setAttribute('width',String(Math.max(16,Math.round(rect.width))));
+      if(!cloneSvg.getAttribute('height'))cloneSvg.setAttribute('height',String(Math.max(16,Math.round(rect.height))));
+      const svgText=new XMLSerializer().serializeToString(cloneSvg).replaceAll('currentColor',colorHex(css.color)||'#222222');
+      const pngData=await rasterSvg(new Blob([svgText],{type:'image/svg+xml'}));
+      if(project.assets.length<60&&totalData+pngData.length<=18e6){
+       const a={id:uid(),name:'导入 SVG 图标',type:'image/png',data:pngData,width:Math.round(rect.width),height:Math.round(rect.height),size:Math.ceil(pngData.length*.75)};
+       project.assets.push(a);totalData+=pngData.length;
+       append('image',el,rect,{assetId:a.id,text:'导入 SVG 图标',style:{...styleOf(css),background:'transparent',borderWidth:0,borderRadius:0,objectFit:'contain'}});
+      }
+     }catch{warn('部分内嵌 SVG 图标未能转换。');}
+     return;
+    }
     if(el.matches('.object.path')&&el.querySelector('svg')){
  try{const raw=await normalizedPaintImage(el);if(project.assets.length>=60||totalData+raw.data.length>18e6)throw Error('素材上限');const a={id:uid(),name:'路径外观 · 可替换图像',type:'image/png',...raw};project.assets.push(a);totalData+=a.data.length;
  append('image',el,rect,{assetId:a.id,text:a.name,style:{...styleOf(css),background:'transparent',borderWidth:0,borderRadius:0,objectFit:'fill'}});warn('部分矢量外观作为独立可替换图片导入，不含原始锚点、效果层和蒙版。');
@@ -257,7 +332,7 @@ if(el.localName==='hr'){append('divider',el,rect);return;}
     if(!hasBlocks&&text){
      const link=el.localName==='a'?el:el.children.length===1&&el.firstElementChild.localName==='a'?el.firstElementChild:null;
      const n=append(link||el.localName==='button'?'button':/^h[1-6]$/.test(el.localName)?'heading':'text',el,rect,{text:text.slice(0,20000),href:'#',wrap:!['pre','nowrap'].includes(css.whiteSpace)});n.style.padding=number(css.paddingTop);for(const side of ['Top','Right','Bottom','Left'])n.style['padding'+side]=number(css['padding'+side]);
-     if(link)pendingLinks.push({node:n,source:plan.source,href:link.dataset.originalHref});if(el.children.length&&!link)warn('段落内混合字体与内嵌链接已合并为可编辑纯文本。');if(text.length>20000)warn('超过 20000 字符的文本图层已截断，请拆分长文。');return;
+     if(link)pendingLinks.push({node:n,source:plan.source,href:link.dataset.originalHref||link.getAttribute('href')||'#'});if(el.children.length&&!link)warn('段落内混合字体与内嵌链接已合并为可编辑纯文本。');if(text.length>20000)warn('超过 20000 字符的文本图层已截断，请拆分长文。');return;
     }
     if(importNative&&el.matches('main.web.'+nativeClass)){
  if(!transparent(css.backgroundColor))page.background=colorHex(readableStyle(css.backgroundColor,'#ffffff'));
@@ -281,9 +356,10 @@ const backgroundImage=css.backgroundImage.match(/url\(["']?(data:image\/[^"')]+)
    if(rendered.documentElement.scrollWidth>width)warn('页面内容超出所选宽度；可调整画布宽度或重新指定导入宽度。');if(rendered.documentElement.scrollHeight>12000)warn('页面超出 12000px 的部分需要手动拆分。');
    if(!page.nodes.length)warn(`${plan.source} 没有可转换的静态内容；依赖 JavaScript 的页面需要先提供静态 HTML。`);
    project.pages.push(page);
-  }finally{frame.remove();}
+  }finally{frame.remove();for(const u of blobUrls)try{URL.revokeObjectURL(u);}catch{}}
  }
  for(const {node,source,href}of pendingLinks){
+  if(!href||href==='#'){node.href='#';continue;}
   if(/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)){warn('外部链接不会加入静态编辑副本。');continue;}
   const [fileRef,hash]=href.split('#'),path=fileRef?resolveLocalPath(source,fileRef):source;
   const folder=path?path+'/':'';const target=pages.find(p=>p.source===path||p.source===folder+'index.html'||p.source===folder+'index.htm');

@@ -62,7 +62,16 @@ function object(o,d,live=false,lessonButton='',recordVisit=false,pathModels=null
  if(live&&active&&d===dev&&sel.length===1){const j=currentVisibilityDraft(o),c=currentInk(j,o);if(c)looks.style+='color:'+c+';'}
  const extras=linked?'data-jump="'+v.link+'" role="link" tabindex="0"'+(v.visitorName?' aria-label="'+esc(v.visitorName)+'"':''):(closer||toggle)?'role="button" tabindex="0"'+(compact||actionLabels?'':' aria-label="'+esc((closer||taps?.visibility.sources.get(o.id)?.closer?'':'切换显示 · ')+itemName(v))+'"'):trigger?'role="button" tabindex="0" aria-label="'+esc('播放掠光 · '+itemName(v))+'"':!live&&v.hitOwner?'aria-hidden="true"':!live&&v.motion&&!v.tapMotion?'tabindex="0"':'';
  const hfxVars=hoverFxVars(v),hfxCls=hoverFxClass(v,o,live);
- const aAttrs=typeof animAttrs==='function'?animAttrs(v,live):'',aCls=typeof animClass==='function'?animClass(v,live):'';
+ let stickyHost=null;
+ if(!live){
+  let cur=o,seenS=new Set();
+  while(cur&&!seenS.has(cur.id)){
+   seenS.add(cur.id);
+   if(cur.sticky==='top'||cur.sticky==='fixed'){stickyHost=resolved(cur,d,actualWidth);break}
+   cur=cur.parent?pg()?.layers?.find(x=>x.id===cur.parent)||null:null;
+  }
+ }
+ const aAttrs=typeof animAttrs==='function'?animAttrs(v,live,o.id,stickyHost):'',aCls=typeof animClass==='function'?animClass(v,live):'';
  const iso=author&&typeof activeIsolatedGroup==='function'?activeIsolatedGroup():null;
  const isoMember=iso&&iso.members.includes(o.id);
  return '<div '+(press?'data-wc-native-press-fill ':'')+(ink?.attrs||'')+attrs+aAttrs+extras+(linked&&recordVisit?' data-visit-object="'+esc(o.id)+'"':'')+(recordVisit&&!live&&v.kind==='text'?' data-visit-text="'+esc(o.id)+'"':'')+(linked&&o.id===lessonButton?' data-lesson-link="'+esc(o.id)+'"':'')+' class="object '+motionClass(v)+(hfxCls?' '+hfxCls:'')+(aCls?' '+aCls:'')+' '+v.kind+' '+(structure?'structureCue ':'')+(live&&pathModels?.has(o.id)?'maskGuideOnly ':'')+(groupMaskGuide?'wcGroupMaskGuide ':'')+(isoMember?'inIsolatedGroup ':'')+(active?'selected':'')+' '+(v.locked?'locked':'')+'" style="'+esc(styleOf(v)+looks.style+hfxVars+(paintIndex==null?'':'z-index:'+paintIndex+';'))+'" '+(live?(mirror?'data-mirror':'data-obj')+'="'+o.id+'"':'')+'>'+looks.body+'</div>'
@@ -401,7 +410,8 @@ function pictureInspector(o,v,task=false,raster=false){
   B('replace','refresh-ccw',v.part?'替换此处':'换图','subaction',(v.part?'仅替换此处图片':'替换图片')+' · '+scopeText());
  const fields=(staticSvgImage.is(v.source)?svgStrokeControls(o,v):'')+(linkedVectorModel(o)||vectorMasterRole(o)?'':pick('fit',v.fit,[['cover','填满画框'],['contain','完整显示'],['fill','拉伸填满']],'图片显示方式'))+(v.fit==='cover'?'<div class="cropNav"><div class="cropSource" role="group" aria-label="拖动取景框" title="拖动白框调整构图"><img alt="" draggable="false" src="'+asset(v.source)+'"><i></i></div></div><div class="cropHint"><span>拖动白框取景</span>'+B('centerCrop','','居中')+'</div>':'');
  const actions=task?div('taskLine',replace+B('resetFit','maximize','原图比例','subaction','保持宽度，按图片原比例调整高度')):relation?div('taskLine',replace):'';
- return group(linked||bound?'此处构图':editableVectorIdentity(o)?'可编辑矢量':'图像',fields+actions+(raster?basicInkFields(v,true,true):''),relation||(!task?replace:''))
+ const lbToggle=!bench&&!master&&!partEdit&&!o.locked?`<label class="layoutCheck imgLightboxCheck"><input type="checkbox" ${v.lightbox?'checked':''} data-a="toggleLightbox"><span>点击查看大图（灯箱预览）</span></label>`:'';
+ return group(linked||bound?'此处构图':editableVectorIdentity(o)?'可编辑矢量':'图像',fields+actions+lbToggle+(raster?basicInkFields(v,true,true):''),relation||(!task?replace:''))
 }
 function railTaskName(text,id){return '<span class="railTaskName" data-rail-task-subject="'+esc(id)+'" title="'+esc(text)+'">'+esc(text)+'</span>'}
 function railTaskScope(text,why=text){return '<small class="railTaskScope" title="'+esc(why)+'">'+esc(text)+'</small>'}

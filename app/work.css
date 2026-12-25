@@ -487,7 +487,12 @@ dialog.wide:has(.templateCards.cols3){width:min(760px,92vw);max-width:none}
 .animEasePick{width:100%}
 .animLoopSec{margin-top:2px}
 .lessonBlueprint{position:absolute;pointer-events:none;z-index:25;border:1.5px dashed rgba(155,109,255,.88);background:rgba(139,92,246,.05);border-radius:10px}
+.lessonBlueprint.subtle{border-color:rgba(155,109,255,.52);background:rgba(139,92,246,.025)}
 .lessonBlueprint span{position:absolute;top:-22px;left:0;display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:5px;background:rgba(109,40,217,.94);color:#fff;font-size:11px;font-weight:600;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.lessonBlueprint.subtle span{background:rgba(109,40,217,.74);font-weight:500}
+.curatedImages{grid-template-columns:1fr!important;gap:8px!important}
+.curatedAssetCell button img{aspect-ratio:16/9!important}
+.curatedAssetCell button small{font-size:11px;background:rgba(14,16,20,.78);backdrop-filter:blur(6px)}
 .siteQuickMeta{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;color:#9e9e9e;margin-bottom:7px}
 .siteQuickMeta b{color:#e6e6e6;font-weight:600}
 .siteQuickRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}

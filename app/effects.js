@@ -797,7 +797,7 @@ function motionUI(v,linkInObject=false,inTab=false){
     '<p class="hint">这个链接仍会直接跳页。请另选一个图层承接点按。</p>')+B('motionOff','minus','移除动效')
  }else if(m){
   control=pair(motionLabel('触发方式',pick('state',m.state,choices,'触发')),motionLabel('本对象效果',pick('effect',m.effect,motionEffects,'效果')))+pair(fxNum('ms',m.ms,'时长',0,3000,'ms'),B('playFx','play','试播'))+B('motionOff','minus','移除动效')
- }else control=B('motionOn','plus','添加动效');
+ }else control=typeof modernMotionUI==='function'?'':B('motionOn','plus','添加动效');
  const inner=(linkInObject?'':nativePageLinkButton(v))+linkOpeningHint(source)+hoverFxUI(v,source)+(typeof modernMotionUI==='function'?modernMotionUI(v,source):'')+nativePressControls(v,source)+control;
  return inTab?div('tabMotionBody',inner):div('inlineMore',inner)
 }
