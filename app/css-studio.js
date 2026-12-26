@@ -224,14 +224,26 @@ const MAC_OSX_AQUA_CSS =
  const base = document.createElement('style');
  base.id = 'wcCssKitsBaseStyle';
  base.textContent =
+  '.object.window,.object.window-body,.object.standard-dialog,.object.sunken-panel,.object.aqua-window,.object.aqua-metal{margin:0!important;box-sizing:border-box!important}' +
+  '.wc-kit-7 .object.window.glass{padding:0!important}' +
+  '.wc-kit-98 .object.window,.wc-kit-xp .object.window{padding:0!important}' +
+  '.wc-kit-system .object.window,.wc-kit-system .object.standard-dialog{margin:0!important;padding:0!important;box-shadow:3px 3px 0 #000!important}' +
   '.wc-embed-inline{width:100%;height:100%;overflow:visible;border-radius:inherit;text-align:left;white-space:normal;color:#111111}' +
   '.wc-embed-inline *{box-sizing:border-box}' +
+  '.wc-embed-inline .window-body,.wc-embed-inline .status-bar,.wc-embed-inline .title-bar{margin:0!important;box-sizing:border-box!important}' +
+  '.wc-kit-98 .wc-embed-inline,.wc-kit-xp .wc-embed-inline,.wc-kit-7 .wc-embed-inline{font-size:11.5px;line-height:1.35}' +
+  '.wc-kit-98 .wc-embed-inline .status-bar,.wc-kit-xp .wc-embed-inline .status-bar,.wc-kit-7 .wc-embed-inline .status-bar{width:100%!important;height:100%!important;align-items:center!important}' +
+  '.wc-kit-98 .wc-embed-inline .status-bar-field,.wc-kit-xp .wc-embed-inline .status-bar-field,.wc-kit-7 .wc-embed-inline .status-bar-field{margin:0!important;line-height:1.2!important;padding:2px 6px!important}' +
+  '.wc-kit-7 .wc-embed-inline .title-bar{height:100%!important;padding:0 6px!important;align-items:center!important}' +
+  '.wc-kit-98 .wc-embed-inline .title-bar,.wc-kit-xp .wc-embed-inline .title-bar{height:100%!important;align-items:center!important}' +
   '.wc-kit-98 .wc-embed-inline,.wc-kit-98 .window{color:#000000;font-family:"Pixelated MS Sans Serif",Arial,sans-serif}' +
   '.wc-kit-7 .wc-embed-inline,.wc-kit-7 .window{color:#111111;font-family:"Segoe UI","Microsoft YaHei",sans-serif}' +
   '.wc-kit-xp .wc-embed-inline,.wc-kit-xp .window{color:#000000}' +
   '.wc-kit-xp .wc-embed-inline button:not([aria-label]){color:#111111;text-shadow:none}' +
   '.wc-kit-system .wc-embed-inline,.wc-kit-system .window{color:#000000}' +
-  '.wc-kit-aqua .wc-embed-inline{color:#1b1f24}';
+  '.wc-kit-system .wc-embed-inline .title-bar{height:100%!important;margin:0!important;padding:0 6px!important}' +
+  '.wc-kit-system .wc-embed-inline .title-bar .title{font-size:13px!important;line-height:1.1!important;margin:0!important;padding:0 8px!important}' +
+  '.wc-kit-aqua .wc-embed-inline{color:#1b1f24;font-size:12px;line-height:1.35}';
  document.head.appendChild(base);
 })();
 
@@ -344,7 +356,17 @@ function attachCssStudioExport(project, files) {
  const kits = (project?.cssKits || []).filter(k => !!getEffectiveKitCss(k, project));
  for (const k of kits) {
   const fname = 'assets/kit-' + k + '.css';
-  files[fname] = new TextEncoder().encode(getEffectiveKitCss(k, project));
+  const reset =
+   '\n/* Webcraft absolute layer alignment guard */\n' +
+   '.object.window,.object.window-body,.object.standard-dialog,.object.sunken-panel,.object.aqua-window,.object.aqua-metal{margin:0!important;box-sizing:border-box!important}\n' +
+   '.object.window,.object.standard-dialog{padding:0!important}\n' +
+   '.wc-embed-inline{font-size:11.5px;line-height:1.35}\n' +
+   '.wc-embed-inline .window-body,.wc-embed-inline .status-bar,.wc-embed-inline .title-bar{margin:0!important;box-sizing:border-box!important}\n' +
+   '.wc-embed-inline .status-bar{width:100%!important;height:100%!important;align-items:center!important}\n' +
+   '.wc-embed-inline .status-bar-field{margin:0!important;line-height:1.2!important;padding:2px 6px!important}\n' +
+   '.wc-embed-inline .title-bar{height:100%!important;align-items:center!important}\n' +
+   '.wc-embed-inline .title-bar .title{font-size:13px!important;line-height:1.1!important;margin:0!important;padding:0 8px!important}\n';
+  files[fname] = new TextEncoder().encode(getEffectiveKitCss(k, project) + reset);
   links.push(`<link rel="stylesheet" href="${fname}">`);
  }
  const customs = (project?.customCssFiles || []).filter(f => f && f.enabled !== false && f.css?.trim());

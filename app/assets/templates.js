@@ -1805,7 +1805,7 @@
    variants: { 1: { w: 768, h: 1820 }, 2: { w: 390, h: 2180 } }
   }));
 
-  // 1. Native Full-Width Vista/Aero Website Header Bar + Sub Command Menubar (every nav item is directly editable!)
+  // 1. Native Full-Width Vista/Aero Website Header Bar + Sub Command Menubar (aligned to x=72 content grid!)
   const w7Top = mkFrame('w7-top', 'Win7 门户顶部导航栏', 0, 0, 1440, 72, {
    color: 'transparent', layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { w: 768, h: 72 }, 2: { w: 390, h: 72 } }
@@ -1813,26 +1813,34 @@
   const w7TopDark = mkFrame('w7-top-dark', '顶部暗色玻璃品牌栏', 0, 0, 1440, 40, {
    color: '#111d29', stroke: 1, edge: '#334c64',
    paints: [linBg('#2a3846', '#101c28', 180, [{ color: '#121c26', at: 50 }, { color: '#080e16', at: 52 }])],
-   layoutMode: 'row', flow: true, flowGap: 12, flowPad: 10, flowAlign: 'between', phoneStack: false, frameFitH: false,
+   layoutMode: 'row', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'center', phoneStack: false, frameFitH: false,
    parent: w7Top.id, layoutFill: true
+  });
+  const w7TopDarkIn = mkFrame('w7-td-in', '品牌栏内容行', 0, 0, 1296, 38, {
+   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 12, flowPad: 8, flowAlign: 'between', phoneStack: false, frameFitH: false,
+   parent: w7TopDark.id, variants: { 1: { w: 728 }, 2: { w: 366 } }
   });
   const w7TopMenu = mkFrame('w7-top-menu', '顶部命令菜单条', 0, 0, 1440, 32, {
    color: '#e5f1fa', stroke: 1, edge: '#96b8d6',
    paints: [linBg('#f4f9fd', '#dcebf8', 180)],
-   layoutMode: 'row', flow: true, flowGap: 18, flowPad: 8, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   layoutMode: 'row', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'center', phoneStack: false, frameFitH: false,
    parent: w7Top.id, layoutFill: true
   });
+  const w7TopMenuIn = mkFrame('w7-tm-in', '命令菜单内容行', 0, 0, 1296, 30, {
+   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 18, flowPad: 5, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   parent: w7TopMenu.id, variants: { 1: { w: 728 }, 2: { w: 366 } }
+  });
   p1.push(
-   w7Top, w7TopDark,
-   mkText('w7-brand', '站点标题', '❖  aurora-portal.site  · 晴空极光个人秘密基地', 0, 0, 14, 460, 22, { weight: 700, color: '#ffffff', lh: 22, parent: w7TopDark.id, link: 0 }),
-   mkText('w7-top-sub', '右上说明', '正版 MIT 7.css 驱动 · 离线个人门户', 0, 0, 11.5, 240, 20, { color: '#cbd5e1', align: 'right', lh: 20, parent: w7TopDark.id, variants: { 2: { hidden: true } } }),
-   w7TopMenu,
-   mkText('w7-m1', '菜单·首页', '首页(H)', 0, 0, 12.5, 74, 20, { weight: 700, color: '#0b2f55', align: 'center', lh: 20, parent: w7TopMenu.id, link: 0 }),
-   mkText('w7-m2', '菜单·日志', '文章日志(A)', 0, 0, 12.5, 86, 20, { color: '#1e3a5f', align: 'center', lh: 20, parent: w7TopMenu.id, link: 1 }),
-   mkText('w7-m3', '菜单·作品', '作品下载(D)', 0, 0, 12.5, 86, 20, { color: '#1e3a5f', align: 'center', lh: 20, parent: w7TopMenu.id, link: 1 }),
-   mkText('w7-m4', '菜单·媒体', '多媒体(M)', 0, 0, 12.5, 78, 20, { color: '#1e3a5f', align: 'center', lh: 20, parent: w7TopMenu.id, link: 1 }),
-   mkText('w7-m5', '菜单·留言', '留言本(G)', 0, 0, 12.5, 78, 20, { color: '#1e3a5f', align: 'center', lh: 20, parent: w7TopMenu.id, link: 1, variants: { 2: { hidden: true } } }),
-   mkText('w7-m6', '菜单·关于', '关于本站(B)', 0, 0, 12.5, 86, 20, { color: '#1e3a5f', align: 'center', lh: 20, parent: w7TopMenu.id, link: 1, variants: { 2: { hidden: true } } })
+   w7Top, w7TopDark, w7TopDarkIn,
+   mkText('w7-brand', '站点标题', '❖  aurora-portal.site  · 晴空极光个人秘密基地', 0, 0, 14, 460, 22, { weight: 700, color: '#ffffff', lh: 22, parent: w7TopDarkIn.id, link: 0 }),
+   mkText('w7-top-sub', '右上说明', '正版 MIT 7.css 驱动 · 离线个人门户', 0, 0, 11.5, 240, 20, { color: '#cbd5e1', align: 'right', lh: 20, parent: w7TopDarkIn.id, variants: { 2: { hidden: true } } }),
+   w7TopMenu, w7TopMenuIn,
+   mkText('w7-m1', '菜单·首页', '首页(H)', 0, 0, 12.5, 64, 20, { weight: 700, color: '#0b2f55', lh: 20, parent: w7TopMenuIn.id, link: 0 }),
+   mkText('w7-m2', '菜单·日志', '文章日志(A)', 0, 0, 12.5, 84, 20, { color: '#1e3a5f', lh: 20, parent: w7TopMenuIn.id, link: 1 }),
+   mkText('w7-m3', '菜单·作品', '作品下载(D)', 0, 0, 12.5, 84, 20, { color: '#1e3a5f', lh: 20, parent: w7TopMenuIn.id, link: 1 }),
+   mkText('w7-m4', '菜单·媒体', '多媒体(M)', 0, 0, 12.5, 74, 20, { color: '#1e3a5f', lh: 20, parent: w7TopMenuIn.id, link: 1 }),
+   mkText('w7-m5', '菜单·留言', '留言本(G)', 0, 0, 12.5, 74, 20, { color: '#1e3a5f', lh: 20, parent: w7TopMenuIn.id, link: 1, variants: { 2: { hidden: true } } }),
+   mkText('w7-m6', '菜单·关于', '关于本站(B)', 0, 0, 12.5, 84, 20, { color: '#1e3a5f', lh: 20, parent: w7TopMenuIn.id, link: 1, variants: { 2: { hidden: true } } })
   );
 
   // 2. Native Left Main Top: Greeting & Golden Notice Card (100% clickable/editable native layers!)
@@ -1853,33 +1861,33 @@
    mkText('w7-hnote', '金色公告条', '📢 公告栏：v2.3 已将全部复古窗口拆解为原生可编辑图层，同时支持在顶部「CSS 主题」直接修改 7.css 源码！', 0, 0, 12, 856, 32, { weight: 600, color: '#78350f', bg: '#fef3c7', stroke: 1, edge: '#e5c36c', r: 4, lh: 32, parent: w7Hero.id, layoutFill: true })
   );
 
-  // 3. Native Left Main Center: Scrollable Articles & Works Portal (7.css glass frame + native scrollBox articles!)
+  // 3. Native Left Main Center: Scrollable Articles & Works Portal (7.css glass frame with uniform 6px bezel!)
   const w7ArtWin = mkFrame('w7-art', '最新文章与作品窗 (7.css)', 72, 256, 886, 396, {
    color: 'transparent', cssClass: 'window glass active',
-   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 6, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { x: 20, y: 274, w: 728, h: 400 }, 2: { x: 12, y: 318, w: 366, h: 406 } }
   });
-  const w7ArtTb = mkEmbed('w7-atb', '文章窗标题栏', 0, 0, 886, 30,
+  const w7ArtTb = mkEmbed('w7-atb', '文章窗标题栏', 0, 0, 874, 28,
    '<div class="title-bar" style="width:100%"><div class="title-bar-text">主页 · 最新文章与作品归档 (滚轮滑动查看全部 10 篇 ↕)</div><div class="title-bar-controls"><button aria-label="Minimize"></button><button aria-label="Maximize"></button><button aria-label="Close"></button></div></div>',
    { parent: w7ArtWin.id, layoutFill: true }
   );
-  const w7ArtBody = mkFrame('w7-abd', '文章窗主体', 0, 0, 886, 336, {
+  const w7ArtBody = mkFrame('w7-abd', '文章窗主体', 0, 0, 874, 330, {
    color: 'transparent', cssClass: 'window-body has-space',
-   paints: [fillCoat('#f6fbff', 68), blurCoat(6, 130)],
+   paints: [fillCoat('#f6fbff', 72), blurCoat(6, 130)],
    layoutMode: 'column', flow: true, flowGap: 8, flowPad: 10, flowAlign: 'start', phoneStack: false, frameFitH: false,
    parent: w7ArtWin.id, layoutFill: true
   });
-  const w7ArtTabs = mkFrame('w7-atabs', '分类筛选条', 0, 0, 866, 28, {
+  const w7ArtTabs = mkFrame('w7-atabs', '分类筛选条', 0, 0, 854, 26, {
    color: 'transparent', layoutMode: 'row', flow: true, flowGap: 6, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: true, parent: w7ArtBody.id, layoutFill: true
   });
-  const w7ArtList = mkFrame('w7-alist', '文章滚轮列表区 (↕)', 0, 0, 866, 276, {
+  const w7ArtList = mkFrame('w7-alist', '文章滚轮列表区 (↕)', 0, 0, 854, 274, {
    color: '#ffffff', r: 4, stroke: 1, edge: '#98bcda', cssClass: 'has-scrollbar',
-   paints: [fillCoat('#ffffff', 82)],
+   paints: [fillCoat('#ffffff', 84)],
    scrollBox: 'y', scrollSkin: 'slim',
    layoutMode: 'column', flow: true, flowGap: 4, flowPad: 8, flowAlign: 'start', phoneStack: false, frameFitH: false,
    parent: w7ArtBody.id, layoutFill: true
   });
-  const w7ArtSt = mkEmbed('w7-ast', '文章窗状态栏', 0, 0, 886, 26,
+  const w7ArtSt = mkEmbed('w7-ast', '文章窗状态栏', 0, 0, 874, 26,
    '<div class="status-bar" style="width:100%"><p class="status-bar-field">共 10 篇原生可编辑归档 · 框内滚轮滑动</p><p class="status-bar-field">正版 MIT 7.css</p><p class="status-bar-field">零外部 CDN</p></div>',
    { parent: w7ArtWin.id, layoutFill: true }
   );
@@ -1909,26 +1917,36 @@
    w7ArtSt
   );
 
-  // 4. Left Main Bottom: Media & Portfolio Gallery Aero Glass Window (100% native!)
+  // 4. Left Main Bottom: Media & Portfolio Gallery Aero Glass Window (uniform 6px glass bezel + titlebar!)
   const w7MediaShell = mkFrame('w7-media', '多媒体与视觉展台 (7.css)', 72, 668, 886, 312, {
    color: 'transparent', cssClass: 'window glass active',
-   layoutMode: 'column', flow: true, flowGap: 10, flowPad: 12, flowAlign: 'start', phoneStack: true, frameFitH: false,
+   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 6, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { x: 20, y: 690, w: 728, h: 310 }, 2: { x: 12, y: 740, w: 366, h: 320 } }
   });
-  const w7MediaRow = mkFrame('w7-mrow', '展台双栏图区', 0, 0, 862, 214, {
-   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 12, flowPad: 0, flowAlign: 'start', phoneStack: true, frameFitH: false, parent: w7MediaShell.id, layoutFill: true
+  const w7MediaTb = mkEmbed('w7-mtb', '展台标题栏', 0, 0, 874, 28,
+   '<div class="title-bar" style="width:100%"><div class="title-bar-text">多媒体与视觉展台 · Media Gallery (点击图片灯箱放大)</div><div class="title-bar-controls"><button aria-label="Minimize"></button><button aria-label="Close"></button></div></div>',
+   { parent: w7MediaShell.id, layoutFill: true }
+  );
+  const w7MediaBody = mkFrame('w7-mbd', '展台主体', 0, 0, 874, 272, {
+   color: 'transparent', cssClass: 'window-body',
+   paints: [fillCoat('#f6fbff', 68), blurCoat(6, 130)],
+   layoutMode: 'column', flow: true, flowGap: 10, flowPad: 10, flowAlign: 'start', phoneStack: true, frameFitH: false,
+   parent: w7MediaShell.id, layoutFill: true
   });
-  const w7MediaPhoto = mkImg('w7-photo', '工业旋钮实拍图', 'dark-hardware', 0, 0, 520, 214, {
-   r: 4, stroke: 1, edge: '#7ab2dc', parent: w7MediaRow.id, layoutFill: true, lightbox: true, variants: { 2: { h: 140 } }
+  const w7MediaRow = mkFrame('w7-mrow', '展台双栏图区', 0, 0, 854, 188, {
+   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 10, flowPad: 0, flowAlign: 'start', phoneStack: true, frameFitH: false, parent: w7MediaBody.id, layoutFill: true
   });
-  const w7MediaPhoto2 = mkImg('w7-photo2', '建筑几何实拍图', 'editorial-arch', 0, 0, 326, 214, {
+  const w7MediaPhoto = mkImg('w7-photo', '工业旋钮实拍图', 'dark-hardware', 0, 0, 518, 188, {
+   r: 4, stroke: 1, edge: '#7ab2dc', parent: w7MediaRow.id, layoutFill: true, lightbox: true, variants: { 2: { h: 136 } }
+  });
+  const w7MediaPhoto2 = mkImg('w7-photo2', '建筑几何实拍图', 'editorial-arch', 0, 0, 326, 188, {
    r: 4, stroke: 1, edge: '#7ab2dc', parent: w7MediaRow.id, lightbox: true, variants: { 1: { w: 220 }, 2: { hidden: true } }
   });
-  const w7MediaBar = mkFrame('w7-mbar', 'Aero 播放控制条', 0, 0, 862, 54, {
+  const w7MediaBar = mkFrame('w7-mbar', 'Aero 播放控制条', 0, 0, 854, 54, {
    color: 'transparent', r: 6, stroke: 1, edge: '#6ec4f5',
-   paints: [fillCoat('#0b3559', 76), blurCoat(10, 145)],
+   paints: [fillCoat('#0b3559', 78), blurCoat(10, 145)],
    layoutMode: 'row', flow: true, flowGap: 14, flowPad: 8, flowAlign: 'between', phoneStack: false, frameFitH: false,
-   parent: w7MediaShell.id, layoutFill: true
+   parent: w7MediaBody.id, layoutFill: true
   });
   const w7PlayBtn = mkImg('w7-play', '悬停换图播放按钮', 'gloss-play', 0, 0, 148, 38, {
    r: 6, fit: 'contain', parent: w7MediaBar.id, link: 1, hoverSource: 'gloss-play-hover', hoverSwapFade: true
@@ -1936,46 +1954,46 @@
   const w7NowText = mkText('w7-now', '播放提示', '♪  NOW PLAYING · FRUTIGER AURORA TAPE (2009)   |   点击上方实拍打开高清灯箱 ↗', 0, 0, 12, 560, 24, {
    weight: 600, color: '#e6f7ff', align: 'right', lh: 24, parent: w7MediaBar.id, layoutFill: true, variants: { 2: { size: 11 } }
   });
-  p1.push(w7MediaShell, w7MediaRow, w7MediaPhoto, w7MediaPhoto2, w7MediaBar, w7PlayBtn, w7NowText);
+  p1.push(w7MediaShell, w7MediaTb, w7MediaBody, w7MediaRow, w7MediaPhoto, w7MediaPhoto2, w7MediaBar, w7PlayBtn, w7NowText);
 
-  // 5. Native Right Rail Widget 1: Quick Tools Grid (8 individually editable buttons!)
+  // 5. Native Right Rail Widget 1: Quick Tools Grid (uniform 6px glass bezel!)
   const w7ToolsWin = mkFrame('w7-tools', '功能导航小组件 (7.css)', 976, 88, 392, 182, {
    color: 'transparent', cssClass: 'window glass active',
-   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 6, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { x: 20, y: 1020, w: 354, h: 196 }, 2: { x: 12, y: 1080, w: 366, h: 208 } }
   });
-  const w7ToolsTb = mkEmbed('w7-ttb', '导航标题栏', 0, 0, 392, 30,
+  const w7ToolsTb = mkEmbed('w7-ttb', '导航标题栏', 0, 0, 380, 28,
    '<div class="title-bar" style="width:100%"><div class="title-bar-text">功能导航 · Quick Tools</div><div class="title-bar-controls"><button aria-label="Minimize"></button><button aria-label="Close"></button></div></div>',
    { parent: w7ToolsWin.id, layoutFill: true }
   );
-  const w7ToolsGrid = mkFrame('w7-tgrid', '快捷功能网格', 0, 0, 392, 148, {
+  const w7ToolsGrid = mkFrame('w7-tgrid', '快捷功能网格', 0, 0, 380, 142, {
    color: 'transparent', cssClass: 'window-body has-space',
-   paints: [fillCoat('#f6fbff', 68), blurCoat(6, 130)],
-   layoutMode: 'grid', gridCols: 2, flow: true, flowGap: 7, flowPad: 10, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   paints: [fillCoat('#f6fbff', 72), blurCoat(6, 130)],
+   layoutMode: 'grid', gridCols: 2, flow: true, flowGap: 6, flowPad: 8, flowAlign: 'start', phoneStack: false, frameFitH: false,
    parent: w7ToolsWin.id, layoutFill: true
   });
   const w7ToolItems = ['🔍 站内索引', '📝 访客留言本', '📊 趣味投票', '🏛 数字博物馆', '🎵 氛围歌单', '🎁 神秘传送门', '📦 离线下载', '🔗 友情链接'];
   p1.push(
    w7ToolsWin, w7ToolsTb, w7ToolsGrid,
-   ...w7ToolItems.map((lbl, i) => mkText('w7-qt' + (i + 1), '导航·' + lbl.slice(2).trim(), lbl, 0, 0, 12, 178, 26, {
+   ...w7ToolItems.map((lbl, i) => mkText('w7-qt' + (i + 1), '导航·' + lbl.slice(2).trim(), lbl, 0, 0, 12, 174, 26, {
     weight: 600, color: '#0f2942', bg: '#f1f7fc', stroke: 1, edge: '#9cbcd8', r: 4, align: 'center', lh: 26, parent: w7ToolsGrid.id, link: 1
    }))
   );
 
-  // 6. Native Right Rail Widget 2: Author Profile Mini Aero Card
+  // 6. Native Right Rail Widget 2: Author Profile Mini Aero Card (uniform 6px glass bezel!)
   const w7ProfShell = mkFrame('w7-prof', '站长名片小组件 (7.css)', 976, 286, 392, 186, {
    color: 'transparent', cssClass: 'window glass active',
-   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 6, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { x: 394, y: 1020, w: 354, h: 196 }, 2: { x: 12, y: 1290, w: 366, h: 190 } }
   });
-  const w7ProfTb = mkEmbed('w7-ptb', '名片标题栏', 0, 0, 392, 30,
+  const w7ProfTb = mkEmbed('w7-ptb', '名片标题栏', 0, 0, 380, 28,
    '<div class="title-bar" style="width:100%"><div class="title-bar-text">站长名片 · Profile</div><div class="title-bar-controls"><button aria-label="Close"></button></div></div>',
    { parent: w7ProfShell.id, layoutFill: true }
   );
-  const w7ProfBody = mkFrame('w7-pbd', '名片主体', 0, 0, 392, 152, {
-   color: 'transparent', cssClass: 'window-body', paints: [fillCoat('#f4faff', 66), blurCoat(8, 130)], layoutMode: 'row', flow: true, flowGap: 12, flowPad: 12, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: w7ProfShell.id, layoutFill: true
+  const w7ProfBody = mkFrame('w7-pbd', '名片主体', 0, 0, 380, 146, {
+   color: 'transparent', cssClass: 'window-body', paints: [fillCoat('#f4faff', 72), blurCoat(8, 130)], layoutMode: 'row', flow: true, flowGap: 12, flowPad: 10, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: w7ProfShell.id, layoutFill: true
   });
-  const w7ProfCol = mkFrame('w7-pcol', '名片资料列', 0, 0, 260, 122, {
+  const w7ProfCol = mkFrame('w7-pcol', '名片资料列', 0, 0, 250, 120, {
    color: 'transparent', layoutMode: 'column', flow: true, flowGap: 5, flowPad: 2, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: w7ProfBody.id, layoutFill: true
   });
   p1.push(
@@ -1988,18 +2006,18 @@
    mkText('w7-pl', '进入详录', '查看作品集与联系  ↗', 0, 0, 11.5, 160, 20, { weight: 700, color: '#0284c7', lh: 20, parent: w7ProfCol.id, link: 1 })
   );
 
-  // 7. Right Rail Widget 3: Project Progress (7.css glass frame + real animated green progressbars!)
+  // 7. Right Rail Widget 3: Project Progress (uniform 6px glass bezel!)
   const w7ProgWin = mkFrame('w7-prog', '项目进度小组件 (7.css)', 976, 488, 392, 234, {
    color: 'transparent', cssClass: 'window glass active',
-   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 6, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { x: 20, y: 1476, w: 728, h: 240 }, 2: { x: 12, y: 1496, w: 366, h: 228 } }
   });
-  const w7ProgTb = mkEmbed('w7-prtb', '进度标题栏', 0, 0, 392, 30,
+  const w7ProgTb = mkEmbed('w7-prtb', '进度标题栏', 0, 0, 380, 28,
    '<div class="title-bar" style="width:100%"><div class="title-bar-text">项目进度 · Project Progress</div><div class="title-bar-controls"><button aria-label="Minimize"></button><button aria-label="Close"></button></div></div>',
    { parent: w7ProgWin.id, layoutFill: true }
   );
-  const w7ProgBars = mkEmbed('w7-prbd', 'Aero 动态绿色进度条', 0, 0, 392, 200,
-   '<div class="window-body has-space" style="width:100%;height:100%;display:flex;flex-direction:column;gap:10px;font-size:12px;color:#1e293b">' +
+  const w7ProgBars = mkEmbed('w7-prbd', 'Aero 动态绿色进度条', 0, 0, 380, 194,
+   '<div class="window-body has-space" style="width:100%;height:100%;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;font-size:12px;color:#1e293b">' +
     '<div><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span>Webcraft V2.3 核心引擎</span><b>96%</b></div><div role="progressbar" class="animate" aria-valuenow="96"><div style="width:96%"></div></div></div>' +
     '<div><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span>Frutiger Aero 玻璃组件库</span><b>88%</b></div><div role="progressbar" class="animate" aria-valuenow="88"><div style="width:88%"></div></div></div>' +
     '<div><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span>2026 个人摄影与视觉归档</span><b>74%</b></div><div role="progressbar" class="animate" aria-valuenow="74"><div style="width:74%"></div></div></div>' +
@@ -2009,28 +2027,29 @@
   );
   p1.push(w7ProgWin, w7ProgTb, w7ProgBars);
 
-  // 8. Right Rail Widget 4: Interactive Controls & 88x31 Stamps
+  // 8. Right Rail Widget 4: Interactive Controls & 88x31 Stamps (uniform 6px glass bezel!)
   const w7CtrlShell = mkFrame('w7-ctrl', '互动偏好与友链小组件 (7.css)', 976, 738, 392, 242, {
    color: 'transparent', cssClass: 'window glass active',
-   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 6, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { x: 20, y: 1236, w: 728, h: 224 }, 2: { x: 12, y: 1740, w: 366, h: 244 } }
   });
-  const w7CtrlBody = mkEmbed('w7-cbd', 'Aero 互动表单', 0, 0, 392, 176,
-   '<div style="width:100%">' +
-    '<div class="title-bar"><div class="title-bar-text">互动偏好与友链 · Widgets</div><div class="title-bar-controls"><button aria-label="Close"></button></div></div>' +
-    '<div class="window-body has-space" style="display:flex;flex-direction:column;gap:8px;font-size:12px">' +
-     '<div class="field-row"><input id="w7-c1" type="checkbox" checked><label for="w7-c1">启用 Aero Glass 毛玻璃反射</label></div>' +
-     '<div class="field-row"><input id="w7-c2" type="checkbox" checked><label for="w7-c2">启用透明水泡光标拖尾 (Bubble FX)</label></div>' +
-     '<div class="field-row"><label for="w7-rng">透光率</label><input id="w7-rng" type="range" min="1" max="100" value="80" style="flex:1"></div>' +
-    '</div>' +
+  const w7CtrlTb = mkEmbed('w7-ctb', '互动偏好标题栏', 0, 0, 380, 28,
+   '<div class="title-bar" style="width:100%"><div class="title-bar-text">互动偏好与友链 · Widgets</div><div class="title-bar-controls"><button aria-label="Close"></button></div></div>',
+   { parent: w7CtrlShell.id, layoutFill: true }
+  );
+  const w7CtrlBody = mkEmbed('w7-cbd', 'Aero 互动表单', 0, 0, 380, 146,
+   '<div class="window-body has-space" style="width:100%;height:100%;padding:10px 12px;display:flex;flex-direction:column;justify-content:center;gap:10px;font-size:12px">' +
+    '<div class="field-row"><input id="w7-c1" type="checkbox" checked><label for="w7-c1">启用 Aero Glass 毛玻璃反射</label></div>' +
+    '<div class="field-row"><input id="w7-c2" type="checkbox" checked><label for="w7-c2">启用透明水泡光标拖尾 (Bubble FX)</label></div>' +
+    '<div class="field-row"><label for="w7-rng">透光率</label><input id="w7-rng" type="range" min="1" max="100" value="80" style="flex:1"></div>' +
    '</div>',
    { parent: w7CtrlShell.id, layoutFill: true }
   );
-  const w7Stamps = mkFrame('w7-stamps', '88x31 友链徽章排', 0, 0, 392, 56, {
-   color: 'transparent', paints: [fillCoat('#e8f4fc', 64)], layoutMode: 'row', flow: true, flowGap: 12, flowPad: 10, flowAlign: 'center', phoneStack: false, frameFitH: false, parent: w7CtrlShell.id, layoutFill: true
+  const w7Stamps = mkFrame('w7-stamps', '88x31 友链徽章排', 0, 0, 380, 56, {
+   color: 'transparent', paints: [fillCoat('#e8f4fc', 74)], layoutMode: 'row', flow: true, flowGap: 12, flowPad: 10, flowAlign: 'center', phoneStack: false, frameFitH: false, parent: w7CtrlShell.id, layoutFill: true
   });
   p1.push(
-   w7CtrlShell, w7CtrlBody, w7Stamps,
+   w7CtrlShell, w7CtrlTb, w7CtrlBody, w7Stamps,
    mkImg('w7-s1', 'Aurora 徽章', 'stamp-aurora', 0, 0, 88, 31, { fit: 'contain', parent: w7Stamps.id }),
    mkImg('w7-s2', 'Navi 徽章', 'stamp-navi', 0, 0, 88, 31, { fit: 'contain', parent: w7Stamps.id }),
    mkImg('w7-s3', '98 徽章', 'stamp-98', 0, 0, 88, 31, { fit: 'contain', parent: w7Stamps.id })
@@ -2097,12 +2116,12 @@
    '<div class="title-bar" style="width:100%"><div class="title-bar-text">Navigation &amp; Stats</div><div class="title-bar-controls"><button aria-label="Minimize"></button><button aria-label="Close"></button></div></div>',
    { parent: w98NavWin.id, layoutFill: true }
   );
-  const w98StatBox = mkFrame('w98-stat', '站点统计盒', 0, 0, 264, 78, {
+  const w98StatBox = mkFrame('w98-stat', '站点统计盒', 0, 0, 264, 84, {
    color: '#dfdfdf', r: 0, stroke: 1, edge: '#808080',
    layoutMode: 'column', flow: true, flowGap: 4, flowPad: 8, flowAlign: 'start', phoneStack: false, frameFitH: false,
    parent: w98NavWin.id, layoutFill: true
   });
-  const w98TreeView = mkEmbed('w98-tv', '98.css 树形目录', 0, 0, 264, 342,
+  const w98TreeView = mkEmbed('w98-tv', '98.css 树形目录', 0, 0, 264, 372,
    '<ul class="tree-view" style="width:100%;height:100%;overflow-y:auto;margin:0;font-size:12px">' +
     '<li><b>Bunker Index</b><ul>' +
      '<li><details open><summary>Personal (C:)</summary><ul><li>Home / Welcome</li><li>About Webmaster</li><li>Visual Journal</li><li>Music Tape Deck</li></ul></details></li>' +
@@ -2219,14 +2238,14 @@
   // Module 6 (Upper-Right Overlapping): Native Scrollable Guestbook Shoutbox (every message is a real editable text layer!)
   const diaryWin = mkFrame('w98-diary', 'Win98 留言板滚动窗 (98.css)', 934, 24, 472, 538, {
    color: '#c0c0c0', r: 0, cssClass: 'window',
-   layoutMode: 'column', flow: true, flowGap: 6, flowPad: 5, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   layoutMode: 'column', flow: true, flowGap: 5, flowPad: 5, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { x: 20, y: 850, w: 728, h: 350 }, 2: { x: 10, y: 1536, w: 370, h: 360 } }
   });
   const diaryTb = mkEmbed('w98-dtb', '留言板标题栏', 0, 0, 462, 24,
    '<div class="title-bar" style="width:100%"><div class="title-bar-text">Chat — Guestbook &amp; Updates (滚轮滑动 ↕)</div><div class="title-bar-controls"><button aria-label="Minimize"></button><button aria-label="Maximize"></button><button aria-label="Close"></button></div></div>',
    { parent: diaryWin.id, layoutFill: true }
   );
-  const diaryScroll = mkFrame('w98-dscr', '留言板滚轮区 (↕)', 0, 0, 462, 424, {
+  const diaryScroll = mkFrame('w98-dscr', '留言板滚轮区 (↕)', 0, 0, 462, 442, {
    color: '#ffffff', r: 0, cssClass: 'sunken-panel wc-98-scroll',
    scrollBox: 'y', scrollSkin: 'retro98',
    layoutMode: 'column', flow: true, flowGap: 8, flowPad: 10, flowAlign: 'start', phoneStack: false, frameFitH: false,
@@ -2302,7 +2321,7 @@
    diaryWin, diaryTb,
    mkText('w98-dcap', '留言板提示', 'Guestbook Shoutbox  ·  8 native entries (滚轮翻看 ↕)', 0, 0, 11, 462, 18, { color: '#222222', lh: 18, parent: diaryWin.id, layoutFill: true }),
    diaryScroll,
-   ...w98Msgs.map(([author, body], idx) => mkText('w98-m' + (idx + 1), '留言 ' + (idx + 1), author + '\n' + body, 0, 0, 12, 434, 68, {
+   ...w98Msgs.map(([author, body], idx) => mkText('w98-m' + (idx + 1), '留言 ' + (idx + 1), author + '\n' + body, 0, 0, 12, 434, 78, {
     color: '#000000', bg: idx % 2 ? '#f7f7f7' : '#ffffff', stroke: 1, edge: '#d4d4d4', lh: 19, paragraph: true, parent: diaryScroll.id, layoutFill: true
    })),
    diarySt,
@@ -2452,7 +2471,7 @@
    layoutMode: 'column', flow: true, flowGap: 4, flowPad: 8, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: xpMusicBd.id, layoutFill: true
   });
   const xpMusicCtrl = mkEmbed('xp-mctl', '音量与播放键', 0, 0, 294, 72,
-   '<div style="display:flex;flex-direction:column;gap:8px;width:100%"><div class="field-row"><label for="xp-vol">音量</label><input id="xp-vol" type="range" min="0" max="100" value="80" style="flex:1"></div><div style="display:flex;gap:6px;justify-content:center"><button>|◀</button><button style="font-weight:700">▶ 播放</button><button>■ 停止</button><button>▶|</button></div></div>',
+   '<div style="display:flex;flex-direction:column;gap:8px;width:100%"><div class="field-row"><label for="xp-vol">音量</label><input id="xp-vol" type="range" min="0" max="100" value="80" style="flex:1"></div><div style="display:flex;gap:6px;justify-content:center"><button style="min-width:0;padding:0 10px">|◀</button><button style="min-width:0;padding:0 12px;font-weight:700">▶ 播放</button><button style="min-width:0;padding:0 10px">■ 停止</button><button style="min-width:0;padding:0 10px">▶|</button></div></div>',
    { parent: xpMusicBd.id, layoutFill: true }
   );
 
@@ -2555,10 +2574,10 @@
    '<div class="title-bar" style="width:100%"><div class="title-bar-text">每日碎念 · Journal (滚轮滑动 ↕)</div><div class="title-bar-controls"><button aria-label="Minimize"></button><button aria-label="Maximize"></button><button aria-label="Close"></button></div></div>',
    { parent: xpDiaryWin.id, layoutFill: true }
   );
-  const xpDiaryBody = mkFrame('xp-dbd', '日记外框', 0, 0, 392, 528, {
-   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 8, flowPad: 10, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: xpDiaryWin.id, layoutFill: true
+  const xpDiaryBody = mkFrame('xp-dbd', '日记外框', 0, 0, 392, 524, {
+   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 10, flowPad: 12, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: xpDiaryWin.id, layoutFill: true
   });
-  const xpDiaryScroll = mkFrame('xp-dscr', '日记滚轮区 (↕)', 0, 0, 372, 464, {
+  const xpDiaryScroll = mkFrame('xp-dscr', '日记滚轮区 (↕)', 0, 0, 368, 452, {
    color: '#ffffff', r: 3, stroke: 1, edge: '#7f9db9', scrollBox: 'y', scrollSkin: 'slim',
    layoutMode: 'column', flow: true, flowGap: 8, flowPad: 10, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: xpDiaryBody.id, layoutFill: true
   });
@@ -2597,10 +2616,10 @@
    mkText('xp-msnb', '打招呼按钮', '打招呼', 0, 0, 11.5, 68, 26, { weight: 700, color: '#111111', bg: '#f4f3ee', stroke: 1, edge: '#7f9db9', r: 4, align: 'center', lh: 24, parent: xpMsnCard.id, link: 1 }),
    xpMsnChecks,
    xpDiaryWin, xpDiaryTb, xpDiaryBody, xpDiaryScroll,
-   ...xpDiaryEntries.map(([hd, bd], i) => mkText('xp-dr' + (i + 1), '日记 ' + (i + 1), hd + '\n' + bd, 0, 0, 12, 344, 74, {
+   ...xpDiaryEntries.map(([hd, bd], i) => mkText('xp-dr' + (i + 1), '日记 ' + (i + 1), hd + '\n' + bd, 0, 0, 12, 340, 84, {
     color: '#1e293b', bg: i % 2 ? '#f8fafc' : '#ffffff', stroke: 1, edge: '#d8e3f0', r: 4, lh: 20, paragraph: true, parent: xpDiaryScroll.id, layoutFill: true
    })),
-   mkText('xp-dgo', '进入画廊按钮', '进入作品画廊 ↗', 0, 0, 12, 372, 28, { weight: 700, color: '#003399', bg: '#ffffff', stroke: 1, edge: '#003c74', r: 4, align: 'center', lh: 26, parent: xpDiaryBody.id, layoutFill: true, link: 1 })
+   mkText('xp-dgo', '进入画廊按钮', '进入作品画廊 ↗', 0, 0, 12, 368, 30, { weight: 700, color: '#003399', bg: '#ffffff', stroke: 1, edge: '#003c74', r: 4, align: 'center', lh: 28, parent: xpDiaryBody.id, layoutFill: true, link: 1 })
   );
 
   // Page 2: Native XP 作品画廊
@@ -2649,19 +2668,23 @@
  function buildMacClassicTemplate() {
   const macBgHtml = '<div style="width:100%;height:100%;pointer-events:none;background-color:#d8d8d8;background-image:radial-gradient(#000 0.85px,transparent 0),radial-gradient(#000 0.85px,#d8d8d8 0);background-size:4px 4px;background-position:0 0,2px 2px;opacity:0.34"></div>';
 
-  // Native 1-Bit Top Menu Bar (every nav item is editable!)
+  // Native 1-Bit Top Menu Bar (aligned cleanly with x=46..1394 content grid!)
   const macBar = mkFrame('mac-bar', '1-bit 个人站顶部导航栏', 0, 0, 1440, 36, {
    color: '#ffffff', stroke: 2, edge: '#000000',
-   layoutMode: 'row', flow: true, flowGap: 18, flowPad: 10, flowAlign: 'between', phoneStack: false, frameFitH: false,
+   layoutMode: 'row', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'center', phoneStack: false, frameFitH: false,
    variants: { 1: { w: 768 }, 2: { w: 390 } }
   });
+  const macBarIn = mkFrame('mac-barin', '导航栏内容行', 0, 0, 1348, 32, {
+   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 18, flowPad: 6, flowAlign: 'between', phoneStack: false, frameFitH: false,
+   parent: macBar.id, variants: { 1: { w: 728 }, 2: { w: 366 } }
+  });
   const macBarL = mkFrame('mac-barl', '左侧菜单项', 0, 0, 720, 20, {
-   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 20, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: true, parent: macBar.id
+   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 20, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: true, parent: macBarIn.id
   });
 
-  // Module 1 (Upper-Left): Native Portfolio Index Window!
+  // Module 1 (Upper-Left): Native Portfolio Index Window (clean single 2px border, zero double border!)
   const macHdWin = mkFrame('mac-hd', '作品目录窗 (system.css)', 46, 56, 390, 444, {
-   color: '#ffffff', r: 0, stroke: 2, edge: '#000000', cssClass: 'window',
+   color: '#ffffff', r: 0, stroke: 2, edge: '#000000',
    paints: [shd(4, 0, 100, '#000000')],
    layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { x: 20, y: 50, w: 728, h: 350 }, 2: { x: 10, y: 50, w: 370, h: 350 } }
@@ -2670,16 +2693,16 @@
    '<div class="title-bar" style="width:100%;margin:0;border-bottom:2px solid #000"><button aria-label="Close" class="close"></button><h1 class="title">Portfolio · 作品目录</h1><button aria-label="Resize" class="resize"></button></div>',
    { parent: macHdWin.id, layoutFill: true }
   );
-  const macHdBody = mkFrame('mac-hbd', '作品列表区', 0, 0, 386, 404, {
+  const macHdBody = mkFrame('mac-hbd', '作品列表区', 0, 0, 386, 406, {
    color: '#ffffff', layoutMode: 'column', flow: true, flowGap: 8, flowPad: 14, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: macHdWin.id, layoutFill: true
   });
   const macWorks = [
-   '01. Type Specimen 1984          Typography',
-   '02. Happy Mac Icons               Pixel Art',
-   '03. Monochrome Zine               Editorial',
-   '04. HyperCard Stack             Interactive',
-   '05. Analog Tape Loops                 Sound',
-   '06. Offline Colophon                Archive'
+   ['01. Type Specimen 1984', 'Typography'],
+   ['02. Happy Mac Icons', 'Pixel Art'],
+   ['03. Monochrome Zine', 'Editorial'],
+   ['04. HyperCard Stack', 'Interactive'],
+   ['05. Analog Tape Loops', 'Sound'],
+   ['06. Offline Colophon', 'Archive']
   ];
 
   // Module 2 (Center-Upper): Scrapbook — 1-Bit Happy Mac
@@ -2707,9 +2730,9 @@
    parent: scrapWin.id, layoutFill: true
   });
 
-  // Module 3 (Upper-Right): Native Scrollable ReadMe.txt Essay Window!
+  // Module 3 (Upper-Right): Native Scrollable ReadMe.txt Essay Window (uniform single 2px border!)
   const macReadWin = mkFrame('mac-read', 'ReadMe.txt 随笔滚动窗 (system.css)', 940, 56, 454, 466, {
-   color: '#ffffff', r: 0, stroke: 2, edge: '#000000', cssClass: 'window',
+   color: '#ffffff', r: 0, stroke: 2, edge: '#000000',
    paints: [shd(4, 0, 100, '#000000')],
    layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { x: 20, y: 900, w: 728, h: 380 }, 2: { x: 10, y: 850, w: 370, h: 420 } }
@@ -2718,14 +2741,14 @@
    '<div class="title-bar" style="width:100%;margin:0;border-bottom:2px solid #000"><button aria-label="Close" class="close"></button><h1 class="title">ReadMe.txt — 站长随笔</h1><button aria-label="Resize" class="resize"></button></div>',
    { parent: macReadWin.id, layoutFill: true }
   );
-  const macReadScroll = mkFrame('mac-rscr', '随笔滚轮区 (↕)', 0, 0, 450, 426, {
+  const macReadScroll = mkFrame('mac-rscr', '随笔滚轮区 (↕)', 0, 0, 450, 428, {
    color: '#ffffff', scrollBox: 'y', scrollSkin: 'classic',
    layoutMode: 'column', flow: true, flowGap: 11, flowPad: 15, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: macReadWin.id, layoutFill: true
   });
 
-  // Module 4 (Lower-Left): Native Author Profile & Colophon Dialog!
+  // Module 4 (Lower-Left): Native Author Profile & Colophon Dialog (uniform single 2px border!)
   const macAboutWin = mkFrame('mac-about', '作者自述对话框 (system.css)', 46, 522, 390, 364, {
-   color: '#ffffff', r: 0, stroke: 2, edge: '#000000', cssClass: 'standard-dialog',
+   color: '#ffffff', r: 0, stroke: 2, edge: '#000000',
    paints: [shd(4, 0, 100, '#000000')],
    layoutMode: 'column', flow: true, flowGap: 12, flowPad: 18, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { x: 20, y: 1300, w: 728, h: 240 }, 2: { x: 10, y: 1290, w: 370, h: 300 } }
@@ -2754,9 +2777,9 @@
    parent: macLinksBd.id, layoutFill: true
   });
 
-  // Module 6 (Lower-Right): Native Guestbook & Note Pad!
+  // Module 6 (Lower-Right): Native Guestbook & Note Pad (uniform single 2px border!)
   const macNoteWin = mkFrame('mac-note', 'Guestbook 便签窗 (system.css)', 940, 542, 454, 344, {
-   color: '#ffffff', r: 0, stroke: 2, edge: '#000000', cssClass: 'window',
+   color: '#ffffff', r: 0, stroke: 2, edge: '#000000',
    paints: [shd(4, 0, 100, '#000000')],
    layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { hidden: true }, 2: { hidden: true } }
@@ -2765,24 +2788,36 @@
    '<div class="title-bar" style="width:100%;margin:0;border-bottom:2px solid #000"><button aria-label="Close" class="close"></button><h1 class="title">Guestbook &amp; Note Pad</h1></div>',
    { parent: macNoteWin.id, layoutFill: true }
   );
-  const macNoteBd = mkFrame('mac-nbd', '便签内容区', 0, 0, 450, 304, {
-   color: '#ffffff', layoutMode: 'column', flow: true, flowGap: 10, flowPad: 15, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: macNoteWin.id, layoutFill: true
+  const macNoteBd = mkFrame('mac-nbd', '便签内容区', 0, 0, 450, 306, {
+   color: '#ffffff', layoutMode: 'column', flow: true, flowGap: 7, flowPad: 12, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: macNoteWin.id, layoutFill: true
+  });
+
+  const macWorkRows = [];
+  macWorks.forEach(([title, tag], i) => {
+   const row = mkFrame('mac-wkr' + (i + 1), '作品行 ' + (i + 1), 0, 0, 358, 32, {
+    color: i % 2 ? '#f8f8f8' : '#ffffff', stroke: 1, edge: '#000000',
+    layoutMode: 'row', flow: true, flowGap: 8, flowPad: 6, flowAlign: 'between', phoneStack: false, frameFitH: false,
+    parent: macHdBody.id, layoutFill: true, link: 1
+   });
+   macWorkRows.push(
+    row,
+    mkText('mac-wk' + (i + 1), '作品 ' + (i + 1), title, 0, 0, 12, 224, 20, { font: 'Courier New', weight: 700, color: '#000000', lh: 20, parent: row.id }),
+    mkText('mac-wt' + (i + 1), '分类 ' + (i + 1), tag, 0, 0, 11.5, 100, 20, { font: 'Courier New', color: '#333333', align: 'right', lh: 20, parent: row.id })
+   );
   });
 
   const p1 = [
    mkEmbed('mac-bg', '经典 1-bit 黑白点阵底纹', 0, 0, 1440, 912, macBgHtml, { locked: true, variants: { 1: { w: 768, h: 1840 }, 2: { w: 390, h: 2040 } } }),
-   macBar, macBarL,
+   macBar, macBarIn, macBarL,
    mkText('mac-brand', '站名', '❖  KIKO MONO ARCHIVE', 0, 0, 13, 196, 20, { font: 'Courier New', weight: 700, color: '#000000', lh: 20, parent: macBarL.id, link: 0 }),
    mkText('mac-m1', '菜单·目录', 'Directory', 0, 0, 12.5, 76, 20, { font: 'Courier New', weight: 700, color: '#000000', lh: 20, parent: macBarL.id, link: 1 }),
    mkText('mac-m2', '菜单·剪贴簿', 'Scrapbook', 0, 0, 12.5, 78, 20, { font: 'Courier New', weight: 700, color: '#000000', lh: 20, parent: macBarL.id, link: 1 }),
    mkText('mac-m3', '菜单·随笔', 'Essays', 0, 0, 12.5, 58, 20, { font: 'Courier New', weight: 700, color: '#000000', lh: 20, parent: macBarL.id, link: 1, variants: { 2: { hidden: true } } }),
    mkText('mac-m4', '菜单·留言', 'Guestbook', 0, 0, 12.5, 78, 20, { font: 'Courier New', weight: 700, color: '#000000', lh: 20, parent: macBarL.id, link: 1, variants: { 2: { hidden: true } } }),
-   mkText('mac-mright', '右侧标识', '1-Bit Edition  ·  system.css · MIT', 0, 0, 12, 260, 20, { font: 'Courier New', weight: 700, color: '#000000', align: 'right', lh: 20, parent: macBar.id, variants: { 2: { hidden: true } } }),
+   mkText('mac-mright', '右侧标识', '1-Bit Edition  ·  system.css · MIT', 0, 0, 12, 260, 20, { font: 'Courier New', weight: 700, color: '#000000', align: 'right', lh: 20, parent: macBarIn.id, variants: { 2: { hidden: true } } }),
    macHdWin, macHdTb, macHdBody,
    mkText('mac-hmeta', '目录摘要', '6 works   ·   1-Bit Archive   ·   1984—2026', 0, 0, 11.5, 358, 22, { font: 'Courier New', weight: 700, color: '#000000', bg: '#f4f4f4', stroke: 1, edge: '#000000', align: 'center', lh: 22, parent: macHdBody.id, layoutFill: true }),
-   ...macWorks.map((line, i) => mkText('mac-wk' + (i + 1), '作品 ' + (i + 1), line, 0, 0, 12, 358, 32, {
-    font: 'Courier New', weight: 700, color: '#000000', bg: i % 2 ? '#f8f8f8' : '#ffffff', stroke: 1, edge: '#000000', lh: 30, parent: macHdBody.id, layoutFill: true, link: 1
-   })),
+   ...macWorkRows,
    mkText('mac-hbtn', '打开展板按钮', 'Open Portfolio Stack ↗', 0, 0, 12.5, 358, 34, { font: 'Courier New', weight: 700, color: '#000000', bg: '#ffffff', stroke: 2, edge: '#000000', r: 4, align: 'center', lh: 30, parent: macHdBody.id, layoutFill: true, link: 1 }),
    scrapWin, scrapTb, scrapBody, scrapImg, scrapFoot,
    mkText('mac-sfcap', '剪贴簿页码', '1 / 4  ·  Happy Mac (1-Bit)', 0, 0, 12, 210, 26, { font: 'Courier New', weight: 700, color: '#000000', lh: 26, parent: scrapFoot.id }),
@@ -2814,17 +2849,17 @@
    }),
    mkText('mac-lcnt', '印记编号', 'EDITION: 1984—2026   |   COUNTER: 001984', 0, 0, 11, 424, 20, { font: 'Courier New', weight: 700, color: '#000000', align: 'center', lh: 20, parent: macLinksBd.id, layoutFill: true }),
    macNoteWin, macNoteTb, macNoteBd,
-   mkText('mac-nhd', '便签头', 'Recent Notes · 访客便签', 0, 0, 13, 420, 22, { font: 'Courier New', weight: 700, color: '#000000', lh: 22, parent: macNoteBd.id, layoutFill: true }),
-   mkText('mac-n1', '便签1', '• Sora: 现在每一行便签都是原生图层，双击就能改字，1-bit 质感拉满！', 0, 0, 12, 420, 44, { color: '#000000', bg: '#f8f8f8', stroke: 1, edge: '#000000', lh: 19, paragraph: true, parent: macNoteBd.id, layoutFill: true }),
-   mkText('mac-n2', '便签2', '• Kiko: Happy Mac 剪贴簿配作品目录特别适合做设计档案。', 0, 0, 12, 420, 44, { color: '#000000', bg: '#ffffff', stroke: 1, edge: '#000000', lh: 19, paragraph: true, parent: macNoteBd.id, layoutFill: true }),
-   mkText('mac-n3', '便签3', '• Navi: 已互换 88×31 友链徽章，期待下一期 Zine！', 0, 0, 12, 420, 44, { color: '#000000', bg: '#f8f8f8', stroke: 1, edge: '#000000', lh: 19, paragraph: true, parent: macNoteBd.id, layoutFill: true }),
-   mkText('mac-ntd', '待办清单', 'TO-DO: ☑ Native Layers  ☑ Edit system.css  □ Print Zine', 0, 0, 11.5, 420, 24, { font: 'Courier New', weight: 700, color: '#000000', lh: 24, parent: macNoteBd.id, layoutFill: true }),
-   mkText('mac-nbt', '签写留言按钮', 'Page 1 of 8 · Sign Guestbook ↗', 0, 0, 12, 420, 30, { font: 'Courier New', weight: 700, color: '#000000', bg: '#ffffff', stroke: 2, edge: '#000000', r: 4, align: 'center', lh: 26, parent: macNoteBd.id, layoutFill: true, link: 1 })
+   mkText('mac-nhd', '便签头', 'Recent Notes · 访客便签', 0, 0, 13, 426, 20, { font: 'Courier New', weight: 700, color: '#000000', lh: 20, parent: macNoteBd.id, layoutFill: true }),
+   mkText('mac-n1', '便签1', '• Sora: 现在每一行便签都是原生图层，双击就能改字，1-bit 质感拉满！', 0, 0, 12, 426, 54, { color: '#000000', bg: '#f8f8f8', stroke: 1, edge: '#000000', lh: 19, paragraph: true, parent: macNoteBd.id, layoutFill: true }),
+   mkText('mac-n2', '便签2', '• Kiko: Happy Mac 剪贴簿配作品目录特别适合做设计档案。', 0, 0, 12, 426, 54, { color: '#000000', bg: '#ffffff', stroke: 1, edge: '#000000', lh: 19, paragraph: true, parent: macNoteBd.id, layoutFill: true }),
+   mkText('mac-n3', '便签3', '• Navi: 已互换 88×31 友链徽章，期待下一期 Zine！', 0, 0, 12, 426, 46, { color: '#000000', bg: '#f8f8f8', stroke: 1, edge: '#000000', lh: 19, paragraph: true, parent: macNoteBd.id, layoutFill: true }),
+   mkText('mac-ntd', '待办清单', 'TO-DO: ☑ Native Layers  ☑ Edit system.css  □ Print Zine', 0, 0, 11.5, 426, 22, { font: 'Courier New', weight: 700, color: '#000000', lh: 22, parent: macNoteBd.id, layoutFill: true }),
+   mkText('mac-nbt', '签写留言按钮', 'Page 1 of 8 · Sign Guestbook ↗', 0, 0, 12, 426, 30, { font: 'Courier New', weight: 700, color: '#000000', bg: '#ffffff', stroke: 2, edge: '#000000', r: 4, align: 'center', lh: 26, parent: macNoteBd.id, layoutFill: true, link: 1 })
   ];
 
   // Page 2: Native HyperCard Stack Portfolio
   const macP2Win = mkFrame('mac-p2w', 'HyperCard 窗口 (system.css)', 220, 68, 1000, 196, {
-   color: '#ffffff', r: 0, stroke: 2, edge: '#000000', cssClass: 'window',
+   color: '#ffffff', r: 0, stroke: 2, edge: '#000000',
    paints: [shd(4, 0, 100, '#000000')],
    layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { x: 20, w: 728 }, 2: { x: 10, w: 370, h: 250 } }
@@ -2875,25 +2910,29 @@
    variants: { 1: { w: 768, h: 1760 }, 2: { w: 390, h: 2080 } }
   }));
 
-  // 1. Native Translucent White Glass Mac OS X Menu Bar (every nav item is editable!)
+  // 1. Native Translucent White Glass Mac OS X Menu Bar (aligned cleanly with x=56..1384 content grid!)
   const aqTop = mkFrame('aq-top', 'Mac OS X 顶部透明菜单栏', 0, 0, 1440, 32, {
    color: 'transparent', stroke: 1, edge: '#9ab4d2',
    paints: [linBg('#ffffff', '#dce8f6', 180), blurCoat(10, 140), shd(2, 10, 16, '#00143c')],
-   layoutMode: 'row', flow: true, flowGap: 18, flowPad: 6, flowAlign: 'between', phoneStack: false, frameFitH: false,
+   layoutMode: 'row', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'center', phoneStack: false, frameFitH: false,
    variants: { 1: { w: 768, h: 32 }, 2: { w: 390, h: 32 } }
   });
+  const aqTopIn = mkFrame('aq-topin', 'OS X 菜单内容行', 0, 0, 1328, 30, {
+   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 18, flowPad: 5, flowAlign: 'between', phoneStack: false, frameFitH: false,
+   parent: aqTop.id, variants: { 1: { w: 728 }, 2: { w: 366 } }
+  });
   const aqTopL = mkFrame('aq-topl', 'OS X 菜单项', 0, 0, 560, 20, {
-   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 18, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: true, parent: aqTop.id
+   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 18, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: true, parent: aqTopIn.id
   });
   p1.push(
-   aqTop, aqTopL,
+   aqTop, aqTopIn, aqTopL,
    mkText('aq-brand', '站名', '✦  Tiger Studio', 0, 0, 12.5, 118, 20, { weight: 700, color: '#0c2c59', lh: 20, parent: aqTopL.id, link: 0 }),
    mkText('aq-nm1', '菜单·作品', 'Works', 0, 0, 12.5, 52, 20, { color: '#111827', lh: 20, parent: aqTopL.id, link: 1 }),
    mkText('aq-nm2', '菜单·日志', 'Journal', 0, 0, 12.5, 56, 20, { color: '#111827', lh: 20, parent: aqTopL.id, link: 1 }),
    mkText('aq-nm3', '菜单·音乐', 'Music', 0, 0, 12.5, 48, 20, { color: '#111827', lh: 20, parent: aqTopL.id, link: 1, variants: { 2: { hidden: true } } }),
    mkText('aq-nm4', '菜单·友链', 'Links', 0, 0, 12.5, 46, 20, { color: '#111827', lh: 20, parent: aqTopL.id, link: 1, variants: { 2: { hidden: true } } }),
    mkText('aq-nm5', '菜单·关于', 'About', 0, 0, 12.5, 48, 20, { color: '#111827', lh: 20, parent: aqTopL.id, link: 1, variants: { 2: { hidden: true } } }),
-   mkText('aq-topr', '右侧状态', 'Mac OS X 10.4 Aqua   ·   🔍 Spotlight', 0, 0, 11.5, 240, 20, { color: '#334155', align: 'right', lh: 20, parent: aqTop.id, variants: { 2: { hidden: true } } })
+   mkText('aq-topr', '右侧状态', 'Mac OS X 10.4 Aqua   ·   🔍 Spotlight', 0, 0, 11.5, 240, 20, { color: '#334155', align: 'right', lh: 20, parent: aqTopIn.id, variants: { 2: { hidden: true } } })
   );
 
   // 2. Left-Top: Aqua Pinstripe Author Profile Window (already native!)
@@ -2970,12 +3009,12 @@
    layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: true, frameFitH: false,
    variants: { 1: { x: 20, y: 424, w: 728, h: 540 }, 2: { x: 10, y: 414, w: 370, h: 520 } }
   });
-  const aqMainTop = mkEmbed('aq-mtop', 'Safari Aqua 标题与工具栏', 0, 0, 578, 62,
+  const aqMainTop = mkEmbed('aq-mtop', 'Safari Aqua 标题与工具栏', 0, 0, 578, 64,
    '<div style="width:100%"><div class="aqua-titlebar"><div class="aqua-lights"><span class="aqua-dot red"></span><span class="aqua-dot yellow"></span><span class="aqua-dot green"></span></div><div class="aqua-title">Safari — Featured Works &amp; Archive</div></div><div class="aqua-toolbar"><div class="aqua-pill-tab"><span class="on">精选作品</span><span>硬件实拍</span><span>界面研究</span></div><div style="flex:1;background:#fff;border:1px solid #9ba4b0;border-radius:999px;padding:2px 10px;font-size:11px;color:#475569">tiger.studio / portfolio / 2026</div><button class="aqua-btn primary" data-jump="1">详录 ↗</button></div></div>',
    { parent: aqMainShell.id, layoutFill: true }
   );
-  const aqMainBody = mkFrame('aq-mbd', 'Safari 主体画廊区', 0, 0, 578, 474, {
-   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 12, flowPad: 16, flowAlign: 'start', phoneStack: true, frameFitH: false, parent: aqMainShell.id, layoutFill: true
+  const aqMainBody = mkFrame('aq-mbd', 'Safari 主体画廊区', 0, 0, 578, 472, {
+   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 11, flowPad: 15, flowAlign: 'start', phoneStack: true, frameFitH: false, parent: aqMainShell.id, layoutFill: true
   });
   const aqPhotoRow = mkFrame('aq-prow', '双图展板', 0, 0, 546, 234, {
    color: 'transparent', layoutMode: 'row', flow: true, flowGap: 12, flowPad: 0, flowAlign: 'start', phoneStack: true, frameFitH: false, parent: aqMainBody.id, layoutFill: true
@@ -3043,17 +3082,17 @@
    layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { x: 20, y: 1264, w: 728, h: 460 }, 2: { x: 10, y: 1650, w: 370, h: 400 } }
   });
-  const aqNotesTb = mkEmbed('aq-ntb', 'TextEdit 彩球标题栏', 0, 0, 378, 60,
+  const aqNotesTb = mkEmbed('aq-ntb', 'TextEdit 彩球标题栏', 0, 0, 378, 64,
    '<div style="width:100%"><div class="aqua-titlebar"><div class="aqua-lights"><span class="aqua-dot red"></span><span class="aqua-dot yellow"></span><span class="aqua-dot green"></span></div><div class="aqua-title">TextEdit — Journal &amp; Guestbook (滚轮 ↕)</div></div><div class="aqua-toolbar" style="justify-content:space-between"><span><b>Tiger Journal</b> · 10 Native Entries</span><button class="aqua-btn primary" data-jump="1">New Note</button></div></div>',
    { parent: aqNotesWin.id, layoutFill: true }
   );
-  const aqNotesScroll = mkFrame('aq-nscr', 'Aqua 日志滚轮区 (↕)', 0, 0, 378, 780, {
+  const aqNotesScroll = mkFrame('aq-nscr', 'Aqua 日志滚轮区 (↕)', 0, 0, 378, 776, {
    color: '#ffffff', cssClass: 'aqua-body aqua-scroll',
    paints: [fillCoat('#ffffff', 88)],
    scrollBox: 'y', scrollSkin: 'slim',
    layoutMode: 'column', flow: true, flowGap: 9, flowPad: 14, flowAlign: 'start', phoneStack: false, frameFitH: false,
    parent: aqNotesWin.id, layoutFill: true,
-   variants: { 1: { h: 374 }, 2: { h: 314 } }
+   variants: { 1: { h: 370 }, 2: { h: 310 } }
   });
   const aqNotesSt = mkEmbed('aq-nst', 'TextEdit 状态栏', 0, 0, 378, 22,
    '<div class="aqua-status" style="width:100%"><span>10 native entries · Scrollable</span><span>Tiger 10.4</span></div>',
@@ -3073,7 +3112,7 @@
   ];
   p1.push(
    aqNotesWin, aqNotesTb, aqNotesScroll,
-   ...aqJournal.map(([hd, bd], i) => mkText('aq-j' + (i + 1), '日志 ' + (i + 1), hd + '\n' + bd, 0, 0, 12, 344, 92, {
+   ...aqJournal.map(([hd, bd], i) => mkText('aq-j' + (i + 1), '日志 ' + (i + 1), hd + '\n' + bd, 0, 0, 12, 344, 110, {
     color: '#1f2937', bg: i % 2 ? '#f7faff' : '#ffffff', stroke: 1, edge: '#d7e0ea', r: 5, lh: 20, paragraph: true, parent: aqNotesScroll.id, layoutFill: true
    })),
    aqNotesSt

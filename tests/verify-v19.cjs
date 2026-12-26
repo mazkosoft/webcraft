@@ -201,7 +201,7 @@ async function runBrowser(channel, appUrl, captureScreenshots) {
     });
     await page.waitForSelector('#board.wc-kit-system .title-bar', { timeout: 6000 });
     await page.locator('.top [data-a="preview"]').click();
-    await page.waitForSelector('.previewSite.wc-kit-system .window', { timeout: 6000 });
+    await page.waitForSelector('.previewSite.wc-kit-system .title-bar', { timeout: 6000 });
     await page.waitForTimeout(350);
     await snap('06-classic-macos-real-systemcss.png');
 
