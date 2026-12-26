@@ -165,12 +165,12 @@ function scopeCssRules(rawCss, scopeSel) {
 }
 
 const WIN7_TRUE_GLASS_ENHANCEMENT =
- '\n/* Webcraft True Translucent Windows 7 Aero Glass Enhancement */\n' +
- '.window.glass,.window.glass.active{background:rgba(165,216,248,0.20)!important;backdrop-filter:blur(12px) saturate(165%)!important;-webkit-backdrop-filter:blur(12px) saturate(165%)!important;box-shadow:0 12px 32px rgba(4,42,76,0.26),inset 0 0 0 1px rgba(255,255,255,0.78),0 0 0 1px rgba(14,66,112,0.48)!important}\n' +
- '.window.glass::before,.window.glass.active::before{background:linear-gradient(125deg,rgba(255,255,255,0.52) 0%,rgba(255,255,255,0.06) 36%,rgba(255,255,255,0.34) 38%,rgba(120,210,255,0.10) 66%,rgba(255,255,255,0.22) 100%)!important;opacity:0.86!important}\n' +
- '.window.glass>.title-bar{background:transparent!important;text-shadow:0 0 8px rgba(255,255,255,0.95),0 0 3px rgba(255,255,255,0.95)!important}\n' +
- '.window.glass>.window-body,.window.glass .window-body,.object.window-body{background:rgba(246,251,255,0.68)!important;backdrop-filter:blur(6px)}\n' +
- '.window.glass>.status-bar{background:rgba(232,244,252,0.70)!important}\n';
+ '\n/* Webcraft Authentic Windows 7 Aero Glass Preservation (100% real kit-7.css chrome!) */\n' +
+ '.window.glass::after,.window.glass.active::after{backdrop-filter:blur(10px) saturate(145%)!important;-webkit-backdrop-filter:blur(10px) saturate(145%)!important}\n' +
+ '.window.glass .title-bar{background:transparent!important;border:0!important;box-shadow:none!important;padding:0 2px 0 4px!important;align-items:center!important}\n' +
+ '.window.glass .title-bar-controls{align-self:flex-start!important;margin-top:-1px!important}\n' +
+ '.window.glass .window-body{background:rgba(246,251,255,0.92)!important}\n' +
+ '.window.glass .status-bar{border:1px solid rgba(0,0,0,0.55)!important;border-top:0!important;box-shadow:0 0 0 1px rgba(255,255,255,0.75)!important;background:rgba(238,245,251,0.94)!important}\n';
 
 const MAC_OSX_AQUA_CSS =
  '/* Webcraft Mac OS X 10.4 Tiger Aqua CSS Kit (Offline) */\n' +
@@ -209,7 +209,7 @@ const MAC_OSX_AQUA_CSS =
 
 const WC_KIT_EXPORT_GUARD =
  '\n/* Webcraft absolute layer alignment & chrome guard */\n' +
- '.object.window,.object.window-body,.object.standard-dialog,.object.sunken-panel,.object.aqua-window,.object.aqua-metal{margin:0!important;box-sizing:border-box!important}\n' +
+ '.object.window,.object.window-body,.object.status-bar,.object.standard-dialog,.object.sunken-panel,.object.aqua-window,.object.aqua-metal{margin:0!important;box-sizing:border-box!important}\n' +
  '.object.window,.object.standard-dialog{padding:0!important}\n' +
  '.wc-embed-inline{width:100%;height:100%;font-size:11.5px;line-height:1.35;text-align:left;white-space:normal}\n' +
  '.wc-embed-inline *{box-sizing:border-box}\n' +
@@ -224,7 +224,7 @@ globalThis.WC_KIT_EXPORT_GUARD = WC_KIT_EXPORT_GUARD;
 // Pre-scope all 5 vendored/built-in offline CSS kits ONCE into per-kit <style> tags so overrides replace cleanly
 (function mountVendoredCssKits() {
  if (typeof document === 'undefined' || !window.WEBCRAFT_CSS_KITS) return;
- if (window.WEBCRAFT_CSS_KITS['7'] && !window.WEBCRAFT_CSS_KITS['7'].css.includes('Webcraft True Translucent')) {
+ if (window.WEBCRAFT_CSS_KITS['7'] && !window.WEBCRAFT_CSS_KITS['7'].css.includes('Webcraft Authentic Windows 7')) {
   window.WEBCRAFT_CSS_KITS['7'].css += WIN7_TRUE_GLASS_ENHANCEMENT;
  }
  if (!window.WEBCRAFT_CSS_KITS['aqua']) {
@@ -241,7 +241,7 @@ globalThis.WC_KIT_EXPORT_GUARD = WC_KIT_EXPORT_GUARD;
  const base = document.createElement('style');
  base.id = 'wcCssKitsBaseStyle';
  base.textContent =
-  '.object.window,.object.window-body,.object.standard-dialog,.object.sunken-panel,.object.aqua-window,.object.aqua-metal{margin:0!important;box-sizing:border-box!important}' +
+  '.object.window,.object.window-body,.object.status-bar,.object.standard-dialog,.object.sunken-panel,.object.aqua-window,.object.aqua-metal{margin:0!important;box-sizing:border-box!important}' +
   '.wc-kit-7 .object.window.glass{padding:0!important}' +
   '.wc-kit-98 .object.window,.wc-kit-xp .object.window{padding:0!important}' +
   '.wc-kit-system .object.window,.wc-kit-system .object.standard-dialog{margin:0!important;padding:0!important;box-shadow:3px 3px 0 #000!important}' +

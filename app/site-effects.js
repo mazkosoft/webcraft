@@ -88,33 +88,37 @@ const validSiteEffects = e => {
  return true;
 };
 
-// Shift absolute left/top CSS coordinates on a rendered object's outer style="..." attribute
+// Shift absolute left/top CSS coordinates ONLY on the rendered element's outer opening tag
 function shiftOuterPos(html, dx, dy) {
- return html.replace(/style="([^"]*)"/, (m, st) => {
+ return html.replace(/^(<(?:div|a)\b[^>]*?\bstyle=")([^"]*)"/i, (_, pre, st) => {
   const next = st
-   .replace(/(^|;)left:(-?[\d.]+)px/i, (_, pre, n) => pre + 'left:' + round(Number(n) + dx) + 'px')
-   .replace(/(^|;)top:(-?[\d.]+)px/i, (_, pre, n) => pre + 'top:' + round(Number(n) + dy) + 'px');
-  return 'style="' + next + '"';
+   .replace(/(^|;)left:(-?[\d.]+)px/i, (_, p, n) => p + 'left:' + round(Number(n) + dx) + 'px')
+   .replace(/(^|;)top:(-?[\d.]+)px/i, (_, p, n) => p + 'top:' + round(Number(n) + dy) + 'px');
+  return pre + next + '"';
  });
 }
 
-// Compose Inner Scrollboxes & Frame Infinite Marquees cleanly for Visitor Preview & Offline Export!
-// Returns null if no active special containers exist on this page (preserving 100% legacy paths).
-function composeSpecialContainers(p, scene, d, w, drawRaw, unit = 'px') {
+// Recursively compose real nested DOM containers for:
+// 1. Frames with cssClass (7.css / 98.css / XP.css / system.css / aqua.css / imported CSS) in Editor, Preview & Export
+//    so native CSS descendant/child selectors (.window.glass > .title-bar, .window.active .title-bar-controls, etc.) match authentically!
+// 2. Inner Scrollboxes & Frame Infinite Marquees in Visitor Preview & Offline Export!
+function composeSpecialContainers(p, scene, d, w, drawRaw, unit = 'px', live = false) {
  const byId = new Map(scene.map((o, idx) => [o.id, { o, idx }]));
  const specialFrames = [];
  for (const o of scene) {
   if (o.kind !== 'frame') continue;
   const v = resolved(o, d, w);
   if (v.hidden) continue;
-  const isSB = v.scrollBox && v.scrollBox !== 'none';
-  const isMQ = v.marquee && v.marquee !== 'none';
-  if (isSB || isMQ) specialFrames.push({ o, v, isSB, isMQ });
+  const isSB = !live && !!(v.scrollBox && v.scrollBox !== 'none');
+  const isMQ = !live && !!(v.marquee && v.marquee !== 'none');
+  const isCssHost = !!(v.cssClass && v.cssClass.trim());
+  if (isSB || isMQ || isCssHost) specialFrames.push({ o, v, isSB, isMQ, isCssHost });
  }
  if (!specialFrames.length) return null;
 
- // Map each layer to its nearest special ancestor frame
+ // Map each layer to its nearest nested host frame
  const specialIds = new Set(specialFrames.map(s => s.o.id));
+ const specialById = new Map(specialFrames.map(s => [s.o.id, s]));
  const kidsBySpecial = new Map(specialFrames.map(s => [s.o.id, []]));
  const claimed = new Set();
 
@@ -136,7 +140,6 @@ function composeSpecialContainers(p, scene, d, w, drawRaw, unit = 'px') {
  }
 
  const conv = (html) => unit === 'vw' ? responsiveUnits(html, d, 'vw') : html;
- const dim = (px) => unit === 'vw' ? (px * 100 / width(d)).toFixed(6) + 'vw' : round(px) + 'px';
 
  const renderSpecialFrame = (entry, zIndex) => {
   const { o, v, isSB, isMQ } = entry;
@@ -153,7 +156,8 @@ function composeSpecialContainers(p, scene, d, w, drawRaw, unit = 'px') {
    minY = Math.min(minY, ry);
    maxX = Math.max(maxX, rx + kv.w);
    maxY = Math.max(maxY, ry + kv.h);
-   const rawKid = drawRaw(k, byId.get(k.id)?.idx ?? zIndex);
+   const kIdx = byId.get(k.id)?.idx ?? zIndex;
+   const rawKid = specialById.has(k.id) ? renderSpecialFrame(specialById.get(k.id), kIdx) : drawRaw(k, kIdx);
    if (rawKid) renderedKids.push(shiftOuterPos(rawKid, -v.x, -v.y));
   }
 
@@ -179,20 +183,21 @@ function composeSpecialContainers(p, scene, d, w, drawRaw, unit = 'px') {
    const innerH = Math.max(v.h - (v.scrollBox === 'x' ? 2 : 0), (Number.isFinite(maxY) ? maxY + padBottom : v.h));
    innerMarkup = `<div class="wc-sb-inner" style="position:relative;width:${round(innerW)}px;height:${round(innerH)}px;pointer-events:auto">${renderedKids.join('')}</div>`;
    extraCls = ` wc-scrollbox wc-sb-${v.scrollBox} wc-sb-${skin}`;
+  } else if (renderedKids.length) {
+   // Real DOM child nesting for cssClass containers (7.css / 98.css / XP.css / system.css / aqua.css / custom CSS!)
+   innerMarkup = renderedKids.join('');
   }
 
-  // Inject extra class onto opening tag and innerMarkup before closing </div> (or </a>)
-  let out = baseHtml.replace(/class="([^"]*)"/, (_, c) => `class="${c}${extraCls}"`);
-  out = out.replace(/<\/(div|a)>$/, innerMarkup + '</$1>');
-  return conv(out);
+  let out = extraCls ? baseHtml.replace(/class="([^"]*)"/, (_, c) => `class="${c}${extraCls}"`) : baseHtml;
+  if (innerMarkup) out = out.replace(/<\/(div|a)>$/, innerMarkup + '</$1>');
+  return out;
  };
 
- const specialById = new Map(specialFrames.map(s => [s.o.id, s]));
  const chunks = [];
  for (let i = 0; i < scene.length; i++) {
   const o = scene[i];
   if (claimed.has(o.id)) continue;
-  if (specialById.has(o.id)) chunks.push(renderSpecialFrame(specialById.get(o.id), i));
+  if (specialById.has(o.id)) chunks.push(conv(renderSpecialFrame(specialById.get(o.id), i)));
   else chunks.push(conv(drawRaw(o, i)));
  }
  return chunks.join('');

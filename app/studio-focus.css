@@ -329,7 +329,7 @@
 .workShellTasks button[aria-pressed=true]{color:#fafafa;border-bottom-color:#e6e5e4}
 .workShellTasks button:focus-visible,.workShellLayers button:focus-visible{outline:2px solid #ececec;outline-offset:-3px;border-radius:5px}
 #right[data-work-shell=object] .taskInspector>:is(.taskAppearance,.workShellReuse),
-#right[data-work-shell=reuse] .taskInspector>:is(.taskTools,.taskAppearance,.workShellInteraction),
+#right[data-work-shell=reuse] .taskInspector>:is(.taskTools,.taskAppearance,.workShellInteraction,.childLayout,.taskGeometry,:has(.layoutChildRow)),
 #right[data-work-shell=object] .taskInspector .taskGeometry>:is(.taskGeoToggle,.block){display:none}
 #right[data-work-shell=object] .taskInspector .taskGeometry{padding-block:8px 10px}
 #right[data-work-shell=reuse] .taskInspector{padding-block-start:7px}

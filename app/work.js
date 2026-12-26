@@ -537,6 +537,7 @@ function composePage(p,d,draft,actualWidth=width(d)){
    const input=children.get(parent)||[];
    const isNarrow=d===2||actualWidth<=640;
    const pad=Number.isFinite(box.flowPad)?clamp(box.flowPad,0,96):16;
+   const padT=Number.isFinite(box.flowPadTop)?clamp(box.flowPadTop,0,96):pad;
    const gap=Number.isFinite(box.flowGap)?clamp(box.flowGap,0,120):16;
    const innerW=Math.max(40,box.w-pad*2);
    const responsiveFlowMetrics=(o,r)=>{
@@ -601,7 +602,7 @@ function composePage(p,d,draft,actualWidth=width(d)){
    const phoneStack=box.phoneStack!==false;
    const effMode=phoneStack&&isNarrow&&(box.layoutMode==='row'||box.layoutMode==='grid')?'column':box.layoutMode;
    const devExtras=r=>d>0?{...(r.kind==='text'?{size:r.size,lh:r.lh}:{}),...(Number.isFinite(r.r)?{r:r.r}:{})}:{};
-   let finalBottom=box.y+pad;
+   let finalBottom=box.y+padT;
    if(effMode==='column'){
     // On Tablet/Phone, auto-flex the primary body/scroll child inside a fixed-height column window
     // so titlebars & status bars stay flush at top/bottom with ZERO slicing or 150px empty voids!
@@ -611,11 +612,11 @@ function composePage(p,d,draft,actualWidth=width(d)){
      if(candidates.length===1){
       const cIdx=candidates[0].idx;
       const otherH=flowNodes.reduce((s,t,i)=>i===cIdx?s:s+t.r.h,0)+(flowNodes.length-1)*gap;
-      const avail=round(box.h-pad*2-otherH);
+      const avail=round(box.h-padT-pad-otherH);
       if(avail>=54){flexIdx=cIdx;flexAvailH=avail}
      }
     }
-    let curY=box.y+pad;
+    let curY=box.y+padT;
     for(let idx=0;idx<flowNodes.length;idx++){
      const {o,r}=flowNodes[idx];
      const isPillBtn=r.kind==='text'&&!!r.bg&&r.bg!=='transparent'&&!r.layoutFill;

@@ -192,9 +192,11 @@ async function runBrowser(channel, appUrl, captureScreenshots) {
       const glass = await page.evaluate(() => {
         const w = document.querySelector('.previewSite .window.glass.active');
         const cs = w ? getComputedStyle(w) : null;
+        const csa = w ? getComputedStyle(w, '::after') : null;
         const bd = document.querySelector('.previewSite .window-body');
         const bdBg = bd ? getComputedStyle(bd).backgroundColor : '';
-        return { backdrop: cs?.backdropFilter || '', bdBg };
+        const backdrop = (cs?.backdropFilter && cs.backdropFilter !== 'none') ? cs.backdropFilter : (csa?.backdropFilter || '');
+        return { backdrop, bdBg };
       });
       console.log('  [7.css True Glass]', JSON.stringify(glass));
       assert(glass.backdrop.includes('blur') && glass.bdBg.includes('rgba'), '7.css .window.glass must render true translucent blur glass: ' + JSON.stringify(glass));

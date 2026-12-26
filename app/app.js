@@ -136,8 +136,8 @@ if(!live&&recordVisit){
   }
  }
 }
-if(!live&&typeof composeSpecialContainers==='function'){
- const composed=composeSpecialContainers(p,scene,d,w,draw,'px');
+if(typeof composeSpecialContainers==='function'){
+ const composed=composeSpecialContainers(p,scene,d,w,draw,'px',live);
  if(composed!==null)return composed;
 }
 return live?scene.map(o=>draw(o)).join(''):paintNativePhoneColumns(p,scene,d,draw)}
@@ -612,12 +612,12 @@ function inspector(rail=false){
   const quickFx=!o.locked&&['frame','rect','circle'].includes(v.kind)?div('studioQuickFx',[['linear','+ 渐变','添加线性渐变'],['radial','+ 径向','添加径向渐变'],['shadow','+ 投影','添加外投影'],['backdrop','+ 毛玻璃','添加背景模糊（透光毛玻璃）']].map(([k,t,tip])=>B('quickFx:'+k,'',t,'studioQuickBtn',tip)).join('')):'';
   const childLay=typeof childLayoutPanel==='function'?childLayoutPanel(o,v):'';
   const objPane=div('workShellObjectPane',
-   geoPanel+
    (v.kind==='embed'?embedInspectorUI(o,v):'')+
+   geoPanel+
    (v.kind==='frame'?frameArrangement(v):childLay)+
-   quickFx+
-   (v.kind==='embed'?appearance(v):inkControls(v))+
    (typeof layerCssClassUI==='function'?layerCssClassUI(o,v):'')+
+   quickFx+
+   (v.kind==='embed'?'':inkControls(v))+
    treeLinkReturnMarkup(one()));
   return title+div('workShellScope',esc(appearanceEditScope(o)))+
    div('insBody modularInspector',ordinaryHead+plateRoutePanel(o)+objPane+shellReuse);

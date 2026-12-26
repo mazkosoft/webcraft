@@ -1861,28 +1861,26 @@
    mkText('w7-hnote', '金色公告条', '📢 公告栏：v2.3 已将全部复古窗口拆解为原生可编辑图层，同时支持在顶部「CSS 主题」直接修改 7.css 源码！', 0, 0, 12, 856, 34, { weight: 600, color: '#78350f', bg: '#fef3c7', stroke: 1, edge: '#e5c36c', r: 4, lh: 20, paragraph: true, parent: w7Hero.id, layoutFill: true })
   );
 
-  // 3. Native Left Main Center: Scrollable Articles & Works Portal (7.css glass frame with uniform 6px bezel!)
+  // 3. Native Left Main Center: Scrollable Articles & Works Portal (100% authentic 7.css Aero Glass!)
   const w7ArtWin = mkFrame('w7-art', '最新文章与作品窗 (7.css)', 72, 256, 886, 396, {
    color: 'transparent', cssClass: 'window glass active',
-   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 6, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 6, flowPadTop: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { x: 20, y: 274, w: 728, h: 400 }, 2: { x: 12, y: 318, w: 366, h: 406 } }
   });
   const w7ArtTb = mkEmbed('w7-atb', '文章窗标题栏', 0, 0, 874, 28,
    '<div class="title-bar" style="width:100%"><div class="title-bar-text">主页 · 最新文章与作品归档 (滚轮滑动查看全部 10 篇 ↕)</div><div class="title-bar-controls"><button aria-label="Minimize"></button><button aria-label="Maximize"></button><button aria-label="Close"></button></div></div>',
    { parent: w7ArtWin.id, layoutFill: true }
   );
-  const w7ArtBody = mkFrame('w7-abd', '文章窗主体', 0, 0, 874, 330, {
+  const w7ArtBody = mkFrame('w7-abd', '文章窗主体', 0, 0, 874, 336, {
    color: 'transparent', cssClass: 'window-body has-space',
-   paints: [fillCoat('#f6fbff', 72), blurCoat(6, 130)],
    layoutMode: 'column', flow: true, flowGap: 8, flowPad: 10, flowAlign: 'start', phoneStack: false, frameFitH: false,
    parent: w7ArtWin.id, layoutFill: true
   });
   const w7ArtTabs = mkFrame('w7-atabs', '分类筛选条', 0, 0, 854, 26, {
    color: 'transparent', layoutMode: 'row', flow: true, flowGap: 6, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: true, parent: w7ArtBody.id, layoutFill: true
   });
-  const w7ArtList = mkFrame('w7-alist', '文章滚轮列表区 (↕)', 0, 0, 854, 274, {
+  const w7ArtList = mkFrame('w7-alist', '文章滚轮列表区 (↕)', 0, 0, 854, 280, {
    color: '#ffffff', r: 4, stroke: 1, edge: '#98bcda', cssClass: 'has-scrollbar',
-   paints: [fillCoat('#ffffff', 84)],
    scrollBox: 'y', scrollSkin: 'slim',
    layoutMode: 'column', flow: true, flowGap: 4, flowPad: 8, flowAlign: 'start', phoneStack: false, frameFitH: false,
    parent: w7ArtBody.id, layoutFill: true
@@ -1917,19 +1915,18 @@
    w7ArtSt
   );
 
-  // 4. Left Main Bottom: Media & Portfolio Gallery Aero Glass Window (uniform 6px glass bezel + titlebar!)
+  // 4. Left Main Bottom: Media & Portfolio Gallery Aero Glass Window (100% authentic 7.css!)
   const w7MediaShell = mkFrame('w7-media', '多媒体与视觉展台 (7.css)', 72, 668, 886, 312, {
    color: 'transparent', cssClass: 'window glass active',
-   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 6, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 6, flowPadTop: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { x: 20, y: 690, w: 728, h: 310 }, 2: { x: 12, y: 740, w: 366, h: 320 } }
   });
   const w7MediaTb = mkEmbed('w7-mtb', '展台标题栏', 0, 0, 874, 28,
    '<div class="title-bar" style="width:100%"><div class="title-bar-text">多媒体与视觉展台 · Media Gallery (点击图片灯箱放大)</div><div class="title-bar-controls"><button aria-label="Minimize"></button><button aria-label="Close"></button></div></div>',
    { parent: w7MediaShell.id, layoutFill: true }
   );
-  const w7MediaBody = mkFrame('w7-mbd', '展台主体', 0, 0, 874, 272, {
+  const w7MediaBody = mkFrame('w7-mbd', '展台主体', 0, 0, 874, 278, {
    color: 'transparent', cssClass: 'window-body',
-   paints: [fillCoat('#f6fbff', 68), blurCoat(6, 130)],
    layoutMode: 'column', flow: true, flowGap: 10, flowPad: 10, flowAlign: 'start', phoneStack: true, frameFitH: false,
    parent: w7MediaShell.id, layoutFill: true
   });
@@ -1956,19 +1953,18 @@
   });
   p1.push(w7MediaShell, w7MediaTb, w7MediaBody, w7MediaRow, w7MediaPhoto, w7MediaPhoto2, w7MediaBar, w7PlayBtn, w7NowText);
 
-  // 5. Native Right Rail Widget 1: Quick Tools Grid (uniform 6px glass bezel!)
+  // 5. Native Right Rail Widget 1: Quick Tools Grid (100% authentic 7.css!)
   const w7ToolsWin = mkFrame('w7-tools', '功能导航小组件 (7.css)', 976, 88, 392, 182, {
    color: 'transparent', cssClass: 'window glass active',
-   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 6, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 6, flowPadTop: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { x: 20, y: 1020, w: 354, h: 196 }, 2: { x: 12, y: 1080, w: 366, h: 208 } }
   });
   const w7ToolsTb = mkEmbed('w7-ttb', '导航标题栏', 0, 0, 380, 28,
    '<div class="title-bar" style="width:100%"><div class="title-bar-text">功能导航 · Quick Tools</div><div class="title-bar-controls"><button aria-label="Minimize"></button><button aria-label="Close"></button></div></div>',
    { parent: w7ToolsWin.id, layoutFill: true }
   );
-  const w7ToolsGrid = mkFrame('w7-tgrid', '快捷功能网格', 0, 0, 380, 142, {
+  const w7ToolsGrid = mkFrame('w7-tgrid', '快捷功能网格', 0, 0, 380, 148, {
    color: 'transparent', cssClass: 'window-body has-space',
-   paints: [fillCoat('#f6fbff', 72), blurCoat(6, 130)],
    layoutMode: 'grid', gridCols: 2, flow: true, flowGap: 6, flowPad: 8, flowAlign: 'start', phoneStack: false, frameFitH: false,
    parent: w7ToolsWin.id, layoutFill: true
   });
@@ -1981,18 +1977,18 @@
    }))
   );
 
-  // 6. Native Right Rail Widget 2: Author Profile Mini Aero Card (uniform 6px glass bezel!)
+  // 6. Native Right Rail Widget 2: Author Profile Mini Aero Card (100% authentic 7.css!)
   const w7ProfShell = mkFrame('w7-prof', '站长名片小组件 (7.css)', 976, 286, 392, 186, {
    color: 'transparent', cssClass: 'window glass active',
-   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 6, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 6, flowPadTop: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { x: 394, y: 1020, w: 354, h: 196 }, 2: { x: 12, y: 1290, w: 366, h: 190 } }
   });
   const w7ProfTb = mkEmbed('w7-ptb', '名片标题栏', 0, 0, 380, 28,
    '<div class="title-bar" style="width:100%"><div class="title-bar-text">站长名片 · Profile</div><div class="title-bar-controls"><button aria-label="Close"></button></div></div>',
    { parent: w7ProfShell.id, layoutFill: true }
   );
-  const w7ProfBody = mkFrame('w7-pbd', '名片主体', 0, 0, 380, 146, {
-   color: 'transparent', cssClass: 'window-body', paints: [fillCoat('#f4faff', 72), blurCoat(8, 130)], layoutMode: 'row', flow: true, flowGap: 12, flowPad: 10, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: w7ProfShell.id, layoutFill: true
+  const w7ProfBody = mkFrame('w7-pbd', '名片主体', 0, 0, 380, 152, {
+   color: 'transparent', cssClass: 'window-body', layoutMode: 'row', flow: true, flowGap: 12, flowPad: 10, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: w7ProfShell.id, layoutFill: true
   });
   const w7ProfCol = mkFrame('w7-pcol', '名片资料列', 0, 0, 250, 120, {
    color: 'transparent', layoutMode: 'column', flow: true, flowGap: 5, flowPad: 2, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: w7ProfBody.id, layoutFill: true
@@ -2007,17 +2003,17 @@
    mkText('w7-pl', '进入详录', '查看作品集与联系  ↗', 0, 0, 11.5, 160, 20, { weight: 700, color: '#0284c7', lh: 20, parent: w7ProfCol.id, link: 1 })
   );
 
-  // 7. Right Rail Widget 3: Project Progress (uniform 6px glass bezel!)
+  // 7. Right Rail Widget 3: Project Progress (100% authentic 7.css!)
   const w7ProgWin = mkFrame('w7-prog', '项目进度小组件 (7.css)', 976, 488, 392, 234, {
    color: 'transparent', cssClass: 'window glass active',
-   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 6, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 6, flowPadTop: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { x: 20, y: 1476, w: 728, h: 240 }, 2: { x: 12, y: 1496, w: 366, h: 228 } }
   });
   const w7ProgTb = mkEmbed('w7-prtb', '进度标题栏', 0, 0, 380, 28,
    '<div class="title-bar" style="width:100%"><div class="title-bar-text">项目进度 · Project Progress</div><div class="title-bar-controls"><button aria-label="Minimize"></button><button aria-label="Close"></button></div></div>',
    { parent: w7ProgWin.id, layoutFill: true }
   );
-  const w7ProgBars = mkEmbed('w7-prbd', 'Aero 动态绿色进度条', 0, 0, 380, 194,
+  const w7ProgBars = mkEmbed('w7-prbd', 'Aero 动态绿色进度条', 0, 0, 380, 200,
    '<div class="window-body has-space" style="width:100%;height:100%;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;font-size:12px;color:#1e293b">' +
     '<div><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span>Webcraft V2.3 核心引擎</span><b>96%</b></div><div role="progressbar" class="animate" aria-valuenow="96"><div style="width:96%"></div></div></div>' +
     '<div><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span>Frutiger Aero 玻璃组件库</span><b>88%</b></div><div role="progressbar" class="animate" aria-valuenow="88"><div style="width:88%"></div></div></div>' +
@@ -2028,17 +2024,17 @@
   );
   p1.push(w7ProgWin, w7ProgTb, w7ProgBars);
 
-  // 8. Right Rail Widget 4: Interactive Controls & 88x31 Stamps (uniform 6px glass bezel!)
+  // 8. Right Rail Widget 4: Interactive Controls & 88x31 Stamps (100% authentic 7.css!)
   const w7CtrlShell = mkFrame('w7-ctrl', '互动偏好与友链小组件 (7.css)', 976, 738, 392, 242, {
    color: 'transparent', cssClass: 'window glass active',
-   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 6, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 6, flowPadTop: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { x: 20, y: 1236, w: 728, h: 224 }, 2: { x: 12, y: 1740, w: 366, h: 244 } }
   });
   const w7CtrlTb = mkEmbed('w7-ctb', '互动偏好标题栏', 0, 0, 380, 28,
    '<div class="title-bar" style="width:100%"><div class="title-bar-text">互动偏好与友链 · Widgets</div><div class="title-bar-controls"><button aria-label="Close"></button></div></div>',
    { parent: w7CtrlShell.id, layoutFill: true }
   );
-  const w7CtrlBody = mkEmbed('w7-cbd', 'Aero 互动表单', 0, 0, 380, 146,
+  const w7CtrlBody = mkEmbed('w7-cbd', 'Aero 互动表单', 0, 0, 380, 152,
    '<div class="window-body has-space" style="width:100%;height:100%;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;font-size:12px">' +
     '<div class="field-row"><input id="w7-c1" type="checkbox" checked><label for="w7-c1">启用 Aero Glass 毛玻璃高光反射</label></div>' +
     '<div class="field-row"><input id="w7-c2" type="checkbox" checked><label for="w7-c2">启用透明水泡光标拖尾 (Bubble FX)</label></div>' +
@@ -2048,7 +2044,7 @@
    { parent: w7CtrlShell.id, layoutFill: true }
   );
   const w7Stamps = mkFrame('w7-stamps', '88x31 友链徽章排', 0, 0, 380, 56, {
-   color: 'transparent', paints: [fillCoat('#e8f4fc', 74)], layoutMode: 'row', flow: true, flowGap: 12, flowPad: 10, flowAlign: 'center', phoneStack: false, frameFitH: false, parent: w7CtrlShell.id, layoutFill: true
+   color: 'transparent', cssClass: 'status-bar', layoutMode: 'row', flow: true, flowGap: 12, flowPad: 10, flowAlign: 'center', phoneStack: false, frameFitH: false, parent: w7CtrlShell.id, layoutFill: true
   });
   p1.push(
    w7CtrlShell, w7CtrlTb, w7CtrlBody, w7Stamps,
