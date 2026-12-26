@@ -1009,12 +1009,12 @@
   const heroSub = mkText('cg-sub', '首屏角注坐标', 'GRAPHIC DIRECTION · SPATIAL OBJECTS · PRINT MONOGRAPHS\nSHANGHAI / ZURICH  —  EDITION 2026', 68, 788, 12, 560, 42, {
    font: 'Courier New', weight: 600, spacing: 1.1, color: '#e7e5e0', lh: 20,
    anim: { reveal: 'fadeUp', trigger: 'load', ms: 620, delay: 140 },
-   variants: { 1: { x: 32, y: 574, w: 500 }, 2: { x: 18, y: 468, w: 354, size: 11, lh: 18 } }
+   variants: { 1: { x: 32, y: 574, w: 500 }, 2: { x: 18, y: 458, w: 354, h: 48, size: 9.5, lh: 16, spacing: 0.4, paragraph: true } }
   });
   const heroScrollCue = mkText('cg-cue', '下滑提示角标', '[ SCROLL TO EXPLORE ↓ ]', 1148, 804, 12, 228, 22, {
    font: 'Courier New', weight: 700, spacing: 1.0, color: '#ffffff', align: 'right', lh: 22,
    anim: { loop: 'float', loopSec: 4 },
-   variants: { 1: { x: 520, y: 586, w: 216 }, 2: { x: 18, y: 512, w: 210, align: 'left' } }
+   variants: { 1: { x: 520, y: 586, w: 216 }, 2: { x: 18, y: 508, w: 210, h: 20, size: 10, lh: 20, align: 'left' } }
   });
   p1.push(heroTitle, heroSub, heroScrollCue);
 
@@ -1052,7 +1052,7 @@
    parent: spread.id
   });
   p1.push(spread, plateCol, plateImg, plateCap, essayCol,
-   mkText('cg-num', '朱红大编号', '01', 0, 0, 68, 120, 68, { font: 'Arial Black', weight: 900, color: '#e03a26', lh: 68, spacing: -2, parent: essayCol.id, anim: { reveal: 'fadeUp', trigger: 'scroll', ms: 580 } }),
+   mkText('cg-num', '朱红大编号', '01', 0, 0, 68, 120, 84, { font: 'Arial Black', weight: 900, color: '#e03a26', lh: 76, spacing: -2, parent: essayCol.id, anim: { reveal: 'fadeUp', trigger: 'scroll', ms: 580 } }),
    mkText('cg-eh2', '宣言主标题', '以杂志跨页的节奏，\n排布每一件实体作品。', 0, 0, 30, 440, 86, { font: 'Georgia', weight: 700, color: '#111111', lh: 42, parent: essayCol.id, layoutFill: true, variants: { 2: { size: 24, lh: 34 } } }),
    mkText('cg-ebody', '宣言正文', '抛弃圆角卡片堆砌与套壳模板感。ATELIER VERA 使用全幅摄影、高对比瑞士平面网格与克制的滚动动效，让访客第一眼只看见你的作品与视觉秩序。', 0, 0, 15, 440, 108, { color: '#45433e', lh: 27, parent: essayCol.id, layoutFill: true }),
    mkRect('cg-erule', '朱红短尺', 0, 0, 48, 3, { color: '#e03a26', parent: essayCol.id }),
@@ -1585,10 +1585,10 @@
   );
 
   // 2. Sculpted MOOD Hardware Shell
-  const moodWin = mkFrame('nv-mood', 'MOOD 珍珠白硬件壳', 108, 424, 232, 214, {
+  const moodWin = mkFrame('nv-mood', 'MOOD 珍珠白硬件壳', 108, 424, 232, 222, {
    color: 'transparent', r: 20, stroke: 1, edge: '#c8d3de', paints: chassisPaints,
    layoutMode: 'column', flow: true, flowGap: 8, flowPad: 12, flowAlign: 'start', phoneStack: false, frameFitH: false,
-   variants: { 1: { x: 20, y: 406, w: 228, h: 214 }, 2: { x: 12, y: 340, w: 366, h: 204 } }
+   variants: { 1: { x: 20, y: 406, w: 228, h: 222 }, 2: { x: 12, y: 340, w: 366, h: 216 } }
   });
   const moodWell = mkFrame('nv-mwell', 'MOOD 凹陷状态屏', 0, 0, 208, 102, {
    color: 'transparent', r: 14, stroke: 1, edge: '#cfd8e2', paints: wellPaints,
@@ -1608,10 +1608,10 @@
   );
 
   // 3. Sculpted BUTTON 88x31 Hardware Shell
-  const btnWin = mkFrame('nv-btnw', 'BUTTON 88x31 珍珠壳', 108, 654, 232, 224, {
+  const btnWin = mkFrame('nv-btnw', 'BUTTON 88x31 珍珠壳', 108, 662, 232, 218, {
    color: 'transparent', r: 20, stroke: 1, edge: '#c8d3de', paints: chassisPaints,
    layoutMode: 'column', flow: true, flowGap: 8, flowPad: 12, flowAlign: 'center', phoneStack: false, frameFitH: false,
-   variants: { 1: { x: 20, y: 636, w: 228, h: 224 }, 2: { x: 12, y: 2032, w: 366, h: 220 } }
+   variants: { 1: { x: 20, y: 644, w: 228, h: 218 }, 2: { x: 12, y: 2032, w: 366, h: 220 } }
   });
   const btnStampWell = mkFrame('nv-bsw', '徽章凹陷窗', 0, 0, 208, 52, {
    color: 'transparent', r: 14, stroke: 1, edge: '#cfd8e2', paints: wellPaints,
@@ -2683,17 +2683,18 @@
   const macBgHtml = '<div style="width:100%;height:100%;pointer-events:none;background-color:#d8d8d8;background-image:radial-gradient(#000 0.85px,transparent 0),radial-gradient(#000 0.85px,#d8d8d8 0);background-size:4px 4px;background-position:0 0,2px 2px;opacity:0.34"></div>';
 
   // Native 1-Bit Top Menu Bar (aligned cleanly with x=46..1394 content grid!)
-  const macBar = mkFrame('mac-bar', '1-bit 个人站顶部导航栏', 0, 0, 1440, 36, {
+  const macBar = mkFrame('mac-bar', '1-bit 个人站顶部导航栏', 0, 0, 1440, 38, {
    color: '#ffffff', stroke: 2, edge: '#000000',
    layoutMode: 'row', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'center', phoneStack: false, frameFitH: false,
    variants: { 1: { w: 768 }, 2: { w: 390 } }
   });
-  const macBarIn = mkFrame('mac-barin', '导航栏内容行', 0, 0, 1348, 32, {
-   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 18, flowPad: 6, flowAlign: 'between', phoneStack: false, frameFitH: false,
-   parent: macBar.id, variants: { 1: { w: 728 }, 2: { w: 366 } }
+  const macBarIn = mkFrame('mac-barin', '导航栏内容行', 0, 0, 1348, 30, {
+   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 14, flowPad: 4, flowAlign: 'between', phoneStack: false, frameFitH: false,
+   parent: macBar.id, variants: { 1: { w: 728, flowGap: 10 }, 2: { w: 370, flowGap: 8 } }
   });
   const macBarL = mkFrame('mac-barl', '左侧菜单项', 0, 0, 720, 20, {
-   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 20, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: true, parent: macBarIn.id
+   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 20, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: true, parent: macBarIn.id,
+   variants: { 1: { w: 472, flowGap: 14 }, 2: { w: 356, flowGap: 12 } }
   });
 
   // Module 1 (Upper-Left): Native Portfolio Index Window (clean single 2px border, zero double border!)
@@ -2701,7 +2702,7 @@
    color: '#ffffff', r: 0, stroke: 2, edge: '#000000',
    paints: [shd(4, 0, 100, '#000000')],
    layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
-   variants: { 1: { x: 20, y: 50, w: 728, h: 350 }, 2: { x: 10, y: 50, w: 370, h: 350 } }
+   variants: { 1: { x: 20, y: 54, w: 728, h: 444 }, 2: { x: 10, y: 54, w: 370, h: 444 } }
   });
   const macHdTb = mkEmbed('mac-htb', '作品目录条纹标题栏', 0, 0, 386, 34,
    '<div class="title-bar" style="width:100%;margin:0;border-bottom:2px solid #000"><button aria-label="Close" class="close"></button><h1 class="title">Portfolio · 作品目录</h1><button aria-label="Resize" class="resize"></button></div>',
@@ -2725,7 +2726,7 @@
    color: '#ffffff', r: 0, stroke: 2, edge: '#000000',
    paints: [shd(4, 0, 100, '#000000')],
    layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
-   variants: { 1: { x: 20, y: 420, w: 728, h: 460 }, 2: { x: 10, y: 420, w: 370, h: 410 } }
+   variants: { 1: { x: 20, y: 518, w: 728, h: 460 }, 2: { x: 10, y: 518, w: 370, h: 400 } }
   });
   const scrapTb = mkEmbed('mac-stb', '剪贴簿条纹标题栏', 0, 0, 460, 34,
    '<div class="title-bar" style="width:100%;margin:0;border-bottom:2px solid #000"><button aria-label="Close" class="close"></button><h1 class="title">Scrapbook — 1-Bit Studio</h1><button aria-label="Resize" class="resize"></button></div>',
@@ -2750,7 +2751,7 @@
    color: '#ffffff', r: 0, stroke: 2, edge: '#000000',
    paints: [shd(4, 0, 100, '#000000')],
    layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
-   variants: { 1: { x: 20, y: 900, w: 728, h: 380 }, 2: { x: 10, y: 850, w: 370, h: 420 } }
+   variants: { 1: { x: 20, y: 998, w: 728, h: 370 }, 2: { x: 10, y: 938, w: 370, h: 400 } }
   });
   const macReadTb = mkEmbed('mac-rtb', '随笔条纹标题栏', 0, 0, 450, 34,
    '<div class="title-bar" style="width:100%;margin:0;border-bottom:2px solid #000"><button aria-label="Close" class="close"></button><h1 class="title">ReadMe.txt — 站长随笔</h1><button aria-label="Resize" class="resize"></button></div>',
@@ -2766,7 +2767,7 @@
    color: '#ffffff', r: 0, stroke: 2, edge: '#000000',
    paints: [shd(4, 0, 100, '#000000')],
    layoutMode: 'column', flow: true, flowGap: 12, flowPad: 18, flowAlign: 'start', phoneStack: false, frameFitH: false,
-   variants: { 1: { x: 20, y: 1300, w: 728, h: 240 }, 2: { x: 10, y: 1290, w: 370, h: 300 } }
+   variants: { 1: { x: 20, y: 1388, w: 728, h: 356 }, 2: { x: 10, y: 1358, w: 370, h: 372 } }
   });
   const macAboutBtns = mkFrame('mac-abbt', '自述按钮排', 0, 0, 354, 34, {
    color: 'transparent', layoutMode: 'row', flow: true, flowGap: 10, flowPad: 0, flowAlign: 'end', phoneStack: false, frameFitH: true, parent: macAboutWin.id, layoutFill: true
@@ -2777,7 +2778,7 @@
    color: '#ffffff', r: 0, stroke: 2, edge: '#000000',
    paints: [shd(4, 0, 100, '#000000')],
    layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
-   variants: { 1: { x: 20, y: 1560, w: 728, h: 240 }, 2: { x: 10, y: 1610, w: 370, h: 260 } }
+   variants: { 1: { x: 20, y: 1764, w: 728, h: 336 }, 2: { x: 10, y: 1750, w: 370, h: 344 } }
   });
   const macLinksTb = mkEmbed('mac-ltb', '友链条纹标题栏', 0, 0, 460, 34,
    '<div class="title-bar" style="width:100%;margin:0;border-bottom:2px solid #000"><button aria-label="Close" class="close"></button><h1 class="title">Links &amp; 88×31 Index</h1></div>',
@@ -2822,14 +2823,14 @@
   });
 
   const p1 = [
-   mkEmbed('mac-bg', '经典 1-bit 黑白点阵底纹', 0, 0, 1440, 912, macBgHtml, { locked: true, variants: { 1: { w: 768, h: 1840 }, 2: { w: 390, h: 2040 } } }),
+   mkEmbed('mac-bg', '经典 1-bit 黑白点阵底纹', 0, 0, 1440, 912, macBgHtml, { locked: true, variants: { 1: { w: 768, h: 2130 }, 2: { w: 390, h: 2130 } } }),
    macBar, macBarIn, macBarL,
-   mkText('mac-brand', '站名', '❖  KIKO MONO ARCHIVE', 0, 0, 13, 196, 20, { font: 'Courier New', weight: 700, color: '#000000', lh: 20, parent: macBarL.id, link: 0 }),
-   mkText('mac-m1', '菜单·目录', 'Directory', 0, 0, 12.5, 76, 20, { font: 'Courier New', weight: 700, color: '#000000', lh: 20, parent: macBarL.id, link: 1 }),
-   mkText('mac-m2', '菜单·剪贴簿', 'Scrapbook', 0, 0, 12.5, 78, 20, { font: 'Courier New', weight: 700, color: '#000000', lh: 20, parent: macBarL.id, link: 1 }),
+   mkText('mac-brand', '站名', '❖  KIKO MONO ARCHIVE', 0, 0, 13, 196, 20, { font: 'Courier New', weight: 700, color: '#000000', lh: 20, parent: macBarL.id, link: 0, variants: { 2: { size: 11.5, w: 170 } } }),
+   mkText('mac-m1', '菜单·目录', 'Directory', 0, 0, 12.5, 76, 20, { font: 'Courier New', weight: 700, color: '#000000', lh: 20, parent: macBarL.id, link: 1, variants: { 2: { size: 11.5, w: 68 } } }),
+   mkText('mac-m2', '菜单·剪贴簿', 'Scrapbook', 0, 0, 12.5, 78, 20, { font: 'Courier New', weight: 700, color: '#000000', lh: 20, parent: macBarL.id, link: 1, variants: { 2: { size: 11.5, w: 70 } } }),
    mkText('mac-m3', '菜单·随笔', 'Essays', 0, 0, 12.5, 58, 20, { font: 'Courier New', weight: 700, color: '#000000', lh: 20, parent: macBarL.id, link: 1, variants: { 2: { hidden: true } } }),
    mkText('mac-m4', '菜单·留言', 'Guestbook', 0, 0, 12.5, 78, 20, { font: 'Courier New', weight: 700, color: '#000000', lh: 20, parent: macBarL.id, link: 1, variants: { 2: { hidden: true } } }),
-   mkText('mac-mright', '右侧标识', '1-Bit Edition  ·  system.css · MIT', 0, 0, 12, 260, 20, { font: 'Courier New', weight: 700, color: '#000000', align: 'right', lh: 20, parent: macBarIn.id, variants: { 2: { hidden: true } } }),
+   mkText('mac-mright', '右侧标识', '1-Bit Edition  ·  system.css · MIT', 0, 0, 12, 260, 20, { font: 'Courier New', weight: 700, color: '#000000', align: 'right', lh: 20, parent: macBarIn.id, variants: { 1: { w: 224, size: 10.5 }, 2: { hidden: true } } }),
    macHdWin, macHdTb, macHdBody,
    mkText('mac-hmeta', '目录摘要', '7 works   ·   1-Bit Archive   ·   1984—2026', 0, 0, 11.5, 358, 22, { font: 'Courier New', weight: 700, color: '#000000', bg: '#f4f4f4', stroke: 1, edge: '#000000', align: 'center', lh: 22, parent: macHdBody.id, layoutFill: true }),
    ...macWorkRows,
@@ -2847,7 +2848,7 @@
    macAboutWin,
    mkText('mac-abh', '自述标题', 'Author & Colophon · 站长自述', 0, 0, 16, 354, 24, { font: 'Courier New', weight: 700, color: '#000000', lh: 24, parent: macAboutWin.id, layoutFill: true }),
    mkText('mac-abp', '自述正文', 'Independent visual designer & pixel archivist. Crafting quiet 1-bit websites with MIT system.css pinstripes and crisp Chicago typography.', 0, 0, 12.5, 354, 72, { color: '#000000', lh: 22, parent: macAboutWin.id, layoutFill: true }),
-   mkText('mac-abc', '特性清单', '☑ Pure 1-Bit Monochrome Palette\n☑ 100% Native Editable Layers\n☑ Live Editable system.css + Offline ZIP', 0, 0, 12, 354, 86, { font: 'Courier New', color: '#000000', bg: '#f4f4f4', stroke: 1, edge: '#000000', lh: 26, parent: macAboutWin.id, layoutFill: true }),
+   mkText('mac-abc', '特性清单', '☑ Pure 1-Bit Monochrome Palette\n☑ 100% Native Editable Layers\n☑ Live Editable system.css + Offline ZIP', 0, 0, 12, 354, 86, { font: 'Courier New', color: '#000000', bg: '#f4f4f4', stroke: 1, edge: '#000000', lh: 24, paragraph: true, parent: macAboutWin.id, layoutFill: true }),
    mkText('mac-abspec', '系统规格注记', 'SYSTEM: 7.5.5  ·  DISPLAY: 1-BIT MONO\nEDITION: 1984—2026  ·  ZERO EXTERNAL CDN', 0, 0, 11, 354, 48, { font: 'Courier New', color: '#333333', bg: '#ffffff', stroke: 1, edge: '#000000', lh: 19, paragraph: true, parent: macAboutWin.id, layoutFill: true }),
    macAboutBtns,
    mkText('mac-abb1', '留言按钮', 'Guestbook', 0, 0, 12, 108, 30, { font: 'Courier New', weight: 700, color: '#000000', bg: '#ffffff', stroke: 1, edge: '#000000', r: 4, align: 'center', lh: 28, parent: macAboutBtns.id }),
@@ -2911,7 +2912,7 @@
    height: 912,
    styles: {},
    pages: [
-    { id: 'mac-page-1', name: '黑白档案首页', title: 'Kiko Mono Archive · system.css', bg: '#d8d8d8', height: 912, sizes: { 0: 912, 1: 1840, 2: 2040 }, layers: p1 },
+    { id: 'mac-page-1', name: '黑白档案首页', title: 'Kiko Mono Archive · system.css', bg: '#d8d8d8', height: 912, sizes: { 0: 912, 1: 2130, 2: 2130 }, layers: p1 },
     { id: 'mac-page-2', name: 'HyperCard Stack', title: 'HyperCard · Kiko Mono Archive', bg: '#d8d8d8', height: 860, sizes: { 0: 860, 1: 760, 2: 680 }, layers: p2 }
    ]
   };

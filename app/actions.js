@@ -1776,7 +1776,10 @@ document.addEventListener('pointerdown',e=>{
  },(m,c)=>{if(c)return render();let o=m&&temp?{...temp,w:Math.max(1,temp.w),h:Math.max(1,temp.h)}:defaultCanvasShape(kind,x,y);if(guide===1&&kind==='frame')guide=2;newItem(o)});
  return
  }
- const obj=t.closest('[data-obj]'),k=h?sel[0]:obj?.dataset.obj;
+ const obj=t.closest('[data-obj]'),rawK=h?sel[0]:obj?.dataset.obj;
+ const rawObj=!h&&rawK?items().find(q=>q.id===rawK):null;
+ const titlebarHost=rawObj&&rawObj.kind==='embed'&&rawObj.parent&&/\b(?:title-bar|aqua-titlebar)\b/.test(rawObj.html||'')?items().find(q=>q.id===rawObj.parent&&q.kind==='frame'&&!q.locked):null;
+ const k=titlebarHost&&!sel.includes(rawK)?titlebarHost.id:rawK;
  if(!k){if(e.button===0&&tool==='select'&&t.closest('#board'))return beginMarquee(e,board,finishNotice);selected(null,false,finishNotice);return}
  if(!h&&!sel.includes(k)&&tool==='select'&&e.isTrusted&&e.isPrimary&&e.button===0&&obj?.closest('#board')===board&&
   sceneItems().some(o=>o.id===k&&!resolved(o).hidden))commitAppearanceNumber(document.activeElement,true);
@@ -1788,6 +1791,9 @@ document.addEventListener('pointerdown',e=>{
  const now=performance.now();
  const finishMixedTap=!h&&mixedCanvasMouseRelease(e,obj,board);
  const sameBoard=!finishMixedTap&&lastHit.doc===doc&&lastHit.page===pg().id&&lastHit.dev===dev;
+ if(sameBoard&&!h&&titlebarHost&&lastHit.titlebarId===rawK&&now-lastHit.time<460){
+  lastHit={};selected(rawK);openEmbedCodeDialog(rawObj);return
+ }
  if(plainMemberGroup&&(!iso||iso.id!==plainMemberGroup.id)){
   if(iso)isolatedGroup=null;
   if(sameBoard&&lastHit.groupId===plainMemberGroup.id&&now-lastHit.time<460){
@@ -1797,7 +1803,7 @@ document.addEventListener('pointerdown',e=>{
  }else if(master){master=special='';selected(k)}else if(!sel.includes(k))selected(k);
  let o=one(),ordinaryGroup=currentVirtualGroup();if(!o||o.locked||ordinaryGroup&&!virtualGroupCanMove(ordinaryGroup))return;
  if(sameBoard&&!ordinaryGroup&&!h&&lastHit.id===k&&now-lastHit.time<460&&editablePathShape(o)&&!o.part){lastHit={};startPathEdit(o);return}if(sameBoard&&!ordinaryGroup&&!h&&lastHit.id===k&&now-lastHit.time<460&&o.kind==='embed'){lastHit={};openEmbedCodeDialog(o);return}if(sameBoard&&!ordinaryGroup&&!h&&lastHit.id===k&&now-lastHit.time<460&&o.kind!=='text'&&focusOrigin(o)){lastHit={};return}if(sameBoard&&!ordinaryGroup&&!h&&lastHit.id===k&&now-lastHit.time<460&&o.kind==='text'){lastHit={};startEdit(o);return}
- lastHit=finishMixedTap?{}:ordinaryGroup?{id:k,groupId:ordinaryGroup.id,time:now,doc,page:pg().id,dev}:{id:k,time:now,doc,page:pg().id,dev};
+ lastHit=finishMixedTap?{}:ordinaryGroup?{id:k,groupId:ordinaryGroup.id,time:now,doc,page:pg().id,dev}:{id:k,titlebarId:titlebarHost?rawK:'',time:now,doc,page:pg().id,dev};
  if(!h&&treePositionOwned(o)){gesture(e,()=>{lastHit={}},m=>{if(m)notice('位置由上级排版决定。')});return}
  const recentLineTap=h==='me'&&previousTextLineTap?.handle===t&&sameBoard&&
   now-previousTextLineTap.time<460&&textLineTapCurrent(previousTextLineTap,o)&&tapNear(previousTextLineTap,e)?previousTextLineTap:null;
