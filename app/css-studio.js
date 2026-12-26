@@ -185,7 +185,10 @@ const MAC_OSX_AQUA_CSS =
  '.aqua-dot.yellow{background:radial-gradient(circle at 50% 72%,#ffe57f,#f6b41c 55%,#b87900)}\n' +
  '.aqua-dot.green{background:radial-gradient(circle at 50% 72%,#a5f58a,#39c142 55%,#1b7a24)}\n' +
  '.aqua-title{position:absolute;left:56px;right:56px;text-align:center;font-size:12px;font-weight:700;color:#232830;text-shadow:0 1px 0 rgba(255,255,255,0.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n' +
- '.aqua-toolbar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:linear-gradient(180deg,#e9ecf0,#d5d9df);border-bottom:1px solid #a8aeb7;font-size:11.5px}\n' +
+ '.aqua-toolbar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:linear-gradient(180deg,#e9ecf0,#d5d9df);border-bottom:1px solid #a8aeb7;font-size:11.5px;flex-wrap:nowrap;overflow:hidden;min-height:38px;height:38px;box-sizing:border-box}\n' +
+ '.aqua-toolbar>*{min-width:0;white-space:nowrap}\n' +
+ '.aqua-toolbar .aqua-pill-tab{flex:none}\n' +
+ '.aqua-toolbar .aqua-btn{flex:none;padding:0 10px}\n' +
  '.aqua-body{background:rgba(255,255,255,0.82);color:#1f242b;font-size:12px;line-height:1.6}\n' +
  '.aqua-metal .aqua-body{background:transparent}\n' +
  '.aqua-lcd{background:linear-gradient(180deg,#d8e3c5 0%,#e7efd9 55%,#dbe6c9 100%);border:1px solid #7f8c70;border-radius:4px;box-shadow:inset 0 2px 4px rgba(45,60,30,0.22),0 1px 0 rgba(255,255,255,0.65);color:#253318;font-family:"Lucida Grande",monospace}\n' +
@@ -203,6 +206,20 @@ const MAC_OSX_AQUA_CSS =
  '.aqua-pill-tab span:last-child{border-right:0}\n' +
  '.aqua-pill-tab span.on{background:linear-gradient(180deg,#a6dbff,#4b9df2 50%,#79c4ff);color:#04244a}\n' +
  '.aqua-status{height:22px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#475569;background:linear-gradient(180deg,#eaedf1,#d6dbe1);border-top:1px solid #aeb5bf}\n';
+
+const WC_KIT_EXPORT_GUARD =
+ '\n/* Webcraft absolute layer alignment & chrome guard */\n' +
+ '.object.window,.object.window-body,.object.standard-dialog,.object.sunken-panel,.object.aqua-window,.object.aqua-metal{margin:0!important;box-sizing:border-box!important}\n' +
+ '.object.window,.object.standard-dialog{padding:0!important}\n' +
+ '.wc-embed-inline{width:100%;height:100%;font-size:11.5px;line-height:1.35;text-align:left;white-space:normal}\n' +
+ '.wc-embed-inline *{box-sizing:border-box}\n' +
+ '.wc-embed-inline .window-body,.wc-embed-inline .status-bar,.wc-embed-inline .title-bar{margin:0!important;box-sizing:border-box!important}\n' +
+ '.wc-embed-inline .status-bar{width:100%!important;height:100%!important;align-items:center!important;overflow:hidden!important}\n' +
+ '.wc-embed-inline .status-bar-field{margin:0!important;line-height:1.2!important;padding:2px 6px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}\n' +
+ '.wc-embed-inline .title-bar{height:100%!important;align-items:center!important;padding:0 6px!important}\n' +
+ '.wc-embed-inline .title-bar-text{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}\n' +
+ '.wc-embed-inline .title-bar .title{font-size:13px!important;line-height:1.1!important;margin:0!important;padding:0 8px!important}\n';
+globalThis.WC_KIT_EXPORT_GUARD = WC_KIT_EXPORT_GUARD;
 
 // Pre-scope all 5 vendored/built-in offline CSS kits ONCE into per-kit <style> tags so overrides replace cleanly
 (function mountVendoredCssKits() {
@@ -232,10 +249,11 @@ const MAC_OSX_AQUA_CSS =
   '.wc-embed-inline *{box-sizing:border-box}' +
   '.wc-embed-inline .window-body,.wc-embed-inline .status-bar,.wc-embed-inline .title-bar{margin:0!important;box-sizing:border-box!important}' +
   '.wc-kit-98 .wc-embed-inline,.wc-kit-xp .wc-embed-inline,.wc-kit-7 .wc-embed-inline{font-size:11.5px;line-height:1.35}' +
-  '.wc-kit-98 .wc-embed-inline .status-bar,.wc-kit-xp .wc-embed-inline .status-bar,.wc-kit-7 .wc-embed-inline .status-bar{width:100%!important;height:100%!important;align-items:center!important}' +
-  '.wc-kit-98 .wc-embed-inline .status-bar-field,.wc-kit-xp .wc-embed-inline .status-bar-field,.wc-kit-7 .wc-embed-inline .status-bar-field{margin:0!important;line-height:1.2!important;padding:2px 6px!important}' +
+  '.wc-kit-98 .wc-embed-inline .status-bar,.wc-kit-xp .wc-embed-inline .status-bar,.wc-kit-7 .wc-embed-inline .status-bar{width:100%!important;height:100%!important;align-items:center!important;overflow:hidden!important}' +
+  '.wc-kit-98 .wc-embed-inline .status-bar-field,.wc-kit-xp .wc-embed-inline .status-bar-field,.wc-kit-7 .wc-embed-inline .status-bar-field{margin:0!important;line-height:1.2!important;padding:2px 6px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}' +
   '.wc-kit-7 .wc-embed-inline .title-bar{height:100%!important;padding:0 6px!important;align-items:center!important}' +
   '.wc-kit-98 .wc-embed-inline .title-bar,.wc-kit-xp .wc-embed-inline .title-bar{height:100%!important;align-items:center!important}' +
+  '.wc-embed-inline .title-bar-text{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}' +
   '.wc-kit-98 .wc-embed-inline,.wc-kit-98 .window{color:#000000;font-family:"Pixelated MS Sans Serif",Arial,sans-serif}' +
   '.wc-kit-7 .wc-embed-inline,.wc-kit-7 .window{color:#111111;font-family:"Segoe UI","Microsoft YaHei",sans-serif}' +
   '.wc-kit-xp .wc-embed-inline,.wc-kit-xp .window{color:#000000}' +
@@ -308,6 +326,7 @@ function projectRawCssForIframe(project = doc) {
   const css = getEffectiveKitCss(k, project);
   if (css) out += '\n' + css;
  }
+ if (out) out += WC_KIT_EXPORT_GUARD;
  for (const f of (project.customCssFiles || [])) {
   if (f && f.enabled !== false && f.css?.trim()) out += '\n' + f.css;
  }
@@ -356,17 +375,7 @@ function attachCssStudioExport(project, files) {
  const kits = (project?.cssKits || []).filter(k => !!getEffectiveKitCss(k, project));
  for (const k of kits) {
   const fname = 'assets/kit-' + k + '.css';
-  const reset =
-   '\n/* Webcraft absolute layer alignment guard */\n' +
-   '.object.window,.object.window-body,.object.standard-dialog,.object.sunken-panel,.object.aqua-window,.object.aqua-metal{margin:0!important;box-sizing:border-box!important}\n' +
-   '.object.window,.object.standard-dialog{padding:0!important}\n' +
-   '.wc-embed-inline{font-size:11.5px;line-height:1.35}\n' +
-   '.wc-embed-inline .window-body,.wc-embed-inline .status-bar,.wc-embed-inline .title-bar{margin:0!important;box-sizing:border-box!important}\n' +
-   '.wc-embed-inline .status-bar{width:100%!important;height:100%!important;align-items:center!important}\n' +
-   '.wc-embed-inline .status-bar-field{margin:0!important;line-height:1.2!important;padding:2px 6px!important}\n' +
-   '.wc-embed-inline .title-bar{height:100%!important;align-items:center!important}\n' +
-   '.wc-embed-inline .title-bar .title{font-size:13px!important;line-height:1.1!important;margin:0!important;padding:0 8px!important}\n';
-  files[fname] = new TextEncoder().encode(getEffectiveKitCss(k, project) + reset);
+  files[fname] = new TextEncoder().encode(getEffectiveKitCss(k, project) + WC_KIT_EXPORT_GUARD);
   links.push(`<link rel="stylesheet" href="${fname}">`);
  }
  const customs = (project?.customCssFiles || []).filter(f => f && f.enabled !== false && f.css?.trim());

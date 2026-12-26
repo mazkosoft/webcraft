@@ -51,9 +51,37 @@
   document.head.insertAdjacentHTML('beforeend', '<style id="wcCodeWorkbenchStyle">' + prismThemeCSS + '</style>');
  }
 
+ function formatCssPretty(raw) {
+  const s = String(raw || '');
+  // Only pretty-format minified CSS (very few newlines relative to length)
+  const nl = (s.match(/\n/g) || []).length;
+  if (s.length < 240 || nl > s.length / 110) return s;
+  let out = '', depth = 0, q = '', inUrl = 0;
+  for (let i = 0; i < s.length; i++) {
+   const ch = s[i];
+   if (q) { out += ch; if (ch === q && s[i - 1] !== '\\') q = ''; continue; }
+   if (ch === '"' || ch === "'") { q = ch; out += ch; continue; }
+   if (ch === '(') { inUrl++; out += ch; continue; }
+   if (ch === ')') { inUrl = Math.max(0, inUrl - 1); out += ch; continue; }
+   if (inUrl > 0) { out += ch; continue; }
+   if (ch === '{') {
+    depth++;
+    out = out.trimEnd() + ' {\n' + '  '.repeat(depth);
+   } else if (ch === '}') {
+    depth = Math.max(0, depth - 1);
+    out = out.trimEnd() + '\n' + '  '.repeat(depth) + '}\n' + (depth === 0 ? '\n' : '  '.repeat(depth));
+   } else if (ch === ';' && depth > 0) {
+    out += ';\n' + '  '.repeat(depth);
+   } else {
+    out += ch;
+   }
+  }
+  return out.replace(/\n{3,}/g, '\n\n').trim() + '\n';
+ }
+
  function highlightCode(text, lang) {
   const safe = String(text || '');
-  // Cap Prism syntax highlighting on huge minified CSS (>120KB) to keep typing silky smooth
+  // Cap Prism syntax highlighting on huge CSS (>120KB) to keep typing silky smooth
   if (safe.length <= 120000 && typeof window.Prism !== 'undefined' && window.Prism.languages?.[lang]) {
    try {
     return window.Prism.highlight(safe, window.Prism.languages[lang], lang) + '\n';
@@ -102,7 +130,8 @@
      html = html.replaceAll("url('" + k + "')", "url('" + dataUri + "')");
     } else if (/^assets\/kit-([a-z0-9]+)\.css$/i.test(k)) {
      const kitId = k.match(/^assets\/kit-([a-z0-9]+)\.css$/i)[1];
-     const cssText = Object.hasOwn(kitDrafts, kitId) ? kitDrafts[kitId] : dec.decode(b);
+     const guard = typeof WC_KIT_EXPORT_GUARD === 'string' ? WC_KIT_EXPORT_GUARD : '';
+     const cssText = Object.hasOwn(kitDrafts, kitId) ? (kitDrafts[kitId] + guard) : dec.decode(b);
      html = html.replaceAll(`<link rel="stylesheet" href="${k}">`, () => `<style data-wc-inlined-kit="${kitId}">${cssText}</style>`);
     } else if (/^assets\/custom-(\d+)-.+\.css$/i.test(k)) {
      const idxNum = Number(k.match(/^assets\/custom-(\d+)-/i)[1]) - 1;
@@ -146,7 +175,7 @@
   const customFiles = !isExternal ? (doc.customCssFiles || []).filter(f => f && f.id) : [];
 
   const kitDrafts = {};
-  for (const k of activeKits) kitDrafts[k] = getEffectiveKitCss(k, doc);
+  for (const k of activeKits) kitDrafts[k] = formatCssPretty(getEffectiveKitCss(k, doc));
   const customDrafts = {};
   for (const f of customFiles) customDrafts[f.id] = f.css || '';
 

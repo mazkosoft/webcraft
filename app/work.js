@@ -536,61 +536,106 @@ function composePage(p,d,draft,actualWidth=width(d)){
   if(box&&['row','column','grid'].includes(box.layoutMode)){
    const input=children.get(parent)||[];
    const isNarrow=d===2||actualWidth<=640;
-   const mobileSmartMetrics=(o,r)=>{
-    if(d!==2)return r;
-    const base=rawResolved({...o,variants:undefined},0),q=o.variants?.[2]||{};
+   const pad=Number.isFinite(box.flowPad)?clamp(box.flowPad,0,96):16;
+   const gap=Number.isFinite(box.flowGap)?clamp(box.flowGap,0,120):16;
+   const innerW=Math.max(40,box.w-pad*2);
+   const responsiveFlowMetrics=(o,r)=>{
+    if(d===0)return r;
+    const base=rawResolved({...o,variants:undefined},0),q=o.variants?.[d]||{};
     const out={...r};
     if(!Object.hasOwn(q,'r')&&Number.isFinite(base.r)&&base.r>0)out.r=round(base.r);
+    if(o.kind==='embed'){
+     // Preserve authentic OS chrome height (title-bar / status-bar / toolbar / form widgets) on Tablet & Phone!
+     if(!Object.hasOwn(q,'h'))out.h=Math.max(18,round(base.h));
+     if(!Object.hasOwn(q,'w'))out.w=Math.min(innerW,round(base.w));
+     return out;
+    }
     if(o.kind==='text'){
-     const sz=Object.hasOwn(q,'size')?r.size:clamp(round(base.size>=32?base.size*0.6:base.size>=20?base.size*0.84:Math.max(12,base.size*0.92)),12,34);
-     const ratio=base.size>0?base.lh/base.size:1.4;
-     const isBtn=!!base.bg&&base.bg!=='transparent';
+     const sz=Object.hasOwn(q,'size')?r.size:(d===1
+      ?clamp(round(base.size>=36?base.size*0.78:base.size>=20?base.size*0.92:Math.max(11.5,base.size*0.96)),11,56)
+      :clamp(round(base.size>=32?base.size*0.6:base.size>=20?base.size*0.84:Math.max(11.5,base.size*0.94)),11,34));
+     const ratio=base.size>0?Math.max(1.3,base.lh/base.size):1.45;
+     const isBtn=!!base.bg&&base.bg!=='transparent'&&!base.paragraph&&!base.marquee;
      out.size=sz;
-     out.lh=Object.hasOwn(q,'lh')?r.lh:(isBtn?Math.max(36,round(base.h*0.9)):round(sz*ratio));
-     if(!Object.hasOwn(q,'h'))out.h=isBtn?Math.max(36,round(base.h*0.9)):Math.max(out.lh,round(base.h*(sz/Math.max(1,base.size))));
-     if(!Object.hasOwn(q,'w'))out.w=isBtn?Math.min(box.w-16,Math.max(84,round(base.w*0.95))):Math.min(box.w-16,round(base.w));
-    }else if(o.kind==='circle'){
-     const side=clamp(round(base.w*0.85),28,96);
+     out.lh=Object.hasOwn(q,'lh')?r.lh:(isBtn?Math.max(24,round(base.h)):round(sz*ratio));
+     if(!Object.hasOwn(q,'h')){
+      out.h=isBtn?Math.max(24,round(base.h)):Math.max(out.lh,round(base.h*(sz/Math.max(1,base.size))));
+     }
+     if(!Object.hasOwn(q,'w'))out.w=Math.min(innerW,round(base.w));
+     return out;
+    }
+    if(o.kind==='circle'){
+     const side=clamp(round(base.w*(d===1?0.9:0.82)),28,96);
      if(!Object.hasOwn(q,'w'))out.w=side;
      if(!Object.hasOwn(q,'h'))out.h=side;
-    }else if(o.kind==='rect'||o.kind==='image'||o.kind==='frame'){
-     if(!Object.hasOwn(q,'h'))out.h=base.h<=6?Math.max(1,round(base.h)):Math.max(36,round(Math.min(base.h,Math.max(140,base.h*0.85))));
-     if(!Object.hasOwn(q,'w')&&!r.layoutMode)out.w=Math.min(box.w-16,round(base.w));
+     return out;
+    }
+    if(o.kind==='image'){
+     const isCompact=(base.w<=160&&base.h<=120);
+     if(isCompact){
+      if(!Object.hasOwn(q,'w'))out.w=Math.min(innerW,round(base.w));
+      if(!Object.hasOwn(q,'h'))out.h=round(base.h);
+     }else{
+      if(!Object.hasOwn(q,'h'))out.h=base.h<=6?Math.max(1,round(base.h)):(d===1?round(base.h*0.86):clamp(round(base.h*0.72),110,250));
+      if(!Object.hasOwn(q,'w'))out.w=Math.min(innerW,round(base.w));
+     }
+     return out;
+    }
+    if(o.kind==='rect'||o.kind==='frame'){
+     if(!Object.hasOwn(q,'h'))out.h=base.h<=6?Math.max(1,round(base.h)):Math.max(24,round(base.h));
+     if(!Object.hasOwn(q,'w'))out.w=Math.min(innerW,round(base.w));
+     return out;
     }
     return out;
    };
-   const allNodes=input.map(o=>({o,r:mobileSmartMetrics(o,rawResolved(o,d))})).filter(t=>!t.r.hidden||t.o.kind==='path'&&maskSources.has(t.o.id));
+   const allNodes=input.map(o=>({o,r:responsiveFlowMetrics(o,rawResolved(o,d))})).filter(t=>!t.r.hidden||t.o.kind==='path'&&maskSources.has(t.o.id));
    const absNodes=allNodes.filter(t=>t.r.layoutAbsolute);
    const flowNodes=allNodes.filter(t=>!t.r.layoutAbsolute);
    for(const {o,r} of absNodes){
     let ax=r.x+dx,ay=r.y+dy,aw=r.w,ah=r.h;
     if(r.kind==='frame')ah=layout(o.id,{...r,x:ax,y:ay,w:aw},ax-r.x,ay-r.y);
-    view.set(o,{x:round(ax),y:round(ay),w:round(aw),h:round(ah),...(d===2?{size:r.size,lh:r.lh,r:r.r}:{})});
+    view.set(o,{x:round(ax),y:round(ay),w:round(aw),h:round(ah),...(d>0?{size:r.size,lh:r.lh,r:r.r}:{})});
     bottom=Math.max(bottom,ay+ah);
    }
-   const pad=Number.isFinite(box.flowPad)?clamp(box.flowPad,0,96):16;
-   const gap=Number.isFinite(box.flowGap)?clamp(box.flowGap,0,120):16;
    const align=['start','center','end','between'].includes(box.flowAlign)?box.flowAlign:'start';
    const phoneStack=box.phoneStack!==false;
    const effMode=phoneStack&&isNarrow&&(box.layoutMode==='row'||box.layoutMode==='grid')?'column':box.layoutMode;
-   const innerW=Math.max(40,box.w-pad*2);
-   const mobileExtras=r=>d===2?{...(r.kind==='text'?{size:r.size,lh:r.lh}:{}),...(Number.isFinite(r.r)?{r:r.r}:{})}:{};
+   const devExtras=r=>d>0?{...(r.kind==='text'?{size:r.size,lh:r.lh}:{}),...(Number.isFinite(r.r)?{r:r.r}:{})}:{};
    let finalBottom=box.y+pad;
    if(effMode==='column'){
+    // On Tablet/Phone, auto-flex the primary body/scroll child inside a fixed-height column window
+    // so titlebars & status bars stay flush at top/bottom with ZERO slicing or 150px empty voids!
+    let flexIdx=-1,flexAvailH=0;
+    if(d>0&&box.frameFitH===false&&!isScrollClip&&flowNodes.length>=2){
+     const candidates=flowNodes.map((t,idx)=>({idx,t})).filter(({t})=>t.r.kind==='frame'&&t.r.layoutFill);
+     if(candidates.length===1){
+      const cIdx=candidates[0].idx;
+      const otherH=flowNodes.reduce((s,t,i)=>i===cIdx?s:s+t.r.h,0)+(flowNodes.length-1)*gap;
+      const avail=round(box.h-pad*2-otherH);
+      if(avail>=54){flexIdx=cIdx;flexAvailH=avail}
+     }
+    }
     let curY=box.y+pad;
-    for(const {o,r} of flowNodes){
+    for(let idx=0;idx<flowNodes.length;idx++){
+     const {o,r}=flowNodes[idx];
      const isPillBtn=r.kind==='text'&&!!r.bg&&r.bg!=='transparent'&&!r.layoutFill;
      const shouldFill=!!r.layoutFill||box.layoutMode==='grid'||(box.layoutMode==='row'&&isNarrow&&phoneStack&&!isPillBtn&&r.kind!=='circle');
      const w=round(shouldFill?innerW:Math.min(r.w,innerW));
      const x=round(align==='center'?box.x+pad+(innerW-w)/2:align==='end'?box.x+pad+innerW-w:box.x+pad);
-     const paragraph=r.kind==='text'&&(r.paragraph??(r.link==null&&!r.role&&!r.bg));
-     let h=r.h;
-     if(paragraph)h=Math.max(h,paragraphHeight({...r,w,text:draft?.o===o?draft.value:r.text}));
-     if(r.kind==='frame')h=layout(o.id,{...r,x,y:curY,w},x-r.x,curY-r.y);
-     view.set(o,{...mobileExtras(r),x,y:round(curY),w,h:round(h),paragraph});
+     const paragraph=r.kind==='text'&&(r.paragraph??(r.link==null&&!r.role&&!r.bg&&!r.marquee));
+     let h=idx===flexIdx?flexAvailH:r.h;
+     if(paragraph||(!r.marquee&&r.kind==='text'&&d>0&&w<rawResolved({...o,variants:undefined},0).w*0.92)){
+      const padV=(r.bg&&r.bg!=='transparent')||(r.stroke>0)?14:0;
+      h=Math.max(h,paragraphHeight({...r,w:Math.max(24,w-(padV?20:0)),text:draft?.o===o?draft.value:r.text})+padV);
+     }
+     if(r.kind==='frame'){
+      const childBox=idx===flexIdx?{...r,x,y:curY,w,h:flexAvailH}:{...r,x,y:curY,w};
+      h=layout(o.id,childBox,x-r.x,curY-r.y);
+     }
+     view.set(o,{...devExtras(r),x,y:round(curY),w,h:round(h),paragraph});
      curY+=h+gap;
      finalBottom=Math.max(finalBottom,curY-gap);
-     bottom=Math.max(bottom,curY-gap);
+     if(!isScrollClip)bottom=Math.max(bottom,curY-gap);
     }
     const contentH=flowNodes.length?finalBottom-box.y+pad:Math.max(24,box.h);
     if(isScrollClip){const hOut=round(Math.max(24,box.h));bottom=Math.max(savedBottom,box.y+hOut);return hOut}
@@ -603,16 +648,24 @@ function composePage(p,d,draft,actualWidth=width(d)){
     const fixedSum=flowNodes.filter(t=>!t.r.layoutFill).reduce((s,t)=>s+t.r.w,0);
     const availForFill=Math.max(40,innerW-totalGap-fixedSum);
     const fillW=fillItems.length?Math.max(36,availForFill/fillItems.length):0;
-    const widths=flowNodes.map(t=>round(t.r.layoutFill?fillW:Math.min(t.r.w,innerW)));
-    const sumW=widths.reduce((s,w)=>s+w,0);
-    const extra=Math.max(0,innerW-sumW-totalGap);
-    const stepGap=align==='between'&&n>1&&!fillItems.length?gap+extra/(n-1):gap;
+    let widths=flowNodes.map(t=>round(t.r.layoutFill?fillW:Math.min(t.r.w,innerW)));
+    let sumW=widths.reduce((s,w)=>s+w,0);
+    // On narrow Tablet/Phone rows, scale down proportionally if items exceed innerW so nothing spills out!
+    if(d>0&&n>1&&sumW+totalGap>innerW){
+     const ratio=Math.max(0.45,(innerW-totalGap)/Math.max(1,sumW));
+     widths=widths.map(w=>Math.max(24,round(w*ratio)));
+     sumW=widths.reduce((s,w)=>s+w,0);
+    }
+    const effGap=d>0&&n>1&&sumW+totalGap>innerW?Math.max(2,Math.floor((innerW-sumW)/(n-1))):gap;
+    const effTotalGap=Math.max(0,(n-1)*effGap);
+    const extra=Math.max(0,innerW-sumW-effTotalGap);
+    const stepGap=align==='between'&&n>1&&!fillItems.length?effGap+extra/(n-1):effGap;
     let curX=box.x+pad+(align==='center'&&!fillItems.length?extra/2:align==='end'&&!fillItems.length?extra:0);
     const placed=[];
     let maxH=0;
     for(let idx=0;idx<n;idx++){
      const {o,r}=flowNodes[idx],w=widths[idx],x=round(curX),y0=round(box.y+pad);
-     const paragraph=r.kind==='text'&&(r.paragraph??(r.link==null&&!r.role&&!r.bg));
+     const paragraph=r.kind==='text'&&(r.paragraph??(r.link==null&&!r.role&&!r.bg&&!r.marquee));
      let h=r.h;
      if(paragraph)h=Math.max(h,paragraphHeight({...r,w,text:draft?.o===o?draft.value:r.text}));
      if(r.kind==='frame')h=layout(o.id,{...r,x,y:y0,w},x-r.x,y0-r.y);
@@ -632,8 +685,8 @@ function composePage(p,d,draft,actualWidth=width(d)){
       y=round(box.y+pad+dyRow);
      }
      if(item.r.kind==='frame'&&y!==round(box.y+pad))layout(item.o.id,{...item.r,x:item.x,y,w:item.w},item.x-item.r.x,y-item.r.y);
-     view.set(item.o,{...mobileExtras(item.r),x:item.x,y,w:item.w,h:round(item.h),paragraph:item.paragraph});
-     bottom=Math.max(bottom,y+item.h);
+     view.set(item.o,{...devExtras(item.r),x:item.x,y,w:item.w,h:round(item.h),paragraph:item.paragraph});
+     if(!isScrollClip)bottom=Math.max(bottom,y+item.h);
     }
     const contentH=n?maxH+pad*2:Math.max(24,box.h);
     if(isScrollClip){const hOut=round(Math.max(24,box.h));bottom=Math.max(savedBottom,box.y+hOut);return hOut}
@@ -649,7 +702,7 @@ function composePage(p,d,draft,actualWidth=width(d)){
      const rowPlaced=[];
      for(let c=0;c<slice.length;c++){
       const {o,r}=slice[c],x=round(box.x+pad+c*(colW+gap)),y=round(curY);
-      const paragraph=r.kind==='text'&&(r.paragraph??(r.link==null&&!r.role&&!r.bg));
+      const paragraph=r.kind==='text'&&(r.paragraph??(r.link==null&&!r.role&&!r.bg&&!r.marquee));
       let h=r.h;
       if(paragraph)h=Math.max(h,paragraphHeight({...r,w:colW,text:draft?.o===o?draft.value:r.text}));
       if(r.kind==='frame')h=layout(o.id,{...r,x,y,w:colW},x-r.x,y-r.y);
@@ -657,8 +710,8 @@ function composePage(p,d,draft,actualWidth=width(d)){
       rowPlaced.push({o,r,x,y,w:colW,h,paragraph});
      }
      for(const item of rowPlaced){
-      view.set(item.o,{...mobileExtras(item.r),x:item.x,y:item.y,w:item.w,h:round(item.h),paragraph:item.paragraph});
-      bottom=Math.max(bottom,item.y+item.h);
+      view.set(item.o,{...devExtras(item.r),x:item.x,y:item.y,w:item.w,h:round(item.h),paragraph:item.paragraph});
+      if(!isScrollClip)bottom=Math.max(bottom,item.y+item.h);
      }
      curY+=rowMaxH+gap;
      finalBottom=Math.max(finalBottom,curY-gap);

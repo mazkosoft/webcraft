@@ -984,11 +984,11 @@
   });
   const navLinks = mkFrame('cg-nlinks', '右侧角标目录', 0, 0, 340, 22, {
    color: 'transparent', layoutMode: 'row', flow: true, flowGap: 26, flowPad: 0, flowAlign: 'end', phoneStack: false, frameFitH: true,
-   parent: topBar.id, variants: { 2: { w: 196, flowGap: 12 } }
+   parent: topBar.id, variants: { 2: { w: 172, flowGap: 10 } }
   });
   const navPlates = mkText('cg-nl1', '导航 · 画幅', '[01 PLATES]', 0, 0, 12, 92, 20, {
    font: 'Courier New', weight: 700, spacing: 0.8, color: '#ffffff', lh: 20, parent: navLinks.id, hoverFx: hfxNav,
-   shadow: true, dx: 0, dy: 1, blur: 6, ink: '#000000'
+   shadow: true, dx: 0, dy: 1, blur: 6, ink: '#000000', variants: { 2: { hidden: true } }
   });
   const navIndex = mkText('cg-nl2', '导航 · 目录', '[02 INDEX]', 0, 0, 12, 86, 20, {
    font: 'Courier New', weight: 700, spacing: 0.8, color: '#ffffff', lh: 20, parent: navLinks.id, hoverFx: hfxNav,
@@ -1001,7 +1001,7 @@
   p1.push(topBar, brandMark, navLinks, navPlates, navIndex, navAbout);
 
   // Oversized Swiss Editorial Display Headline over Full-Bleed Hero
-  const heroTitle = mkText('cg-h1', '首屏超大平面标题', 'SPATIAL\nARCHIVE 04', 64, 578, 92, 920, 194, {
+  const heroTitle = mkText('cg-h1', '首屏超大平面标题', 'SPATIAL\nARCHIVE 04', 64, 566, 92, 920, 208, {
    font: 'Arial Black', weight: 900, spacing: -3.2, color: '#ffffff', lh: 94,
    anim: { reveal: 'clipUp', trigger: 'load', ms: 780, ease: 'easeOutExpo', scrollFx: 'driftLeft' },
    variants: { 1: { x: 32, y: 420, size: 64, lh: 66, w: 660, h: 140 }, 2: { x: 18, y: 356, size: 42, lh: 44, w: 354, h: 96 } }
@@ -1611,7 +1611,7 @@
   const btnWin = mkFrame('nv-btnw', 'BUTTON 88x31 珍珠壳', 108, 654, 232, 224, {
    color: 'transparent', r: 20, stroke: 1, edge: '#c8d3de', paints: chassisPaints,
    layoutMode: 'column', flow: true, flowGap: 8, flowPad: 12, flowAlign: 'center', phoneStack: false, frameFitH: false,
-   variants: { 1: { x: 20, y: 636, w: 228, h: 224 }, 2: { x: 12, y: 1920, w: 366, h: 220 } }
+   variants: { 1: { x: 20, y: 636, w: 228, h: 224 }, 2: { x: 12, y: 2032, w: 366, h: 220 } }
   });
   const btnStampWell = mkFrame('nv-bsw', '徽章凹陷窗', 0, 0, 208, 52, {
    color: 'transparent', r: 14, stroke: 1, edge: '#cfd8e2', paints: wellPaints,
@@ -1784,7 +1784,7 @@
    height: 960,
    styles: {},
    pages: [
-    { id: 'nv-page-1', name: '云端主页', title: 'NAVI ANGEL ✧ PEARL HARDWARE', bg: '#e8f3fc', height: 960, sizes: { 0: 960, 1: 1520, 2: 2220 }, layers: p1 },
+    { id: 'nv-page-1', name: '云端主页', title: 'NAVI ANGEL ✧ PEARL HARDWARE', bg: '#e8f3fc', height: 960, sizes: { 0: 960, 1: 1520, 2: 2300 }, layers: p1 },
     { id: 'nv-page-2', name: '数字缓存', title: 'CACHE · NAVI ANGEL', bg: '#e8f3fc', height: 900, sizes: { 0: 900, 1: 900, 2: 980 }, layers: p2 }
    ]
   };
@@ -1858,7 +1858,7 @@
    mkText('w7-h1', '欢迎主标题', 'Ciallo ~ (∠·ω< )⌒☆  欢迎来到晴空极光小站', 0, 0, 22, 620, 32, { weight: 700, color: '#0b2f55', lh: 32, parent: w7HeroHead.id, layoutFill: true, variants: { 2: { size: 16, lh: 22 } } }),
    mkText('w7-hbtn', '作品集按钮', '浏览完整作品集 ↗', 0, 0, 12.5, 134, 28, { weight: 700, color: '#0b3b6b', bg: '#e3f3ff', stroke: 1, edge: '#4da3e8', r: 4, align: 'center', lh: 28, parent: w7HeroHead.id, link: 1 }),
    mkText('w7-hdesc', '站点介绍正文', '这里是借用正版 7.css Aero 毛玻璃边框搭建的个人网站与数字档案馆——所有标题、文章、名片与公告均为原生分层图层，双击文字即可直接改写成你的个人主页！', 0, 0, 12.5, 856, 38, { color: '#334155', lh: 19, parent: w7Hero.id, layoutFill: true }),
-   mkText('w7-hnote', '金色公告条', '📢 公告栏：v2.3 已将全部复古窗口拆解为原生可编辑图层，同时支持在顶部「CSS 主题」直接修改 7.css 源码！', 0, 0, 12, 856, 32, { weight: 600, color: '#78350f', bg: '#fef3c7', stroke: 1, edge: '#e5c36c', r: 4, lh: 32, parent: w7Hero.id, layoutFill: true })
+   mkText('w7-hnote', '金色公告条', '📢 公告栏：v2.3 已将全部复古窗口拆解为原生可编辑图层，同时支持在顶部「CSS 主题」直接修改 7.css 源码！', 0, 0, 12, 856, 34, { weight: 600, color: '#78350f', bg: '#fef3c7', stroke: 1, edge: '#e5c36c', r: 4, lh: 20, paragraph: true, parent: w7Hero.id, layoutFill: true })
   );
 
   // 3. Native Left Main Center: Scrollable Articles & Works Portal (7.css glass frame with uniform 6px bezel!)
@@ -1976,7 +1976,8 @@
   p1.push(
    w7ToolsWin, w7ToolsTb, w7ToolsGrid,
    ...w7ToolItems.map((lbl, i) => mkText('w7-qt' + (i + 1), '导航·' + lbl.slice(2).trim(), lbl, 0, 0, 12, 174, 26, {
-    weight: 600, color: '#0f2942', bg: '#f1f7fc', stroke: 1, edge: '#9cbcd8', r: 4, align: 'center', lh: 26, parent: w7ToolsGrid.id, link: 1
+    weight: 600, color: '#0f2942', bg: '#f1f7fc', stroke: 1, edge: '#8cb4d8', r: 4, align: 'center', lh: 26,
+    paints: [linBg('#ffffff', '#e2effb', 180)], parent: w7ToolsGrid.id, link: 1
    }))
   );
 
@@ -2002,7 +2003,7 @@
    w7ProfCol,
    mkText('w7-pn', '站长名', 'Sora · Aero Maker', 0, 0, 14, 240, 20, { weight: 700, color: '#0b3b6b', lh: 20, parent: w7ProfCol.id }),
    mkText('w7-ps', '状态', '● 在线 · 正在打磨 7.css 玻璃站', 0, 0, 11.5, 240, 18, { weight: 600, color: '#059669', lh: 18, parent: w7ProfCol.id }),
-   mkText('w7-pb', '简介', '收集千禧晴空质感、离线独立网页与开源设计工具。', 0, 0, 11.5, 240, 36, { color: '#475569', lh: 18, parent: w7ProfCol.id, layoutFill: true }),
+   mkText('w7-pb', '简介', '收集千禧晴空质感、离线网页与开源设计工具。', 0, 0, 11.5, 240, 36, { color: '#475569', lh: 18, parent: w7ProfCol.id, layoutFill: true }),
    mkText('w7-pl', '进入详录', '查看作品集与联系  ↗', 0, 0, 11.5, 160, 20, { weight: 700, color: '#0284c7', lh: 20, parent: w7ProfCol.id, link: 1 })
   );
 
@@ -2038,10 +2039,11 @@
    { parent: w7CtrlShell.id, layoutFill: true }
   );
   const w7CtrlBody = mkEmbed('w7-cbd', 'Aero 互动表单', 0, 0, 380, 146,
-   '<div class="window-body has-space" style="width:100%;height:100%;padding:10px 12px;display:flex;flex-direction:column;justify-content:center;gap:10px;font-size:12px">' +
-    '<div class="field-row"><input id="w7-c1" type="checkbox" checked><label for="w7-c1">启用 Aero Glass 毛玻璃反射</label></div>' +
+   '<div class="window-body has-space" style="width:100%;height:100%;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;font-size:12px">' +
+    '<div class="field-row"><input id="w7-c1" type="checkbox" checked><label for="w7-c1">启用 Aero Glass 毛玻璃高光反射</label></div>' +
     '<div class="field-row"><input id="w7-c2" type="checkbox" checked><label for="w7-c2">启用透明水泡光标拖尾 (Bubble FX)</label></div>' +
-    '<div class="field-row"><label for="w7-rng">透光率</label><input id="w7-rng" type="range" min="1" max="100" value="80" style="flex:1"></div>' +
+    '<div class="field-row"><input id="w7-c3" type="checkbox" checked><label for="w7-c3">开启作品展台全屏高清灯箱</label></div>' +
+    '<div style="display:flex;align-items:center;gap:8px;flex-wrap:nowrap"><label for="w7-rng" style="white-space:nowrap">透光率</label><input id="w7-rng" type="range" min="1" max="100" value="80" style="flex:1;min-width:0"><span style="font-size:11px;color:#334155;white-space:nowrap">80%</span></div>' +
    '</div>',
    { parent: w7CtrlShell.id, layoutFill: true }
   );
@@ -2122,7 +2124,7 @@
    parent: w98NavWin.id, layoutFill: true
   });
   const w98TreeView = mkEmbed('w98-tv', '98.css 树形目录', 0, 0, 264, 372,
-   '<ul class="tree-view" style="width:100%;height:100%;overflow-y:auto;margin:0;font-size:12px">' +
+   '<ul class="tree-view" style="width:100%;height:100%;overflow-y:auto;margin:0;font-family:\'Microsoft YaHei\',Tahoma,sans-serif;font-size:12px;line-height:1.55">' +
     '<li><b>Bunker Index</b><ul>' +
      '<li><details open><summary>Personal (C:)</summary><ul><li>Home / Welcome</li><li>About Webmaster</li><li>Visual Journal</li><li>Music Tape Deck</li></ul></details></li>' +
      '<li><details open><summary>Archive (D:)</summary><ul><li>Works Gallery</li><li>88×31 Stamps</li><li>Guestbook Chat</li><li>Link Exchange</li></ul></details></li>' +
@@ -2261,7 +2263,7 @@
    ['vanilla_sky · 1998.12.24', '好喜欢左下角的像素黑胶唱盘和中间的 AIM 好友列表，每个窗框的内容都满满当当不空洞。'],
    ['patro_98 · 1998.12.21', '鼠标移动时的 Tinkerbell 魔法星尘太梦幻了，点击还会有复古星火！'],
    ['navi_cloud · 1998.12.18', '在右下角投票给了 98.css 窗框，顺便把你的 88×31 像素按钮加入我的友链啦！'],
-   ['pixel_cat · 1998.12.14', '主窗里的 WORKS.EXE 和 WEB RING 是悬停换图按钮，放上去就会切换高亮形态！'],
+   ['pixel_cat · 1998.12.14', '主窗里的 WORKS.EXE 和 WEB RING 是悬停换图按钮，放上去就会切换高亮状态！'],
    ['modem56k · 1998.12.11', '左侧的折叠树形网站导航和 Clap 计数器超像真正的 Neocities 宝藏小站。'],
    ['crt_glow · 1998.12.09', '正版 jdan/98.css 渲染的斜切按钮和像素滚动条质感绝了，还能点顶部「CSS 主题」改源码！'],
    ['webcraft · 1998.12.06', '导出静态 ZIP 自动打包 assets/kit-98.css，零外链永久运行！']
@@ -2291,15 +2293,17 @@
    parent: ringSunken.id, layoutFill: true
   });
   const ringPoll = mkEmbed('w98-poll', '98 复古小投票区', 0, 0, 626, 174,
-   '<div style="display:flex;gap:10px;padding:4px 4px 0;height:100%">' +
-    '<fieldset style="flex:1;margin:0"><legend>访客趣味投票 · Poll</legend>' +
-     '<div class="field-row"><input id="p98-1" type="radio" name="p98" checked><label for="p98-1">自由重叠 98.css 窗框</label></div>' +
-     '<div class="field-row"><input id="p98-2" type="radio" name="p98"><label for="p98-2">像素悬停换图按钮</label></div>' +
-     '<div class="field-row"><input id="p98-3" type="radio" name="p98"><label for="p98-3">魔法星尘 + 跑马灯</label></div>' +
-     '<div style="margin-top:8px"><button data-jump="1" style="font-weight:700">提交投票</button></div>' +
+   '<div style="display:flex;gap:10px;padding:4px 4px 4px;height:100%">' +
+    '<fieldset style="flex:1;margin:0;display:flex;flex-direction:column;justify-content:space-between"><legend>访客趣味投票 · Poll</legend>' +
+     '<div style="display:flex;flex-direction:column;gap:6px">' +
+      '<div class="field-row"><input id="p98-1" type="radio" name="p98" checked><label for="p98-1">自由重叠 98.css 窗框</label></div>' +
+      '<div class="field-row"><input id="p98-2" type="radio" name="p98"><label for="p98-2">像素悬停换图按钮</label></div>' +
+      '<div class="field-row"><input id="p98-3" type="radio" name="p98"><label for="p98-3">魔法星尘 + 跑马灯</label></div>' +
+     '</div>' +
+     '<div style="display:flex;justify-content:space-between;align-items:center"><span style="color:#444;font-size:11px">418 票</span><button data-jump="1" style="font-weight:700">提交投票</button></div>' +
     '</fieldset>' +
     '<fieldset style="flex:1;margin:0;display:flex;flex-direction:column;justify-content:space-between"><legend>互换友链代码</legend>' +
-     '<div style="background:#fff;border:2px inset #808080;padding:6px;font:11px Courier New,monospace;color:#000">&lt;a href="bunker98"&gt;&lt;img src="98.png"&gt;&lt;/a&gt;</div>' +
+     '<div style="background:#fff;border:2px inset #808080;padding:8px;font:11px/1.5 Courier New,monospace;color:#000">&lt;a href="bunker98"&gt;&lt;img src="98.png"&gt;&lt;/a&gt;</div>' +
      '<div style="display:flex;gap:6px;justify-content:flex-end"><button data-jump="1">WORKS.EXE</button><button>复制代码</button></div>' +
     '</fieldset>' +
    '</div>',
@@ -2437,7 +2441,7 @@
    { parent: xpProf.id, layoutFill: true }
   );
   const xpProfBd = mkFrame('xp-pbd', '档案主体', 0, 0, 314, 312, {
-   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 10, flowPad: 12, flowAlign: 'center', phoneStack: false, frameFitH: false, parent: xpProf.id, layoutFill: true
+   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 8, flowPad: 10, flowAlign: 'center', phoneStack: false, frameFitH: false, parent: xpProf.id, layoutFill: true
   });
   const xpProfBtnRow = mkFrame('xp-pbt', '档案按钮排', 0, 0, 290, 32, {
    color: 'transparent', layoutMode: 'row', flow: true, flowGap: 8, flowPad: 0, flowAlign: 'center', phoneStack: false, frameFitH: true, parent: xpProfBd.id, layoutFill: true
@@ -2448,6 +2452,7 @@
    mkText('xp-pname', '昵称', 'KIKO_2003  (Online)', 0, 0, 14, 280, 20, { weight: 700, color: '#003399', align: 'center', lh: 20, parent: xpProfBd.id, layoutFill: true }),
    mkText('xp-pbio', '简介', '热爱千禧年晴空视觉、工业硬件摄影与独立个人网站，把每件作品放进清透的蓝白小窗。', 0, 0, 12, 280, 56, { color: '#333333', align: 'center', lh: 19, parent: xpProfBd.id, layoutFill: true }),
    mkText('xp-ptags', '个人标签', '[ 摄影 ]  ·  [ 硬件设计 ]  ·  [ 2003 夏 ]', 0, 0, 11.5, 280, 24, { font: 'Courier New', weight: 700, color: '#0055aa', bg: '#ffffff', stroke: 1, edge: '#7f9db9', r: 4, align: 'center', lh: 24, parent: xpProfBd.id, layoutFill: true }),
+   mkText('xp-ploc', '坐标与心情', '📍 Shanghai  ·  Mood: ☀ Sunny 2003', 0, 0, 11.5, 280, 20, { color: '#475569', align: 'center', lh: 20, parent: xpProfBd.id, layoutFill: true }),
    xpProfBtnRow,
    mkText('xp-pb1', '画廊按钮', '浏览画廊 ↗', 0, 0, 12, 112, 28, { weight: 700, color: '#003399', bg: '#ffffff', stroke: 1, edge: '#003c74', r: 4, align: 'center', lh: 26, parent: xpProfBtnRow.id, link: 1 }),
    mkText('xp-pb2', '发消息按钮', '发送消息', 0, 0, 12, 102, 28, { color: '#111111', bg: '#f4f3ee', stroke: 1, edge: '#7f9db9', r: 4, align: 'center', lh: 26, parent: xpProfBtnRow.id })
@@ -2479,27 +2484,30 @@
   const xpPollHtml =
    '<div class="window" style="width:100%;height:100%;display:flex;flex-direction:column">' +
     '<div class="title-bar"><div class="title-bar-text">访客小调查 · Mini Poll</div><div class="title-bar-controls"><button aria-label="Close"></button></div></div>' +
-    '<div class="window-body" style="flex:1;display:flex;flex-direction:column;gap:7px;padding:10px;font-size:12px">' +
-     '<div style="font-weight:700;color:#003399">你最喜欢哪个页面小组件？</div>' +
-     '<div class="field-row"><input id="xpp-1" type="radio" name="xpp" checked><label for="xpp-1">蓝白 XP 标签页作品窗</label></div>' +
-     '<div class="field-row"><input id="xpp-2" type="radio" name="xpp"><label for="xpp-2">2003 怀旧音乐盒</label></div>' +
-     '<div class="field-row"><input id="xpp-3" type="radio" name="xpp"><label for="xpp-3">滚轮碎念日记本</label></div>' +
-     '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:auto"><span style="color:#555;font-size:11px">已有 312 人参与</span><button data-jump="1" style="font-weight:700">投票</button></div>' +
+    '<div class="window-body" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:10px 12px;font-size:12px">' +
+     '<div style="display:flex;flex-direction:column;gap:8px">' +
+      '<div style="font-weight:700;color:#003399">你最喜欢哪个页面小组件？</div>' +
+      '<div class="field-row"><input id="xpp-1" type="radio" name="xpp" checked><label for="xpp-1">蓝白 XP 标签页作品窗</label></div>' +
+      '<div class="field-row"><input id="xpp-2" type="radio" name="xpp"><label for="xpp-2">2003 怀旧音乐盒</label></div>' +
+      '<div class="field-row"><input id="xpp-3" type="radio" name="xpp"><label for="xpp-3">滚轮碎念日记本</label></div>' +
+      '<div class="field-row"><input id="xpp-4" type="radio" name="xpp"><label for="xpp-4">高清作品灯箱预览</label></div>' +
+     '</div>' +
+     '<div style="display:flex;justify-content:space-between;align-items:center"><span style="color:#555;font-size:11px">已有 312 人参与</span><button data-jump="1" style="font-weight:700">投票</button></div>' +
     '</div>' +
    '</div>';
 
-  // 5. Center Column Main: Native Tabbed Featured Works Window + Dual Green Progress Bars!
+  // 5. Center Column Main: Native Tabbed Featured Works Window + Triple Green Progress Bars!
   const xpMain = mkFrame('xp-main', 'WinXP 精选作品窗 (XP.css)', 384, 98, 594, 590, {
    color: '#ece9d8', r: 8, cssClass: 'window',
    layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: true, frameFitH: false,
-   variants: { 1: { x: 20, y: 460, w: 728, h: 520 }, 2: { x: 10, y: 440, w: 370, h: 500 } }
+   variants: { 1: { x: 20, y: 460, w: 728, h: 520 }, 2: { x: 10, y: 474, w: 370, h: 500 } }
   });
   const xpMainTb = mkEmbed('xp-mtbar', '精选窗标题栏', 0, 0, 594, 28,
    '<div class="title-bar" style="width:100%"><div class="title-bar-text">Featured Portfolio — 精选作品与进度</div><div class="title-bar-controls"><button aria-label="Minimize"></button><button aria-label="Maximize"></button><button aria-label="Close"></button></div></div>',
    { parent: xpMain.id, layoutFill: true }
   );
   const xpHeroBox = mkFrame('xp-hbox', 'XP 主体展示区', 0, 0, 594, 534, {
-   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 10, flowPad: 14, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 11, flowPad: 14, flowAlign: 'start', phoneStack: false, frameFitH: false,
    parent: xpMain.id, layoutFill: true
   });
   const xpMainHead = mkFrame('xp-mhd', '精选标题行', 0, 0, 566, 48, {
@@ -2508,13 +2516,14 @@
   const xpMainHeadTxt = mkFrame('xp-mhdt', '精选标题列', 0, 0, 440, 44, {
    color: 'transparent', layoutMode: 'column', flow: true, flowGap: 3, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: true, parent: xpMainHead.id, layoutFill: true
   });
-  const xpHeroImg = mkImg('xp-art', '2003 硬件实拍作品图', 'dark-hardware', 0, 0, 566, 286, {
+  const xpHeroImg = mkImg('xp-art', '2003 硬件实拍作品图', 'dark-hardware', 0, 0, 566, 336, {
    r: 4, stroke: 1, edge: '#7f9db9', parent: xpHeroBox.id, layoutFill: true, lightbox: true, variants: { 2: { h: 176 } }
   });
-  const xpProg = mkEmbed('xp-prog', 'XP 双绿色分段进度条', 0, 0, 566, 72,
-   '<div style="display:flex;flex-direction:column;gap:8px;width:100%">' +
+  const xpProg = mkEmbed('xp-prog', 'XP 三段绿色进度条', 0, 0, 566, 98,
+   '<div style="display:flex;flex-direction:column;gap:9px;width:100%">' +
     '<div style="display:flex;align-items:center;gap:10px"><span style="font-size:11.5px;color:#222;width:128px">2026 作品集归档：</span><progress max="100" value="88" style="flex:1"></progress><b style="font-size:11.5px;color:#003399;width:34px;text-align:right">88%</b></div>' +
     '<div style="display:flex;align-items:center;gap:10px"><span style="font-size:11.5px;color:#222;width:128px">胶片与器物图库：</span><progress max="100" value="74" style="flex:1"></progress><b style="font-size:11.5px;color:#003399;width:34px;text-align:right">74%</b></div>' +
+    '<div style="display:flex;align-items:center;gap:10px"><span style="font-size:11.5px;color:#222;width:128px">2003 独立小组件：</span><progress max="100" value="94" style="flex:1"></progress><b style="font-size:11.5px;color:#003399;width:34px;text-align:right">94%</b></div>' +
    '</div>',
    { parent: xpHeroBox.id, layoutFill: true }
   );
@@ -2534,7 +2543,7 @@
    { parent: xpStampsWin.id, layoutFill: true }
   );
   const xpStBody = mkFrame('xp-stbd', 'XP 徽章主体', 0, 0, 594, 192, {
-   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 12, flowPad: 14, flowAlign: 'center', phoneStack: false, frameFitH: false,
+   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 9, flowPad: 12, flowAlign: 'center', phoneStack: false, frameFitH: false,
    parent: xpStampsWin.id, layoutFill: true
   });
   const xpStRow = mkFrame('xp-strow', 'XP 徽章排', 0, 0, 560, 36, {
@@ -2559,8 +2568,15 @@
    color: '#ffffff', r: 4, stroke: 1, edge: '#7f9db9',
    layoutMode: 'row', flow: true, flowGap: 8, flowPad: 8, flowAlign: 'between', phoneStack: false, frameFitH: false, parent: xpMsnBd.id, layoutFill: true
   });
-  const xpMsnChecks = mkEmbed('xp-msncb', 'XP 开关组', 0, 0, 372, 134,
-   '<fieldset style="margin:0;width:100%"><legend>站点体验开关 (XP.css)</legend><div class="field-row"><input id="xp-c1" type="checkbox" checked><label for="xp-c1">开启点击星火动效 (Click Spark)</label></div><div class="field-row"><input id="xp-c2" type="checkbox" checked><label for="xp-c2">允许好友互换 88×31 徽章</label></div><div class="field-row"><input id="xp-c3" type="checkbox" checked><label for="xp-c3">开启作品高清灯箱预览</label></div></fieldset>',
+  const xpMsnChecks = mkEmbed('xp-msncb', 'XP 开关组', 0, 0, 372, 148,
+   '<div style="display:flex;flex-direction:column;justify-content:space-between;height:100%;gap:8px">' +
+    '<fieldset style="margin:0;width:100%;display:flex;flex-direction:column;gap:5px"><legend>站点体验开关 (XP.css)</legend>' +
+     '<div class="field-row"><input id="xp-c1" type="checkbox" checked><label for="xp-c1">开启点击星火动效 (Click Spark)</label></div>' +
+     '<div class="field-row"><input id="xp-c2" type="checkbox" checked><label for="xp-c2">允许好友互换 88×31 徽章</label></div>' +
+     '<div class="field-row"><input id="xp-c3" type="checkbox" checked><label for="xp-c3">开启作品高清灯箱预览</label></div>' +
+    '</fieldset>' +
+    '<div style="display:flex;justify-content:flex-end;gap:6px"><button style="min-width:0;padding:0 12px">恢复默认</button><button style="min-width:0;padding:0 12px;font-weight:700" data-jump="1">应用设置</button></div>' +
+   '</div>',
    { parent: xpMsnBd.id, layoutFill: true }
   );
 
@@ -2611,6 +2627,7 @@
     marquee: 'left', marqueeSpeed: 18, marqueePause: true, parent: xpStBody.id, layoutFill: true
    }),
    mkText('xp-hint', '访客计数', 'VISITORS: 0 2 0 0 3 8   ·   XP.CSS PERSONAL PORTAL   ·   100% OFFLINE', 0, 0, 11, 560, 22, { font: 'Courier New', weight: 700, color: '#444444', align: 'center', lh: 22, parent: xpStBody.id, layoutFill: true }),
+   mkText('xp-lcode', '互链代码条', 'LINK BACK:  <a href="kiko2003.site"><img src="88x31-xp.png" alt="KIKO 2003"></a>', 0, 0, 11, 560, 28, { font: 'Courier New', color: '#334155', bg: '#ffffff', stroke: 1, edge: '#7f9db9', r: 3, align: 'center', lh: 26, parent: xpStBody.id, layoutFill: true }),
    xpMsnWin, xpMsnTb, xpMsnBd, xpMsnCard,
    mkText('xp-msnt', '当前签名', '● 当前签名\n在蓝天绿野里做一页清爽小站 ☀', 0, 0, 12, 260, 38, { weight: 600, color: '#003399', lh: 18, parent: xpMsnCard.id, layoutFill: true }),
    mkText('xp-msnb', '打招呼按钮', '打招呼', 0, 0, 11.5, 68, 26, { weight: 700, color: '#111111', bg: '#f4f3ee', stroke: 1, edge: '#7f9db9', r: 4, align: 'center', lh: 24, parent: xpMsnCard.id, link: 1 }),
@@ -2702,7 +2719,8 @@
    ['03. Monochrome Zine', 'Editorial'],
    ['04. HyperCard Stack', 'Interactive'],
    ['05. Analog Tape Loops', 'Sound'],
-   ['06. Offline Colophon', 'Archive']
+   ['06. Offline Colophon', 'Archive'],
+   ['07. 1-Bit System UI Kit', 'Interface']
   ];
 
   // Module 2 (Center-Upper): Scrapbook — 1-Bit Happy Mac
@@ -2789,7 +2807,7 @@
    { parent: macNoteWin.id, layoutFill: true }
   );
   const macNoteBd = mkFrame('mac-nbd', '便签内容区', 0, 0, 450, 306, {
-   color: '#ffffff', layoutMode: 'column', flow: true, flowGap: 7, flowPad: 12, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: macNoteWin.id, layoutFill: true
+   color: '#ffffff', layoutMode: 'column', flow: true, flowGap: 6, flowPad: 10, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: macNoteWin.id, layoutFill: true
   });
 
   const macWorkRows = [];
@@ -2816,7 +2834,7 @@
    mkText('mac-m4', '菜单·留言', 'Guestbook', 0, 0, 12.5, 78, 20, { font: 'Courier New', weight: 700, color: '#000000', lh: 20, parent: macBarL.id, link: 1, variants: { 2: { hidden: true } } }),
    mkText('mac-mright', '右侧标识', '1-Bit Edition  ·  system.css · MIT', 0, 0, 12, 260, 20, { font: 'Courier New', weight: 700, color: '#000000', align: 'right', lh: 20, parent: macBarIn.id, variants: { 2: { hidden: true } } }),
    macHdWin, macHdTb, macHdBody,
-   mkText('mac-hmeta', '目录摘要', '6 works   ·   1-Bit Archive   ·   1984—2026', 0, 0, 11.5, 358, 22, { font: 'Courier New', weight: 700, color: '#000000', bg: '#f4f4f4', stroke: 1, edge: '#000000', align: 'center', lh: 22, parent: macHdBody.id, layoutFill: true }),
+   mkText('mac-hmeta', '目录摘要', '7 works   ·   1-Bit Archive   ·   1984—2026', 0, 0, 11.5, 358, 22, { font: 'Courier New', weight: 700, color: '#000000', bg: '#f4f4f4', stroke: 1, edge: '#000000', align: 'center', lh: 22, parent: macHdBody.id, layoutFill: true }),
    ...macWorkRows,
    mkText('mac-hbtn', '打开展板按钮', 'Open Portfolio Stack ↗', 0, 0, 12.5, 358, 34, { font: 'Courier New', weight: 700, color: '#000000', bg: '#ffffff', stroke: 2, edge: '#000000', r: 4, align: 'center', lh: 30, parent: macHdBody.id, layoutFill: true, link: 1 }),
    scrapWin, scrapTb, scrapBody, scrapImg, scrapFoot,
@@ -2832,7 +2850,8 @@
    macAboutWin,
    mkText('mac-abh', '自述标题', 'Author & Colophon · 站长自述', 0, 0, 16, 354, 24, { font: 'Courier New', weight: 700, color: '#000000', lh: 24, parent: macAboutWin.id, layoutFill: true }),
    mkText('mac-abp', '自述正文', 'Independent visual designer & pixel archivist. Crafting quiet 1-bit websites with MIT system.css pinstripes and crisp Chicago typography.', 0, 0, 12.5, 354, 72, { color: '#000000', lh: 22, parent: macAboutWin.id, layoutFill: true }),
-   mkText('mac-abc', '特性清单', '☑ Pure 1-Bit Monochrome Palette\n☑ 100% Native Editable Layers\n☑ Live Editable system.css + Offline ZIP', 0, 0, 12, 354, 84, { font: 'Courier New', color: '#000000', bg: '#f4f4f4', stroke: 1, edge: '#000000', lh: 26, parent: macAboutWin.id, layoutFill: true }),
+   mkText('mac-abc', '特性清单', '☑ Pure 1-Bit Monochrome Palette\n☑ 100% Native Editable Layers\n☑ Live Editable system.css + Offline ZIP', 0, 0, 12, 354, 86, { font: 'Courier New', color: '#000000', bg: '#f4f4f4', stroke: 1, edge: '#000000', lh: 26, parent: macAboutWin.id, layoutFill: true }),
+   mkText('mac-abspec', '系统规格注记', 'SYSTEM: 7.5.5  ·  DISPLAY: 1-BIT MONO\nEDITION: 1984—2026  ·  ZERO EXTERNAL CDN', 0, 0, 11, 354, 48, { font: 'Courier New', color: '#333333', bg: '#ffffff', stroke: 1, edge: '#000000', lh: 19, paragraph: true, parent: macAboutWin.id, layoutFill: true }),
    macAboutBtns,
    mkText('mac-abb1', '留言按钮', 'Guestbook', 0, 0, 12, 108, 30, { font: 'Courier New', weight: 700, color: '#000000', bg: '#ffffff', stroke: 1, edge: '#000000', r: 4, align: 'center', lh: 28, parent: macAboutBtns.id }),
    mkText('mac-abb2', '作品按钮', 'Open Stack ↗', 0, 0, 12, 122, 30, { font: 'Courier New', weight: 700, color: '#000000', bg: '#ffffff', stroke: 2, edge: '#000000', r: 4, align: 'center', lh: 26, parent: macAboutBtns.id, link: 1 }),
@@ -2844,17 +2863,18 @@
     font: 'Courier New', weight: 700, color: '#ffffff', bg: '#000000', lh: 28,
     marquee: 'left', marqueeSpeed: 18, marqueePause: true, parent: macLinksBd.id, layoutFill: true
    }),
-   mkText('mac-ltxt', '推荐独立站', '↗  unicodeangel.neocities.org — Y2K Pearl\n↗  killing-machine.neocities.org — 98.css\n↗  xxtsoft.top — Frutiger Aero Portal', 0, 0, 12, 424, 82, {
-    font: 'Courier New', color: '#000000', bg: '#f4f4f4', stroke: 1, edge: '#000000', lh: 25, parent: macLinksBd.id, layoutFill: true
+   mkText('mac-ltxt', '推荐独立站', '↗  unicodeangel.neocities.org — Y2K Pearl\n↗  killing-machine.neocities.org — 98.css\n↗  xxtsoft.top — Frutiger Aero Portal\n↗  tiger.studio — Mac OS X 10.4 Aqua', 0, 0, 12, 424, 112, {
+    font: 'Courier New', color: '#000000', bg: '#f4f4f4', stroke: 1, edge: '#000000', lh: 25, paragraph: true, parent: macLinksBd.id, layoutFill: true
    }),
    mkText('mac-lcnt', '印记编号', 'EDITION: 1984—2026   |   COUNTER: 001984', 0, 0, 11, 424, 20, { font: 'Courier New', weight: 700, color: '#000000', align: 'center', lh: 20, parent: macLinksBd.id, layoutFill: true }),
    macNoteWin, macNoteTb, macNoteBd,
    mkText('mac-nhd', '便签头', 'Recent Notes · 访客便签', 0, 0, 13, 426, 20, { font: 'Courier New', weight: 700, color: '#000000', lh: 20, parent: macNoteBd.id, layoutFill: true }),
-   mkText('mac-n1', '便签1', '• Sora: 现在每一行便签都是原生图层，双击就能改字，1-bit 质感拉满！', 0, 0, 12, 426, 54, { color: '#000000', bg: '#f8f8f8', stroke: 1, edge: '#000000', lh: 19, paragraph: true, parent: macNoteBd.id, layoutFill: true }),
-   mkText('mac-n2', '便签2', '• Kiko: Happy Mac 剪贴簿配作品目录特别适合做设计档案。', 0, 0, 12, 426, 54, { color: '#000000', bg: '#ffffff', stroke: 1, edge: '#000000', lh: 19, paragraph: true, parent: macNoteBd.id, layoutFill: true }),
-   mkText('mac-n3', '便签3', '• Navi: 已互换 88×31 友链徽章，期待下一期 Zine！', 0, 0, 12, 426, 46, { color: '#000000', bg: '#f8f8f8', stroke: 1, edge: '#000000', lh: 19, paragraph: true, parent: macNoteBd.id, layoutFill: true }),
+   mkText('mac-n1', '便签1', '• Sora: 每一行便签都是原生图层，双击就能直接改字！', 0, 0, 12, 426, 36, { color: '#000000', bg: '#f8f8f8', stroke: 1, edge: '#000000', lh: 19, paragraph: true, parent: macNoteBd.id, layoutFill: true }),
+   mkText('mac-n2', '便签2', '• Kiko: Happy Mac 剪贴簿配作品目录很适合做设计档案。', 0, 0, 12, 426, 36, { color: '#000000', bg: '#ffffff', stroke: 1, edge: '#000000', lh: 19, paragraph: true, parent: macNoteBd.id, layoutFill: true }),
+   mkText('mac-n3', '便签3', '• Navi: 已互换 88×31 友链徽章，期待下一期 Zine！', 0, 0, 12, 426, 36, { color: '#000000', bg: '#f8f8f8', stroke: 1, edge: '#000000', lh: 19, paragraph: true, parent: macNoteBd.id, layoutFill: true }),
+   mkText('mac-n4', '便签4', '• Haru: 黑白 1-Bit 极简排版和 Aqua 10.4 风格互补绝了。', 0, 0, 12, 426, 36, { color: '#000000', bg: '#ffffff', stroke: 1, edge: '#000000', lh: 19, paragraph: true, parent: macNoteBd.id, layoutFill: true }),
    mkText('mac-ntd', '待办清单', 'TO-DO: ☑ Native Layers  ☑ Edit system.css  □ Print Zine', 0, 0, 11.5, 426, 22, { font: 'Courier New', weight: 700, color: '#000000', lh: 22, parent: macNoteBd.id, layoutFill: true }),
-   mkText('mac-nbt', '签写留言按钮', 'Page 1 of 8 · Sign Guestbook ↗', 0, 0, 12, 426, 30, { font: 'Courier New', weight: 700, color: '#000000', bg: '#ffffff', stroke: 2, edge: '#000000', r: 4, align: 'center', lh: 26, parent: macNoteBd.id, layoutFill: true, link: 1 })
+   mkText('mac-nbt', '签写留言按钮', 'Page 1 of 8 · Sign Guestbook ↗', 0, 0, 12, 426, 28, { font: 'Courier New', weight: 700, color: '#000000', bg: '#ffffff', stroke: 2, edge: '#000000', r: 4, align: 'center', lh: 24, parent: macNoteBd.id, layoutFill: true, link: 1 })
   ];
 
   // Page 2: Native HyperCard Stack Portfolio
@@ -2989,7 +3009,9 @@
   const aqTracks = mkFrame('aq-trks', 'iTunes 歌单列表', 0, 0, 312, 266, {
    color: '#ffffff', r: 4, stroke: 1, edge: '#969da6',
    paints: [fillCoat('#ffffff', 88)],
-   layoutMode: 'column', flow: true, flowGap: 6, flowPad: 10, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: aqItunesBd.id, layoutFill: true
+   scrollBox: 'y', scrollSkin: 'slim',
+   layoutMode: 'column', flow: true, flowGap: 4, flowPad: 8, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: aqItunesBd.id, layoutFill: true,
+   variants: { 1: { h: 156 }, 2: { h: 180 } }
   });
   p1.push(
    aqItunesWin, aqItunesTb, aqItunesBd, aqLcd,
@@ -3000,7 +3022,10 @@
    mkText('aq-tr2', '曲目2', '   02. Brushed Aluminum (03:42)', 0, 0, 12, 290, 26, { color: '#1f2937', lh: 26, parent: aqTracks.id, layoutFill: true }),
    mkText('aq-tr3', '曲目3', '   03. Lickable Interface (03:18)', 0, 0, 12, 290, 26, { color: '#1f2937', lh: 26, parent: aqTracks.id, layoutFill: true }),
    mkText('aq-tr4', '曲目4', '   04. Cupertino Sunset (05:01)', 0, 0, 12, 290, 26, { color: '#1f2937', lh: 26, parent: aqTracks.id, layoutFill: true }),
-   mkText('aq-tr5', '曲目5', '   05. Kyoto Glass Rain (04:36)', 0, 0, 12, 290, 26, { color: '#1f2937', lh: 26, parent: aqTracks.id, layoutFill: true })
+   mkText('aq-tr5', '曲目5', '   05. Kyoto Glass Rain (04:36)', 0, 0, 12, 290, 26, { color: '#1f2937', lh: 26, parent: aqTracks.id, layoutFill: true }),
+   mkText('aq-tr6', '曲目6', '   06. Glass Dock Reflections (03:54)', 0, 0, 12, 290, 26, { color: '#1f2937', lh: 26, parent: aqTracks.id, layoutFill: true }),
+   mkText('aq-tr7', '曲目7', '   07. Pacific Wave 10.4 (04:20)', 0, 0, 12, 290, 26, { color: '#1f2937', lh: 26, parent: aqTracks.id, layoutFill: true }),
+   mkText('aq-tr8', '曲目8', '   08. Midnight Spotlight (05:12)', 0, 0, 12, 290, 26, { color: '#1f2937', lh: 26, parent: aqTracks.id, layoutFill: true })
   );
 
   // 4. Center Main: Safari-style Aqua Portfolio Showcase Window (already native!)
@@ -3010,7 +3035,7 @@
    variants: { 1: { x: 20, y: 424, w: 728, h: 540 }, 2: { x: 10, y: 414, w: 370, h: 520 } }
   });
   const aqMainTop = mkEmbed('aq-mtop', 'Safari Aqua 标题与工具栏', 0, 0, 578, 64,
-   '<div style="width:100%"><div class="aqua-titlebar"><div class="aqua-lights"><span class="aqua-dot red"></span><span class="aqua-dot yellow"></span><span class="aqua-dot green"></span></div><div class="aqua-title">Safari — Featured Works &amp; Archive</div></div><div class="aqua-toolbar"><div class="aqua-pill-tab"><span class="on">精选作品</span><span>硬件实拍</span><span>界面研究</span></div><div style="flex:1;background:#fff;border:1px solid #9ba4b0;border-radius:999px;padding:2px 10px;font-size:11px;color:#475569">tiger.studio / portfolio / 2026</div><button class="aqua-btn primary" data-jump="1">详录 ↗</button></div></div>',
+   '<div style="width:100%"><div class="aqua-titlebar"><div class="aqua-lights"><span class="aqua-dot red"></span><span class="aqua-dot yellow"></span><span class="aqua-dot green"></span></div><div class="aqua-title">Safari — Featured Works &amp; Archive</div></div><div class="aqua-toolbar"><div class="aqua-pill-tab"><span class="on">精选作品</span><span>硬件实拍</span><span>界面研究</span></div><div style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#fff;border:1px solid #9ba4b0;border-radius:999px;padding:2px 10px;font-size:11px;color:#475569">tiger.studio / portfolio / 2026</div><button class="aqua-btn primary" data-jump="1">详录 ↗</button></div></div>',
    { parent: aqMainShell.id, layoutFill: true }
   );
   const aqMainBody = mkFrame('aq-mbd', 'Safari 主体画廊区', 0, 0, 578, 472, {
@@ -3050,9 +3075,13 @@
    '<div class="aqua-titlebar" style="width:100%"><div class="aqua-lights"><span class="aqua-dot red"></span><span class="aqua-dot yellow"></span><span class="aqua-dot green"></span></div><div class="aqua-title">System Preferences — Links &amp; 88×31 Ring</div></div>',
    { parent: aqLinksShell.id, layoutFill: true }
   );
-  const aqLinksBd = mkFrame('aq-lbd', '友链主体', 0, 0, 578, 258, {
-   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 12, flowPad: 16, flowAlign: 'center', phoneStack: false, frameFitH: false, parent: aqLinksShell.id, layoutFill: true
+  const aqLinksBd = mkFrame('aq-lbd', '友链主体', 0, 0, 578, 236, {
+   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 14, flowPad: 18, flowAlign: 'center', phoneStack: false, frameFitH: false, parent: aqLinksShell.id, layoutFill: true
   });
+  const aqLinksSt = mkEmbed('aq-lst', '友链状态栏', 0, 0, 578, 22,
+   '<div class="aqua-status" style="width:100%"><span>3 verified 88×31 friends · Link exchange open</span><span>Aqua 10.4</span></div>',
+   { parent: aqLinksShell.id, layoutFill: true }
+  );
   const aqStRow = mkFrame('aq-strow', '徽章排', 0, 0, 540, 36, {
    color: 'transparent', layoutMode: 'row', flow: true, flowGap: 16, flowPad: 0, flowAlign: 'center', phoneStack: false, frameFitH: true, parent: aqLinksBd.id, layoutFill: true
   });
@@ -3073,7 +3102,8 @@
     weight: 700, color: '#0c3b7a', bg: '#eaf4ff', stroke: 1, edge: '#9ac6f5', r: 999, lh: 28,
     marquee: 'left', marqueeSpeed: 18, marqueePause: true, parent: aqLinksBd.id, layoutFill: true
    }),
-   mkEmbed('aq-prefs', 'Aqua 偏好控件', 0, 0, 540, 74, aqPrefsHtml, { parent: aqLinksBd.id, layoutFill: true })
+   mkEmbed('aq-prefs', 'Aqua 偏好控件', 0, 0, 540, 82, aqPrefsHtml, { parent: aqLinksBd.id, layoutFill: true }),
+   aqLinksSt
   );
 
   // 6. Native Right Column: Tall Aqua Scrollable Journal & Guestbook Window (10 individually editable native entries!)
@@ -3112,7 +3142,7 @@
   ];
   p1.push(
    aqNotesWin, aqNotesTb, aqNotesScroll,
-   ...aqJournal.map(([hd, bd], i) => mkText('aq-j' + (i + 1), '日志 ' + (i + 1), hd + '\n' + bd, 0, 0, 12, 344, 110, {
+   ...aqJournal.map(([hd, bd], i) => mkText('aq-j' + (i + 1), '日志 ' + (i + 1), hd + '\n' + bd, 0, 0, 12, 344, 100, {
     color: '#1f2937', bg: i % 2 ? '#f7faff' : '#ffffff', stroke: 1, edge: '#d7e0ea', r: 5, lh: 20, paragraph: true, parent: aqNotesScroll.id, layoutFill: true
    })),
    aqNotesSt

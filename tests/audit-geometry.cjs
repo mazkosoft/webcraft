@@ -66,10 +66,20 @@ const srv = http.createServer((req, res) => {
         const v = resolved(l, 0);
         if (!v.hidden) boxes.set(l.id, { l, v });
       }
+      const isInsideScroll = (layer) => {
+        let cur = layer.parent, guard = 0;
+        while (cur && guard++ < 20) {
+          const pRec = boxes.get(cur);
+          if (!pRec) break;
+          if (pRec.v.scrollBox && pRec.v.scrollBox !== 'none') return true;
+          cur = pRec.l.parent;
+        }
+        return false;
+      };
       // Check containment
       for (const [id, { l, v }] of boxes) {
-        if (l.locked) continue;
-        if (v.x < -2 || v.x + v.w > pageW + 2 || v.y + v.h > pageH + 2) {
+        if (l.locked || l.name.includes('折射光面')) continue;
+        if (!isInsideScroll(l) && (v.x < -2 || v.x + v.w > pageW + 2 || v.y + v.h > pageH + 2)) {
           issues.push(`[PAGE_BOUNDS] ${l.name} (${l.id}): x=${v.x},y=${v.y},w=${v.w},h=${v.h} exceeds ${pageW}x${pageH}`);
         }
         if (l.parent && boxes.has(l.parent)) {

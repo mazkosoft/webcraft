@@ -12,11 +12,11 @@ const specialContainerCSS =
  '.wc-scrollbox.wc-sb-y{overflow-y:auto!important;overflow-x:hidden!important}' +
  '.wc-scrollbox.wc-sb-x{overflow-x:auto!important;overflow-y:hidden!important}' +
  '.wc-scrollbox.wc-sb-both{overflow:auto!important}' +
- '.wc-sb-slim{scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.48) transparent}' +
- '.wc-sb-slim::-webkit-scrollbar{width:6px;height:6px}' +
- '.wc-sb-slim::-webkit-scrollbar-track{background:transparent}' +
- '.wc-sb-slim::-webkit-scrollbar-thumb{background:rgba(148,163,184,.46);border-radius:99px}' +
- '.wc-sb-slim::-webkit-scrollbar-thumb:hover{background:rgba(148,163,184,.72)}' +
+ '.wc-sb-slim{scrollbar-width:thin;scrollbar-color:rgba(100,116,139,.58) rgba(148,163,184,.12)}' +
+ '.wc-sb-slim::-webkit-scrollbar{width:7px;height:7px}' +
+ '.wc-sb-slim::-webkit-scrollbar-track{background:rgba(148,163,184,.12);border-radius:99px}' +
+ '.wc-sb-slim::-webkit-scrollbar-thumb{background:rgba(100,116,139,.52);border-radius:99px}' +
+ '.wc-sb-slim::-webkit-scrollbar-thumb:hover{background:rgba(71,85,105,.78)}' +
  '.wc-sb-hidden{scrollbar-width:none}.wc-sb-hidden::-webkit-scrollbar{display:none}' +
  '.wc-sb-retro98{scrollbar-width:auto;scrollbar-color:#c0c0c0 #dfdfdf}' +
  '.wc-sb-retro98::-webkit-scrollbar{width:16px;height:16px;background:#dfdfdf}' +
@@ -28,7 +28,7 @@ const specialContainerCSS =
  '#board .object.wc-ed-scrollbox::after{content:"↕ 区域滚动";position:absolute;top:4px;right:4px;z-index:20;padding:1px 6px;border-radius:4px;background:rgba(24,24,27,.82);color:#e4e4e7;font:600 10px/1.5 system-ui,sans-serif;pointer-events:none;border:1px solid rgba(255,255,255,.16)}' +
  '#board .object.wc-ed-marquee::after{content:"⇄ 循环滚动";position:absolute;top:4px;right:4px;z-index:20;padding:1px 6px;border-radius:4px;background:rgba(24,24,27,.82);color:#e4e4e7;font:600 10px/1.5 system-ui,sans-serif;pointer-events:none;border:1px solid rgba(255,255,255,.16)}' +
  // Infinite Marquee (Frame Strip & Text Ticker)
- '.wc-marquee{overflow:hidden!important;pointer-events:auto!important}' +
+ '.wc-marquee{overflow:hidden!important;pointer-events:auto!important;box-sizing:border-box!important;padding:0 8px!important}' +
  '.wc-mq-track{display:flex;position:relative;will-change:transform}' +
  '.wc-mq-track.wc-mq-left{flex-direction:row;animation:wc-mq-left var(--wc-mq-dur,14s) linear infinite}' +
  '.wc-mq-track.wc-mq-right{flex-direction:row;animation:wc-mq-right var(--wc-mq-dur,14s) linear infinite}' +
