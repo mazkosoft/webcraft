@@ -2072,12 +2072,13 @@
    color: 'transparent', layoutMode: 'row', flow: true, flowGap: 12, flowPad: 0, flowAlign: 'between', phoneStack: true, frameFitH: true, parent: w7P2Bd.id, layoutFill: true
   });
   const p2 = [
-   mkImg('w7-p2wall', '晴空极光壁纸', 'aurora-light-wall', 0, 0, 1440, 860, { fit: 'cover', locked: true, variants: { 1: { w: 768 }, 2: { w: 390 } } }),
+   mkImg('w7-p2wall', '晴空极光壁纸', 'aurora-light-wall', 0, 0, 1440, 900, { fit: 'cover', locked: true, variants: { 1: { w: 768 }, 2: { w: 390 } } }),
    w7P2Win, w7P2Tb, w7P2Bd, w7P2Row,
    mkText('w7-p2h', '详录主标题', 'Windows 7 Aero 晴空极光个人门户详录', 0, 0, 20, 620, 30, { weight: 700, color: '#0b3b6b', lh: 30, parent: w7P2Row.id, layoutFill: true }),
    mkText('w7-p2bk', '返回首页按钮', '← 返回极光门户', 0, 0, 12.5, 130, 28, { weight: 700, color: '#0b3b6b', bg: '#daf0ff', stroke: 1, edge: '#4da3e8', r: 4, align: 'center', lh: 28, parent: w7P2Row.id, link: 0 }),
    mkText('w7-p2p', '详录正文', '整站采用原生分层 Webcraft 图层配合正版 MIT 7.css 真半透明毛玻璃窗框——每段文字、每个按钮与 7.css 源码本身都支持直接在线编辑并 100% 离线导出。', 0, 0, 13, 1084, 48, { color: '#1e293b', lh: 22, parent: w7P2Bd.id, layoutFill: true }),
-   mkImg('w7-p2img', '作品实拍大图', 'dark-hardware', 160, 308, 1120, 480, { r: 8, stroke: 1, edge: '#7ab2dc', lightbox: true, variants: { 1: { x: 20, w: 728, h: 340 }, 2: { x: 12, y: 344, w: 366, h: 220 } } })
+   mkImg('w7-p2img', '作品实拍大图 1', 'dark-hardware', 160, 308, 548, 430, { fit: 'cover', r: 8, stroke: 2, edge: '#ffffff', lightbox: true, variants: { 1: { x: 20, w: 728, h: 300 }, 2: { x: 12, y: 344, w: 366, h: 220 } } }),
+   mkImg('w7-p2img2', '作品实拍大图 2', 'editorial-arch', 732, 308, 548, 430, { fit: 'cover', r: 8, stroke: 2, edge: '#ffffff', lightbox: true, variants: { 1: { x: 20, y: 626, w: 728, h: 300 }, 2: { x: 12, y: 582, w: 366, h: 220 } } })
   ];
 
   return {
@@ -2093,7 +2094,7 @@
    styles: {},
    pages: [
     { id: 'w7-page-1', name: '极光门户', title: 'Aurora Portal 7 · 7.css', bg: '#bfe8f7', height: 1010, sizes: { 0: 1010, 1: 1820, 2: 2180 }, layers: p1 },
-    { id: 'w7-page-2', name: 'Aero 详录', title: '作品详录 · Aurora Portal 7', bg: '#bfe8f7', height: 860, sizes: { 0: 860, 1: 760, 2: 680 }, layers: p2 }
+    { id: 'w7-page-2', name: 'Aero 详录', title: '作品详录 · Aurora Portal 7', bg: '#bfe8f7', height: 900, sizes: { 0: 900, 1: 760, 2: 680 }, layers: p2 }
    ]
   };
  }
@@ -2360,13 +2361,13 @@
    color: 'transparent', layoutMode: 'row', flow: true, flowGap: 12, flowPad: 4, flowAlign: 'between', phoneStack: true, frameFitH: true, parent: p2Win.id, layoutFill: true
   });
   const p2 = [
-   mkEmbed('w98-p2bg', '青绿网格底纹', 0, 0, 1440, 700, w98GridBg, { locked: true, variants: { 1: { w: 768, h: 920 }, 2: { w: 390, h: 760 } } }),
+   mkEmbed('w98-p2bg', '青绿网格底纹', 0, 0, 1440, 900, w98GridBg, { locked: true, variants: { 1: { w: 768, h: 920 }, 2: { w: 390, h: 760 } } }),
    p2Win, p2Tb, p2Row,
    mkText('w98-p2h', '展馆主标', '欢迎来到 WORKS.EXE 复古像素作品展馆', 0, 0, 15, 580, 24, { weight: 700, color: '#000080', lh: 24, parent: p2Row.id, layoutFill: true }),
    mkText('w98-p2bk', '返回首页', '← 返回 98 重叠小站', 0, 0, 12, 160, 26, { weight: 700, color: '#000000', bg: '#dfdfdf', stroke: 2, edge: '#808080', align: 'center', lh: 24, parent: p2Row.id, link: 0 }),
    mkText('w98-p2p', '展馆说明', '通过悬停换图按钮跳转进入本页。整站所有窗口均已拆分为原生 Webcraft 图层，双击文字即可编辑，点击顶部「CSS 主题」还能直接改写 98.css 源码！', 0, 0, 12.5, 1136, 48, { color: '#111111', lh: 22, parent: p2Win.id, layoutFill: true }),
-   mkImg('w98-p2im1', '地平线像素画', 'win98-banner', 140, 248, 660, 380, { r: 0, cssClass: 'sunken-panel', lightbox: true, variants: { 1: { x: 20, w: 728, h: 300 }, 2: { x: 10, y: 268, w: 370, h: 210 } } }),
-   mkImg('w98-p2im2', '像素黑胶唱盘', 'win98-vinyl', 824, 248, 476, 380, { r: 0, cssClass: 'sunken-panel', lightbox: true, variants: { 1: { x: 20, y: 568, w: 728, h: 300 }, 2: { x: 10, y: 496, w: 370, h: 210 } } })
+   mkImg('w98-p2im1', '地平线像素画', 'win98-banner', 140, 248, 660, 310, { fit: 'contain', r: 0, cssClass: 'sunken-panel', lightbox: true, variants: { 1: { x: 20, w: 728, h: 300 }, 2: { x: 10, y: 268, w: 370, h: 210 } } }),
+   mkImg('w98-p2im2', '像素黑胶唱盘', 'win98-vinyl', 824, 248, 476, 310, { fit: 'contain', r: 0, cssClass: 'sunken-panel', lightbox: true, variants: { 1: { x: 20, y: 568, w: 728, h: 300 }, 2: { x: 10, y: 496, w: 370, h: 210 } } })
   ];
 
   return {
@@ -2382,7 +2383,7 @@
    styles: {},
    pages: [
     { id: 'w98-page-1', name: '重叠小站主页', title: 'KIKO 98 BUNKER', bg: '#0b4f52', height: 936, sizes: { 0: 936, 1: 1580, 2: 1920 }, layers: p1 },
-    { id: 'w98-page-2', name: 'WORKS.EXE', title: 'WORKS.EXE · KIKO 98', bg: '#0b4f52', height: 700, sizes: { 0: 700, 1: 920, 2: 760 }, layers: p2 }
+    { id: 'w98-page-2', name: 'WORKS.EXE', title: 'WORKS.EXE · KIKO 98', bg: '#0b4f52', height: 900, sizes: { 0: 900, 1: 920, 2: 760 }, layers: p2 }
    ]
   };
  }
@@ -2650,7 +2651,7 @@
    color: 'transparent', layoutMode: 'row', flow: true, flowGap: 14, flowPad: 16, flowAlign: 'between', phoneStack: true, frameFitH: false, parent: xpP2Win.id, layoutFill: true
   });
   const p2 = [
-   mkImg('xp-p2wall', '蓝天绿野壁纸', 'xp-bliss-wall', 0, 0, 1440, 860, { fit: 'cover', locked: true, variants: { 1: { w: 768 }, 2: { w: 390 } } }),
+   mkImg('xp-p2wall', '蓝天绿野壁纸', 'xp-bliss-wall', 0, 0, 1440, 900, { fit: 'cover', locked: true, variants: { 1: { w: 768 }, 2: { w: 390 } } }),
    xpP2Win, xpP2Tb, xpP2Bd,
    mkText('xp-p2h', '画廊说明', 'Windows XP 蓝天绿野作品画廊\n点击下方图版可全屏灯箱细看，整站采用原生分层图层 + 正版 MIT XP.css 构建。', 0, 0, 13.5, 760, 56, { weight: 600, color: '#003399', lh: 24, parent: xpP2Bd.id, layoutFill: true }),
    mkText('xp-p2bk', '返回首页', '← 返回 XP 个人志', 0, 0, 12.5, 148, 30, { weight: 700, color: '#003399', bg: '#ffffff', stroke: 1, edge: '#003c74', r: 4, align: 'center', lh: 28, parent: xpP2Bd.id, link: 0 }),
@@ -2671,7 +2672,7 @@
    styles: {},
    pages: [
     { id: 'xp-page-1', name: '晴空个人志', title: 'KIKO 2003 · XP.css', bg: '#3b7dd8', height: 960, sizes: { 0: 960, 1: 1850, 2: 2040 }, layers: p1 },
-    { id: 'xp-page-2', name: 'XP 作品画廊', title: 'My Pictures · XP.css', bg: '#3b7dd8', height: 860, sizes: { 0: 860, 1: 880, 2: 740 }, layers: p2 }
+    { id: 'xp-page-2', name: 'XP 作品画廊', title: 'My Pictures · XP.css', bg: '#3b7dd8', height: 900, sizes: { 0: 900, 1: 880, 2: 740 }, layers: p2 }
    ]
   };
  }
@@ -2893,12 +2894,12 @@
    color: 'transparent', layoutMode: 'row', flow: true, flowGap: 12, flowPad: 0, flowAlign: 'between', phoneStack: true, frameFitH: true, parent: macP2Bd.id, layoutFill: true
   });
   const p2 = [
-   mkEmbed('mac-p2bg', '黑白点阵底纹', 0, 0, 1440, 860, macBgHtml, { locked: true, variants: { 1: { w: 768 }, 2: { w: 390 } } }),
+   mkEmbed('mac-p2bg', '黑白点阵底纹', 0, 0, 1440, 900, macBgHtml, { locked: true, variants: { 1: { w: 768 }, 2: { w: 390 } } }),
    macP2Win, macP2Tb, macP2Bd, macP2Row,
    mkText('mac-p2h', 'HyperCard 标题', 'HyperCard 经典黑白作品卡片', 0, 0, 20, 560, 28, { font: 'Courier New', weight: 700, color: '#000000', lh: 28, parent: macP2Row.id, layoutFill: true }),
    mkText('mac-p2bk', '返回档案', '← Return to Archive', 0, 0, 12.5, 178, 30, { font: 'Courier New', weight: 700, color: '#000000', bg: '#ffffff', stroke: 2, edge: '#000000', r: 4, align: 'center', lh: 26, parent: macP2Row.id, link: 0 }),
    mkText('mac-p2p', 'HyperCard 说明', '借用正版 MIT system.css 驱动的原生分层 1-Bit 个人作品志，点击下方插画可呼出全屏灯箱细看像素细节。', 0, 0, 13, 956, 46, { color: '#000000', lh: 22, parent: macP2Bd.id, layoutFill: true }),
-   mkImg('mac-p2im', 'Happy Mac 1-Bit 原图', 'mac-1bit-art', 220, 294, 1000, 490, { r: 0, fit: 'contain', stroke: 2, edge: '#000000', color: '#ffffff', lightbox: true, variants: { 1: { x: 20, w: 728, h: 360 }, 2: { x: 10, y: 338, w: 370, h: 260 } } })
+   mkImg('mac-p2im', 'Happy Mac 1-Bit 原图', 'mac-1bit-art', 220, 294, 1000, 420, { r: 0, fit: 'cover', stroke: 2, edge: '#000000', color: '#ffffff', lightbox: true, variants: { 1: { x: 20, w: 728, h: 360 }, 2: { x: 10, y: 338, w: 370, h: 220 } } })
   ];
 
   return {
@@ -2913,7 +2914,7 @@
    styles: {},
    pages: [
     { id: 'mac-page-1', name: '黑白档案首页', title: 'Kiko Mono Archive · system.css', bg: '#d8d8d8', height: 912, sizes: { 0: 912, 1: 2130, 2: 2130 }, layers: p1 },
-    { id: 'mac-page-2', name: 'HyperCard Stack', title: 'HyperCard · Kiko Mono Archive', bg: '#d8d8d8', height: 860, sizes: { 0: 860, 1: 760, 2: 680 }, layers: p2 }
+    { id: 'mac-page-2', name: 'HyperCard Stack', title: 'HyperCard · Kiko Mono Archive', bg: '#d8d8d8', height: 900, sizes: { 0: 900, 1: 760, 2: 680 }, layers: p2 }
    ]
   };
  }
@@ -3160,7 +3161,7 @@
    color: 'transparent', layoutMode: 'row', flow: true, flowGap: 14, flowPad: 16, flowAlign: 'between', phoneStack: true, frameFitH: false, parent: aqP2Win.id, layoutFill: true
   });
   const p2 = [
-   mkImg('aq-p2w', 'Aqua 水波纹壁纸', 'aqua-wave-wall', 0, 0, 1440, 860, { fit: 'cover', locked: true, variants: { 1: { w: 768 }, 2: { w: 390 } } }),
+   mkImg('aq-p2w', 'Aqua 水波纹壁纸', 'aqua-wave-wall', 0, 0, 1440, 900, { fit: 'cover', locked: true, variants: { 1: { w: 768 }, 2: { w: 390 } } }),
    aqP2Win, aqP2Tb, aqP2Bd,
    mkText('aq-p2h', '详录标题', 'Mac OS X 10.4 Aqua 作品详录\n点击下方高清作品图可打开灯箱，整站采用原生分层图层 + 离线 Aqua CSS Kit 驱动。', 0, 0, 14, 760, 52, { weight: 600, color: '#0c2c59', lh: 24, parent: aqP2Bd.id, layoutFill: true }),
    mkText('aq-p2bk', '返回首页', '← Back to Tiger Studio', 0, 0, 12, 168, 28, { weight: 700, color: '#052854', bg: '#8fd0ff', stroke: 1, edge: '#2c66b8', r: 999, align: 'center', lh: 26, parent: aqP2Bd.id, link: 0 }),
@@ -3181,7 +3182,7 @@
    styles: {},
    pages: [
     { id: 'aq-page-1', name: 'Aqua 主页', title: 'Tiger Studio · Mac OS X Aqua', bg: '#1559b5', height: 940, sizes: { 0: 940, 1: 1760, 2: 2080 }, layers: p1 },
-    { id: 'aq-page-2', name: 'Aqua 作品详录', title: 'Works · Tiger Studio', bg: '#1559b5', height: 860, sizes: { 0: 860, 1: 860, 2: 720 }, layers: p2 }
+    { id: 'aq-page-2', name: 'Aqua 作品详录', title: 'Works · Tiger Studio', bg: '#1559b5', height: 900, sizes: { 0: 900, 1: 860, 2: 720 }, layers: p2 }
    ]
   };
  }

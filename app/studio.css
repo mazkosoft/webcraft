@@ -31,7 +31,7 @@ dialog.delivery{width:min(548px,96vw);padding:22px 24px 20px;background:#282828;
 .guideLink{font-size:12px;color:#efefec;text-decoration:none;gap:5px;padding:6px 0}.guideLink:hover{text-decoration:underline}.guideLinks{gap:18px;margin:0 0 11px 38px}.rememberURL{padding:12px 0;border-block:1px solid #ffffff15;color:#cdcdcd}.rememberURL input#onlineURL{min-width:0;flex:1;margin:0;padding:7px 8px;background:#191919;color:white;border:0;border-radius:4px}.rememberURL div{margin:9px 0}.rememberURL button{font-size:12px}.delivery #deliveryError:not(:empty){margin-top:12px;color:#efca98}
 @media(max-height:760px){dialog.delivery{padding:16px 20px}.delivery header,.delivery .outputTabs{margin-bottom:12px}.delivery footer{margin-top:14px}.directions li{padding-block:3px}}
 
-.pathCard{background:#292638;flex:none;position:relative;border-top:2px solid #9b87ff;padding:10px 15px 11px;z-index:7;font-size:12px;line-height:1.6}
+.pathCard{background:#292638;flex:none;position:relative;border-top:2px solid #9b87ff;padding:10px 15px 11px;z-index:7;font-size:12px;line-height:1.6;max-height:calc(100vh - 96px);overflow-y:auto;scrollbar-width:thin}
 .pathControls{display:flex;align-items:center;gap:4px;color:#c7bdf8;cursor:grab;touch-action:none;margin:0 -4px 6px}
 .pathControls .icon{height:23px;width:23px;color:#c7bdf8}.pathControls small{font-size:11px;font-weight:600;color:#d6ccff;margin-right:auto}
 .pathCard strong{font-weight:600;font-size:14px;color:white}.pathCard p{font-size:12px;color:#d6d2ea;margin:5px 0 9px;text-wrap:pretty}
