@@ -1,6 +1,6 @@
 .stageTop .viewControl{gap:6px;padding:0 8px;height:27px;margin-right:4px;color:#cecece;background:#262626}
 .stageTop .viewControl svg:first-child{width:14px}
-.columnsRef,.screenFold,.edgeFold,.overflowTip{position:absolute;pointer-events:none;z-index:5}
+.columnsRef,.screenFold,.edgeFold,.overflowTip{position:absolute;pointer-events:none;z-index:8900}
 .columnsRef{inset:0;overflow:hidden}.columnsRef i{position:absolute;top:0;height:100%;background:#b9966520;box-shadow:inset 0 0 0 calc(var(--inv)*.6px) #be8c4b54}
 .screenFold{left:0;right:0;height:calc(var(--inv)*1px);background:repeating-linear-gradient(90deg,#5353538c 0 calc(5px*var(--inv)),transparent calc(5px*var(--inv)) calc(10px*var(--inv)));filter:drop-shadow(0 calc(.8px*var(--inv)) #ffffff80)}
 .screenFold.atEnd{background:none;filter:none}
@@ -162,7 +162,7 @@ dialog.delivery{width:min(548px,96vw);padding:22px 24px 20px;background:#282828;
 
 
 /* Native path nodes use neutral editing feedback; only the selected path sees handles. */
-.vectorSketch,.vectorNodeLayer{position:absolute;pointer-events:none;z-index:16;overflow:visible}
+.vectorSketch,.vectorNodeLayer{position:absolute;pointer-events:none;z-index:9040;overflow:visible}
 .vectorSketch{inset:0}
 .vectorNodeLayer svg,.vectorSketch svg{display:block;overflow:visible}
 .vectorNode{position:absolute;display:block;box-sizing:border-box;transform:translate(-50%,-50%);border:solid #101316;background:#f4f5f5;pointer-events:auto;cursor:crosshair;border-radius:1px}

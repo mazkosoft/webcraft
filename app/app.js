@@ -1062,7 +1062,7 @@ function paintPair(well,board,refreshMirror,onlySide=-1,trial=null){
   else if(!active&&refreshMirror&&mode===previous)refreshMirror(el,d);
   else if(!active){
     const masked=paintMaskedReference(el,pg(),d);
-    if(!masked){const m=pagePathModels(pg(),d);el.innerHTML=sceneItems(d).map(o=>object(o,d,true,'',false,m).replace('data-obj=','data-mirror=')).join('')}
+    if(!masked){el.innerHTML=pageArt(pg(),d,true,'',false,paperW).replace(/data-obj=/g,'data-mirror=')}
     if(onlySide>=0&&masked||refreshMirror)frameRefs(el,d)
    }
   if(!refreshMirror||!active&&mode!==previous){

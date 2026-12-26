@@ -23,10 +23,11 @@ const specialContainerCSS =
  '.wc-sb-retro98::-webkit-scrollbar-track{background:repeating-conic-gradient(#dfdfdf 0% 25%,#ffffff 0% 50%) 50% / 2px 2px}' +
  '.wc-sb-retro98::-webkit-scrollbar-thumb{background:#c0c0c0;border-top:2px solid #ffffff;border-left:2px solid #ffffff;border-right:2px solid #404040;border-bottom:2px solid #404040}' +
  '.wc-sb-retro98::-webkit-scrollbar-button{background:#c0c0c0;height:16px;width:16px;border-top:2px solid #ffffff;border-left:2px solid #ffffff;border-right:2px solid #404040;border-bottom:2px solid #404040}' +
- // Editor badges for scrollbox & marquee
+ // Editor badges for scrollbox & marquee (only visible on hover/select so idle canvas stays 100% clean WYSIWYG)
  '#board .object.wc-ed-scrollbox{overflow:hidden!important}' +
- '#board .object.wc-ed-scrollbox::after{content:"↕ 区域滚动";position:absolute;top:4px;right:4px;z-index:20;padding:1px 6px;border-radius:4px;background:rgba(24,24,27,.82);color:#e4e4e7;font:600 10px/1.5 system-ui,sans-serif;pointer-events:none;border:1px solid rgba(255,255,255,.16)}' +
- '#board .object.wc-ed-marquee::after{content:"⇄ 循环滚动";position:absolute;top:4px;right:4px;z-index:20;padding:1px 6px;border-radius:4px;background:rgba(24,24,27,.82);color:#e4e4e7;font:600 10px/1.5 system-ui,sans-serif;pointer-events:none;border:1px solid rgba(255,255,255,.16)}' +
+ '#board .object.wc-ed-scrollbox::after{content:"↕ 区域滚动";position:absolute;top:4px;right:4px;z-index:20;padding:1px 6px;border-radius:4px;background:rgba(24,24,27,.86);color:#e4e4e7;font:600 10px/1.5 system-ui,sans-serif;pointer-events:none;border:1px solid rgba(255,255,255,.18);opacity:0;transition:opacity .12s ease}' +
+ '#board .object.wc-ed-marquee::after{content:"⇄ 循环滚动";position:absolute;top:4px;right:4px;z-index:20;padding:1px 6px;border-radius:4px;background:rgba(24,24,27,.86);color:#e4e4e7;font:600 10px/1.5 system-ui,sans-serif;pointer-events:none;border:1px solid rgba(255,255,255,.18);opacity:0;transition:opacity .12s ease}' +
+ '#board .object.wc-ed-scrollbox:is(:hover,.selected)::after,#board .object.wc-ed-marquee:is(:hover,.selected)::after{opacity:.94}' +
  // Infinite Marquee (Frame Strip & Text Ticker)
  '.wc-marquee{overflow:hidden!important;pointer-events:auto!important;box-sizing:border-box!important;padding:0 8px!important}' +
  '.wc-mq-track{display:flex;position:relative;will-change:transform}' +
@@ -143,7 +144,7 @@ function composeSpecialContainers(p, scene, d, w, drawRaw, unit = 'px', live = f
 
  const renderSpecialFrame = (entry, zIndex) => {
   const { o, v, isSB, isMQ } = entry;
-  const baseHtml = drawRaw(o, zIndex);
+  const baseHtml = live ? drawRaw(o) : drawRaw(o, zIndex);
   if (!baseHtml) return '';
   const kids = kidsBySpecial.get(o.id) || [];
   let minX = Infinity, minY = Infinity, maxX = 0, maxY = 0;
@@ -157,7 +158,7 @@ function composeSpecialContainers(p, scene, d, w, drawRaw, unit = 'px', live = f
    maxX = Math.max(maxX, rx + kv.w);
    maxY = Math.max(maxY, ry + kv.h);
    const kIdx = byId.get(k.id)?.idx ?? zIndex;
-   const rawKid = specialById.has(k.id) ? renderSpecialFrame(specialById.get(k.id), kIdx) : drawRaw(k, kIdx);
+   const rawKid = specialById.has(k.id) ? renderSpecialFrame(specialById.get(k.id), kIdx) : (live ? drawRaw(k) : drawRaw(k, kIdx));
    if (rawKid) renderedKids.push(shiftOuterPos(rawKid, -v.x, -v.y));
   }
 
@@ -198,7 +199,7 @@ function composeSpecialContainers(p, scene, d, w, drawRaw, unit = 'px', live = f
   const o = scene[i];
   if (claimed.has(o.id)) continue;
   if (specialById.has(o.id)) chunks.push(conv(renderSpecialFrame(specialById.get(o.id), i)));
-  else chunks.push(conv(drawRaw(o, i)));
+  else chunks.push(conv(live ? drawRaw(o) : drawRaw(o, i)));
  }
  return chunks.join('');
 }

@@ -167,7 +167,8 @@ function scopeCssRules(rawCss, scopeSel) {
 const WIN7_TRUE_GLASS_ENHANCEMENT =
  '\n/* Webcraft Authentic Windows 7 Aero Glass Preservation (100% real kit-7.css chrome!) */\n' +
  '.window.glass::after,.window.glass.active::after{backdrop-filter:blur(10px) saturate(145%)!important;-webkit-backdrop-filter:blur(10px) saturate(145%)!important}\n' +
- '.window.glass .title-bar{background:transparent!important;border:0!important;box-shadow:none!important;padding:0 2px 0 4px!important;align-items:center!important}\n' +
+ '.window.glass .title-bar{background:transparent!important;border:0!important;box-shadow:none!important;padding:0 2px 0 4px!important;align-items:flex-start!important}\n' +
+ '.window.glass .title-bar-text{padding-top:0!important;align-self:center!important;line-height:20px!important}\n' +
  '.window.glass .title-bar-controls{align-self:flex-start!important;margin-top:-1px!important}\n' +
  '.window.glass .window-body{background:rgba(246,251,255,0.92)!important}\n' +
  '.window.glass .status-bar{border:1px solid rgba(0,0,0,0.55)!important;border-top:0!important;box-shadow:0 0 0 1px rgba(255,255,255,0.75)!important;background:rgba(238,245,251,0.94)!important}\n';
@@ -184,7 +185,7 @@ const MAC_OSX_AQUA_CSS =
  '.aqua-dot.red{background:radial-gradient(circle at 50% 72%,#ff8a80,#e53935 55%,#9e1c1a)}\n' +
  '.aqua-dot.yellow{background:radial-gradient(circle at 50% 72%,#ffe57f,#f6b41c 55%,#b87900)}\n' +
  '.aqua-dot.green{background:radial-gradient(circle at 50% 72%,#a5f58a,#39c142 55%,#1b7a24)}\n' +
- '.aqua-title{position:absolute;left:56px;right:56px;text-align:center;font-size:12px;font-weight:700;color:#232830;text-shadow:0 1px 0 rgba(255,255,255,0.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n' +
+ '.aqua-title{position:absolute;top:0;left:56px;right:56px;height:26px;line-height:26px;text-align:center;font-size:12px;font-weight:700;color:#232830;text-shadow:0 1px 0 rgba(255,255,255,0.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n' +
  '.aqua-toolbar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:linear-gradient(180deg,#e9ecf0,#d5d9df);border-bottom:1px solid #a8aeb7;font-size:11.5px;flex-wrap:nowrap;overflow:hidden;min-height:38px;height:38px;box-sizing:border-box}\n' +
  '.aqua-toolbar>*{min-width:0;white-space:nowrap}\n' +
  '.aqua-toolbar .aqua-pill-tab{flex:none}\n' +

@@ -1885,7 +1885,7 @@ const pointContextAllowed=()=>!!doc&&!preview&&!master&&!editing&&!compare&&!pho
 function pointLayerHits(board,x,y){
  const original=pointOriginalRoot(),scene=new Map(sceneItems().map(o=>[o.id,o])),seen=new Set(),hits=[];
  for(const el of document.elementsFromPoint(x,y)){
-  const node=el.closest('[data-obj]');if(!node||node.parentElement!==board||seen.has(node))continue;seen.add(node);
+  const node=el.closest('[data-obj]');if(!node||!board.contains(node)||seen.has(node))continue;seen.add(node);
   const o=scene.get(node.dataset.obj);
   if(original){
    // Stage hit testing stops at the first unsupported foreground boundary.

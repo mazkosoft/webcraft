@@ -1910,7 +1910,8 @@
    mkText('w7-t5', '标签·随笔', '生活随笔', 0, 0, 11.5, 72, 24, { color: '#334155', bg: '#f1f5f9', stroke: 1, edge: '#cbd5e1', r: 4, align: 'center', lh: 24, parent: w7ArtTabs.id, variants: { 2: { hidden: true } } }),
    w7ArtList,
    ...w7Articles.map(([title, dt, col, wt], i) => mkText('w7-ar' + (i + 1), '文章 ' + (i + 1), title + '   ·   ' + dt, 0, 0, 12.5, 840, 32, {
-    weight: wt, color: col, bg: i % 2 ? '#f8fbff' : '#ffffff', r: 3, lh: 32, parent: w7ArtList.id, layoutFill: true, link: 1
+    weight: wt, color: col, bg: i % 2 ? '#f8fbff' : '#ffffff', r: 3, lh: 32, parent: w7ArtList.id, layoutFill: true, link: 1,
+    variants: { 2: { paragraph: true, size: 11.5, lh: 18, h: 42 } }
    })),
    w7ArtSt
   );
@@ -2056,7 +2057,7 @@
   // Page 2: Native Aero 作品详录
   const w7P2Win = mkFrame('w7-p2win', 'Win7 详录窗口 (7.css)', 160, 48, 1120, 230, {
    color: 'transparent', cssClass: 'window glass active',
-   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 6, flowPadTop: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { x: 20, w: 728 }, 2: { x: 12, w: 366, h: 270 } }
   });
   const w7P2Tb = mkEmbed('w7-p2tb', '详录标题栏', 0, 0, 1120, 30,

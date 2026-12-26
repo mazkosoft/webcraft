@@ -5,7 +5,7 @@
 .studioPath span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .studioPath svg{flex:none}
 .studioGroupCrumb small{flex:none;font-size:10px;color:#aaa}
-:is(.studioOutline,.treeRoleOutline){position:absolute;pointer-events:none;border:calc(1.5px * var(--inv)) dashed #262626;outline:calc(1px * var(--inv)) solid #fffe;z-index:6}
+:is(.studioOutline,.treeRoleOutline){position:absolute;pointer-events:none;border:calc(1.5px * var(--inv)) dashed #262626;outline:calc(1px * var(--inv)) solid #fffe;z-index:9005}
 #board .bbox b[data-handle="me"]{top:50%;left:calc(100% + 5px * var(--inv));height:calc(19px * var(--inv));width:calc(8px * var(--inv));border-radius:calc(4px * var(--inv));cursor:ew-resize}
 .bbox b[data-handle="me"]:after{content:"";position:absolute;inset:calc(-4px * var(--inv))}
 #right .lineMode{color:#d5d5d5;font-size:12px;padding:0 7px;height:25px;background:#ffffff0b;margin-left:auto}
