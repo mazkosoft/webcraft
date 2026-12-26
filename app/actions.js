@@ -2861,7 +2861,8 @@ document.addEventListener('keydown',e=>{
   e.preventDefault();notice('在结构原版中调整形状，点「应用」后返回页面');return
  }
  if(m){
- if(!['s','z','y','0','b','d','c','v','g','+','=','-'].includes(k))return;e.preventDefault();
+ if(!['a','s','z','y','0','b','d','c','v','g','+','=','-'].includes(k))return;e.preventDefault();
+ if(k==='a'){const ids=sceneItems().filter(o=>!o.locked&&!o.parent&&!resolved(o).hidden).map(o=>o.id);if(ids.length){groupFocus=null;sel=ids;render();notice('已全选 '+ids.length+' 个图层')}return}
  if(k==='z'||k==='y')return historyStep(e.shiftKey||k==='y');if(k==='s')return partEdit?leavePart(true):save();if(k==='0')return trigger('fit');
  if(k==='g')return e.shiftKey?(dissolveNestedClipGroup()||dissolveVirtualGroup()):makeVirtualGroup();if(k==='d')return duplicates();if(k==='c')return e.altKey?copyFullStyle():copySelectedObjects();if(k==='v')return e.altKey?pasteFullStyle():pasteObject();
  if(k==='b'&&one()?.kind==='text')return set('weight',inspected(one()).weight>=700?400:700);
