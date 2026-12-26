@@ -12,7 +12,12 @@ document.head.insertAdjacentHTML('beforeend','<style>'+nativeLinkFocusCSS+'</sty
 function styleOf(v){
  const boxedText=v.kind==='text'&&!v.marquee&&((v.bg&&v.bg!=='transparent')||v.paints?.some(p=>p.enabled&&p.type==='stroke'&&p.target==='box'));
  const textPad=boxedText?(v.paragraph?'padding:7px 10px;box-sizing:border-box;':(v.align==='center'?'padding:0 8px;box-sizing:border-box;':'padding:0 10px;box-sizing:border-box;')):'';
- return `position:absolute;left:${v.x}px;top:${v.y}px;width:${v.w}px;height:${v.h}px;opacity:${v.opacity/100};transform:rotate(${v.rotation}deg);border-radius:${v.kind==='circle'?'50%':(v.r||0)+'px'};background:${v.kind==='text'?v.bg||'transparent':['image','path'].includes(v.kind)?'transparent':v.color};color:${v.color};font-family:${cssFont(v.font)};font-size:${v.size||16}px;letter-spacing:${v.spacing||0}px;font-weight:${v.weight||400};font-style:${v.italic?'italic':'normal'};line-height:${v.lh||20}px;text-align:${v.align||'left'};text-decoration:${v.underline?'underline':'none'};${textPad}${v.kind==='text'?'-webkit-text-stroke:'+(v.stroke||0)+'px '+(v.edge||'#161616')+';':'border:'+(v.stroke||0)+'px solid '+(v.edge||'#161616')+';'}${v.shadow?`${v.kind==='text'?'text-shadow':'box-shadow'}:${v.dx||0}px ${v.dy??8}px ${v.blur??22}px ${v.ink||'#000000'}42;`:''}${v.hidden?'display:none;':''}`
+ const hasCss=!!(v.cssClass&&String(v.cssClass).trim());
+ const radStyle=v.kind==='circle'?'border-radius:50%;':(hasCss&&!(v.r>0)?'':'border-radius:'+(v.r||0)+'px;');
+ const bgVal=v.kind==='text'?v.bg||'transparent':['image','path'].includes(v.kind)?'transparent':v.color;
+ const bgStyle=hasCss&&bgVal==='transparent'?'':'background:'+bgVal+';';
+ const strokeStyle=v.kind==='text'?'-webkit-text-stroke:'+(v.stroke||0)+'px '+(v.edge||'#161616')+';':(hasCss&&!(v.stroke>0)?'':'border:'+(v.stroke||0)+'px solid '+(v.edge||'#161616')+';');
+ return `position:absolute;left:${v.x}px;top:${v.y}px;width:${v.w}px;height:${v.h}px;opacity:${v.opacity/100};transform:rotate(${v.rotation}deg);${radStyle}${bgStyle}color:${v.color};font-family:${cssFont(v.font)};font-size:${v.size||16}px;letter-spacing:${v.spacing||0}px;font-weight:${v.weight||400};font-style:${v.italic?'italic':'normal'};line-height:${v.lh||20}px;text-align:${v.align||'left'};text-decoration:${v.underline?'underline':'none'};${textPad}${strokeStyle}${v.shadow?`${v.kind==='text'?'text-shadow':'box-shadow'}:${v.dx||0}px ${v.dy??8}px ${v.blur??22}px ${v.ink||'#000000'}42;`:''}${v.hidden?'display:none;':''}`
 }
 function plainStructuralFrameSurface(o,v,interaction){
  // A free layout outline is editable, not an invisible visitor hotspot.

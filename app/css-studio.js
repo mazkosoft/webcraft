@@ -166,12 +166,18 @@ function scopeCssRules(rawCss, scopeSel) {
 
 const WIN7_TRUE_GLASS_ENHANCEMENT =
  '\n/* Webcraft Authentic Windows 7 Aero Glass Preservation (100% real kit-7.css chrome!) */\n' +
+ '.window.glass,.window.glass.active,.window.glass::before,.window.glass::after{border-radius:6px!important}\n' +
  '.window.glass::after,.window.glass.active::after{backdrop-filter:blur(10px) saturate(145%)!important;-webkit-backdrop-filter:blur(10px) saturate(145%)!important}\n' +
- '.window.glass .title-bar{background:transparent!important;border:0!important;box-shadow:none!important;padding:0 2px 0 4px!important;align-items:flex-start!important}\n' +
+ '.window.glass .title-bar{background:transparent!important;border:0!important;box-shadow:none!important;padding:0 0 0 2px!important;align-items:flex-start!important}\n' +
  '.window.glass .title-bar-text{padding-top:0!important;align-self:center!important;line-height:20px!important}\n' +
  '.window.glass .title-bar-controls{align-self:flex-start!important;margin-top:-1px!important}\n' +
  '.window.glass .window-body{background:rgba(246,251,255,0.92)!important}\n' +
  '.window.glass .status-bar{border:1px solid rgba(0,0,0,0.55)!important;border-top:0!important;box-shadow:0 0 0 1px rgba(255,255,255,0.75)!important;background:rgba(238,245,251,0.94)!important}\n';
+
+const WINXP_LUNA_ENHANCEMENT =
+ '\n/* Webcraft Windows XP Luna Rounded Corners & 3px Blue Frame Guard */\n' +
+ '.object.window{border-radius:8px 8px 0 0!important;overflow:hidden!important}\n' +
+ '.object.window::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset -1px -1px #00138c,inset 1px 1px #0831d9,inset -2px -2px #001ea0,inset 2px 2px #166aee,inset -3px -3px #003bda,inset 3px 3px #0855dd;z-index:5}\n';
 
 const MAC_OSX_AQUA_CSS =
  '/* Webcraft Mac OS X 10.4 Tiger Aqua CSS Kit (Offline) */\n' +
@@ -212,12 +218,15 @@ const WC_KIT_EXPORT_GUARD =
  '\n/* Webcraft absolute layer alignment & chrome guard */\n' +
  '.object.window,.object.window-body,.object.status-bar,.object.standard-dialog,.object.sunken-panel,.object.aqua-window,.object.aqua-metal{margin:0!important;box-sizing:border-box!important}\n' +
  '.object.window,.object.standard-dialog{padding:0!important}\n' +
+ '.object.image,.object.image[role=button]{padding:0!important;min-width:0!important;min-height:0!important;background:transparent!important;box-shadow:none!important;overflow:hidden!important}\n' +
+ '.object.aqua-window,.object.aqua-metal{border-radius:8px 8px 6px 6px!important;overflow:hidden!important}\n' +
  '.wc-embed-inline{width:100%;height:100%;font-size:11.5px;line-height:1.35;text-align:left;white-space:normal}\n' +
  '.wc-embed-inline *{box-sizing:border-box}\n' +
  '.wc-embed-inline .window-body,.wc-embed-inline .status-bar,.wc-embed-inline .title-bar{margin:0!important;box-sizing:border-box!important}\n' +
  '.wc-embed-inline>.status-bar{width:100%!important;height:100%!important;align-items:center!important;overflow:hidden!important}\n' +
  '.wc-embed-inline .status-bar-field{margin:0!important;line-height:1.2!important;padding:2px 6px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}\n' +
  '.wc-embed-inline>.title-bar{height:100%!important;align-items:center!important;padding:0 6px!important}\n' +
+ '.window.glass .wc-embed-inline>.title-bar{padding:0 0 0 2px!important;align-items:flex-start!important}\n' +
  '.wc-embed-inline .window .title-bar,.wc-embed-inline .window .status-bar{height:auto!important;flex:none!important}\n' +
  '.wc-embed-inline .title-bar-text{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}\n' +
  '.wc-embed-inline .title-bar .title{font-size:13px!important;line-height:1.1!important;margin:0!important;padding:0 8px!important}\n';
@@ -228,6 +237,9 @@ globalThis.WC_KIT_EXPORT_GUARD = WC_KIT_EXPORT_GUARD;
  if (typeof document === 'undefined' || !window.WEBCRAFT_CSS_KITS) return;
  if (window.WEBCRAFT_CSS_KITS['7'] && !window.WEBCRAFT_CSS_KITS['7'].css.includes('Webcraft Authentic Windows 7')) {
   window.WEBCRAFT_CSS_KITS['7'].css += WIN7_TRUE_GLASS_ENHANCEMENT;
+ }
+ if (window.WEBCRAFT_CSS_KITS['xp'] && !window.WEBCRAFT_CSS_KITS['xp'].css.includes('Webcraft Windows XP Luna')) {
+  window.WEBCRAFT_CSS_KITS['xp'].css += WINXP_LUNA_ENHANCEMENT;
  }
  if (!window.WEBCRAFT_CSS_KITS['aqua']) {
   window.WEBCRAFT_CSS_KITS['aqua'] = { name: 'Mac OS X 10.4 Aqua', repo: 'Webcraft Aqua Kit', license: 'MIT', css: MAC_OSX_AQUA_CSS };
@@ -244,8 +256,12 @@ globalThis.WC_KIT_EXPORT_GUARD = WC_KIT_EXPORT_GUARD;
  base.id = 'wcCssKitsBaseStyle';
  base.textContent =
   '.object.window,.object.window-body,.object.status-bar,.object.standard-dialog,.object.sunken-panel,.object.aqua-window,.object.aqua-metal{margin:0!important;box-sizing:border-box!important}' +
-  '.wc-kit-7 .object.window.glass{padding:0!important}' +
+  '.object.image,.object.image[role=button]{padding:0!important;min-width:0!important;min-height:0!important;background:transparent!important;box-shadow:none!important;overflow:hidden!important}' +
+  '.wc-kit-7 .object.window.glass{padding:0!important;border-radius:6px!important}' +
   '.wc-kit-98 .object.window,.wc-kit-xp .object.window{padding:0!important}' +
+  '.wc-kit-xp .object.window{border-radius:8px 8px 0 0!important;overflow:hidden!important}' +
+  '.wc-kit-xp .object.window::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;box-shadow:inset -1px -1px #00138c,inset 1px 1px #0831d9,inset -2px -2px #001ea0,inset 2px 2px #166aee,inset -3px -3px #003bda,inset 3px 3px #0855dd;z-index:5}' +
+  '.wc-kit-aqua .object.aqua-window,.wc-kit-aqua .object.aqua-metal{border-radius:8px 8px 6px 6px!important;overflow:hidden!important}' +
   '.wc-kit-system .object.window,.wc-kit-system .object.standard-dialog{margin:0!important;padding:0!important;box-shadow:3px 3px 0 #000!important}' +
   '.wc-embed-inline{width:100%;height:100%;overflow:visible;border-radius:inherit;text-align:left;white-space:normal;color:#111111}' +
   '.wc-embed-inline *{box-sizing:border-box}' +
@@ -253,7 +269,7 @@ globalThis.WC_KIT_EXPORT_GUARD = WC_KIT_EXPORT_GUARD;
   '.wc-kit-98 .wc-embed-inline,.wc-kit-xp .wc-embed-inline,.wc-kit-7 .wc-embed-inline{font-size:11.5px;line-height:1.35}' +
   '.wc-kit-98 .wc-embed-inline>.status-bar,.wc-kit-xp .wc-embed-inline>.status-bar,.wc-kit-7 .wc-embed-inline>.status-bar{width:100%!important;height:100%!important;align-items:center!important;overflow:hidden!important}' +
   '.wc-kit-98 .wc-embed-inline .status-bar-field,.wc-kit-xp .wc-embed-inline .status-bar-field,.wc-kit-7 .wc-embed-inline .status-bar-field{margin:0!important;line-height:1.2!important;padding:2px 6px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}' +
-  '.wc-kit-7 .wc-embed-inline>.title-bar{height:100%!important;padding:0 6px!important;align-items:center!important}' +
+  '.wc-kit-7 .wc-embed-inline>.title-bar{height:100%!important;padding:0 0 0 2px!important;align-items:flex-start!important}' +
   '.wc-kit-98 .wc-embed-inline>.title-bar,.wc-kit-xp .wc-embed-inline>.title-bar{height:100%!important;align-items:center!important}' +
   '.wc-embed-inline .window .title-bar,.wc-embed-inline .window .status-bar{height:auto!important;flex:none!important}' +
   '.wc-embed-inline .title-bar-text{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}' +

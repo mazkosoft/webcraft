@@ -2994,7 +2994,7 @@
    '<div class="aqua-titlebar" style="width:100%"><div class="aqua-lights"><span class="aqua-dot red"></span><span class="aqua-dot yellow"></span><span class="aqua-dot green"></span></div><div class="aqua-title">iTunes — Brushed Metal Deck</div></div>',
    { parent: aqItunesWin.id, layoutFill: true }
   );
-  const aqItunesBd = mkFrame('aq-ibd', 'iTunes 拉丝面板', 0, 0, 336, 456, {
+  const aqItunesBd = mkFrame('aq-ibd', 'iTunes 拉丝面板', 0, 0, 336, 460, {
    color: 'transparent', layoutMode: 'column', flow: true, flowGap: 10, flowPad: 12, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: aqItunesWin.id, layoutFill: true
   });
   const aqLcd = mkFrame('aq-lcd', '绿色背光曲目 LCD', 0, 0, 312, 68, {
@@ -3037,7 +3037,7 @@
    '<div style="width:100%"><div class="aqua-titlebar"><div class="aqua-lights"><span class="aqua-dot red"></span><span class="aqua-dot yellow"></span><span class="aqua-dot green"></span></div><div class="aqua-title">Safari — Featured Works &amp; Archive</div></div><div class="aqua-toolbar"><div class="aqua-pill-tab"><span class="on">精选作品</span><span>硬件实拍</span><span>界面研究</span></div><div style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#fff;border:1px solid #9ba4b0;border-radius:999px;padding:2px 10px;font-size:11px;color:#475569">tiger.studio / portfolio / 2026</div><button class="aqua-btn primary" data-jump="1">详录 ↗</button></div></div>',
    { parent: aqMainShell.id, layoutFill: true }
   );
-  const aqMainBody = mkFrame('aq-mbd', 'Safari 主体画廊区', 0, 0, 578, 472, {
+  const aqMainBody = mkFrame('aq-mbd', 'Safari 主体画廊区', 0, 0, 578, 474, {
    color: 'transparent', layoutMode: 'column', flow: true, flowGap: 11, flowPad: 15, flowAlign: 'start', phoneStack: true, frameFitH: false, parent: aqMainShell.id, layoutFill: true
   });
   const aqPhotoRow = mkFrame('aq-prow', '双图展板', 0, 0, 546, 234, {
@@ -3074,7 +3074,7 @@
    '<div class="aqua-titlebar" style="width:100%"><div class="aqua-lights"><span class="aqua-dot red"></span><span class="aqua-dot yellow"></span><span class="aqua-dot green"></span></div><div class="aqua-title">System Preferences — Links &amp; 88×31 Ring</div></div>',
    { parent: aqLinksShell.id, layoutFill: true }
   );
-  const aqLinksBd = mkFrame('aq-lbd', '友链主体', 0, 0, 578, 236, {
+  const aqLinksBd = mkFrame('aq-lbd', '友链主体', 0, 0, 578, 238, {
    color: 'transparent', layoutMode: 'column', flow: true, flowGap: 14, flowPad: 18, flowAlign: 'center', phoneStack: false, frameFitH: false, parent: aqLinksShell.id, layoutFill: true
   });
   const aqLinksSt = mkEmbed('aq-lst', '友链状态栏', 0, 0, 578, 22,
@@ -3115,7 +3115,7 @@
    '<div style="width:100%"><div class="aqua-titlebar"><div class="aqua-lights"><span class="aqua-dot red"></span><span class="aqua-dot yellow"></span><span class="aqua-dot green"></span></div><div class="aqua-title">TextEdit — Journal &amp; Guestbook (滚轮 ↕)</div></div><div class="aqua-toolbar" style="justify-content:space-between"><span><b>Tiger Journal</b> · 10 Native Entries</span><button class="aqua-btn primary" data-jump="1">New Note</button></div></div>',
    { parent: aqNotesWin.id, layoutFill: true }
   );
-  const aqNotesScroll = mkFrame('aq-nscr', 'Aqua 日志滚轮区 (↕)', 0, 0, 378, 776, {
+  const aqNotesScroll = mkFrame('aq-nscr', 'Aqua 日志滚轮区 (↕)', 0, 0, 378, 778, {
    color: '#ffffff', cssClass: 'aqua-body aqua-scroll',
    paints: [fillCoat('#ffffff', 88)],
    scrollBox: 'y', scrollSkin: 'slim',
