@@ -861,60 +861,255 @@ function getAtomicWidgetThumb(key) {
  return '';
 }
 
-function aeroModuleShelfUI(parts) {
+let componentSearchQuery = '';
+const USER_COMP_FOLDERS_KEY = 'webcraft-user-comp-folders-v1';
+const RETRO_SNIPPET_CATALOG = [
+ { key: 'retroWin98', name: 'Win98 窗框卡', tip: '插入一个正版 98.css 复古窗口组件（并自动开启 98.css 主题）', kit: '98', html: '<div class="window" style="width:100%;height:100%;display:flex;flex-direction:column"><div class="title-bar"><div class="title-bar-text">My Retro Window (98.css)</div><div class="title-bar-controls"><button aria-label="Minimize"></button><button aria-label="Close"></button></div></div><div class="window-body" style="flex:1;padding:12px"><p style="margin:0 0 10px">双击即可修改这个 98.css 窗口的内容。</p><button>点击互动</button></div></div>', w: 360, h: 190 },
+ { key: 'retroWin7', name: 'Win7 玻璃窗', tip: '插入一个真透光 7.css Aero 玻璃窗口组件', kit: '7', html: '<div class="window glass active" style="width:100%;height:100%;display:flex;flex-direction:column"><div class="title-bar"><div class="title-bar-text">Aero Glass Card (7.css)</div><div class="title-bar-controls"><button aria-label="Minimize"></button><button aria-label="Close"></button></div></div><div class="window-body has-space" style="flex:1;display:flex;flex-direction:column;gap:8px"><div style="font-size:12.5px">透光毛玻璃进度展示</div><div role="progressbar" class="animate" aria-valuenow="78"><div style="width:78%"></div></div></div></div>', w: 380, h: 170 },
+ { key: 'retroMacAqua', name: 'OS X Aqua 窗', tip: '插入一个 Mac OS X Aqua 红黄绿彩球窗口组件', kit: 'aqua', html: '<div class="aqua-window" style="width:100%;height:100%;display:flex;flex-direction:column"><div class="aqua-titlebar"><div class="aqua-lights"><span class="aqua-dot red"></span><span class="aqua-dot yellow"></span><span class="aqua-dot green"></span></div><div class="aqua-title">Aqua Window — OS X</div></div><div class="aqua-body" style="flex:1;padding:14px;display:flex;flex-direction:column;gap:10px"><div style="font-size:13px;color:#1f2937">经典 Mac OS X Aqua 细条纹光泽面板。</div><div><button class="aqua-btn primary">Confirm</button> <button class="aqua-btn">Cancel</button></div></div></div>', w: 380, h: 184 },
+ { key: 'retroScrollBox', name: '区域滚动留言框', tip: '插入一个支持框内独立滚轮滑动的留言卡片容器', kit: null, kind: 'scrollbox' },
+ { key: 'retroStamps', name: '88×31 徽章排', tip: '插入一组独立网页 88×31 像素友链徽章', kit: null, kind: 'stamps' }
+];
+
+function loadUserCompFolders() {
+ try {
+  const raw = JSON.parse(localStorage.getItem(USER_COMP_FOLDERS_KEY) || 'null');
+  if (Array.isArray(raw) && raw.length) return raw;
+ } catch {}
+ return [{ id: 'fld-default', name: '我的常用组件', collapsed: false, items: [] }];
+}
+function saveUserCompFolders(list) {
+ try { localStorage.setItem(USER_COMP_FOLDERS_KEY, JSON.stringify(list)); } catch {}
+}
+function insertRetroSnippet(key) {
+ const spec = RETRO_SNIPPET_CATALOG.find(x => x.key === key);
+ if (!spec || !doc) return;
+ change(() => {
+  if (spec.kit) {
+   doc.cssKits = Array.isArray(doc.cssKits) ? doc.cssKits : [];
+   if (!doc.cssKits.includes(spec.kit)) doc.cssKits.push(spec.kit);
+  }
+  const cx = Math.round(Math.max(40, (width() - (spec.w || 360)) / 2));
+  const cy = Math.round(Math.max(60, 120 + (items().length % 6) * 28));
+  if (spec.kind === 'scrollbox') {
+   const f = shape('frame', cx, cy, 380, 220, {
+    name: '区域滚动留言框', color: '#ffffff', r: 12, stroke: 1, edge: '#cbd5e1',
+    scrollBox: 'y', scrollSkin: 'slim', layoutMode: 'column', flow: true, flowGap: 8, flowPad: 12, flowAlign: 'start', frameFitH: false
+   });
+   const entries = ['12/26 · 欢迎来到我的个人小站！', '12/24 · 这个区域支持框内独立滚轮滑动 ↕', '12/20 · 双击任意文字即可修改内容', '12/16 · 可以在右侧继续复制添加更多条', '12/12 · 支持 slim / classic / retro98 滚动条'];
+   const rows = entries.map((txt, idx) => text(txt, 0, 0, 12.5, { name: '留言 ' + (idx + 1), w: 348, h: 42, lh: 22, color: '#334155', bg: '#f8fafc', r: 8, stroke: 1, edge: '#e2e8f0', parent: f.id, layoutFill: true }));
+   items().push(f, ...rows);
+   sel = [f.id];
+  } else if (spec.kind === 'stamps') {
+   const f = shape('frame', cx, cy, 316, 54, {
+    name: '88×31 友链徽章排', color: '#18181b', r: 10, stroke: 1, edge: '#3f3f46',
+    layoutMode: 'row', flow: true, flowGap: 10, flowPad: 10, flowAlign: 'center', frameFitH: false
+   });
+   const s1 = shape('image', 0, 0, 88, 31, { name: '98 徽章', source: 'stamp-98', fit: 'contain', parent: f.id });
+   const s2 = shape('image', 0, 0, 88, 31, { name: 'Navi 徽章', source: 'stamp-navi', fit: 'contain', parent: f.id });
+   const s3 = shape('image', 0, 0, 88, 31, { name: 'Aurora 徽章', source: 'stamp-aurora', fit: 'contain', parent: f.id });
+   items().push(f, s1, s2, s3);
+   sel = [f.id];
+  } else {
+   const em = {
+    id: id(), kind: 'embed', name: spec.name, x: cx, y: cy, w: spec.w, h: spec.h, r: 0, opacity: 100, rotation: 0,
+    color: 'transparent', head: '', html: spec.html, css: '', js: '', inlineKit: true
+   };
+   items().push(em);
+   sel = [em.id];
+  }
+ });
+ notice('已插入组件「' + spec.name + '」');
+}
+function saveSelectionToCompFolder(folderId) {
+ const targets = groupSelection();
+ if (!targets.length) { notice('请先在画布中选中要收藏的图层或画框'); return; }
+ const folders = loadUserCompFolders();
+ const fld = folders.find(f => f.id === folderId) || folders[0];
+ if (!fld) return;
+ const rootName = itemName(targets[0]) || '自定义组件';
+ promptText('保存到文件夹「' + fld.name + '」的组件名称', rootName.slice(0, 28), labelName => {
+  const name = (labelName || '').trim();
+  if (!name) return;
+  const copied = cloneTree(targets, 0, 0, true);
+  // Normalize coordinates relative to top-left of bounding box
+  const minX = Math.min(...copied.map(o => o.x || 0));
+  const minY = Math.min(...copied.map(o => o.y || 0));
+  for (const n of copied) { n.x = round((n.x || 0) - minX); n.y = round((n.y || 0) - minY); delete n.variants; }
+  fld.items.unshift({ id: 'uc-' + Date.now().toString(36), name, layers: copied, count: copied.length, created: Date.now() });
+  fld.collapsed = false;
+  saveUserCompFolders(folders);
+  render();
+  notice('已保存「' + name + '」到文件夹「' + fld.name + '」');
+ });
+}
+function insertUserFolderItem(folderId, itemId) {
+ const folders = loadUserCompFolders();
+ const fld = folders.find(f => f.id === folderId);
+ const entry = fld?.items?.find(x => x.id === itemId);
+ if (!entry?.layers?.length || !doc) return;
+ change(() => {
+  const cloned = cloneTree(entry.layers, 80, 100, true);
+  items().push(...cloned);
+  sel = [cloned[0].id];
+ });
+ notice('已插入我的组件「' + entry.name + '」');
+}
+
+function renderCompShelfInner(parts) {
+ const q = componentSearchQuery.trim().toLowerCase();
+ const matchQ = (...fields) => !q || q.split(/\s+/).every(tok => fields.join(' ').toLowerCase().includes(tok));
  const vCard = (action, title, tip, thumbHtml, stageClass = '') =>
   `<button type="button" class="modCard modVisualCard" data-a="${action}" title="${esc(tip || title)}">` +
   `<span class="modThumb${stageClass ? ' ' + stageClass : ''}">${thumbHtml}</span>` +
   `<span class="modLabel">${esc(title)}</span></button>`;
  const cat = (title, itemsHtml) => itemsHtml ? `<div class="modCatHead">${title}</div><div class="modCardGrid">${itemsHtml}</div>` : '';
- const filterBar = div('segments compStyleTabs', [
-  ['all', '全部'],
-  ['modern', '通用现代'],
-  ['sora', '晴空玻璃']
- ].map(([k, t]) => B('compStyleFilter:' + k, '', t, componentStyleFilter === k ? 'on' : '', '筛选' + t + '组件')).join(''));
 
  const showModern = componentStyleFilter === 'all' || componentStyleFilter === 'modern';
  const showSora = componentStyleFilter === 'all' || componentStyleFilter === 'sora';
+ const showRetro = componentStyleFilter === 'all' || componentStyleFilter === 'retro';
+ const showFolders = componentStyleFilter === 'all' || componentStyleFilter === 'folders';
  const embedThumb = '<span class="modCodePreview"><b>&lt;/&gt;</b><small>Head · HTML · CSS · JS</small></span>';
 
- const modernLayouts = showModern ? MODERN_MODULE_CATALOG.filter(m => m.cat === 'layout').map(m =>
+ const modernLayouts = showModern ? MODERN_MODULE_CATALOG.filter(m => m.cat === 'layout' && matchQ(m.name, m.tip, '现代 布局')).map(m =>
   vCard('insertModernModule:' + m.key, m.name, m.tip, getModernModuleThumb(m.key), 'neutral')
  ).join('') : '';
- const modernSections = showModern ? MODERN_MODULE_CATALOG.filter(m => m.cat === 'section').map(m =>
+ const modernSections = showModern ? MODERN_MODULE_CATALOG.filter(m => m.cat === 'section' && matchQ(m.name, m.tip, '现代 模块')).map(m =>
   vCard('insertModernModule:' + m.key, m.name, m.tip, getModernModuleThumb(m.key), 'neutral')
  ).join('') : '';
- const modernUi = showModern ? MODERN_MODULE_CATALOG.filter(m => m.cat === 'ui').map(m =>
+ const modernUi = showModern ? MODERN_MODULE_CATALOG.filter(m => m.cat === 'ui' && matchQ(m.name, m.tip, '现代 按钮 卡片')).map(m =>
   vCard('insertModernModule:' + m.key, m.name, m.tip, getModernModuleThumb(m.key), 'neutral')
  ).join('') : '';
 
- const soraLayouts = showSora ? AERO_MODULE_CATALOG.filter(m => m.cat === 'layout').map(m =>
+ const soraLayouts = showSora ? AERO_MODULE_CATALOG.filter(m => m.cat === 'layout' && matchQ(m.name, m.tip, '晴空 玻璃 aero')).map(m =>
   vCard('insertAeroModule:' + m.key, m.name, m.tip, getAeroModuleThumb(m.key))
  ).join('') : '';
- const soraSections = showSora ? AERO_MODULE_CATALOG.filter(m => m.cat === 'section').map(m =>
+ const soraSections = showSora ? AERO_MODULE_CATALOG.filter(m => m.cat === 'section' && matchQ(m.name, m.tip, '晴空 玻璃 aero')).map(m =>
   vCard('insertAeroModule:' + m.key, m.name, m.tip, getAeroModuleThumb(m.key))
  ).join('') : '';
  const soraUi = showSora ? [
-  ...AERO_MODULE_CATALOG.filter(m => m.cat === 'ui').map(m => vCard('insertAeroModule:' + m.key, m.name, m.tip, getAeroModuleThumb(m.key))),
-  !parts.some(([, p]) => p.aeroPanel) ? vCard('aeroPanelPart', '银雾圆珠容器', '插入空银雾圆珠玻璃容器框（联动部件）', getAtomicWidgetThumb('aeroPanelPart')) : '',
-  !parts.some(([, p]) => p.aeroWorkCard) ? vCard('aeroWorkCardPart', '玻璃作品小卡', '插入单张高透玻璃作品卡片（联动部件）', getAtomicWidgetThumb('aeroWorkCardPart')) : '',
-  !parts.some(([, p]) => p.aquaPill) ? vCard('aquaPillPart', '蓝玻璃胶囊', '插入蓝玻璃高透胶囊按钮', getAtomicWidgetThumb('aquaPillPart')) : '',
-  !parts.some(([, p]) => p.pearlPill) ? vCard('pearlPillPart', '高透白胶囊', '插入高透白玻璃胶囊按钮', getAtomicWidgetThumb('pearlPillPart')) : '',
-  !parts.some(([, p]) => p.aquaRect) ? vCard('aquaRectPart', '蓝玻璃矩形', '插入蓝玻璃矩形按钮', getAtomicWidgetThumb('aquaRectPart')) : '',
-  !parts.some(([, p]) => p.pearlRect) ? vCard('pearlRectPart', '高透白矩形', '插入高透白玻璃矩形按钮', getAtomicWidgetThumb('pearlRectPart')) : ''
+  ...AERO_MODULE_CATALOG.filter(m => m.cat === 'ui' && matchQ(m.name, m.tip, '晴空 玻璃 aero')).map(m => vCard('insertAeroModule:' + m.key, m.name, m.tip, getAeroModuleThumb(m.key))),
+  !parts.some(([, p]) => p.aeroPanel) && matchQ('银雾圆珠容器', '玻璃 晴空') ? vCard('aeroPanelPart', '银雾圆珠容器', '插入空银雾圆珠玻璃容器框（联动部件）', getAtomicWidgetThumb('aeroPanelPart')) : '',
+  !parts.some(([, p]) => p.aeroWorkCard) && matchQ('玻璃作品小卡', '玻璃 晴空') ? vCard('aeroWorkCardPart', '玻璃作品小卡', '插入单张高透玻璃作品卡片（联动部件）', getAtomicWidgetThumb('aeroWorkCardPart')) : '',
+  !parts.some(([, p]) => p.aquaPill) && matchQ('蓝玻璃胶囊', '按钮 玻璃') ? vCard('aquaPillPart', '蓝玻璃胶囊', '插入蓝玻璃高透胶囊按钮', getAtomicWidgetThumb('aquaPillPart')) : '',
+  !parts.some(([, p]) => p.pearlPill) && matchQ('高透白胶囊', '按钮 玻璃 白色') ? vCard('pearlPillPart', '高透白胶囊', '插入高透白玻璃胶囊按钮', getAtomicWidgetThumb('pearlPillPart')) : '',
+  !parts.some(([, p]) => p.aquaRect) && matchQ('蓝玻璃矩形', '按钮 玻璃') ? vCard('aquaRectPart', '蓝玻璃矩形', '插入蓝玻璃矩形按钮', getAtomicWidgetThumb('aquaRectPart')) : '',
+  !parts.some(([, p]) => p.pearlRect) && matchQ('高透白矩形', '按钮 玻璃 白色') ? vCard('pearlRectPart', '高透白矩形', '插入高透白玻璃矩形按钮', getAtomicWidgetThumb('pearlRectPart')) : ''
  ].filter(Boolean).join('') : '';
 
- const embedCard = vCard('insertEmbed', 'HTML 代码块', '插入支持前置库 <head> / HTML / CSS / JS 的自由代码块', embedThumb, 'dark');
- return filterBar +
+ const retroCards = showRetro ? RETRO_SNIPPET_CATALOG.filter(r => matchQ(r.name, r.tip, r.kit || '', '复古 系统 滚动 徽章')).map(r =>
+  vCard('insertRetroSnippet:' + r.key, r.name, r.tip, `<span class="modCodePreview"><b>${r.kit ? r.kit.toUpperCase() : '✦'}</b><small>${esc(r.name)}</small></span>`, 'dark')
+ ).join('') : '';
+
+ const embedCard = (showModern || showRetro) && matchQ('HTML 代码块', 'html css js code') ? vCard('insertEmbed', 'HTML 代码块', '插入支持前置库 <head> / HTML / CSS / JS 的自由代码块', embedThumb, 'dark') : '';
+
+ // Custom User Folders (跨项目持久化自定义文件夹)
+ let foldersHtml = '';
+ if (showFolders) {
+  const folders = loadUserCompFolders();
+  const folderBlocks = folders.map(f => {
+   const filteredItems = (f.items || []).filter(it => matchQ(it.name, f.name, '我的 文件夹'));
+   if (q && !filteredItems.length && !matchQ(f.name)) return '';
+   const itemsGrid = filteredItems.length
+    ? '<div class="modCardGrid">' + filteredItems.map(it =>
+      `<div class="compUserItem">` +
+      vCard('insertCompFolderItem:' + f.id + ':' + it.id, it.name, '点击插入我的组件（' + it.count + ' 层）', `<span class="modCodePreview"><b>${it.count}层</b><small>${esc(it.name)}</small></span>`, 'neutral') +
+      `<button type="button" class="compUserDel" data-a="delCompFolderItem:${f.id}:${it.id}" title="移除组件" aria-label="移除组件">${I('x', 11)}</button></div>`
+     ).join('') + '</div>'
+    : '<div class="compFolderEmpty">暂无组件 · 选中画布元素点右上角「＋」存入</div>';
+   return `<div class="compFolder">` +
+    `<div class="compFolderHead">` +
+    `<button type="button" class="folderToggle" data-a="toggleCompFolder:${f.id}">${I(f.collapsed ? 'chevron-right' : 'chevron-down', 13)}${I('folder-open', 13)}<span>${esc(f.name)}</span><small>(${(f.items || []).length})</small></button>` +
+    ico('saveToCompFolder:' + f.id, 'plus', '保存当前选区到此文件夹') +
+    ico('renameCompFolder:' + f.id, 'pencil', '重命名文件夹') +
+    (folders.length > 1 ? ico('delCompFolder:' + f.id, 'trash-2', '删除文件夹') : '') +
+    `</div>` +
+    (f.collapsed ? '' : `<div class="compFolderBody">${itemsGrid}</div>`) +
+    `</div>`;
+  }).filter(Boolean).join('');
+  foldersHtml = `<div class="modCatHead" style="display:flex;align-items:center;justify-content:space-between"><span>我的组件文件夹</span>${B('newCompFolder', 'plus', '新建文件夹', 'quiet', '新建自定义组件文件夹')}</div>` + folderBlocks;
+ }
+
+ const out = (componentStyleFilter === 'folders' ? foldersHtml : '') +
   cat('整站与分栏布局', modernLayouts + soraLayouts) +
   cat('页面大模块', modernSections + soraSections) +
-  cat('标题栏、按钮与基础件', modernUi + soraUi + embedCard);
+  cat('复古系统与特色互动件', retroCards) +
+  cat('标题栏、按钮与基础件', modernUi + soraUi + embedCard) +
+  (componentStyleFilter !== 'folders' ? foldersHtml : '');
+ return out || '<div class="compFolderEmpty">没有找到匹配的组件，试试清空搜索词。</div>';
+}
+
+function refreshCompShelfOnly() {
+ const host = $('#compShelfBody');
+ if (!host || !doc) return;
+ host.innerHTML = renderCompShelfInner(Object.entries(doc.parts || {}));
+}
+
+function aeroModuleShelfUI(parts) {
+ const searchRow = '<div class="compSearchRow"><label class="compSearchBox">' + I('search', 13) +
+  '<input id="compSearchInput" type="search" value="' + esc(componentSearchQuery) + '" placeholder="搜索组件、按钮、文件夹…" aria-label="搜索组件"></label>' +
+  ico('newCompFolder', 'plus', '新建组件文件夹') + '</div>';
+ const filterBar = div('segments compStyleTabs', [
+  ['all', '全部'],
+  ['modern', '现代'],
+  ['sora', '晴空'],
+  ['retro', '复古'],
+  ['folders', '文件夹']
+ ].map(([k, t]) => B('compStyleFilter:' + k, '', t, componentStyleFilter === k ? 'on' : '', '筛选' + t + '组件')).join(''));
+ return searchRow + filterBar + '<div id="compShelfBody">' + renderCompShelfInner(parts) + '</div>';
 }
 
 let pendingCursorKind = 'default';
 function customExtrasAction(a, k, v) {
  if (!doc) return false;
  if (a === 'compStyleFilter') {
-  if (['all', 'modern', 'sora'].includes(k)) { componentStyleFilter = k; render(); }
+  if (['all', 'modern', 'sora', 'retro', 'folders'].includes(k)) { componentStyleFilter = k; render(); }
+  return true;
+ }
+ if (a === 'insertRetroSnippet') { insertRetroSnippet(k); return true; }
+ if (a === 'newCompFolder') {
+  promptText('新建组件文件夹名称', '我的组件夹', name => {
+   const clean = (name || '').trim(); if (!clean) return;
+   const folders = loadUserCompFolders();
+   folders.push({ id: 'fld-' + Date.now().toString(36), name: clean.slice(0, 24), collapsed: false, items: [] });
+   saveUserCompFolders(folders);
+   componentStyleFilter = 'folders';
+   render();
+   notice('已创建文件夹「' + clean + '」');
+  });
+  return true;
+ }
+ if (a === 'toggleCompFolder') {
+  const folders = loadUserCompFolders();
+  const f = folders.find(x => x.id === k);
+  if (f) { f.collapsed = !f.collapsed; saveUserCompFolders(folders); refreshCompShelfOnly(); }
+  return true;
+ }
+ if (a === 'saveToCompFolder') { saveSelectionToCompFolder(k); return true; }
+ if (a === 'insertCompFolderItem') { insertUserFolderItem(k, v); return true; }
+ if (a === 'renameCompFolder') {
+  const folders = loadUserCompFolders();
+  const f = folders.find(x => x.id === k);
+  if (!f) return true;
+  promptText('重命名组件文件夹', f.name, name => {
+   const clean = (name || '').trim(); if (!clean) return;
+   f.name = clean.slice(0, 24);
+   saveUserCompFolders(folders);
+   refreshCompShelfOnly();
+  });
+  return true;
+ }
+ if (a === 'delCompFolder') {
+  const folders = loadUserCompFolders().filter(x => x.id !== k);
+  saveUserCompFolders(folders.length ? folders : [{ id: 'fld-default', name: '我的常用组件', collapsed: false, items: [] }]);
+  refreshCompShelfOnly();
+  notice('已删除组件文件夹');
+  return true;
+ }
+ if (a === 'delCompFolderItem') {
+  const folders = loadUserCompFolders();
+  const f = folders.find(x => x.id === k);
+  if (f) { f.items = (f.items || []).filter(x => x.id !== v); saveUserCompFolders(folders); refreshCompShelfOnly(); }
   return true;
  }
  if (a === 'insertModernModule') { insertModernModule(k); return true; }

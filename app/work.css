@@ -44,7 +44,7 @@
 .lead:not(.object){outline:1px solid #eee;outline-offset:2px}
 .stage:has(.tour) .currentPage{max-width:108px}.stage:has(.tour) .bgBtn{font-size:0;width:27px}
 .stage:has(.tour) .stageTop .icon[data-a=ruler]{display:none}
-@media(max-width:1340px){.tour{gap:3px}.stage:has(.tour) .stageTop .currentPage{max-width:60px}.stage:has(.tour) .stageTop [data-a=out],.stage:has(.tour) .stageTop [data-a=in]{display:none}.benchBtn{font-size:12px}.benchBtn svg{display:none}.top .projectname{max-width:126px}}
+@media(max-width:1340px){.tour{gap:3px}.stage:has(.tour) .stageTop .currentPage{max-width:60px}.stage:has(.tour) .stageTop [data-a=out],.stage:has(.tour) .stageTop [data-a=in]{display:none}.benchBtn{font-size:12px}.top .projectname{max-width:132px}}
 .pro.floating{resize:both;min-width:270px;max-width:min(540px,90vw);max-height:calc(100vh - 22px)}
 .pro.floating:has(.proHeader:only-child){resize:none}
 .proHeader b{display:flex;align-items:center;gap:4px}.proHeader b button{font-size:12px;min-height:26px;padding:0 7px}

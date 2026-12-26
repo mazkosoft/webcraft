@@ -25,9 +25,14 @@ const CSS_KIT_META = [
   chips: ['window', 'title-bar', 'window-body', 'sunken-panel', 'status-bar']
  },
  {
-  id: 'system', name: 'Classic Apple Mac OS', lib: 'system.css', stars: '3.9k★ MIT',
-  desc: '复古 Macintosh System 6/7 黑白条纹标题栏、Chicago 像素字与极简桌面弹窗。',
+  id: 'system', name: 'Classic Mac OS 7', lib: 'system.css', stars: '3.9k★ MIT',
+  desc: '复古 Macintosh System 6/7 黑白条纹标题栏、Chicago 像素字与极简 1-Bit 窗口。',
   chips: ['window', 'standard-dialog', 'title-bar', 'window-pane', 'btn', 'btn-default']
+ },
+ {
+  id: 'aqua', name: 'Mac OS X 10.4 Aqua', lib: 'aqua.css', stars: 'OS X Tiger',
+  desc: '经典 Mac OS X Aqua 细条纹/拉丝金属窗框、红黄绿水滴彩球、果冻蓝胶囊按钮与进度条。',
+  chips: ['aqua-window', 'aqua-metal', 'aqua-titlebar', 'aqua-btn primary', 'aqua-progress']
  }
 ];
 
@@ -52,6 +57,10 @@ const RETRO_OS_WIDGETS = [
  {
   kit: 'system', key: 'mac-window', name: 'Classic Mac OS 经典条纹窗', w: 420, h: 270,
   html: '<div class="window" style="width:100%;height:100%;display:flex;flex-direction:column"><div class="title-bar"><button aria-label="Close" class="close"></button><h1 class="title">Macintosh HD</h1><button aria-label="Resize" class="resize"></button></div><div class="separator"></div><div class="window-pane" style="flex:1;overflow-y:auto;padding:12px"><p style="margin:0 0 12px">正版 MIT <b>system.css</b> 经典苹果 Macintosh System 6/7 黑白条纹窗口，自带复古像素质感。</p><section style="display:flex;gap:10px;justify-content:flex-end"><button class="btn">Cancel</button><button class="btn btn-default">Open</button></section></div></div>'
+ },
+ {
+  kit: 'aqua', key: 'macosx-aqua', name: 'Mac OS X Aqua 红黄绿彩球窗', w: 430, h: 270,
+  html: '<div class="aqua-window" style="width:100%;height:100%;display:flex;flex-direction:column"><div class="aqua-titlebar"><div class="aqua-lights"><span class="aqua-dot red"></span><span class="aqua-dot yellow"></span><span class="aqua-dot green"></span></div><div class="aqua-title">Finder — Mac OS X Aqua</div></div><div class="aqua-body" style="flex:1;padding:14px;display:flex;flex-direction:column;gap:10px"><p style="margin:0;font-size:12.5px">经典 <b>Mac OS X 10.4 Tiger Aqua</b> 细条纹质感、红黄绿水滴彩球与果冻蓝按钮。</p><div class="aqua-progress"><div style="width:76%"></div></div><div style="margin-top:auto;display:flex;gap:8px;justify-content:flex-end"><button class="aqua-btn">Cancel</button><button class="aqua-btn primary">Explore</button></div></div></div>'
  }
 ];
 
@@ -150,9 +159,55 @@ function scopeCssRules(rawCss, scopeSel) {
  return parseBlock(false);
 }
 
-// Pre-scope all 4 vendored MIT CSS kits ONCE under isolated .wc-kit-<id> classes
+const WIN7_TRUE_GLASS_ENHANCEMENT =
+ '\n/* Webcraft True Translucent Windows 7 Aero Glass Enhancement */\n' +
+ '.window.glass,.window.glass.active{background:rgba(165,216,248,0.20)!important;backdrop-filter:blur(12px) saturate(165%)!important;-webkit-backdrop-filter:blur(12px) saturate(165%)!important;box-shadow:0 12px 32px rgba(4,42,76,0.26),inset 0 0 0 1px rgba(255,255,255,0.78),0 0 0 1px rgba(14,66,112,0.48)!important}\n' +
+ '.window.glass::before,.window.glass.active::before{background:linear-gradient(125deg,rgba(255,255,255,0.52) 0%,rgba(255,255,255,0.06) 36%,rgba(255,255,255,0.34) 38%,rgba(120,210,255,0.10) 66%,rgba(255,255,255,0.22) 100%)!important;opacity:0.86!important}\n' +
+ '.window.glass>.title-bar{background:transparent!important;text-shadow:0 0 8px rgba(255,255,255,0.95),0 0 3px rgba(255,255,255,0.95)!important}\n' +
+ '.window.glass>.window-body{background:rgba(246,251,255,0.68)!important;backdrop-filter:blur(6px)}\n' +
+ '.window.glass>.status-bar{background:rgba(232,244,252,0.70)!important}\n';
+
+const MAC_OSX_AQUA_CSS =
+ '/* Webcraft Mac OS X 10.4 Tiger Aqua CSS Kit (Offline) */\n' +
+ '.aqua-window,.aqua-metal{font-family:"Lucida Grande","Helvetica Neue","Microsoft YaHei",sans-serif;color:#1b1f24;border-radius:8px 8px 6px 6px;overflow:hidden;box-shadow:0 14px 36px rgba(0,18,52,0.34),0 1px 0 rgba(255,255,255,0.85) inset,0 0 0 1px rgba(0,0,0,0.28);background:repeating-linear-gradient(180deg,#f6f7f9 0px,#f6f7f9 2px,#eceef2 2px,#eceef2 4px)!important}\n' +
+ '.aqua-metal{background:linear-gradient(180deg,#dfe2e6 0%,#c7cbd2 18%,#b7bcc4 55%,#c4c8cf 88%,#aeb3bc 100%)!important}\n' +
+ '.aqua-titlebar{height:26px;padding:0 10px;display:flex;align-items:center;position:relative;background:linear-gradient(180deg,#f5f6f8 0%,#e2e4e8 48%,#cfd3da 52%,#dadde2 100%);border-bottom:1px solid #9aa0a8;box-shadow:inset 0 1px 0 rgba(255,255,255,0.9)}\n' +
+ '.aqua-metal .aqua-titlebar{background:linear-gradient(180deg,#e7eaee 0%,#cbcfd6 50%,#b8bdc6 100%);border-bottom:1px solid #8c929b}\n' +
+ '.aqua-lights{display:flex;align-items:center;gap:6px;z-index:2}\n' +
+ '.aqua-dot{width:12px;height:12px;border-radius:50%;display:inline-block;position:relative;box-shadow:inset 0 1px 2px rgba(0,0,0,0.38),0 1px 0 rgba(255,255,255,0.75)}\n' +
+ '.aqua-dot::after{content:"";position:absolute;top:1px;left:2px;right:2px;height:4px;border-radius:50%;background:linear-gradient(180deg,rgba(255,255,255,0.88),rgba(255,255,255,0.1))}\n' +
+ '.aqua-dot.red{background:radial-gradient(circle at 50% 72%,#ff8a80,#e53935 55%,#9e1c1a)}\n' +
+ '.aqua-dot.yellow{background:radial-gradient(circle at 50% 72%,#ffe57f,#f6b41c 55%,#b87900)}\n' +
+ '.aqua-dot.green{background:radial-gradient(circle at 50% 72%,#a5f58a,#39c142 55%,#1b7a24)}\n' +
+ '.aqua-title{position:absolute;left:56px;right:56px;text-align:center;font-size:12px;font-weight:700;color:#232830;text-shadow:0 1px 0 rgba(255,255,255,0.8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}\n' +
+ '.aqua-toolbar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:linear-gradient(180deg,#e9ecf0,#d5d9df);border-bottom:1px solid #a8aeb7;font-size:11.5px}\n' +
+ '.aqua-body{background:rgba(255,255,255,0.82);color:#1f242b;font-size:12px;line-height:1.6}\n' +
+ '.aqua-metal .aqua-body{background:transparent}\n' +
+ '.aqua-lcd{background:linear-gradient(180deg,#d8e3c5 0%,#e7efd9 55%,#dbe6c9 100%);border:1px solid #7f8c70;border-radius:4px;box-shadow:inset 0 2px 4px rgba(45,60,30,0.22),0 1px 0 rgba(255,255,255,0.65);color:#253318;font-family:"Lucida Grande",monospace}\n' +
+ '.aqua-btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:22px;height:23px;padding:0 13px;border-radius:999px;font-size:11.5px;font-weight:600;color:#1b2028!important;cursor:pointer;border:1px solid #8c95a2;background:linear-gradient(180deg,#ffffff 0%,#f0f3f7 46%,#dde2e9 50%,#f3f6fa 100%);box-shadow:0 1px 2px rgba(0,0,0,0.16),inset 0 1px 0 rgba(255,255,255,0.95);text-shadow:0 1px 0 rgba(255,255,255,0.8)}\n' +
+ '.aqua-btn:hover{filter:brightness(1.04)}\n' +
+ '.aqua-btn.primary{color:#052854!important;border-color:#2c66b8;background:linear-gradient(180deg,#bfe4ff 0%,#79befa 46%,#3e93f0 50%,#8fd0ff 100%);box-shadow:0 2px 5px rgba(24,100,208,0.34),inset 0 1px 0 rgba(255,255,255,0.9);text-shadow:0 1px 0 rgba(255,255,255,0.55)}\n' +
+ '.aqua-progress{height:13px;border-radius:999px;background:linear-gradient(180deg,#d3d8df,#eef1f5);border:1px solid #969fa9;box-shadow:inset 0 1px 3px rgba(0,0,0,0.2);overflow:hidden}\n' +
+ '.aqua-progress>div{height:100%;border-radius:999px;background:repeating-linear-gradient(-45deg,rgba(255,255,255,0.28) 0px,rgba(255,255,255,0.28) 7px,transparent 7px,transparent 14px),linear-gradient(180deg,#a6dcff 0%,#4da6f7 48%,#227ee6 52%,#6cc2ff 100%)}\n' +
+ '.aqua-scroll{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#5ba4f5 #eef2f7}\n' +
+ '.aqua-scroll::-webkit-scrollbar{width:11px}\n' +
+ '.aqua-scroll::-webkit-scrollbar-track{background:linear-gradient(90deg,#dce1e8,#f3f5f8);border-left:1px solid #c2c8d0}\n' +
+ '.aqua-scroll::-webkit-scrollbar-thumb{border-radius:999px;border:1px solid #3576c7;background:linear-gradient(90deg,#9bd4ff,#4899ee 50%,#79beff)}\n' +
+ '.aqua-pill-tab{display:inline-flex;border-radius:999px;overflow:hidden;border:1px solid #8d96a3;box-shadow:0 1px 0 rgba(255,255,255,0.8)}\n' +
+ '.aqua-pill-tab span{padding:2px 12px;font-size:11.5px;font-weight:600;background:linear-gradient(180deg,#fff,#dfe3e9);color:#232830;border-right:1px solid #9ba3ae}\n' +
+ '.aqua-pill-tab span:last-child{border-right:0}\n' +
+ '.aqua-pill-tab span.on{background:linear-gradient(180deg,#a6dbff,#4b9df2 50%,#79c4ff);color:#04244a}\n' +
+ '.aqua-status{height:22px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#475569;background:linear-gradient(180deg,#eaedf1,#d6dbe1);border-top:1px solid #aeb5bf}\n';
+
+// Pre-scope all 5 vendored/built-in offline CSS kits ONCE under isolated .wc-kit-<id> classes
 (function mountVendoredCssKits() {
  if (typeof document === 'undefined' || !window.WEBCRAFT_CSS_KITS) return;
+ if (window.WEBCRAFT_CSS_KITS['7'] && !window.WEBCRAFT_CSS_KITS['7'].css.includes('Webcraft True Translucent')) {
+  window.WEBCRAFT_CSS_KITS['7'].css += WIN7_TRUE_GLASS_ENHANCEMENT;
+ }
+ if (!window.WEBCRAFT_CSS_KITS['aqua']) {
+  window.WEBCRAFT_CSS_KITS['aqua'] = { name: 'Mac OS X 10.4 Aqua', repo: 'Webcraft Aqua Kit', license: 'MIT', css: MAC_OSX_AQUA_CSS };
+ }
  if (document.getElementById('wcCssKitsStyle')) return;
  const chunks = [];
  for (const [kitId, meta] of Object.entries(window.WEBCRAFT_CSS_KITS)) {
@@ -168,7 +223,8 @@ function scopeCssRules(rawCss, scopeSel) {
   '.wc-kit-7 .wc-embed-inline,.wc-kit-7 .window{color:#111111;font-family:"Segoe UI","Microsoft YaHei",sans-serif}' +
   '.wc-kit-xp .wc-embed-inline,.wc-kit-xp .window{color:#000000}' +
   '.wc-kit-xp .wc-embed-inline button:not([aria-label]){color:#111111;text-shadow:none}' +
-  '.wc-kit-system .wc-embed-inline,.wc-kit-system .window{color:#000000}'
+  '.wc-kit-system .wc-embed-inline,.wc-kit-system .window{color:#000000}' +
+  '.wc-kit-aqua .wc-embed-inline{color:#1b1f24}'
  );
  const st = document.createElement('style');
  st.id = 'wcCssKitsStyle';
@@ -193,7 +249,7 @@ function projectCssScopeClasses(project = doc) {
  if (!project) return '';
  const cls = [];
  for (const k of (project.cssKits || [])) {
-  if (['98', 'xp', '7', 'system'].includes(k)) cls.push('wc-kit-' + k);
+  if (['98', 'xp', '7', 'system', 'aqua'].includes(k)) cls.push('wc-kit-' + k);
  }
  if ((project.customCssFiles || []).some(f => f && f.enabled !== false && f.css?.trim())) {
   cls.push('wc-custom-css');
@@ -218,7 +274,7 @@ function projectRawCssForIframe(project = doc) {
 function validCssKits(kits) {
  if (kits === undefined || kits === null) return true;
  if (!Array.isArray(kits) || kits.length > 8) return false;
- return kits.every(k => ['98', 'xp', '7', 'system'].includes(k));
+ return kits.every(k => ['98', 'xp', '7', 'system', 'aqua'].includes(k));
 }
 function validCustomCssFiles(list) {
  if (list === undefined || list === null) return true;

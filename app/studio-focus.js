@@ -7,34 +7,63 @@ function editionCard(p){
  return '<div class="cards studioFeature"><article class="card"><button data-a="openEdition">'+studioCover(p)+
   '<div class="caption"><small>FOLD　 /　 BOOK FAIR</small><strong>'+esc(p.name)+'</strong><small>两页展览网站 · 桌面、平板与手机</small><span>打开可编辑副本 '+I('arrow-up-right',15)+'</span></div></button></article></div>'
 }
-let sampleCategory='all';
+let sampleCategory='all',sampleSearchQuery='';
+const sampleMetaMap={
+ 'tpl-cargo-lookbook-v1':['CARGO　 /　 FULL-BLEED EDITORIAL','全幅平面画报作品集 · 首屏随滚缩放 / 跑马灯 / 跟手光点','editorial','cargo 画报 极简 平面 作品集 摄影'],
+ 'tpl-bento-studio-v1':['BENTO　 /　 FRAMER MODERN PORTFOLIO','现代网格作品集 · 极简 Bento 卡片 / 简历 / 案例网格 / 高级留白','modern','bento 现代 作品集 framer 极简 个人站 卡片'],
+ 'tpl-aurora-noir-v1':['AURORA NOIR　 /　 SPACEHEY AERO DARK','黑曜石烟熏玻璃个人站（无复古 OS CSS）· 星海翡翠极光 / 兴趣表 / 展品墙','editorial','暗黑 极光 玻璃 aurora dark spacehey 黑色'],
+ 'tpl-navi-angel-v1':['NAVI ANGEL　 /　 Y2K PEARL HARDWARE','Y2K 珍珠白硬件雕塑三栏站 · 浮雕白壳 / 3D 银珠 / PictoChat 气泡 / LCD','aero','白色 y2k 珍珠白 硬件 navi unicodeangel 晴空'],
+ 'tpl-win7-aero-v1':['WIN7 PORTAL　 /　 7.CSS · TRANSLUCENT AERO','正版 7.css 真透光毛玻璃门户 · 公告栏 / 13 篇滚动文章 / 4 条绿进度条','retro','win7 7.css 极光 毛玻璃 透明 复古 aero'],
+ 'tpl-win98-archive-v1':['WIN98 BUNKER　 /　 98.CSS · OVERLAPPING SITE','正版 98.css 无任务栏重叠小站 · 7 枚小窗 / AIM 好友 / 唱盘 / 投票','retro','win98 98.css 复古 重叠 像素 neocities'],
+ 'tpl-winxp-luna-v1':['WINXP LUNA　 /　 XP.CSS · BLISS PORTAL','正版 XP.css 无任务栏晴空个人志 · 7 枚小组件 / 音乐盒 / 小调查 / 双进度条','retro','winxp xp.css 蓝天 绿野 复古 2003'],
+ 'tpl-mac-classic-v1':['MAC OS 7　 /　 SYSTEM.CSS · 1-BIT ARCHIVE','正版 system.css 1-Bit 经典黑白志 · 6 枚重叠小窗 / 作品目录 / Happy Mac','retro','mac macos system.css 黑白 1bit 苹果 复古'],
+ 'tpl-macos-aqua-v1':['MAC OS X　 /　 AQUA · TIGER GLASS PORTAL','经典 Mac OS X 10.4 Aqua 玻璃个人站 · 红黄绿晶球 / 细条纹 / 拉丝金属','retro','macos mac os x aqua 10 tiger 苹果 玻璃 复古'],
+ 'tpl-shiro-paper-v1':['SHIRO　 /　 PAPER SPINE · MINIMAL INDEX','纸上个人目录 · 居中窄栏阅读脊与细线作品表','modern','极简 纸面 目录 作品集'],
+ 'tpl-kinetic-editorial-v1':['KINETIC 09　 /　 SWISS BRUTALIST · RELLAX','先锋大字报建筑展刊 · 粗野混凝土实拍与遮罩视差','editorial','建筑 先锋 大字报 视差'],
+ 'tpl-modern-portfolio-v1':['MODERN　 /　 EDITORIAL PORTFOLIO','3 页联动现代个人作品集 · 首页网格 / 项目详情 / 关于联系','modern','现代 作品集 个人站']
+};
+function sampleMetaFor(p){
+ return sampleMetaMap[p?.id]||['SORA　 /　 FRUTIGER AERO','三端响应晴空玻璃网站 · 桌面、平板与手机','aero','sora 晴空 玻璃 aero 蓝色 y2k'];
+}
 function aeroFeatureCard(p,index=0){
- const meta={
-  'tpl-cargo-lookbook-v1':['CARGO　 /　 FULL-BLEED EDITORIAL','全幅平面画报作品集 · 首屏随滚缩放 / 跑马灯 / 跟手光点'],
-  'tpl-aurora-noir-v1':['AURORA NOIR　 /　 SPACEHEY AERO DARK','黑曜石烟熏玻璃个人站（无复古 OS CSS）· 星海翡翠极光 / 兴趣表 / 展品墙 / 留言板'],
-  'tpl-navi-angel-v1':['NAVI ANGEL　 /　 Y2K PEARL HARDWARE','Y2K 珍珠白硬件三栏站 · 3D 银珠导航 / PictoChat 气泡 / 88×31'],
-  'tpl-win7-aero-v1':['WIN7 PORTAL　 /　 7.CSS · PERSONAL PORTAL','正版 7.css 无任务栏个人门户 · 公告栏 / 10 篇滚动文章 / 4 条绿进度条 / 功能卡'],
-  'tpl-win98-archive-v1':['WIN98 BUNKER　 /　 98.CSS · OVERLAPPING SITE','正版 98.css 无任务栏重叠小站 · 7 枚高密度小窗 / AIM 好友 / 唱盘 / 投票'],
-  'tpl-winxp-luna-v1':['WINXP LUNA　 /　 XP.CSS · BLISS PORTAL','正版 XP.css 无任务栏晴空个人志 · 7 枚小组件 / 音乐盒 / 小调查 / 双进度条'],
-  'tpl-mac-classic-v1':['MAC OS 7　 /　 SYSTEM.CSS · 1-BIT ARCHIVE','正版 system.css 1-Bit 经典黑白志 · 6 枚重叠小窗 / 作品目录 / 剪贴簿 / 便签'],
-  'tpl-shiro-paper-v1':['SHIRO　 /　 PAPER SPINE · MINIMAL INDEX','纸上个人目录 · 居中窄栏阅读脊与细线作品表'],
-  'tpl-kinetic-editorial-v1':['KINETIC 09　 /　 SWISS BRUTALIST · RELLAX','先锋大字报建筑展刊 · 粗野混凝土实拍与遮罩视差'],
-  'tpl-modern-portfolio-v1':['MODERN　 /　 EDITORIAL PORTFOLIO','3 页联动现代个人作品集 · 首页网格 / 项目详情 / 关于联系']
- }[p?.id]||['SORA　 /　 FRUTIGER AERO','三端响应晴空玻璃网站 · 桌面、平板与手机'];
+ const meta=sampleMetaFor(p);
  return '<article class="card"><div class="cardHit" role="button" tabindex="0" data-a="sample:'+index+'">'+studioCover(p)+
   '<div class="caption"><small>'+meta[0]+'</small><strong>'+esc(p.name)+'</strong><small>'+meta[1]+'</small><span>打开可编辑副本 '+I('arrow-up-right',15)+'</span></div></div></article>'
 }
+function filteredSampleEntries(list){
+ const q=sampleSearchQuery.trim().toLowerCase();
+ return list.map((p,i)=>({p,i,meta:sampleMetaFor(p)})).filter(({p,meta})=>{
+  if(sampleCategory!=='all'&&meta[2]!==sampleCategory)return false;
+  if(!q)return true;
+  const hay=(p.name+' '+meta[0]+' '+meta[1]+' '+meta[3]+' '+(p.siteDescription||'')+' '+(p.cssKits||[]).join(' ')).toLowerCase();
+  return q.split(/\s+/).every(tok=>hay.includes(tok));
+ });
+}
+function renderSampleCardsMarkup(list){
+ const shown=filteredSampleEntries(list);
+ if(!shown.length)return '<div class="sampleEmpty">没有找到匹配的示例模板，换个关键词或切回「全部」试试。</div>';
+ return '<div class="cards studioFeature'+(shown.length>1?' dualFeature':'')+'">'+shown.map(({p,i})=>aeroFeatureCard(p,i)).join('')+'</div>';
+}
+function refreshSampleGridOnly(){
+ const host=$('#sampleGridHost');if(!host)return;
+ host.innerHTML=renderSampleCardsMarkup(samples);
+ fitThumb();
+}
 function featuredSamplesGrid(list){
- const indexed=list.map((p,i)=>({p,i}));
- const isRetro=p=>Array.isArray(p?.cssKits)&&p.cssKits.length>0;
+ const indexed=list.map((p,i)=>({p,i,cat:sampleMetaFor(p)[2]}));
+ const countOf=c=>c==='all'?indexed.length:indexed.filter(x=>x.cat===c).length;
  const cats=[
-  ['all','全部示例 ('+indexed.length+')'],
-  ['native','晴空・暗黑・Y2K・画报 ('+indexed.filter(x=>!isRetro(x.p)).length+')'],
-  ['retro','复古系统 CSS ('+indexed.filter(x=>isRetro(x.p)).length+')']
- ];
- const shown=sampleCategory==='native'?indexed.filter(x=>!isRetro(x.p)):sampleCategory==='retro'?indexed.filter(x=>isRetro(x.p)):indexed;
- const tabs=list.length>4?'<div class="sampleFilterRow" role="tablist" aria-label="设计示例分类">'+cats.map(([id,lbl])=>`<button type="button" role="tab" aria-selected="${sampleCategory===id}" class="${sampleCategory===id?'on':''}" data-a="sampleCat:${id}">${lbl}</button>`).join('')+'</div>':'';
- return tabs+'<div class="cards studioFeature'+(shown.length>1?' dualFeature':'')+'">'+shown.map(({p,i})=>aeroFeatureCard(p,i)).join('')+'</div>'
+  ['all','全部 ('+countOf('all')+')'],
+  ['aero','晴空・Y2K ('+countOf('aero')+')'],
+  ['editorial','暗黑・画报 ('+countOf('editorial')+')'],
+  ['modern','现代极简 ('+countOf('modern')+')'],
+  ['retro','复古系统 CSS ('+countOf('retro')+')']
+ ].filter(([id])=>id==='all'||countOf(id)>0);
+ const toolbar='<div class="sampleToolbar">'+
+  '<div class="sampleFilterRow" role="tablist" aria-label="设计示例分类">'+cats.map(([id,lbl])=>`<button type="button" role="tab" aria-selected="${sampleCategory===id}" class="${sampleCategory===id?'on':''}" data-a="sampleCat:${id}">${lbl}</button>`).join('')+'</div>'+
+  '<label class="sampleSearchBox">'+I('search',14)+'<input id="sampleSearchInput" type="search" value="'+esc(sampleSearchQuery)+'" placeholder="搜索模板风格（如 Mac / 98 / Cargo / 玻璃）…" aria-label="搜索设计示例"></label>'+
+  '</div>';
+ return toolbar+'<div id="sampleGridHost">'+renderSampleCardsMarkup(list)+'</div>';
 }
 // The most recent responsive project is recognizable even before reopening it.
 // Both surfaces are rendered from native layers, clipped to their first viewport.

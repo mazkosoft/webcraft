@@ -63,12 +63,14 @@ function library(tab='layout'){
  const fullSites=[
   ...(globalThis.aeroTemplate?[clone(globalThis.aeroTemplate)]:[]),
   ...(globalThis.cargoLookbookTemplate?[clone(globalThis.cargoLookbookTemplate)]:[]),
+  ...(globalThis.bentoStudioTemplate?[clone(globalThis.bentoStudioTemplate)]:[]),
   ...(globalThis.auroraNoirTemplate?[clone(globalThis.auroraNoirTemplate)]:[]),
   ...(globalThis.naviAngelTemplate?[clone(globalThis.naviAngelTemplate)]:[]),
   ...(globalThis.win7AeroTemplate?[clone(globalThis.win7AeroTemplate)]:[]),
   ...(globalThis.win98ArchiveTemplate?[clone(globalThis.win98ArchiveTemplate)]:[]),
   ...(globalThis.winXpLunaTemplate?[clone(globalThis.winXpLunaTemplate)]:[]),
   ...(globalThis.macClassicTemplate?[clone(globalThis.macClassicTemplate)]:[]),
+  ...(globalThis.macOsAquaTemplate?[clone(globalThis.macOsAquaTemplate)]:[]),
   ...(globalThis.shiroPaperTemplate?[clone(globalThis.shiroPaperTemplate)]:[])
  ];
  const choices={layout:starterLayouts,full:fullSites,my:saved.filter(s=>s.template)}[tab];
@@ -77,7 +79,7 @@ function library(tab='layout'){
   :tab==='full'
   ?(p.pages.length+' 页 · 三端响应式完整站')
   :(p.pages.length+' 页 · 创建可编辑副本');
- dialog(dialogHead('从版式与模板开始')+div('segments libraryTabs',[['layout','基础版式'],['full','完整网站'],['my','个人模板']].map(([a,s])=>B('lib:'+a,'',s,tab===a?'on':'')).join(''))+div('templateCards'+(choices.length>=3?' cols3':''),choices.map((p,i)=>`<button data-a="pickSite:${i}"><div class="thumb">${thumb(p)}</div><b>${esc(p.name)}</b><small>${esc(subLabel(p,i))}</small></button>`).join('')||'<p>在编辑器中点项目名称，选择「存为个人模板」。</p>'),true);
+ dialog(dialogHead('从版式与模板开始')+'<div class="libSearchRow">'+div('segments libraryTabs',[['layout','基础版式'],['full','完整网站'],['my','个人模板']].map(([a,s])=>B('lib:'+a,'',s,tab===a?'on':'')).join(''))+'<label class="sampleSearchBox">'+I('search',14)+'<input id="libSearchInput" type="search" placeholder="搜索模板名称或风格…" aria-label="搜索模板"></label></div>'+div('templateCards'+(choices.length>=3?' cols3':''),choices.map((p,i)=>`<button data-a="pickSite:${i}" data-lib-search="${esc((p.name+' '+(p.siteDescription||'')+' '+(p.cssKits||[]).join(' ')).toLowerCase())}"><div class="thumb">${thumb(p)}</div><b>${esc(p.name)}</b><small>${esc(subLabel(p,i))}</small></button>`).join('')||'<p>在编辑器中点项目名称，选择「存为个人模板」。</p>'),true);
  templateOptions=choices;fitThumb()
 }
 let templateOptions=[],templateFork=null;

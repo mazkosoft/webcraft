@@ -40,12 +40,14 @@ function signal(){return project('失频目录 · 影像档案',[page('首页',[
 const samples=[
  ...(globalThis.aeroTemplate?[()=>structuredClone(globalThis.aeroTemplate)]:[]),
  ...(globalThis.cargoLookbookTemplate?[()=>structuredClone(globalThis.cargoLookbookTemplate)]:[]),
+ ...(globalThis.bentoStudioTemplate?[()=>structuredClone(globalThis.bentoStudioTemplate)]:[]),
  ...(globalThis.auroraNoirTemplate?[()=>structuredClone(globalThis.auroraNoirTemplate)]:[]),
  ...(globalThis.naviAngelTemplate?[()=>structuredClone(globalThis.naviAngelTemplate)]:[]),
  ...(globalThis.win7AeroTemplate?[()=>structuredClone(globalThis.win7AeroTemplate)]:[]),
  ...(globalThis.win98ArchiveTemplate?[()=>structuredClone(globalThis.win98ArchiveTemplate)]:[]),
  ...(globalThis.winXpLunaTemplate?[()=>structuredClone(globalThis.winXpLunaTemplate)]:[]),
- ...(globalThis.macClassicTemplate?[()=>structuredClone(globalThis.macClassicTemplate)]:[])
+ ...(globalThis.macClassicTemplate?[()=>structuredClone(globalThis.macClassicTemplate)]:[]),
+ ...(globalThis.macOsAquaTemplate?[()=>structuredClone(globalThis.macOsAquaTemplate)]:[])
 ].map(f=>f()), names={image:'图片',text:'文字',rect:'矩形',frame:'画框',circle:'椭圆',path:'路径',embed:'HTML 代码'}, kindIcon={text:'type',rect:'square',image:'image',frame:'frame',circle:'circle',path:'pen-tool',embed:'code-xml'};
 let doc,pi=0,dev=0,sel=[],scope='device',section='layers',special='',master='',tool='select',zoom=0,pan=[0,0],focusMode=false,dirty=false,saved=[],past=[],future=[],guide=0,fold=false,floating=false,fxPos=null,variant='rail',savedRev=0,rev=0,held=false;
 const pg=()=>bench&&doc.bench?doc.bench:doc.pages[pi], items=()=>pg().layers, one=()=>sceneItems().find(o=>o.id===sel[0]), width=(d=dev)=>[doc.width,768,390,doc.custom||1100][d],height=(d=dev)=>heightFor(pg(),d);

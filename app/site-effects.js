@@ -24,6 +24,7 @@ const specialContainerCSS =
  '.wc-sb-retro98::-webkit-scrollbar-thumb{background:#c0c0c0;border-top:2px solid #ffffff;border-left:2px solid #ffffff;border-right:2px solid #404040;border-bottom:2px solid #404040}' +
  '.wc-sb-retro98::-webkit-scrollbar-button{background:#c0c0c0;height:16px;width:16px;border-top:2px solid #ffffff;border-left:2px solid #ffffff;border-right:2px solid #404040;border-bottom:2px solid #404040}' +
  // Editor badges for scrollbox & marquee
+ '#board .object.wc-ed-scrollbox{overflow:hidden!important}' +
  '#board .object.wc-ed-scrollbox::after{content:"↕ 区域滚动";position:absolute;top:4px;right:4px;z-index:20;padding:1px 6px;border-radius:4px;background:rgba(24,24,27,.82);color:#e4e4e7;font:600 10px/1.5 system-ui,sans-serif;pointer-events:none;border:1px solid rgba(255,255,255,.16)}' +
  '#board .object.wc-ed-marquee::after{content:"⇄ 循环滚动";position:absolute;top:4px;right:4px;z-index:20;padding:1px 6px;border-radius:4px;background:rgba(24,24,27,.82);color:#e4e4e7;font:600 10px/1.5 system-ui,sans-serif;pointer-events:none;border:1px solid rgba(255,255,255,.16)}' +
  // Infinite Marquee (Frame Strip & Text Ticker)

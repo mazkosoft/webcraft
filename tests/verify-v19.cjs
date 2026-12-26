@@ -82,8 +82,8 @@ async function runBrowser(channel, appUrl, captureScreenshots) {
       'Home renders isolated real 7.css & 98.css thumbnails simultaneously: ' + JSON.stringify(homeCheck));
     await snap('01-home-real-7css-and-98css-cards.png');
 
-    // 2. WIN7 PORTAL · 7.css 极光门户 (sample:4)
-    await page.locator('[data-a="sample:4"]').click();
+    // 2. WIN7 PORTAL · 7.css 极光门户 (sample:5)
+    await page.locator('[data-a="sample:5"]').click();
     await page.waitForSelector('#board.wc-kit-7', { timeout: 8000 });
     await page.waitForTimeout(250);
     await page.locator('.top [data-a="preview"]').click();
@@ -124,10 +124,10 @@ async function runBrowser(channel, appUrl, captureScreenshots) {
     });
     assert(w7Exp.hasKit7File && w7Exp.linksKit7 && !w7Exp.hasExternalHttp, 'WIN7 offline export bundles unscoped assets/kit-7.css: ' + JSON.stringify(w7Exp));
 
-    // 3. WIN98 BUNKER · 98.css 自由重叠桌面 (sample:5)
+    // 3. WIN98 BUNKER · 98.css 自由重叠桌面 (sample:6)
     await page.locator('.top [data-a="home"]').click();
-    await page.waitForSelector('[data-a="sample:5"]', { timeout: 8000 });
-    await page.locator('[data-a="sample:5"]').click();
+    await page.waitForSelector('[data-a="sample:6"]', { timeout: 8000 });
+    await page.locator('[data-a="sample:6"]').click();
     await page.waitForSelector('#board.wc-kit-98', { timeout: 8000 });
     await page.waitForTimeout(250);
     await page.locator('.top [data-a="preview"]').click();

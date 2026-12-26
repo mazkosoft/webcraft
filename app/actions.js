@@ -1561,7 +1561,7 @@ function commitNumeric(t){
  const child=k==='y'&&composedLinkedChildTarget(),plan=child&&planComposedLinkedChildY(child,boundedNumber(k,num));
  if(child&&(!plan||plan.same)){t.value=t.defaultValue;if(!plan)reportUnreachableLinkedChildY();return}
  if(linked&&boundedNumber(k,num)===round(linked.origin[k])){t.value=t.defaultValue;return}
- const old=snapshot();push(old);if(child)write(child.o,k,plan.raw);else numberChange(k,num,undefined,linked);finishAuthorCommit(old,k);lessonAckMobile(k,start);if(guide===3&&k==='size'&&num>+t.defaultValue)guide=4;
+ const old=snapshot();push(old);if(child)write(child.o,k,plan.raw);else{if(k==='h'){const cur=one();if(cur?.kind==='frame'&&['row','column','grid'].includes(resolved(cur).layoutMode)&&cur.frameFitH!==false)cur.frameFitH=false}numberChange(k,num,undefined,linked)}finishAuthorCommit(old,k);lessonAckMobile(k,start);if(guide===3&&k==='size'&&num>+t.defaultValue)guide=4;
  t.defaultValue=t.value;if(!afterRailPositionCommit(t))render()
 }
 document.addEventListener('change',e=>{
@@ -1574,7 +1574,7 @@ document.addEventListener('change',e=>{
  if(t.dataset.range){const old=rangeStart||snapshot();push(old);rangeStart=null;write(one(),t.dataset.range,+t.value);finishAuthorCommit(old);render()}
 });
 let rangeStart=null;
-document.addEventListener('input',e=>{let t=e.target;if(t.id==='copy'){if(t.value===one().text)drafts.delete(one().id);else drafts.set(one().id,t.value);updateStatus()}if(t.dataset.range){rangeStart??=snapshot();write(one(),t.dataset.range,+t.value);paint();const f=$('[data-val='+t.dataset.range+']',t.closest('.block'));if(f)f.value=t.value}});
+document.addEventListener('input',e=>{let t=e.target;if(t.id==='sampleSearchInput'){sampleSearchQuery=t.value;if(typeof refreshSampleGridOnly==='function')refreshSampleGridOnly();return}if(t.id==='compSearchInput'){componentSearchQuery=t.value;if(typeof refreshCompShelfOnly==='function')refreshCompShelfOnly();return}if(t.id==='libSearchInput'){const q=t.value.trim().toLowerCase();for(const b of $$('.templateCards button',modal))b.hidden=!!q&&!q.split(/\s+/).every(tok=>(b.dataset.libSearch||'').includes(tok));return}if(t.id==='copy'){if(t.value===one().text)drafts.delete(one().id);else drafts.set(one().id,t.value);updateStatus()}if(t.dataset.range){rangeStart??=snapshot();write(one(),t.dataset.range,+t.value);paint();const f=$('[data-val='+t.dataset.range+']',t.closest('.block'));if(f)f.value=t.value}});
 function gesture(e,move,end,threshold=3){
  let x=e.clientX,y=e.clientY,started=false;
  const go=ev=>{let dx=ev.clientX-x,dy=ev.clientY-y;if(!started&&Math.hypot(dx,dy)<threshold)return;started=true;move(dx,dy,ev)};
@@ -1826,12 +1826,14 @@ document.addEventListener('pointerdown',e=>{
  if(!h){const snapEv=altDupDone?{shiftKey:ev.shiftKey,altKey:false}:ev;[X,Y,lines,referenceLock]=snapPoint(before.find(t=>t.id===o.id),X,Y,snapEv,moving);const r=$('#board').getBoundingClientRect();target=sel.length===1&&!deviceOnlyRoot(o)?parentAt((ev.clientX-r.x)/scale,(ev.clientY-r.y)/scale,moving):null}
  for(const a of before){const raw=items().find(z=>z.id===a.id);
  if(h){
- let w=Math.max(5,round(a.w+(h[1]==='e'?X:-X))),ht=Math.max(5,round(a.h+(h[0]==='s'?Y:-Y)));
+ const isEdgeX=h==='e'||h==='w',isEdgeY=h==='n'||h==='s';
+ let w=isEdgeY?a.w:Math.max(5,round(a.w+(h.includes('e')?X:-X))),ht=isEdgeX?a.h:Math.max(5,round(a.h+(h.includes('s')?Y:-Y)));
  if(orderedLine&&(lineProblem=orderedSectionPhoneLineProblem(orderedLine,w)))continue;
  if(h==='me'){write(raw,'paragraph',true);write(raw,'w',w);continue}
- if(a.ratio||ev.shiftKey)ht=round(w*a.h/a.w);
- if((a.pointFit||isLooseText(raw,a)&&!ev.shiftKey)&&Math.abs(X)>2)write(raw,'paragraph',true);
- if(h[1]==='w')write(raw,'x',round(a.x+a.w-w));if(h[0]==='n')write(raw,'y',round(a.y+a.h-ht));write(raw,'w',w);write(raw,'h',ht)
+ if(!isEdgeX&&!isEdgeY&&(a.ratio||ev.shiftKey))ht=round(w*a.h/a.w);
+ if(!isEdgeY&&raw.kind==='frame'&&['row','column','grid'].includes(resolved(raw).layoutMode)&&raw.frameFitH!==false)raw.frameFitH=false;
+ if((a.pointFit||isLooseText(raw,a)&&!ev.shiftKey)&&Math.abs(X)>2&&!isEdgeY)write(raw,'paragraph',true);
+ if(h.includes('w'))write(raw,'x',round(a.x+a.w-w));if(h.includes('n'))write(raw,'y',round(a.y+a.h-ht));if(!isEdgeY)write(raw,'w',w);if(!isEdgeX)write(raw,'h',ht)
  }else{
  const stepY=ev.shiftKey&&(referenceLock?referenceLock==='x':Math.abs(X)>=Math.abs(Y))?0:Y,y=translatedAxis(a,'y',stepY);
  writeTranslationAxis(raw,a,'x',ev.shiftKey&&(referenceLock?referenceLock==='y':Math.abs(Y)>Math.abs(X))?0:X);

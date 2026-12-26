@@ -591,13 +591,13 @@ function inspector(rail=false){
   const quickFx=!o.locked&&['frame','rect','circle'].includes(v.kind)?div('studioQuickFx',[['linear','+ 渐变','添加线性渐变'],['radial','+ 径向','添加径向渐变'],['shadow','+ 投影','添加外投影'],['backdrop','+ 毛玻璃','添加背景模糊（透光毛玻璃）']].map(([k,t,tip])=>B('quickFx:'+k,'',t,'studioQuickBtn',tip)).join('')):'';
   const childLay=typeof childLayoutPanel==='function'?childLayoutPanel(o,v):'';
   const objPane=div('workShellObjectPane',
+   geoPanel+
    (v.kind==='frame'?frameArrangement(v):childLay)+
    (v.kind==='embed'?embedInspectorUI(o,v):'')+
    quickFx+
    (v.kind==='embed'?appearance(v):inkControls(v))+
    (typeof layerCssClassUI==='function'?layerCssClassUI(o,v):'')+
-   treeLinkReturnMarkup(one())+
-   geoPanel);
+   treeLinkReturnMarkup(one()));
   return title+div('workShellScope',esc(appearanceEditScope(o)))+
    div('insBody modularInspector',ordinaryHead+plateRoutePanel(o)+objPane+shellReuse);
  }
@@ -665,7 +665,7 @@ function paint(){
  if(compare)paintPair(well,board);else{$('#other').hidden=true;$('#viewNames').innerHTML=''}
  board.innerHTML=pageArt(pg(),dev,true)+(showGrid?'<div class="grid"></div>':'')+
  sel.map(k=>sceneItems().find(o=>o.id===k)).filter(o=>o&&!resolved(o).hidden&&!o.locked).map(o=>{
- const p=resolved(o),a=pathEditingLayer(o)?editPathBounds(o,p):p;return `<div class="bbox ${sel.length>1?'groupMemberBox':''}" style="left:${a.x}px;top:${a.y}px;width:${a.w}px;height:${a.h}px;transform:rotate(${a.rotation}deg)">${sel.length===1&&!pathEditingLayer(o)&&!o.responsiveColumn?.enabled&&!o[treeRule]&&!treePositionOwned(o)&&!(orderedSectionPhoneLine(o,p)&&scope!=='device')?['nw','ne','sw','se'].map(h=>`<b data-handle="${h}"></b>`).join(''):''}${sel.length===1?lineGrip(o,a)+gradientAxis(a):''}</div>`}).join('')+(pathEditingLayer(one())?pathCanvasOverlay(one()):'')+firstCanvasControls()+linkOpeningMarkup();
+ const p=resolved(o),a=pathEditingLayer(o)?editPathBounds(o,p):p;const handleList=['frame','rect','circle','image','embed'].includes(o.kind)?['nw','ne','sw','se','n','s','w','e']:['nw','ne','sw','se'];return `<div class="bbox ${sel.length>1?'groupMemberBox':''}" style="left:${a.x}px;top:${a.y}px;width:${a.w}px;height:${a.h}px;transform:rotate(${a.rotation}deg)">${sel.length===1&&!pathEditingLayer(o)&&!o.responsiveColumn?.enabled&&!o[treeRule]&&!treePositionOwned(o)&&!(orderedSectionPhoneLine(o,p)&&scope!=='device')?handleList.map(h=>`<b data-handle="${h}"></b>`).join(''):''}${sel.length===1?lineGrip(o,a)+gradientAxis(a):''}</div>`}).join('')+(pathEditingLayer(one())?pathCanvasOverlay(one()):'')+firstCanvasControls()+linkOpeningMarkup();
  syncFirstCanvasIntent(board);
  drawInlineRecovery();
  paintGroupScaleBox(board);paintNestedClipSelection(board);

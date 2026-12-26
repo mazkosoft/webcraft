@@ -1476,291 +1476,293 @@
   };
  }
  // ============================================================================
- // 8. NAVI ANGEL · Y2K 珍珠白硬件站 (Pure Native Webcraft — NO Retro OS CSS!)
- // Directly inspired by unicodeangel.neocities.org!
- // Dreamy pale icy-blue light-stream backdrop + sculpted pearl-white embossed
- // hardware modules with circular × buttons, 3D silver orb NAVI menu, PictoChat
- // scrollable updates bubbles, 88x31 button box, blue halftone dot-matrix & LCD stats!
+ // 8. NAVI ANGEL · Y2K 珍珠白硬件站 (Faithful to unicodeangel.neocities.org!)
+ // Pure Native Webcraft — Molded Pearl-White Ceramic/Plastic Handheld Hardware!
+ // NO separate floating blue header bar! Every module is a sculpted glossy pearl
+ // outer chassis with flush tiny embossed × button + wide-tracked bezel label +
+ // deeply recessed matte-white LCD inner screen, 3D silver beads, PictoChat
+ // scrollable updates bubbles, recessed LCD hit counter & 2-row blue halftone dots!
  // ============================================================================
  function buildNaviAngelTemplate() {
-  const pearlWinPaints = [
-   linBg('#ffffff', '#eaf2fa', 180, [{ at: 45, color: '#f7fafd', alpha: 96 }, { at: 96, color: '#e6eff8', alpha: 95 }]),
-   innerRim('#ffffff', 2, 3, 95),
-   shd(10, 26, 16, '#5c83ad')
+  // Molded glossy white plastic outer chassis (like Nintendo DS Lite / Wii pearl shell)
+  const chassisPaints = [
+   linBg('#ffffff', '#e7edf3', 180, [{ at: 38, color: '#fafcff', alpha: 98 }, { at: 85, color: '#eef3f8', alpha: 96 }]),
+   innerRim('#ffffff', 2, 4, 100),
+   shd(10, 26, 20, '#7ea4c8')
   ];
-  const pearlHeadPaints = [
-   linBg('#f7fbff', '#dfeaf5', 180, [{ at: 48, color: '#edf4fb', alpha: 100 }, { at: 52, color: '#dbe7f4', alpha: 100 }]),
-   innerRim('#ffffff', 1, 1, 90)
+  // Recessed matte-white LCD well set inside the pearl bezel
+  const wellPaints = [
+   linBg('#f4f7fb', '#ffffff', 180),
+   innerRim('#b9c6d4', 2, 5, 58)
   ];
-  const hfxNavi = { ms: 160, hoverY: -1, hoverScale: 102, hoverBright: 103, hoverBg: '#e4f0fb', hoverColor: '#2563a6', hoverBorder: '#9ec2e6', hoverShadow: false, activeY: 1, activeScale: 98, activeBright: 97 };
+  const embossBtnPaints = [
+   linBg('#ffffff', '#e2e9f1', 180),
+   innerRim('#ffffff', 1, 2, 95),
+   shd(2, 5, 16, '#8da4bc')
+  ];
+  const hfxPearl = { ms: 160, hoverY: -1, hoverScale: 101, hoverBright: 102, hoverBg: '#eef5fc', hoverColor: '#3a78b8', hoverBorder: '#a9c7e4', hoverShadow: false, activeY: 1, activeScale: 99, activeBright: 98 };
 
-  const mkPearlHeader = (idKey, title, parentId, w) => {
-   const hd = mkFrame(idKey, title + ' 顶栏', 0, 0, w, 34, {
-    color: 'transparent', r: 12, stroke: 1, edge: '#c6d9eb', paints: pearlHeadPaints,
-    layoutMode: 'row', flow: true, flowGap: 8, flowPad: 10, flowAlign: 'between', phoneStack: false, frameFitH: false,
+  // Flush hardware bezel header (sits DIRECTLY on the molded white pearl chassis — NO separate colored bar!)
+  const mkBezelTop = (idKey, title, parentId, w, opts = {}) => {
+   const leftClose = opts.leftClose !== false;
+   const row = mkFrame(idKey, title + ' 珍珠外壳顶边', 0, 0, w - 24, 24, {
+    color: 'transparent', layoutMode: 'row', flow: true, flowGap: 8, flowPad: 2, flowAlign: 'between', phoneStack: false, frameFitH: false,
     parent: parentId, layoutFill: true
    });
-   return [
-    hd,
-    mkText(idKey + '-t', '标题', title, 0, 0, 11.5, Math.max(120, w - 58), 18, { font: 'Courier New', weight: 700, spacing: 1.5, color: '#4c759e', lh: 18, parent: hd.id }),
-    mkText(idKey + '-x', '关闭圆钮', '×', 0, 0, 12, 20, 20, {
-     font: 'Arial', weight: 700, color: '#6b8eb2', bg: '#ffffff', stroke: 1, edge: '#b8cde2', r: 999, align: 'center', lh: 18, parent: hd.id,
-     paints: [linBg('#ffffff', '#dce8f5', 180), innerRim('#ffffff', 1, 1, 90)]
-    })
-   ];
+   const closeOrb = mkText(idKey + '-x', '浮雕圆形关闭钮', '×', 0, 0, 11, 18, 18, {
+    font: 'Arial', weight: 700, color: '#8a99a8', stroke: 1, edge: '#cfd8e2', r: 999, align: 'center', lh: 16,
+    paints: embossBtnPaints, parent: row.id
+   });
+   const lbl = mkText(idKey + '-t', '外壳蚀刻标题', title, 0, 0, opts.titleSize || 12, Math.max(100, w - 58), 20, {
+    font: 'Courier New', weight: 700, spacing: opts.spacing ?? 3.2,
+    color: opts.titleColor || '#8d9baa', align: leftClose ? 'right' : 'left', lh: 20, parent: row.id, layoutFill: true
+   });
+   return leftClose ? [row, closeOrb, lbl] : [row, lbl, closeOrb];
   };
 
   const p1 = [];
-  // Dreamy pale icy-blue/white Y2K diagonal light-stream sky wallpaper
-  p1.push(mkImg('nv-wall', '冰蓝光束云端背景', 'navi-sky-wall', 0, 0, 1440, 960, {
+  // Dreamy airy pale icy-blue/white diagonal sky light-stream wallpaper
+  p1.push(mkImg('nv-wall', '冰蓝云光天际背景', 'navi-sky-wall', 0, 0, 1440, 960, {
    fit: 'cover', locked: true,
-   variants: { 1: { w: 768, h: 1760 }, 2: { w: 390, h: 2140 } }
+   variants: { 1: { w: 768, h: 1780 }, 2: { w: 390, h: 2220 } }
   }));
 
-  // ===== LEFT COLUMN (x: 80, w: 254): NAVI / MOOD / BUTTON =====
-  // 1. NAVI Hardware Menu Card (braille motif + 5 silver 3D orb bullets!)
-  const naviWin = mkFrame('nv-navi', 'NAVI 珍珠白导航模块', 80, 44, 254, 336, {
-   color: 'transparent', r: 16, stroke: 1, edge: '#b4cce3', paints: pearlWinPaints,
-   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
-   variants: { 1: { x: 20, y: 26, w: 238, h: 336 }, 2: { x: 12, y: 20, w: 366, h: 316 } }
+  // ===== LEFT COLUMN (x: 108, w: 232): NAVI / TURN OFF / MOOD / BUTTON =====
+  // 1. Sculpted Pearl NAVI Module (wide blue N A V I + braille dots + 5 silver 3D beads + corner ×)
+  const naviWin = mkFrame('nv-navi', 'NAVI 珍珠白导航外壳', 108, 42, 232, 310, {
+   color: 'transparent', r: 22, stroke: 1, edge: '#c8d3de', paints: chassisPaints,
+   layoutMode: 'column', flow: true, flowGap: 8, flowPad: 14, flowAlign: 'center', phoneStack: false, frameFitH: false,
+   variants: { 1: { x: 20, y: 26, w: 228, h: 310 }, 2: { x: 12, y: 20, w: 366, h: 304 } }
   });
-  const naviBody = mkFrame('nv-nb', 'NAVI 列表区', 0, 0, 254, 298, {
-   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 10, flowPad: 16, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: naviWin.id, layoutFill: true
+  const naviWell = mkFrame('nv-nwell', 'NAVI 凹陷列表屏', 0, 0, 204, 212, {
+   color: 'transparent', r: 14, stroke: 1, edge: '#cfd8e2', paints: wellPaints,
+   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 8, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: naviWin.id, layoutFill: true
   });
-  p1.push(naviWin, ...mkPearlHeader('nv-nh', 'NAVI  ⠒⠞⠗', naviWin.id, 254), naviBody);
-  const naviItems = [
-   ['HOME', '主页云端', 0, true],
-   ['INFO', '关于我', 1, false],
-   ['BLOG', '心情碎念', 1, false],
-   ['LINKS', '友链名录', 1, false],
-   ['CACHE', '数字缓存', 1, false]
-  ];
+  p1.push(
+   naviWin,
+   mkText('nv-nh1', 'NAVI 镂空标', 'N A V I', 0, 0, 18, 200, 22, { font: 'Courier New', weight: 700, spacing: 4, color: '#78aee0', align: 'center', lh: 22, parent: naviWin.id, layoutFill: true }),
+   mkText('nv-nh2', '盲文点阵装饰', '⠒  ⠞  ⠗  ⠅  ⠁  ⠇', 0, 0, 10, 200, 14, { font: 'Courier New', color: '#aab7c4', align: 'center', lh: 14, parent: naviWin.id, layoutFill: true }),
+   naviWell
+  );
+  const naviItems = [['HOME', 0, true], ['INFO', 1, false], ['BLOG', 1, false], ['LINKS', 1, false], ['CACHE', 1, false]];
   for (let i = 0; i < naviItems.length; i++) {
-   const [en, zh, pgLink, act] = naviItems[i];
-   const row = mkFrame('nv-nr' + i, '导航项 · ' + en, 0, 0, 222, 42, {
-    color: act ? '#e8f3fd' : '#f8fbff', r: 10, stroke: 1, edge: act ? '#8ebae3' : '#d2e2f1',
-    paints: [linBg(act ? '#f2f8ff' : '#ffffff', act ? '#dcecfb' : '#eef5fc', 180), innerRim('#ffffff', 1, 2, 90)],
-    layoutMode: 'row', flow: true, flowGap: 12, flowPad: 10, flowAlign: 'start', phoneStack: false, frameFitH: false,
-    parent: naviBody.id, layoutFill: true, link: pgLink, hoverFx: hfxNavi
+   const [en, pgLink, act] = naviItems[i];
+   const row = mkFrame('nv-nr' + i, '导航项 · ' + en, 0, 0, 186, 38, {
+    color: 'transparent', r: 8,
+    layoutMode: 'row', flow: true, flowGap: 14, flowPad: 8, flowAlign: 'between', phoneStack: false, frameFitH: false,
+    parent: naviWell.id, layoutFill: true, link: pgLink, hoverFx: hfxPearl
    });
-   const orb = mkCircle('nv-orb' + i, '银白3D圆珠', 0, 0, 18, 18, {
-    color: '#c9dcf0', stroke: 1, edge: '#89accf', parent: row.id,
-    paints: [radBg('#ffffff', act ? '#5ba4e5' : '#96b4d2', 32, 28, 72, 72), shd(2, 5, 18, '#5882ab')]
+   const orb = mkCircle('nv-orb' + i, '3D 银珠', 0, 0, 14, 14, {
+    color: '#d4dce5', stroke: 1, edge: '#b4c0cc', parent: row.id,
+    paints: [radBg('#ffffff', act ? '#7bb3e6' : '#aebbc8', 32, 28, 72, 72), shd(1, 3, 18, '#7a8ea3')]
    });
    p1.push(
     row, orb,
-    mkText('nv-ne' + i, '英文标', en, 0, 0, 12.5, 68, 20, { font: 'Courier New', weight: 700, spacing: 1.2, color: act ? '#245d96' : '#4a6b8c', lh: 20, parent: row.id }),
-    mkText('nv-nz' + i, '中文标', zh, 0, 0, 11.5, 86, 20, { color: '#7b99b8', align: 'right', lh: 20, parent: row.id, layoutFill: true })
+    mkText('nv-ne' + i, '菜单项', en, 0, 0, 12.5, 130, 20, { font: 'Courier New', weight: 700, spacing: 2.2, color: act ? '#4d8bc9' : '#7b8998', align: 'right', lh: 20, parent: row.id, layoutFill: true })
    );
+   if (i < naviItems.length - 1) p1.push(mkRect('nv-ndiv' + i, '细分割线', 0, 0, 186, 1, { color: '#e2e8f0', parent: naviWell.id, layoutFill: true }));
   }
 
-  // 2. MOOD Hardware Card
-  const moodWin = mkFrame('nv-mood', 'MOOD 状态硬件模块', 80, 400, 254, 184, {
-   color: 'transparent', r: 16, stroke: 1, edge: '#b4cce3', paints: pearlWinPaints,
-   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
-   variants: { 1: { x: 20, y: 382, w: 238, h: 184 }, 2: { x: 12, y: 356, w: 366, h: 176 } }
-  });
-  const moodBody = mkFrame('nv-mb', 'MOOD 主体', 0, 0, 254, 148, {
-   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 10, flowPad: 16, flowAlign: 'center', phoneStack: false, frameFitH: false, parent: moodWin.id, layoutFill: true
-  });
+  // Sculpted floating pearl pill below NAVI ("TURN OFF / MOVING BACKGROUND")
   p1.push(
-   moodWin, ...mkPearlHeader('nv-mh', 'MOOD  ✧', moodWin.id, 254), moodBody,
-   mkText('nv-mpill', '心情胶囊', 'feeling :  ✦ angelic', 0, 0, 12.5, 210, 32, {
-    font: 'Courier New', weight: 700, color: '#3b6ea5', bg: '#e8f3fc', stroke: 1, edge: '#b2cde6', r: 999, align: 'center', lh: 32, parent: moodBody.id, layoutFill: true,
-    paints: [innerRim('#b9d3ec', 2, 4, 48)]
+   mkText('nv-pill', '珍珠白切换胶囊', 'TURN OFF', 142, 362, 11, 164, 30, {
+    font: 'Courier New', weight: 700, spacing: 1.4, color: '#7a8896', stroke: 1, edge: '#cad4de', r: 999, align: 'center', lh: 30,
+    paints: embossBtnPaints, hoverFx: hfxPearl, link: 1,
+    variants: { 1: { x: 52, y: 344 }, 2: { hidden: true } }
    }),
-   mkText('nv-mkao', '颜文字装饰', '( ｡•̀ᴗ-)✧  ^._.^ zzz', 0, 0, 14, 210, 24, { font: 'Courier New', color: '#5882ab', align: 'center', lh: 24, parent: moodBody.id, layoutFill: true }),
-   mkText('nv-mbgm', '当前播放', '♪ ambient piano · 02:14', 0, 0, 11.5, 210, 20, { font: 'Courier New', color: '#7a9ab8', align: 'center', lh: 20, parent: moodBody.id, layoutFill: true })
-  );
-
-  // 3. BUTTON 88x31 Stamp & Hotlink Card
-  const btnWin = mkFrame('nv-btnw', 'BUTTON 88x31 徽章模块', 80, 604, 254, 224, {
-   color: 'transparent', r: 16, stroke: 1, edge: '#b4cce3', paints: pearlWinPaints,
-   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
-   variants: { 1: { x: 20, y: 586, w: 238, h: 224 }, 2: { x: 12, y: 1860, w: 366, h: 210 } }
-  });
-  const btnBody = mkFrame('nv-bb', '徽章内容', 0, 0, 254, 188, {
-   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 12, flowPad: 16, flowAlign: 'center', phoneStack: false, frameFitH: false, parent: btnWin.id, layoutFill: true
-  });
-  p1.push(
-   btnWin, ...mkPearlHeader('nv-bh', 'BUTTON  88×31', btnWin.id, 254), btnBody,
-   mkImg('nv-stamp', 'NAVI ANGEL 88x31 像素按钮', 'stamp-navi', 0, 0, 88, 31, { fit: 'contain', r: 2, parent: btnBody.id }),
-   mkText('nv-bdesc', '互链提示', 'take my button & link back ✧', 0, 0, 11.5, 218, 18, { font: 'Courier New', color: '#6b8eb2', align: 'center', lh: 18, parent: btnBody.id, layoutFill: true }),
-   mkText('nv-bcode', '热链代码框', '<a href="navi.angel">\n <img src="navi88x31.png">\n</a>', 0, 0, 10.5, 220, 66, {
-    font: 'Courier New', color: '#4c759e', bg: '#eef5fc', stroke: 1, edge: '#bdd3e8', r: 8, lh: 20, parent: btnBody.id, layoutFill: true,
-    paints: [innerRim('#bdd3e8', 2, 4, 42)]
+   mkText('nv-pillcap', '胶囊副标', 'MOVING BACKGROUND', 124, 396, 9.5, 200, 16, {
+    font: 'Courier New', spacing: 1.2, color: '#8393a3', align: 'center', lh: 16,
+    variants: { 1: { x: 34, y: 378 }, 2: { hidden: true } }
    })
   );
 
-  // ===== CENTER COLUMN (x: 356, w: 588): Tall WELCOME Hardware Window + Blue Halftone Dot Trim =====
-  const welWin = mkFrame('nv-wel', 'WELCOME 珍珠白主硬件窗', 356, 44, 588, 784, {
-   color: 'transparent', r: 18, stroke: 1, edge: '#aec8e2', paints: pearlWinPaints,
-   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: true, frameFitH: false,
+  // 2. Sculpted MOOD Hardware Shell
+  const moodWin = mkFrame('nv-mood', 'MOOD 珍珠白硬件壳', 108, 424, 232, 214, {
+   color: 'transparent', r: 20, stroke: 1, edge: '#c8d3de', paints: chassisPaints,
+   layoutMode: 'column', flow: true, flowGap: 8, flowPad: 12, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   variants: { 1: { x: 20, y: 406, w: 228, h: 214 }, 2: { x: 12, y: 340, w: 366, h: 204 } }
+  });
+  const moodWell = mkFrame('nv-mwell', 'MOOD 凹陷状态屏', 0, 0, 208, 102, {
+   color: 'transparent', r: 14, stroke: 1, edge: '#cfd8e2', paints: wellPaints,
+   layoutMode: 'column', flow: true, flowGap: 4, flowPad: 11, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: moodWin.id, layoutFill: true
+  });
+  p1.push(
+   moodWin, ...mkBezelTop('nv-mh', 'MOOD', moodWin.id, 232),
+   mkText('nv-ml1', 'feeling 标', 'feeling', 0, 0, 10.5, 180, 14, { font: 'Courier New', color: '#8f9eab', lh: 14, parent: moodWin.id }),
+   mkText('nv-mpill', '凹陷心情胶囊', '✦  angelic', 0, 0, 11.5, 208, 28, {
+    font: 'Courier New', weight: 700, color: '#617488', stroke: 1, edge: '#cdd6e0', r: 999, align: 'center', lh: 28,
+    paints: wellPaints, parent: moodWin.id, layoutFill: true
+   }),
+   moodWell,
+   mkText('nv-ms1', '用户标', 'yokiie  ✦', 0, 0, 11.5, 180, 16, { font: 'Courier New', weight: 700, color: '#6ba4da', lh: 16, parent: moodWell.id }),
+   mkText('nv-ms2', '状态文字', 'crafting pearl hardware & dreamy web rooms...', 0, 0, 11, 184, 36, { color: '#697a8c', lh: 17, parent: moodWell.id, layoutFill: true }),
+   mkText('nv-ms3', '时间标', '// updated today', 0, 0, 10, 180, 14, { font: 'Courier New', color: '#9aa8b6', lh: 14, parent: moodWell.id })
+  );
+
+  // 3. Sculpted BUTTON 88x31 Hardware Shell
+  const btnWin = mkFrame('nv-btnw', 'BUTTON 88x31 珍珠壳', 108, 654, 232, 224, {
+   color: 'transparent', r: 20, stroke: 1, edge: '#c8d3de', paints: chassisPaints,
+   layoutMode: 'column', flow: true, flowGap: 8, flowPad: 12, flowAlign: 'center', phoneStack: false, frameFitH: false,
+   variants: { 1: { x: 20, y: 636, w: 228, h: 224 }, 2: { x: 12, y: 1920, w: 366, h: 220 } }
+  });
+  const btnStampWell = mkFrame('nv-bsw', '徽章凹陷窗', 0, 0, 208, 52, {
+   color: 'transparent', r: 14, stroke: 1, edge: '#cfd8e2', paints: wellPaints,
+   layoutMode: 'row', flow: true, flowGap: 6, flowPad: 10, flowAlign: 'center', phoneStack: false, frameFitH: false, parent: btnWin.id, layoutFill: true
+  });
+  p1.push(
+   btnWin, ...mkBezelTop('nv-bh', 'BUTTON', btnWin.id, 232),
+   btnStampWell,
+   mkImg('nv-stamp', 'NAVI 88x31 徽章', 'stamp-navi', 0, 0, 88, 31, { fit: 'contain', r: 3, parent: btnStampWell.id }),
+   mkText('nv-bdesc', '互链提示', 'code (hotlinking encouraged)', 0, 0, 10, 204, 14, { font: 'Courier New', color: '#8f9eab', align: 'left', lh: 14, parent: btnWin.id, layoutFill: true }),
+   mkText('nv-bcode', '凹陷代码屏', '<a href="navi.angel">\n <img src="navi88x31.png">\n</a>', 0, 0, 10.5, 208, 72, {
+    font: 'Courier New', color: '#5f7388', stroke: 1, edge: '#cdd6e0', r: 12, lh: 19,
+    paints: wellPaints, parent: btnWin.id, layoutFill: true
+   })
+  );
+
+  // ===== CENTER COLUMN (x: 362, w: 616): Sculpted WELCOME Pearl Chassis + 2 Rows Blue Halftone Dots =====
+  const welWin = mkFrame('nv-wel', 'WELCOME 珍珠白主硬件壳', 362, 42, 616, 788, {
+   color: 'transparent', r: 22, stroke: 1, edge: '#c8d3de', paints: chassisPaints,
+   layoutMode: 'column', flow: true, flowGap: 10, flowPad: 16, flowAlign: 'start', phoneStack: true, frameFitH: false,
    anim: { reveal: 'fadeUp', trigger: 'load', ms: 600, ease: 'easeOutExpo' },
-   variants: { 1: { x: 278, y: 26, w: 470, h: 784 }, 2: { x: 12, y: 552, w: 366, h: 660 } }
+   variants: { 1: { x: 268, y: 26, w: 480, h: 788 }, 2: { x: 12, y: 560, w: 366, h: 680 } }
   });
-  const welBody = mkFrame('nv-wb', 'WELCOME 主体内容', 0, 0, 588, 748, {
-   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 16, flowPad: 26, flowAlign: 'center', phoneStack: true, frameFitH: false, parent: welWin.id, layoutFill: true
-  });
-  const welCloudFrame = mkFrame('nv-wcf', '云端晴空插画框', 0, 0, 536, 176, {
-   color: 'transparent', r: 14, stroke: 1, edge: '#b5d0e8',
-   paints: [linBg('#f0f8ff', '#d6e9fb', 135), innerRim('#ffffff', 2, 4, 92)],
-   parent: welBody.id, layoutFill: true
-  });
-  const welNotesRow = mkFrame('nv-wnr', '双列云端小纸条', 0, 0, 536, 114, {
-   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 14, flowPad: 0, flowAlign: 'start', phoneStack: true, frameFitH: false, parent: welBody.id, layoutFill: true
-  });
-  const noteA = mkFrame('nv-na', '小纸条左', 0, 0, 261, 114, {
-   color: '#f5fafe', r: 12, stroke: 1, edge: '#c8dcef', paints: [innerRim('#ffffff', 1, 2, 90)],
-   layoutMode: 'column', flow: true, flowGap: 6, flowPad: 14, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: welNotesRow.id, layoutFill: true
-  });
-  const noteB = mkFrame('nv-nb2', '小纸条右', 0, 0, 261, 114, {
-   color: '#f5fafe', r: 12, stroke: 1, edge: '#c8dcef', paints: [innerRim('#ffffff', 1, 2, 90)],
-   layoutMode: 'column', flow: true, flowGap: 6, flowPad: 14, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: welNotesRow.id, layoutFill: true
+  // Recessed matte-white main reading screen inside the pearl bezel
+  const welScreen = mkFrame('nv-wscr', 'WELCOME 凹陷白瓷屏', 0, 0, 584, 692, {
+   color: 'transparent', r: 16, stroke: 1, edge: '#cfd8e2', paints: wellPaints,
+   layoutMode: 'column', flow: true, flowGap: 14, flowPad: 26, flowAlign: 'start', phoneStack: true, frameFitH: false, parent: welWin.id, layoutFill: true
   });
   p1.push(
-   welWin, ...mkPearlHeader('nv-wh', 'WELCOME  ·  PEARL CLOUD 04', welWin.id, 588), welBody,
-   mkText('nv-wh1', '冰蓝轮廓主标', 'W E L C O M E', 0, 0, 42, 536, 54, {
-    font: 'Arial', weight: 700, spacing: 6, color: '#ffffff', stroke: 2, edge: '#6aa4da', align: 'center', lh: 52,
-    shadow: true, dx: 0, dy: 4, blur: 14, ink: '#6fa9df', parent: welBody.id, layoutFill: true,
-    variants: { 2: { size: 28, spacing: 3, lh: 36 } }
+   welWin,
+   ...mkBezelTop('nv-wh', 'W E L C O M E', welWin.id, 616, { leftClose: false, titleSize: 19, spacing: 4.5, titleColor: '#7eb4e2' }),
+   welScreen,
+   mkText('nv-ws1', '小节1', 'Where am I ?', 0, 0, 16, 520, 22, { weight: 600, color: '#6b7a8a', lh: 22, parent: welScreen.id }),
+   mkRect('nv-hr1', '细线1', 0, 0, 530, 1, { color: '#dde5ee', parent: welScreen.id, layoutFill: true }),
+   mkText('nv-wp1', '段落1', 'Welcome to this pearl-white digital space. Here we blend the sculpted gloss of early-2000s handheld hardware with the calm airiness of a personal web room. Every shell, recessed well, and silver bead is built with native Webcraft layers.', 0, 0, 13, 530, 74, { color: '#697888', lh: 23, parent: welScreen.id, layoutFill: true }),
+   mkText('nv-kao1', '猫猫颜文字1', '^ . ^    (｡･∀･)    welcome to the cloud', 0, 0, 13, 530, 22, { font: 'Courier New', color: '#8397ab', align: 'right', lh: 22, parent: welScreen.id, layoutFill: true }),
+   mkText('nv-ws2', '小节2', 'What lies here ?', 0, 0, 16, 520, 22, { weight: 600, color: '#6b7a8a', lh: 22, parent: welScreen.id }),
+   mkRect('nv-hr2', '细线2', 0, 0, 530, 1, { color: '#dde5ee', parent: welScreen.id, layoutFill: true }),
+   mkText('nv-wp2', '段落2', '这里收藏着个人日志、88×31 像素徽章、视觉画廊与 PictoChat 风格气泡动态。外壳采用纯净珍珠白浮雕边框 + 内凹白瓷屏幕，摆脱厚重深蓝框，还原真正的 Y2K 洁净硬件触感。点击任意模块即可自由拖拽、改字与换图。', 0, 0, 13, 530, 76, { color: '#697888', lh: 23, parent: welScreen.id, layoutFill: true }),
+   mkText('nv-mq', '轻盈云端跑马灯', '✧   PEARL WHITE HARDWARE CHASSIS   ·   RECESSED LCD WELLS   ·   UNICODE ANGEL INSPIRED   ·   NATIVE WEBCRAFT LAYERS   ', 0, 0, 11, 530, 26, {
+    font: 'Courier New', weight: 600, color: '#6ba0d4', bg: '#f0f6fc', stroke: 1, edge: '#d3e1ef', r: 999, lh: 26,
+    marquee: 'left', marqueeSpeed: 20, marqueePause: true, parent: welScreen.id, layoutFill: true
    }),
-   mkRect('nv-hr1', '细银分割线1', 0, 0, 536, 1, { color: '#cde0f0', parent: welBody.id, layoutFill: true }),
-   mkText('nv-kao1', '猫猫颜文字欢迎条', '(=^･ω･^=)   welcome to my pearl-white cyber garden   (｡･∀･)', 0, 0, 13, 536, 24, {
-    font: 'Courier New', weight: 700, color: '#4d7aa6', align: 'center', lh: 24, parent: welBody.id, layoutFill: true
-   }),
-   mkText('nv-intro', '主欢迎段落', '这里是受 unicodeangel.neocities.org 启发的 Y2K 珍珠白硬件风格个人站。干净柔和的冰蓝天空光束、浮雕圆角白色硬件模块、银色 3D 圆珠导航与 PictoChat 气泡更新日志，全部由 Webcraft 原生图层拼装，点击任意块就能自由改字、换图、改色。', 0, 0, 13.5, 536, 86, {
-    color: '#46627d', align: 'center', lh: 24, parent: welBody.id, layoutFill: true
-   }),
-   mkText('nv-mq', '冰蓝无线跑马灯', '✧  NAVI ANGEL PEARL HARDWARE   ✧   DREAMY Y2K CYBER CLOUD   ✧   COLLECT 88×31 STAMPS   ✧   PURE NATIVE WEBCRAFT   ', 0, 0, 11.5, 536, 30, {
-    font: 'Courier New', weight: 700, color: '#3b6ea5', bg: '#eaf4fd', stroke: 1, edge: '#bdd6ed', r: 999, lh: 30,
-    marquee: 'left', marqueeSpeed: 18, marqueePause: true, parent: welBody.id, layoutFill: true
-   }),
-   welCloudFrame,
-   mkImg('nv-wcfimg', '云端光束插画', 'navi-sky-wall', 6, 6, 524, 164, { r: 10, fit: 'cover', parent: welCloudFrame.id, lightbox: true, variants: { 1: { w: 406 }, 2: { w: 302 } } }),
-   mkText('nv-wcftxt', '云端叠字标语', '✦  SOFT HARDWARE  //  2004 — 2026  ✦\nclick to preview sky archive in lightbox', 0, 56, 13, 536, 54, {
-    font: 'Courier New', weight: 700, color: '#2b598a', align: 'center', lh: 24, parent: welCloudFrame.id,
-    variants: { 1: { w: 418 }, 2: { w: 314, size: 11 } }
-   }),
-   welNotesRow, noteA,
-   mkText('nv-na1', '正在收集', '✦ CURRENTLY', 0, 0, 11, 220, 18, { font: 'Courier New', weight: 700, color: '#4d7aa6', lh: 18, parent: noteA.id }),
-   mkText('nv-na2', '收集内容', '整理 88×31 像素徽章、透明 PNG 贴纸与独立网页排版灵感。', 0, 0, 12.5, 226, 64, { color: '#587490', lh: 21, parent: noteA.id, layoutFill: true }),
-   noteB,
-   mkText('nv-nb1t', '网站理念', '✦ WEB PHILOSOPHY', 0, 0, 11, 220, 18, { font: 'Courier New', weight: 700, color: '#4d7aa6', lh: 18, parent: noteB.id }),
-   mkText('nv-nb2t', '理念正文', '把个人网站做回充满温度的手工数字房间，而不是千篇一律的卡片流。', 0, 0, 12.5, 226, 64, { color: '#587490', lh: 21, parent: noteB.id, layoutFill: true }),
-   mkRect('nv-hr2', '细银分割线2', 0, 0, 536, 1, { color: '#cde0f0', parent: welBody.id, layoutFill: true }),
-   mkText('nv-wfoot', '主窗页脚', '✧  last synced 2026.12.26  ·  optimized for dreamy desktops  ·  enter cache ↗', 0, 0, 11.5, 536, 22, {
-    font: 'Courier New', color: '#6b8eb2', align: 'center', lh: 22, parent: welBody.id, layoutFill: true, link: 1, hoverFx: hfxNavi
+   mkText('nv-kao2', '睡猫颜文字2', '^ . ^  z z Z   (=^-ω-^=)', 0, 0, 13, 530, 22, { font: 'Courier New', color: '#8397ab', align: 'right', lh: 22, parent: welScreen.id, layoutFill: true }),
+   mkText('nv-ws3', '小节3', 'Why Pearl Hardware ?', 0, 0, 16, 520, 22, { weight: 600, color: '#6b7a8a', lh: 22, parent: welScreen.id }),
+   mkRect('nv-hr3', '细线3', 0, 0, 530, 1, { color: '#dde5ee', parent: welScreen.id, layoutFill: true }),
+   mkText('nv-wp3', '段落3', '纯白塑料外壳的高光与内凹阴影让页面像一台可以握在手里的掌机终端——温和、克制、富有手工温度。右侧更新框支持滚轮独立滑动，点击 GALLERY 卡片可进入数字缓存画廊页。', 0, 0, 13, 530, 74, { color: '#697888', lh: 23, parent: welScreen.id, layoutFill: true }),
+   mkText('nv-wfoot', '外壳底部铭文', 'In the digital haze, reality is a choice   ·   enter cache ↗', 0, 0, 11, 584, 18, {
+    font: 'Courier New', color: '#8b99a8', align: 'left', lh: 18, parent: welWin.id, layoutFill: true, link: 1, hoverFx: hfxPearl
    })
   );
 
-  // Iconic Blue Halftone Dot-Matrix Trim beneath WELCOME (unicodeangel signature detail!)
-  const dotRow = mkFrame('nv-dots', '冰蓝网点装饰带', 380, 846, 540, 52, {
-   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 18, flowPad: 6, flowAlign: 'center', phoneStack: false, frameFitH: false,
-   variants: { 1: { x: 278, y: 826, w: 470 }, 2: { hidden: true } }
+  // Two signature rows of soft sky-blue halftone dots beneath WELCOME (exact unicodeangel detail!)
+  const dotGrid = mkFrame('nv-dots', '双排冰蓝网点装饰', 376, 846, 588, 56, {
+   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 10, flowPad: 4, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   variants: { 1: { x: 268, y: 826, w: 480 }, 2: { hidden: true } }
   });
-  p1.push(dotRow);
-  const dotSizes = [10, 14, 18, 22, 26, 28, 26, 22, 18, 14, 10];
-  for (let i = 0; i < dotSizes.length; i++) {
-   const sz = dotSizes[i];
-   p1.push(mkCircle('nv-dt' + i, '网点 ' + (i + 1), 0, 0, sz, sz, {
-    color: '#8ec4f0', opacity: Math.round(35 + (sz / 28) * 55), parent: dotRow.id
-   }));
+  const dotR1 = mkFrame('nv-dr1', '网点上排', 0, 0, 580, 20, { color: 'transparent', layoutMode: 'row', flow: true, flowGap: 16, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: dotGrid.id, layoutFill: true });
+  const dotR2 = mkFrame('nv-dr2', '网点下排', 0, 0, 580, 16, { color: 'transparent', layoutMode: 'row', flow: true, flowGap: 18, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: dotGrid.id, layoutFill: true });
+  p1.push(dotGrid, dotR1, dotR2);
+  for (let i = 0; i < 16; i++) {
+   const op = Math.max(16, Math.round(78 - i * 4));
+   p1.push(mkCircle('nv-d1-' + i, '网点上' + i, 0, 0, 15, 15, { color: '#8fc0ea', opacity: op, parent: dotR1.id }));
+   p1.push(mkCircle('nv-d2-' + i, '网点下' + i, 0, 0, 12, 12, { color: '#9ec8ee', opacity: Math.max(12, op - 14), parent: dotR2.id }));
   }
 
-  // ===== RIGHT COLUMN (x: 966, w: 394): UPDATES (Scrollable PictoChat) / GALLERY / STATS =====
-  // 1. UPDATES Scrollable PictoChat Speech-Bubble Window
-  const updWin = mkFrame('nv-upd', 'UPDATES 气泡滚动日志模块', 966, 44, 394, 376, {
-   color: 'transparent', r: 16, stroke: 1, edge: '#b4cce3', paints: pearlWinPaints,
-   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
-   variants: { 1: { x: 20, y: 896, w: 728, h: 340 }, 2: { x: 12, y: 1232, w: 366, h: 320 } }
+  // ===== RIGHT COLUMN (x: 1000, w: 332): UPDATES (PictoChat Scroll) / GALLERY / STATS =====
+  // 1. UPDATES Sculpted Pearl Shell with PictoChat Recessed Scrollbox
+  const updWin = mkFrame('nv-upd', 'UPDATES 珍珠白气泡壳', 1000, 42, 332, 412, {
+   color: 'transparent', r: 20, stroke: 1, edge: '#c8d3de', paints: chassisPaints,
+   layoutMode: 'column', flow: true, flowGap: 8, flowPad: 12, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   variants: { 1: { x: 20, y: 880, w: 728, h: 340 }, 2: { x: 12, y: 1256, w: 366, h: 340 } }
   });
-  const updScroll = mkFrame('nv-uscr', '气泡日志滚动框', 0, 0, 394, 338, {
-   color: 'transparent', scrollBox: 'y', scrollSkin: 'slim',
-   layoutMode: 'column', flow: true, flowGap: 10, flowPad: 14, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: updWin.id, layoutFill: true
+  const updScroll = mkFrame('nv-uscr', 'PictoChat 凹陷滚轮屏', 0, 0, 308, 352, {
+   color: 'transparent', r: 14, stroke: 1, edge: '#cfd8e2', paints: wellPaints,
+   scrollBox: 'y', scrollSkin: 'slim',
+   layoutMode: 'column', flow: true, flowGap: 9, flowPad: 10, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: updWin.id, layoutFill: true
   });
-  p1.push(updWin, ...mkPearlHeader('nv-uh', 'UPDATES  ·  滚轮滑动 ↕', updWin.id, 394), updScroll);
+  p1.push(updWin, ...mkBezelTop('nv-uh', 'UPDATES', updWin.id, 332), updScroll);
   const chatLogs = [
-   ['12/26', '换上全新的珍珠白浮雕硬件外壳与冰蓝光束天空壁纸，每个模块右上角都有经典圆形 × 钮！'],
-   ['12/24', '参考 PictoChat 的气泡样式做了本滚动日志框，鼠标移进来就能用滚轮上下翻看旧动态。'],
-   ['12/21', '画了全新的 88×31 像素友链徽章（在左下角 BUTTON 框里），欢迎拿去互链 ✧'],
-   ['12/18', '给整个页面加上了柔和的星尘拖尾，在淡冰蓝底图上晃动鼠标特别梦幻。'],
-   ['12/15', 'GALLERY 卡片收录了新拍的建筑白影图版，点击即可打开全屏模糊灯箱。'],
-   ['12/12', '右侧下方做了一枚凹陷 LCD 计数器模块，记录本站的每一次造访。']
+   ['yokiie · 12.26.2026', '彻底重做珍珠白硬件外壳：取消厚重色块标题栏，改为一体浮雕白壳 + 内凹 LCD 屏幕！'],
+   ['yokiie · 12.24.2026', '左侧新增 TURN OFF 珍珠胶囊按钮，主窗下方加入双排淡蓝网点渐变装饰。'],
+   ['yokiie · 12.21.2026', '本 PictoChat 气泡框支持框内滚轮滑动，收进再多动态也不会破坏整页留白。'],
+   ['yokiie · 12.18.2026', '左下角 BUTTON 内凹屏放好了 88×31 像素按钮和互链代码，欢迎交换友链 ✧'],
+   ['yokiie · 12.14.2026', 'GALLERY 更新了最新的建筑光影图版，点开即可进入全屏灯箱细看。'],
+   ['yokiie · 12.10.2026', '右下角 STATS 内凹椭圆屏记录着 35992hit 访客数字，100% 离线零外链。']
   ];
   for (let i = 0; i < chatLogs.length; i++) {
-   const bub = mkFrame('nv-cb' + i, '气泡日志 ' + (i + 1), 0, 0, 358, 72, {
-    color: i % 2 === 0 ? '#ffffff' : '#eef6fd', r: 12, stroke: 1, edge: '#c3d9ee',
-    paints: [innerRim('#ffffff', 1, 2, 92)],
-    layoutMode: 'column', flow: true, flowGap: 4, flowPad: 11, flowAlign: 'start', phoneStack: false, frameFitH: true,
+   const bub = mkFrame('nv-cb' + i, 'PictoChat 气泡 ' + (i + 1), 0, 0, 282, 74, {
+    color: '#ffffff', r: 10, stroke: 1, edge: '#c9d7e6',
+    layoutMode: 'column', flow: true, flowGap: 4, flowPad: 9, flowAlign: 'start', phoneStack: false, frameFitH: true,
     parent: updScroll.id, layoutFill: true
    });
    p1.push(
     bub,
-    mkText('nv-cd' + i, '日期', '✦  ' + chatLogs[i][0] + '  ·  NAVI', 0, 0, 10.5, 160, 16, { font: 'Courier New', weight: 700, color: '#4d82b5', lh: 16, parent: bub.id }),
-    mkText('nv-ct' + i, '气泡正文', chatLogs[i][1], 0, 0, 12, 330, 38, { color: '#47627d', lh: 19, parent: bub.id, layoutFill: true })
+    mkText('nv-cd' + i, '发信人', chatLogs[i][0], 0, 0, 10.5, 220, 16, { font: 'Courier New', weight: 700, color: '#6ba4da', bg: '#eef6fd', r: 4, lh: 16, parent: bub.id }),
+    mkText('nv-ct' + i, '气泡内容', chatLogs[i][1], 0, 0, 11.5, 260, 38, { color: '#647485', lh: 18, parent: bub.id, layoutFill: true })
    );
   }
 
-  // 2. GALLERY Latest Post Hardware Card
-  const galWin = mkFrame('nv-gal', 'GALLERY 最新画廊硬件模块', 966, 440, 394, 206, {
-   color: 'transparent', r: 16, stroke: 1, edge: '#b4cce3', paints: pearlWinPaints,
-   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
-   variants: { 1: { x: 20, y: 1256, w: 354, h: 210 }, 2: { x: 12, y: 1572, w: 366, h: 268 } }
+  // 2. GALLERY Sculpted Pearl Shell
+  const galWin = mkFrame('nv-gal', 'GALLERY 珍珠白画廊壳', 1000, 472, 332, 184, {
+   color: 'transparent', r: 20, stroke: 1, edge: '#c8d3de', paints: chassisPaints,
+   layoutMode: 'column', flow: true, flowGap: 8, flowPad: 12, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   variants: { 1: { x: 20, y: 1240, w: 354, h: 196 }, 2: { x: 12, y: 1612, w: 366, h: 188 } }
   });
-  const galBody = mkFrame('nv-gb', '画廊主体', 0, 0, 394, 170, {
-   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 14, flowPad: 16, flowAlign: 'start', phoneStack: true, frameFitH: false, parent: galWin.id, layoutFill: true
+  const galWell = mkFrame('nv-gwell', '画廊内凹屏', 0, 0, 308, 124, {
+   color: 'transparent', r: 14, stroke: 1, edge: '#cfd8e2', paints: wellPaints,
+   layoutMode: 'row', flow: true, flowGap: 10, flowPad: 10, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: galWin.id, layoutFill: true
   });
-  const galInfo = mkFrame('nv-gi', '画廊说明列', 0, 0, 210, 134, {
-   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 8, flowPad: 2, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: galBody.id, layoutFill: true
+  const galCol = mkFrame('nv-gcol', '画廊字列', 0, 0, 182, 102, {
+   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 6, flowPad: 2, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: galWell.id, layoutFill: true
   });
   p1.push(
-   galWin, ...mkPearlHeader('nv-gh', 'GALLERY  ·  LATEST', galWin.id, 394), galBody,
-   mkImg('nv-gim', '画廊预览图', 'editorial-arch', 0, 0, 134, 134, { r: 10, stroke: 1, edge: '#b8d0e7', parent: galBody.id, lightbox: true }),
-   galInfo,
-   mkText('nv-gt1', '图册名称', 'Cloud Archive Vol.04', 0, 0, 14, 196, 22, { weight: 700, color: '#335d8a', lh: 22, parent: galInfo.id, layoutFill: true }),
-   mkText('nv-gt2', '图册简介', '干净冷白的建筑几何与光影切片，单击左图全屏预览。', 0, 0, 12, 196, 56, { color: '#5d7a96', lh: 19, parent: galInfo.id, layoutFill: true }),
-   mkText('nv-gbtn', '进入缓存按钮', 'OPEN CACHE  ↗', 0, 0, 11.5, 132, 30, {
-    font: 'Courier New', weight: 700, color: '#2b5d92', bg: '#e8f3fd', stroke: 1, edge: '#9fc3e6', r: 999, align: 'center', lh: 30,
-    parent: galInfo.id, link: 1, hoverFx: hfxNavi
-   })
+   galWin, ...mkBezelTop('nv-gh', 'GALLERY', galWin.id, 332), galWell,
+   mkImg('nv-gim', '画廊缩略图', 'editorial-arch', 0, 0, 96, 102, { r: 9, stroke: 1, edge: '#cfd8e2', parent: galWell.id, lightbox: true }),
+   galCol,
+   mkText('nv-gt0', '最新标签', 'Latest blog post', 0, 0, 11, 174, 20, { font: 'Courier New', weight: 700, color: '#ffffff', bg: '#7cb5e8', r: 5, align: 'center', lh: 20, parent: galCol.id, layoutFill: true }),
+   mkText('nv-gt1', '日志标题', '2026-12-26 // CLOUD ARCHIVE 04', 0, 0, 11, 174, 34, { font: 'Courier New', color: '#617488', lh: 17, parent: galCol.id, layoutFill: true }),
+   mkText('nv-gbtn', '进入画廊', 'OPEN CACHE  ↗', 0, 0, 11, 120, 24, { font: 'Courier New', weight: 700, color: '#5c93c9', lh: 24, parent: galCol.id, link: 1, hoverFx: hfxPearl })
   );
 
-  // 3. STATS Recessed LCD Counter Hardware Card
-  const statWin = mkFrame('nv-stat', 'STATS LCD 计数器模块', 966, 666, 394, 162, {
-   color: 'transparent', r: 16, stroke: 1, edge: '#b4cce3', paints: pearlWinPaints,
-   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
-   variants: { 1: { x: 394, y: 1256, w: 354, h: 210 }, 2: { x: 12, y: 2090, w: 366, h: 162 } }
+  // 3. STATS Sculpted Pearl Shell with Recessed Oval LCD Counter
+  const statWin = mkFrame('nv-stat', 'STATS 珍珠白计数器壳', 1000, 674, 332, 204, {
+   color: 'transparent', r: 20, stroke: 1, edge: '#c8d3de', paints: chassisPaints,
+   layoutMode: 'column', flow: true, flowGap: 8, flowPad: 12, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   variants: { 1: { x: 394, y: 1240, w: 354, h: 196 }, 2: { x: 12, y: 1816, w: 366, h: 200 } }
   });
-  const statBody = mkFrame('nv-stb', '计数器主体', 0, 0, 394, 126, {
-   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 10, flowPad: 16, flowAlign: 'center', phoneStack: false, frameFitH: false, parent: statWin.id, layoutFill: true
+  const statInfoWell = mkFrame('nv-sw', '时间信息内凹屏', 0, 0, 308, 66, {
+   color: 'transparent', r: 12, stroke: 1, edge: '#cfd8e2', paints: wellPaints,
+   layoutMode: 'column', flow: true, flowGap: 4, flowPad: 10, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: statWin.id, layoutFill: true
   });
   p1.push(
-   statWin, ...mkPearlHeader('nv-sth', 'STATS  ·  LCD', statWin.id, 394), statBody,
-   mkText('nv-lcd', '凹陷LCD访客数字', '0 3 5 9 9 2   h i t', 0, 0, 19, 340, 42, {
-    font: 'Courier New', weight: 700, spacing: 2, color: '#2e5d8c', bg: '#dceaf7', stroke: 1, edge: '#a6c4e0', r: 999, align: 'center', lh: 42,
-    paints: [innerRim('#9ebcd9', 2, 5, 58)], parent: statBody.id, layoutFill: true
+   statWin, ...mkBezelTop('nv-sth', 'STATS', statWin.id, 332),
+   mkText('nv-sl1', 'ID 提示', 'your digital ID number', 0, 0, 10.5, 240, 14, { font: 'Courier New', color: '#8f9eab', lh: 14, parent: statWin.id }),
+   mkText('nv-lcd', '凹陷椭圆 LCD 计数器', '35992hit', 0, 0, 21, 308, 42, {
+    font: 'Courier New', weight: 700, spacing: 2.5, color: '#78b2e6', stroke: 1, edge: '#c8d4e0', r: 999, align: 'center', lh: 42,
+    paints: wellPaints, parent: statWin.id, layoutFill: true
    }),
-   mkText('nv-smeta', '建站日期信息', 'CREATED: 2024.06.01   |   UPDATED: 2026.12.26', 0, 0, 11, 340, 18, {
-    font: 'Courier New', color: '#6b8eb2', align: 'center', lh: 18, parent: statBody.id, layoutFill: true
-   })
+   statInfoWell,
+   mkText('nv-smeta1', '创建时间', 'Created on :   [July] 31, 2024', 0, 0, 11, 280, 18, { font: 'Courier New', color: '#6b7b8c', lh: 18, parent: statInfoWell.id, layoutFill: true }),
+   mkText('nv-smeta2', '更新时间', 'Last updated : [Dec] 26, 2026', 0, 0, 11, 280, 18, { font: 'Courier New', color: '#6b7b8c', lh: 18, parent: statInfoWell.id, layoutFill: true })
   );
 
   // Page 2: 数字缓存 Cache
   const p2 = [
-   mkImg('nv-p2wall', '冰蓝光束背景', 'navi-sky-wall', 0, 0, 1440, 900, { fit: 'cover', locked: true, variants: { 1: { w: 768 }, 2: { w: 390, h: 980 } } }),
-   mkFrame('nv-p2win', '数字缓存硬件窗口', 160, 54, 1120, 760, {
-    color: 'transparent', r: 18, stroke: 1, edge: '#aec8e2', paints: pearlWinPaints,
-    layoutMode: 'column', flow: true, flowGap: 18, flowPad: 28, flowAlign: 'start', phoneStack: true, frameFitH: true,
+   mkImg('nv-p2wall', '冰蓝云光背景', 'navi-sky-wall', 0, 0, 1440, 900, { fit: 'cover', locked: true, variants: { 1: { w: 768 }, 2: { w: 390, h: 980 } } }),
+   mkFrame('nv-p2win', '数字缓存珍珠白外壳', 160, 54, 1120, 760, {
+    color: 'transparent', r: 22, stroke: 1, edge: '#c8d3de', paints: chassisPaints,
+    layoutMode: 'column', flow: true, flowGap: 16, flowPad: 24, flowAlign: 'start', phoneStack: true, frameFitH: true,
     variants: { 1: { x: 20, w: 728 }, 2: { x: 12, w: 366, flowPad: 18 } }
    })
   ];
   const nvP2W = p2[1];
   p2.push(
-   mkText('nv-p2bk', '返回云端主页', '←  BACK TO NAVI ANGEL HOME', 0, 0, 12, 240, 30, { font: 'Courier New', weight: 700, color: '#3b6ea5', bg: '#eaf4fd', stroke: 1, edge: '#b5d0e8', r: 999, align: 'center', lh: 30, parent: nvP2W.id, link: 0, hoverFx: hfxNavi }),
-   mkText('nv-p2h1', '缓存标题', 'CACHE  //  数字缓存与收藏册', 0, 0, 30, 860, 42, { weight: 700, color: '#335d8a', lh: 42, parent: nvP2W.id, layoutFill: true }),
-   mkImg('nv-p2im', '云端收藏大图', 'editorial-arch', 0, 0, 1064, 380, { r: 14, stroke: 1, edge: '#b8d0e7', parent: nvP2W.id, layoutFill: true, lightbox: true, variants: { 2: { h: 200 } } }),
-   mkText('nv-p2tx', '缓存说明', '受 Y2K 珍珠白个人网页启发：所有硬件模块、银色圆珠、PictoChat 气泡框和 88×31 徽章均为纯原生 Webcraft 图层，支持一键复制并拼装出你自己的个人云端小站。', 0, 0, 14, 900, 62, { color: '#4d6a87', lh: 26, parent: nvP2W.id, layoutFill: true })
+   mkText('nv-p2bk', '返回主页', '←  BACK TO NAVI ANGEL', 0, 0, 12, 220, 30, { font: 'Courier New', weight: 700, color: '#5c93c9', stroke: 1, edge: '#c8d4e0', r: 999, align: 'center', lh: 30, paints: embossBtnPaints, parent: nvP2W.id, link: 0, hoverFx: hfxPearl }),
+   mkText('nv-p2h1', '缓存标题', 'CACHE  //  数字缓存与画廊', 0, 0, 28, 860, 40, { weight: 700, color: '#6b7a8a', lh: 40, parent: nvP2W.id, layoutFill: true }),
+   mkImg('nv-p2im', '云端收藏大图', 'editorial-arch', 0, 0, 1072, 390, { r: 16, stroke: 1, edge: '#cfd8e2', parent: nvP2W.id, layoutFill: true, lightbox: true, variants: { 2: { h: 200 } } }),
+   mkText('nv-p2tx', '缓存说明', '忠实还原 Y2K 珍珠白浮雕硬件美学：一体式光泽白壳 + 内凹 LCD 屏幕 + 3D 银珠导航，完全由 Webcraft 原生图层搭建。', 0, 0, 13.5, 900, 54, { color: '#647485', lh: 24, parent: nvP2W.id, layoutFill: true })
   );
 
   return {
@@ -1768,18 +1770,17 @@
    id: 'tpl-navi-angel-v1',
    name: 'NAVI ANGEL · Y2K 珍珠白硬件站',
    siteTitle: 'NAVI ANGEL — Y2K 珍珠白浮雕硬件个人站',
-   siteDescription: '参考 unicodeangel.neocities.org 打造的纯原生 Y2K 珍珠白硬件个人站：冰蓝光束天空、浮雕圆角模块、3D 银珠导航、PictoChat 滚动气泡、88×31 徽章与 LCD 计数器。',
+   siteDescription: '忠实参考 unicodeangel.neocities.org 的纯原生 Y2K 珍珠白硬件雕塑站：一体浮雕白壳 + 内凹白瓷屏幕、无色块顶栏、3D 银珠导航、PictoChat 滚动气泡、椭圆 LCD 计数器与双排冰蓝网点。',
    siteEffects: { cursorFx: 'fairyDust' },
    width: 1440,
    height: 960,
    styles: {},
    pages: [
-    { id: 'nv-page-1', name: '云端主页', title: 'NAVI ANGEL ✧ PEARL CLOUD', bg: '#e6f3fc', height: 960, sizes: { 0: 960, 1: 1520, 2: 2290 }, layers: p1 },
-    { id: 'nv-page-2', name: '数字缓存', title: 'CACHE · NAVI ANGEL', bg: '#e6f3fc', height: 900, sizes: { 0: 900, 1: 900, 2: 980 }, layers: p2 }
+    { id: 'nv-page-1', name: '云端主页', title: 'NAVI ANGEL ✧ PEARL HARDWARE', bg: '#e8f3fc', height: 960, sizes: { 0: 960, 1: 1520, 2: 2220 }, layers: p1 },
+    { id: 'nv-page-2', name: '数字缓存', title: 'CACHE · NAVI ANGEL', bg: '#e8f3fc', height: 900, sizes: { 0: 900, 1: 900, 2: 980 }, layers: p2 }
    ]
   };
  }
-
  // ============================================================================
  // 9. WIN7 PORTAL · 7.css 极光门户 (Directly inspired by xxtsoft.top — NO TASKBAR!)
  // Powered by REAL vendored MIT khang-nd/7.css!
@@ -1815,7 +1816,7 @@
 
   // 2. Left Main Top: Greeting & Golden Notice Card (signature xxtsoft.top hero!)
   const w7HeroHtml =
-   '<div style="width:100%;height:100%;display:flex;flex-direction:column;gap:10px;padding:16px 20px;background:rgba(248,252,255,0.84);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.85);box-shadow:0 6px 24px rgba(10,55,95,0.14);border-radius:8px">' +
+   '<div style="width:100%;height:100%;display:flex;flex-direction:column;gap:10px;padding:16px 20px;background:rgba(248,252,255,0.68);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.85);box-shadow:0 6px 24px rgba(10,55,95,0.14);border-radius:8px">' +
     '<div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px">' +
      '<div style="font-size:24px;font-weight:700;color:#0b2f55">Ciallo ~ (∠·ω&lt; )⌒☆  欢迎来到晴空极光小站</div>' +
      '<button class="default" data-jump="1">浏览完整作品集 ↗</button>' +
@@ -1835,7 +1836,7 @@
       '<div style="display:flex;gap:5px"><button class="default">全部 (10)</button><button>视觉设计</button><button>前端笔记</button><button>工具发布</button><button>生活随笔</button></div>' +
       '<input type="search" placeholder="筛选文章关键词..." style="width:190px">' +
      '</div>' +
-     '<div class="has-scrollbar" style="flex:1;min-height:0;max-height:310px;overflow-y:auto;background:#fff;border:1px solid #b6c8dc;border-radius:3px;padding:6px 10px;font-size:12.5px">' +
+     '<div class="has-scrollbar" style="flex:1;min-height:0;max-height:310px;overflow-y:auto;background:rgba(255,255,255,0.72);border:1px solid rgba(152,188,218,0.85);border-radius:3px;padding:6px 10px;font-size:12.5px">' +
       '<div style="display:flex;justify-content:space-between;padding:7px 4px;border-bottom:1px solid #edf2f7"><span style="color:#0369a1;font-weight:600">✦ 借用 7.css 边框做真实个人门户：告别假桌面与任务栏 <span style="background:#ef4444;color:#fff;font-size:10px;padding:1px 5px;border-radius:3px;margin-left:4px">NEW</span></span><span style="color:#64748b;font-size:11.5px">2026-12-26</span></div>' +
       '<div style="display:flex;justify-content:space-between;padding:7px 4px;border-bottom:1px solid #edf2f7"><span style="color:#0369a1;font-weight:600">❖ CSS 双层渐变实现纯正 Vista / Win7 玻璃反射高光 <span style="background:#f97316;color:#fff;font-size:10px;padding:1px 5px;border-radius:3px;margin-left:4px">HOT</span></span><span style="color:#64748b;font-size:11.5px">2026-12-22</span></div>' +
       '<div style="display:flex;justify-content:space-between;padding:7px 4px;border-bottom:1px solid #edf2f7"><span style="color:#1e40af">◈ 个人作品集的信息密度美学：如何让每个小组件既精致又好用</span><span style="color:#64748b;font-size:11.5px">2026-12-19</span></div>' +
@@ -1909,7 +1910,7 @@
    { parent: w7ProfShell.id, layoutFill: true }
   );
   const w7ProfBody = mkFrame('w7-pbd', '名片主体', 0, 0, 392, 152, {
-   color: '#f7fbff', layoutMode: 'row', flow: true, flowGap: 12, flowPad: 12, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: w7ProfShell.id, layoutFill: true
+   color: 'transparent', paints: [fillCoat('#f4faff', 66), blurCoat(8, 130)], layoutMode: 'row', flow: true, flowGap: 12, flowPad: 12, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: w7ProfShell.id, layoutFill: true
   });
   const w7ProfCol = mkFrame('w7-pcol', '名片资料列', 0, 0, 260, 122, {
    color: 'transparent', layoutMode: 'column', flow: true, flowGap: 5, flowPad: 2, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: w7ProfBody.id, layoutFill: true
@@ -1954,7 +1955,7 @@
    { parent: w7CtrlShell.id, layoutFill: true }
   );
   const w7Stamps = mkFrame('w7-stamps', '88x31 友链徽章排', 0, 0, 392, 56, {
-   color: '#eef6fc', layoutMode: 'row', flow: true, flowGap: 12, flowPad: 10, flowAlign: 'center', phoneStack: false, frameFitH: false, parent: w7CtrlShell.id, layoutFill: true
+   color: 'transparent', paints: [fillCoat('#e8f4fc', 64)], layoutMode: 'row', flow: true, flowGap: 12, flowPad: 10, flowAlign: 'center', phoneStack: false, frameFitH: false, parent: w7CtrlShell.id, layoutFill: true
   });
   p1.push(
    mkEmbed('w7-top', 'Win7 门户顶部导航栏', 0, 0, 1440, 72, w7SiteTop, { variants: { 1: { w: 768 }, 2: { w: 390 } } }),
@@ -2474,119 +2475,117 @@
  }
 
  // ============================================================================
- // 12. MAC OS 7 · system.css 经典黑白志 (6 Refined Overlapping 1-Bit Website Modules!)
+ // 12. MAC OS 7 · system.css 经典黑白志 (Zero-clipping clean 1-Bit System 7 Portal!)
  // Powered by REAL vendored MIT sakofchit/system.css (3.9k★) — ZERO coffee cup!
- // Authentic 1-bit pixel stipple backdrop, sleek 1-bit website top nav bar,
- // 6 dense overlapping System 7 personal-website modules: Portfolio Index,
- // Happy Mac Scrapbook, Scrollable Essay, Author Colophon, 88x31 Links & Note Pad!
+ // Fixed every border seam & overlapping text clip: crisp 6-module 1-bit grid!
  // ============================================================================
  function buildMacClassicTemplate() {
-  const macBgHtml = '<div style="width:100%;height:100%;pointer-events:none;background-color:#d8d8d8;background-image:radial-gradient(#000 0.85px,transparent 0),radial-gradient(#000 0.85px,#d8d8d8 0);background-size:4px 4px;background-position:0 0,2px 2px;opacity:0.35"></div>';
+  const macBgHtml = '<div style="width:100%;height:100%;pointer-events:none;background-color:#d8d8d8;background-image:radial-gradient(#000 0.85px,transparent 0),radial-gradient(#000 0.85px,#d8d8d8 0);background-size:4px 4px;background-position:0 0,2px 2px;opacity:0.34"></div>';
 
-  // Top Crisp 1-Bit Personal Website Header Bar (site nav, NOT fake OS desktop!)
   const macMenuHtml =
    '<div style="width:100%;height:100%;background:#fff;border-bottom:2px solid #000;display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-family:Chicago,Geneva,monospace;font-size:13px;font-weight:700;color:#000">' +
     '<div style="display:flex;align-items:center;gap:22px"><span style="display:inline-flex;align-items:center;gap:8px"><svg width="14" height="15" viewBox="0 0 14 16" fill="#000" aria-hidden="true"><path d="M9.6 1.2c.6-.7 1-1.7.9-2.6-.9.1-2 .6-2.6 1.3-.6.7-1.1 1.7-.9 2.6 1 .1 2-.5 2.6-1.3zm2.1 7.2c0-1.9 1.6-2.9 1.6-2.9-.9-1.3-2.3-1.5-2.8-1.5-1.2-.1-2.3.7-2.9.7-.6 0-1.5-.7-2.5-.7-1.3 0-2.5.7-3.1 1.9-1.3 2.3-.3 5.7 1 7.6.6.9 1.4 2 2.4 1.9 1 0 1.3-.6 2.5-.6 1.2 0 1.5.6 2.5.6 1 0 1.7-.9 2.3-1.9.7-1.1 1-2.1 1-2.2 0-.1-2-.8-2-2.9z" transform="translate(0 1.4) scale(0.95)"/></svg>KIKO MONO ARCHIVE</span><span>Directory</span><span>Scrapbook</span><span>Essays</span><span>Guestbook</span><span>Colophon</span></div>' +
     '<div style="display:flex;align-items:center;gap:14px"><span>1-Bit Edition</span><span>system.css · MIT</span></div>' +
    '</div>';
 
-  // Module 1 (Upper-Left): Structured Monochrome Portfolio Index
+  // Module 1 (Upper-Left): Structured Monochrome Portfolio Index (zero clipping!)
   const macHdHtml =
-   '<div class="window" style="width:100%;height:100%;display:flex;flex-direction:column">' +
+   '<div class="window" style="width:100%;height:100%;display:flex;flex-direction:column;margin:0">' +
     '<div class="title-bar"><button aria-label="Close" class="close"></button><h1 class="title">Portfolio · 作品目录</h1><button aria-label="Resize" class="resize"></button></div>' +
     '<div class="details-bar"><span>6 works</span><span>1-Bit Archive</span><span>1984—2026</span></div>' +
-    '<div class="window-pane" style="flex:1;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:12.5px">' +
-     '<div style="display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px solid #000"><b>01. Type Specimen 1984</b><span>Typography</span></div>' +
-     '<div style="display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px dotted #000"><b>02. Happy Mac 1-Bit Icons</b><span>Pixel Art</span></div>' +
-     '<div style="display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px dotted #000"><b>03. Monochrome Print Zine</b><span>Editorial</span></div>' +
-     '<div style="display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px dotted #000"><b>04. HyperCard Web Stack</b><span>Interactive</span></div>' +
-     '<div style="display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px dotted #000"><b>05. Analog Tape Loops</b><span>Sound</span></div>' +
-     '<div style="display:flex;justify-content:space-between;padding:6px 4px"><b>06. Offline Site Colophon</b><span>Archive</span></div>' +
-     '<div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:2px solid #000;padding-top:10px">' +
-      '<span style="font-size:11.5px">Click to enter HyperCard</span>' +
+    '<div class="window-pane" style="flex:1;padding:12px 14px;display:flex;flex-direction:column;gap:7px;font-size:12px">' +
+     '<div style="display:flex;justify-content:space-between;padding:5px 2px;border-bottom:1px solid #000"><b>01. Type Specimen 1984</b><span>Typography</span></div>' +
+     '<div style="display:flex;justify-content:space-between;padding:5px 2px;border-bottom:1px dotted #000"><b>02. Happy Mac Icons</b><span>Pixel Art</span></div>' +
+     '<div style="display:flex;justify-content:space-between;padding:5px 2px;border-bottom:1px dotted #000"><b>03. Monochrome Zine</b><span>Editorial</span></div>' +
+     '<div style="display:flex;justify-content:space-between;padding:5px 2px;border-bottom:1px dotted #000"><b>04. HyperCard Stack</b><span>Interactive</span></div>' +
+     '<div style="display:flex;justify-content:space-between;padding:5px 2px;border-bottom:1px dotted #000"><b>05. Analog Tape Loops</b><span>Sound</span></div>' +
+     '<div style="display:flex;justify-content:space-between;padding:5px 2px"><b>06. Offline Colophon</b><span>Archive</span></div>' +
+     '<div style="margin-top:auto;display:flex;justify-content:space-between;align-items:center;border-top:2px solid #000;padding-top:8px">' +
+      '<span style="font-size:11.5px">HyperCard Stack</span>' +
       '<button class="btn btn-default" data-jump="1">Open Stack ↗</button>' +
      '</div>' +
     '</div>' +
    '</div>';
 
-  // Module 2 (Center-Overlap): Scrapbook featuring bespoke 1-bit Happy Mac art
-  const scrapWin = mkFrame('mac-scrap', 'Mac OS 7 剪贴簿展窗 (system.css)', 448, 92, 454, 466, {
-   color: '#ffffff', r: 0, cssClass: 'window',
+  // Module 2 (Center-Upper): Scrapbook — 1-Bit Happy Mac (cleanly framed, zero clipped footer!)
+  const scrapWin = mkFrame('mac-scrap', 'Mac OS 7 剪贴簿展窗 (system.css)', 456, 56, 464, 466, {
+   color: '#ffffff', r: 0, stroke: 2, edge: '#000000',
+   paints: [shd(4, 0, 100, '#000000')],
    layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { x: 20, y: 420, w: 728, h: 460 }, 2: { x: 10, y: 420, w: 370, h: 410 } }
   });
-  const scrapTb = mkEmbed('mac-stb', '剪贴簿标题栏', 0, 0, 454, 36,
-   '<div class="title-bar" style="width:100%"><button aria-label="Close" class="close"></button><h1 class="title">Scrapbook — 1-Bit Studio</h1><button aria-label="Resize" class="resize"></button></div>',
+  const scrapTb = mkEmbed('mac-stb', '剪贴簿条纹标题栏', 0, 0, 460, 34,
+   '<div class="title-bar" style="width:100%;margin:0;border-bottom:2px solid #000"><button aria-label="Close" class="close"></button><h1 class="title">Scrapbook — 1-Bit Studio</h1><button aria-label="Resize" class="resize"></button></div>',
    { parent: scrapWin.id, layoutFill: true }
   );
-  const scrapBody = mkFrame('mac-sbd', '剪贴簿画布区', 0, 0, 454, 368, {
-   color: '#ffffff', layoutMode: 'column', flow: true, flowGap: 10, flowPad: 12, flowAlign: 'center', phoneStack: false, frameFitH: false,
+  const scrapBody = mkFrame('mac-sbd', '剪贴簿画布区', 0, 0, 460, 370, {
+   color: '#ffffff', layoutMode: 'column', flow: true, flowGap: 8, flowPad: 14, flowAlign: 'center', phoneStack: false, frameFitH: false,
    parent: scrapWin.id, layoutFill: true
   });
-  const scrapImg = mkImg('mac-art', '1-bit Happy Mac 经典插画', 'mac-1bit-art', 0, 0, 426, 330, {
+  const scrapImg = mkImg('mac-art', '1-bit Happy Mac 经典插画', 'mac-1bit-art', 0, 0, 432, 342, {
    r: 0, fit: 'contain', stroke: 2, edge: '#000000', parent: scrapBody.id, layoutFill: true, lightbox: true,
    variants: { 2: { h: 256 } }
   });
-  const scrapFoot = mkEmbed('mac-sft', '剪贴簿翻页栏', 0, 0, 454, 56,
-   '<div style="border-top:2px solid #000;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;font-size:12px">' +
+  const scrapFoot = mkEmbed('mac-sft', '剪贴簿翻页栏', 0, 0, 460, 56,
+   '<div style="border-top:2px solid #000;padding:8px 14px;display:flex;justify-content:space-between;align-items:center;font-size:12px;background:#fff">' +
     '<span><b>1 / 4</b> · Happy Mac (1-Bit)</span>' +
     '<div style="display:flex;gap:8px"><button class="btn">◀ Prev</button><button class="btn btn-default" data-jump="1">Next ▶</button></div>' +
    '</div>',
    { parent: scrapWin.id, layoutFill: true }
   );
 
-  // Module 3 (Upper-Right, completely unclipped!): ReadMe.txt TeachText Scrollable Essay
+  // Module 3 (Upper-Right): ReadMe.txt TeachText Scrollable Essay
   const macReadHtml =
-   '<div class="window" style="width:100%;height:100%;display:flex;flex-direction:column">' +
+   '<div class="window" style="width:100%;height:100%;display:flex;flex-direction:column;margin:0">' +
     '<div class="title-bar"><button aria-label="Close" class="close"></button><h1 class="title">ReadMe.txt — 站长随笔</h1><button aria-label="Resize" class="resize"></button></div>' +
     '<div class="details-bar"><span>Monochrome Essay</span><span>Scroll ↕</span></div>' +
     '<div class="window-pane" style="flex:1;min-height:0;max-height:385px;overflow-y:auto;padding:15px;font-size:12.5px;line-height:1.7">' +
      '<h3 style="margin:0 0 8px">1-Bit Monochrome Personal Web.</h3>' +
      '<p style="margin:0 0 11px">这是一套借用正版 MIT 开源 <b>sakofchit/system.css</b>（3.9k★）条纹窗框搭建的经典黑白个人作品与随笔志，不是模拟电脑桌面，而是把 1-bit 极简黑白美学变成精致的网站小组件。</p>' +
-     '<p style="margin:0 0 11px">全站包含 6 个错落有致的黑白模块：左上角作品目录、居中 Happy Mac 剪贴簿（支持灯箱大图）、右侧可滚动随笔、左下角作者自述、底部 88×31 友链与右下角访客便签。</p>' +
-     '<p style="margin:0 0 11px">每个窗口都支持在 Webcraft 编辑器里自由拖动调整叠放层次，双击文字即可改写成你自己的个人主页、书单志或设计档案。</p>' +
-     '<p style="margin:0 0 11px">彻底告别彩色咖啡杯等违和素材，整站从点阵底纹到 Happy Mac 像素插画统一保持纯正 1-bit 黑白反差。</p>' +
+     '<p style="margin:0 0 11px">全站包含 6 个错落整齐的黑白模块：左上角作品目录、居中 Happy Mac 剪贴簿（支持灯箱大图）、右侧可滚动随笔、左下角作者自述、底部 88×31 友链与右下角访客便签，所有文字与按钮均无遮挡。</p>' +
+     '<p style="margin:0 0 11px">每个窗口都支持在 Webcraft 编辑器里自由拖动调整位置与尺寸，双击文字即可改写成你自己的个人主页、书单志或设计档案。</p>' +
+     '<p style="margin:0 0 11px">彻底告别违和素材，整站从点阵底纹到 Happy Mac 像素插画统一保持纯正 1-bit 黑白反差。</p>' +
+     '<p style="margin:0 0 11px">如果偏爱彩色立体玻璃的较新苹果风格，可以直接在首页或「CSS 主题」切换全新的 <b>Mac OS X 10.4 Aqua</b> 模板与主题库！</p>' +
      '<p style="margin:0 0 11px">点击左下角「Open Portfolio Stack」或左上角「Open Stack」按钮，即可进入第二页 HyperCard 复古黑白展板。</p>' +
-     '<p style="margin:0 0 11px">随时可点击顶部栏「CSS 主题」一键切换 98.css、XP.css、7.css 或导入本地任意外部 .css 样式文件，自由给画布上的任何图层绑定样式类名。</p>' +
-     '<p style="margin:0 0 11px">经典 1-Bit 黑白点阵排版极耐看，非常适合摄影目录、平面作品集、书单笔记与独立数字出版志。</p>' +
      '<p style="margin:0">点击右上角导出 ZIP，自动打包 assets/kit-system.css 与全套 1-bit 资源，零外链永久运行。</p>' +
     '</div>' +
    '</div>';
 
-  // Module 4 (Lower-Left): Author Profile & Colophon Standard Dialog
+  // Module 4 (Lower-Left): Author Profile & Colophon Standard Dialog (zero overlap!)
   const macAboutHtml =
-   '<div class="standard-dialog" style="width:100%;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:16px;box-sizing:border-box">' +
+   '<div class="standard-dialog" style="width:100%;height:100%;display:flex;flex-direction:column;justify-content:space-between;padding:16px;box-sizing:border-box;margin:0">' +
     '<div>' +
      '<h2 class="dialog-text" style="margin:0 0 8px;font-size:17px">Author &amp; Colophon · 站长自述</h2>' +
-     '<p class="dialog-text" style="margin:0 0 10px;font-size:12.5px;line-height:1.6">Independent visual designer &amp; pixel archivist. Crafting quiet 1-bit websites with MIT <b>system.css</b> pinstripes and crisp Chicago typography.</p>' +
+     '<p class="dialog-text" style="margin:0 0 10px;font-size:12px;line-height:1.6">Independent visual designer &amp; pixel archivist. Crafting quiet 1-bit websites with MIT <b>system.css</b> pinstripes and crisp Chicago typography.</p>' +
      '<div style="border-top:1px solid #000;border-bottom:1px solid #000;padding:8px 0;font-size:12px;line-height:1.7">' +
       '<div>☑ Pure 1-Bit Monochrome Palette</div>' +
-      '<div>☑ 6 Rich Overlapping Web Modules</div>' +
+      '<div>☑ 6 Crisp Non-Clipping Modules</div>' +
       '<div>☑ 100% Offline Static ZIP Export</div>' +
      '</div>' +
     '</div>' +
     '<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:10px">' +
      '<button class="btn">Guestbook</button>' +
-     '<button class="btn btn-default" data-jump="1">Open Portfolio Stack</button>' +
+     '<button class="btn btn-default" data-jump="1">Open Stack</button>' +
     '</div>' +
    '</div>';
 
-  // Module 5 (Lower-Center): 88x31 Friend Links & 1-Bit Marquee Ticker Window
-  const macLinksWin = mkFrame('mac-links', '1-Bit 友链与跑马灯小窗 (system.css)', 490, 582, 412, 314, {
-   color: '#ffffff', r: 0, cssClass: 'window',
+  // Module 5 (Lower-Center): Clean 1-Bit Links & 88x31 Index Window (zero border seam!)
+  const macLinksWin = mkFrame('mac-links', '1-Bit 友链与跑马灯小窗 (system.css)', 456, 542, 464, 344, {
+   color: '#ffffff', r: 0, stroke: 2, edge: '#000000',
+   paints: [shd(4, 0, 100, '#000000')],
    layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
    variants: { 1: { x: 20, y: 1560, w: 728, h: 240 }, 2: { x: 10, y: 1610, w: 370, h: 260 } }
   });
-  const macLinksTb = mkEmbed('mac-ltb', '友链标题栏', 0, 0, 412, 34,
-   '<div class="title-bar" style="width:100%"><button aria-label="Close" class="close"></button><h1 class="title">Links &amp; 88×31 Index</h1></div>',
+  const macLinksTb = mkEmbed('mac-ltb', '友链条纹标题栏', 0, 0, 460, 34,
+   '<div class="title-bar" style="width:100%;margin:0;border-bottom:2px solid #000"><button aria-label="Close" class="close"></button><h1 class="title">Links &amp; 88×31 Index</h1></div>',
    { parent: macLinksWin.id, layoutFill: true }
   );
-  const macLinksBd = mkFrame('mac-lbd', '友链主体', 0, 0, 412, 274, {
-   color: '#ffffff', layoutMode: 'column', flow: true, flowGap: 12, flowPad: 14, flowAlign: 'center', phoneStack: false, frameFitH: false,
+  const macLinksBd = mkFrame('mac-lbd', '友链主体', 0, 0, 460, 306, {
+   color: '#ffffff', layoutMode: 'column', flow: true, flowGap: 14, flowPad: 16, flowAlign: 'center', phoneStack: false, frameFitH: false,
    parent: macLinksWin.id, layoutFill: true
   });
-  const macStampsRow = mkFrame('mac-srow', '徽章排', 0, 0, 380, 36, {
-   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 12, flowPad: 0, flowAlign: 'center', phoneStack: false, frameFitH: true,
+  const macStampsRow = mkFrame('mac-srow', '徽章排', 0, 0, 424, 36, {
+   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 14, flowPad: 0, flowAlign: 'center', phoneStack: false, frameFitH: true,
    parent: macLinksBd.id, layoutFill: true
   });
   const macLinksLayers = [
@@ -2594,27 +2593,27 @@
    mkImg('mac-s1', '98 徽章', 'stamp-98', 0, 0, 88, 31, { fit: 'contain', parent: macStampsRow.id }),
    mkImg('mac-s2', 'Navi 徽章', 'stamp-navi', 0, 0, 88, 31, { fit: 'contain', parent: macStampsRow.id }),
    mkImg('mac-s3', 'Aurora 徽章', 'stamp-aurora', 0, 0, 88, 31, { fit: 'contain', parent: macStampsRow.id }),
-   mkText('mac-mq', '黑白像素跑马灯', '★  KIKO MONO ARCHIVE   ·   1-BIT PIXEL PERSONAL WEBSITE   ·   POWERED BY MIT SYSTEM.CSS   ·   VISITOR NO. 001984   ', 0, 0, 11.5, 380, 28, {
+   mkText('mac-mq', '黑白像素跑马灯', '★  KIKO MONO ARCHIVE   ·   1-BIT PIXEL PERSONAL WEBSITE   ·   POWERED BY MIT SYSTEM.CSS   ·   VISITOR NO. 001984   ', 0, 0, 11.5, 424, 28, {
     font: 'Courier New', weight: 700, color: '#ffffff', bg: '#000000', lh: 28,
     marquee: 'left', marqueeSpeed: 18, marqueePause: true, parent: macLinksBd.id, layoutFill: true
    }),
-   mkText('mac-ltxt', '推荐独立站', '↗  unicodeangel.neocities.org — Y2K Pearl\n↗  killing-machine.neocities.org — 98.css\n↗  xxtsoft.top — Frutiger Aero Portal', 0, 0, 12, 380, 74, {
-    font: 'Courier New', color: '#000000', bg: '#f4f4f4', stroke: 1, edge: '#000000', lh: 23, parent: macLinksBd.id, layoutFill: true
+   mkText('mac-ltxt', '推荐独立站', '↗  unicodeangel.neocities.org — Y2K Pearl\n↗  killing-machine.neocities.org — 98.css\n↗  xxtsoft.top — Frutiger Aero Portal', 0, 0, 12, 424, 82, {
+    font: 'Courier New', color: '#000000', bg: '#f4f4f4', stroke: 1, edge: '#000000', lh: 25, parent: macLinksBd.id, layoutFill: true
    }),
-   mkText('mac-lcnt', '印记编号', 'EDITION: 1984—2026   |   COUNTER: 001984', 0, 0, 11, 380, 20, { font: 'Courier New', weight: 700, color: '#000000', align: 'center', lh: 20, parent: macLinksBd.id, layoutFill: true })
+   mkText('mac-lcnt', '印记编号', 'EDITION: 1984—2026   |   COUNTER: 001984', 0, 0, 11, 424, 20, { font: 'Courier New', weight: 700, color: '#000000', align: 'center', lh: 20, parent: macLinksBd.id, layoutFill: true })
   ];
 
   // Module 6 (Lower-Right): Guestbook & Note Pad
   const macNoteHtml =
-   '<div class="window" style="width:100%;height:100%;display:flex;flex-direction:column">' +
+   '<div class="window" style="width:100%;height:100%;display:flex;flex-direction:column;margin:0">' +
     '<div class="title-bar"><button aria-label="Close" class="close"></button><h1 class="title">Guestbook &amp; Note Pad</h1></div>' +
     '<div class="window-pane" style="flex:1;padding:14px;display:flex;flex-direction:column;justify-content:space-between;font-size:12px;line-height:1.6">' +
      '<div>' +
       '<div style="border-bottom:1px solid #000;padding-bottom:6px;margin-bottom:8px"><b>Recent Notes · 访客便签</b></div>' +
-      '<div style="margin-bottom:6px">• <b>Sora:</b> 1-bit 黑白点阵与条纹标题栏太克制高级了！</div>' +
+      '<div style="margin-bottom:6px">• <b>Sora:</b> 修完遮挡之后每一格文字都清清爽爽，1-bit 质感拉满！</div>' +
       '<div style="margin-bottom:6px">• <b>Kiko:</b> Happy Mac 剪贴簿配作品目录特别适合做设计档案。</div>' +
       '<div style="margin-bottom:8px">• <b>Navi:</b> 已互换 88×31 友链徽章，期待下一期 Zine！</div>' +
-      '<div style="border-top:1px dotted #000;padding-top:6px"><b>TO-DO:</b> ☑ Build 1-bit site &nbsp; □ Draw icon pack &nbsp; □ Print zine</div>' +
+      '<div style="border-top:1px dotted #000;padding-top:6px"><b>TO-DO:</b> ☑ Fix layout &nbsp; ☑ Add Mac OS X &nbsp; □ Print zine</div>' +
      '</div>' +
      '<div style="border-top:2px solid #000;padding-top:8px;display:flex;justify-content:space-between;align-items:center">' +
       '<span>Page 1 of 8 · <b>001984</b></span>' +
@@ -2624,19 +2623,19 @@
    '</div>';
 
   const p1 = [
-   mkEmbed('mac-bg', '经典 1-bit 黑白点阵底纹', 0, 0, 1440, 920, macBgHtml, { locked: true, variants: { 1: { w: 768, h: 1840 }, 2: { w: 390, h: 2040 } } }),
+   mkEmbed('mac-bg', '经典 1-bit 黑白点阵底纹', 0, 0, 1440, 912, macBgHtml, { locked: true, variants: { 1: { w: 768, h: 1840 }, 2: { w: 390, h: 2040 } } }),
    mkEmbed('mac-bar', '1-bit 个人站顶部导航栏', 0, 0, 1440, 36, macMenuHtml, { variants: { 1: { w: 768 }, 2: { w: 390 } } }),
-   mkEmbed('mac-hd', '作品目录窗 (system.css)', 46, 54, 388, 434, macHdHtml, { variants: { 1: { x: 20, y: 50, w: 728, h: 350 }, 2: { x: 10, y: 50, w: 370, h: 350 } } }),
-   mkEmbed('mac-read', 'ReadMe.txt 随笔滚动窗 (system.css)', 918, 54, 474, 470, macReadHtml, { variants: { 1: { x: 20, y: 900, w: 728, h: 380 }, 2: { x: 10, y: 850, w: 370, h: 420 } } }),
+   mkEmbed('mac-hd', '作品目录窗 (system.css)', 46, 56, 390, 444, macHdHtml, { variants: { 1: { x: 20, y: 50, w: 728, h: 350 }, 2: { x: 10, y: 50, w: 370, h: 350 } } }),
    scrapWin, scrapTb, scrapBody, scrapImg, scrapFoot,
-   mkEmbed('mac-about', '作者自述对话框 (system.css)', 46, 514, 412, 382, macAboutHtml, { variants: { 1: { x: 20, y: 1300, w: 728, h: 240 }, 2: { x: 10, y: 1290, w: 370, h: 300 } } }),
+   mkEmbed('mac-read', 'ReadMe.txt 随笔滚动窗 (system.css)', 940, 56, 454, 466, macReadHtml, { variants: { 1: { x: 20, y: 900, w: 728, h: 380 }, 2: { x: 10, y: 850, w: 370, h: 420 } } }),
+   mkEmbed('mac-about', '作者自述对话框 (system.css)', 46, 522, 390, 364, macAboutHtml, { variants: { 1: { x: 20, y: 1300, w: 728, h: 240 }, 2: { x: 10, y: 1290, w: 370, h: 300 } } }),
    ...macLinksLayers,
-   mkEmbed('mac-note', 'Guestbook 便签窗 (system.css)', 918, 544, 474, 352, macNoteHtml, { variants: { 1: { hidden: true }, 2: { hidden: true } } })
+   mkEmbed('mac-note', 'Guestbook 便签窗 (system.css)', 940, 542, 454, 344, macNoteHtml, { variants: { 1: { hidden: true }, 2: { hidden: true } } })
   ];
 
   // Page 2: HyperCard Stack Portfolio
   const macP2Html =
-   '<div class="window" style="width:100%;height:100%;display:flex;flex-direction:column">' +
+   '<div class="window" style="width:100%;height:100%;display:flex;flex-direction:column;margin:0">' +
     '<div class="title-bar"><button aria-label="Close" class="close"></button><h1 class="title">HyperCard — Portfolio Stack (1 of 3)</h1><button aria-label="Resize" class="resize"></button></div>' +
     '<div class="window-pane" style="flex:1;padding:22px;display:flex;flex-direction:column;gap:14px">' +
      '<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">HyperCard 经典黑白作品卡片</h2><button class="btn btn-default" data-jump="0">← Return to Archive</button></div>' +
@@ -2655,14 +2654,416 @@
    id: 'tpl-mac-classic-v1',
    name: 'MAC OS 7 · system.css 经典黑白志',
    siteTitle: 'Kiko Mono Archive — 1-Bit system.css 个人志',
-   siteDescription: '借用正版 MIT system.css 条纹窗框打造的 1-Bit 黑白重叠个人作品志（无假桌面）：顶部 1-Bit 站点导航、6 枚高密度重叠窗口、作品目录、Happy Mac 剪贴簿、随笔滚动窗与友链便签。',
+   siteDescription: '借用正版 MIT system.css 条纹窗框打造的 1-Bit 黑白个人作品志（零遮挡、无假桌面）：顶部 1-Bit 站点导航、6 枚整齐小窗、作品目录、Happy Mac 剪贴簿、随笔滚动窗与友链便签。',
    cssKits: ['system'],
    width: 1440,
-   height: 920,
+   height: 912,
    styles: {},
    pages: [
-    { id: 'mac-page-1', name: '黑白档案首页', title: 'Kiko Mono Archive · system.css', bg: '#d8d8d8', height: 920, sizes: { 0: 920, 1: 1840, 2: 2040 }, layers: p1 },
+    { id: 'mac-page-1', name: '黑白档案首页', title: 'Kiko Mono Archive · system.css', bg: '#d8d8d8', height: 912, sizes: { 0: 912, 1: 1840, 2: 2040 }, layers: p1 },
     { id: 'mac-page-2', name: 'HyperCard Stack', title: 'HyperCard · Kiko Mono Archive', bg: '#d8d8d8', height: 860, sizes: { 0: 860, 1: 760, 2: 680 }, layers: p2 }
+   ]
+  };
+ }
+
+ // ============================================================================
+ // 13. MAC OS X AQUA · 经典水波纹 OS X 站 (Brand-New Mac OS X 10.4 Tiger Aqua!)
+ // Powered by built-in offline Mac OS X Aqua CSS Kit ('aqua')!
+ // Iconic Aqua Blue silky wave wallpaper, translucent white OS X Menu Bar
+ // (NO fake Dock!), glowing red/yellow/green jelly traffic-light buttons,
+ // Aqua pinstripes, Brushed Metal iTunes deck with green LCD, Safari portfolio
+ // gallery with blue Aqua barber-pole progress bars & scrollable Tiger notes!
+ // ============================================================================
+ function buildMacOsAquaTemplate() {
+  const p1 = [];
+  p1.push(mkImg('aq-wall', 'Mac OS X 10.4 经典水波纹壁纸', 'aqua-wave-wall', 0, 0, 1440, 940, {
+   fit: 'cover', locked: true,
+   variants: { 1: { w: 768, h: 1760 }, 2: { w: 390, h: 2080 } }
+  }));
+
+  // 1. Classic Translucent White Glass Mac OS X Menu Bar (website navigation, NO fake Dock!)
+  const aqTopHtml =
+   '<div style="width:100%;height:100%;background:linear-gradient(180deg,rgba(255,255,255,0.92) 0%,rgba(235,241,248,0.88) 49%,rgba(218,228,240,0.86) 51%,rgba(236,243,250,0.90) 100%);backdrop-filter:blur(10px);border-bottom:1px solid rgba(0,30,80,0.28);box-shadow:0 2px 10px rgba(0,20,60,0.18);display:flex;align-items:center;justify-content:space-between;padding:0 24px;font-family:Lucida Grande,Microsoft YaHei,sans-serif;font-size:12.5px;color:#111827">' +
+    '<div style="display:flex;align-items:center;gap:20px"><span style="display:inline-flex;align-items:center;gap:7px;font-weight:700"><svg width="13" height="15" viewBox="0 0 14 16" fill="#1b5ec4" aria-hidden="true"><path d="M9.6 1.2c.6-.7 1-1.7.9-2.6-.9.1-2 .6-2.6 1.3-.6.7-1.1 1.7-.9 2.6 1 .1 2-.5 2.6-1.3zm2.1 7.2c0-1.9 1.6-2.9 1.6-2.9-.9-1.3-2.3-1.5-2.8-1.5-1.2-.1-2.3.7-2.9.7-.6 0-1.5-.7-2.5-.7-1.3 0-2.5.7-3.1 1.9-1.3 2.3-.3 5.7 1 7.6.6.9 1.4 2 2.4 1.9 1 0 1.3-.6 2.5-.6 1.2 0 1.5.6 2.5.6 1 0 1.7-.9 2.3-1.9.7-1.1 1-2.1 1-2.2 0-.1-2-.8-2-2.9z" transform="translate(0 1.4) scale(0.95)"/></svg>Tiger Studio</span><span>Works</span><span>Journal</span><span>Music</span><span>Links</span><span>About</span></div>' +
+    '<div style="display:flex;align-items:center;gap:14px;font-size:11.5px;color:#334155"><span>Mac OS X 10.4 Aqua</span><span>🔍 Spotlight</span></div>' +
+   '</div>';
+
+  // 2. Left-Top: Aqua Pinstripe Author Profile & Navigation Window
+  const aqProfShell = mkFrame('aq-prof', 'Mac OS X 站长名片窗 (Aqua)', 56, 54, 336, 360, {
+   color: 'transparent', cssClass: 'aqua-window',
+   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   variants: { 1: { x: 20, y: 50, w: 354, h: 356 }, 2: { x: 10, y: 48, w: 370, h: 350 } }
+  });
+  const aqProfTb = mkEmbed('aq-ptb', 'Aqua 彩球标题栏', 0, 0, 336, 26,
+   '<div class="aqua-titlebar" style="width:100%"><div class="aqua-lights"><span class="aqua-dot red"></span><span class="aqua-dot yellow"></span><span class="aqua-dot green"></span></div><div class="aqua-title">Profile — Tiger Studio</div></div>',
+   { parent: aqProfShell.id, layoutFill: true }
+  );
+  const aqProfBd = mkFrame('aq-pbd', 'Aqua 名片内容区', 0, 0, 336, 312, {
+   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 10, flowPad: 16, flowAlign: 'center', phoneStack: false, frameFitH: false, parent: aqProfShell.id, layoutFill: true
+  });
+  const aqProfBtns = mkEmbed('aq-pbt', 'Aqua 果冻蓝按钮排', 0, 0, 304, 30,
+   '<div style="display:flex;gap:8px;justify-content:center;width:100%"><button class="aqua-btn primary" data-jump="1">Open Works ↗</button><button class="aqua-btn">Say Hello</button></div>',
+   { parent: aqProfBd.id, layoutFill: true }
+  );
+  const aqProfSt = mkEmbed('aq-pst', 'Aqua 状态条', 0, 0, 336, 22,
+   '<div class="aqua-status" style="width:100%"><span>● Online · Aqua 10.4</span><span>Kyoto</span></div>',
+   { parent: aqProfShell.id, layoutFill: true }
+  );
+  p1.push(
+   aqProfShell, aqProfTb, aqProfBd,
+   mkImg('aq-ava', '水波晶球头像', 'aurora-avatar', 0, 0, 96, 96, { r: 16, stroke: 2, edge: '#84b7e8', parent: aqProfBd.id, paints: [shd(6, 16, 26, '#0d3b7a')] }),
+   mkText('aq-name', '站长标题', 'Haru · Tiger Studio', 0, 0, 16, 290, 22, { weight: 700, color: '#0c2c59', align: 'center', lh: 22, parent: aqProfBd.id, layoutFill: true }),
+   mkText('aq-bio', '简介', '致敬 Mac OS X 10.4 Tiger 的水波纹果冻美学：细条纹白底、拉丝铝合金音乐盒、红黄绿彩球与晶莹果冻蓝按钮。', 0, 0, 12, 296, 62, { color: '#334155', align: 'center', lh: 20, parent: aqProfBd.id, layoutFill: true }),
+   mkText('aq-tags', '技能标签', 'UI CRAFT  ·  INDUSTRIAL PHOTO  ·  AQUA', 0, 0, 10.5, 296, 22, { font: 'Courier New', weight: 700, color: '#1b5ec4', bg: '#eaf4ff', stroke: 1, edge: '#9ac6f5', r: 999, align: 'center', lh: 22, parent: aqProfBd.id, layoutFill: true }),
+   aqProfBtns, aqProfSt
+  );
+
+  // 3. Left-Bottom: Brushed Metal iTunes Audio Deck with Classic Green LCD!
+  const aqItunesHtml =
+   '<div class="aqua-metal" style="width:100%;height:100%;display:flex;flex-direction:column">' +
+    '<div class="aqua-titlebar"><div class="aqua-lights"><span class="aqua-dot red"></span><span class="aqua-dot yellow"></span><span class="aqua-dot green"></span></div><div class="aqua-title">iTunes — Brushed Metal Deck</div></div>' +
+    '<div class="aqua-body" style="flex:1;padding:12px;display:flex;flex-direction:column;gap:10px">' +
+     '<div class="aqua-lcd" style="padding:10px 12px;text-align:center">' +
+      '<div style="font-size:12px;font-weight:700">♪  Aqua Morning (Tiger Mix)</div>' +
+      '<div style="font-size:10.5px;margin-top:3px;opacity:0.85">Haru · 2005 Glass Sessions  —  02:18 / 04:05</div>' +
+      '<div class="aqua-progress" style="height:8px;margin-top:8px"><div style="width:62%"></div></div>' +
+     '</div>' +
+     '<div style="display:flex;justify-content:center;gap:8px"><button class="aqua-btn">|◀</button><button class="aqua-btn primary">▶ Play</button><button class="aqua-btn">▶|</button></div>' +
+     '<div style="background:rgba(255,255,255,0.85);border:1px solid #969da6;border-radius:4px;padding:7px 9px;font-size:11.5px;line-height:1.75;flex:1">' +
+      '<div style="color:#1b5ec4;font-weight:700">▶ 01. Aqua Morning (04:05)</div>' +
+      '<div>&nbsp;&nbsp; 02. Brushed Aluminum (03:42)</div>' +
+      '<div>&nbsp;&nbsp; 03. Lickable Interface (03:18)</div>' +
+      '<div>&nbsp;&nbsp; 04. Cupertino Sunset (05:01)</div>' +
+     '</div>' +
+     '<div style="display:flex;align-items:center;gap:8px;font-size:11px;color:#334155"><span>🔊</span><input type="range" min="0" max="100" value="82" style="flex:1"><span>82%</span></div>' +
+    '</div>' +
+   '</div>';
+
+  // 4. Center Main: Safari-style Aqua Portfolio Showcase Window (Lightbox Photos + Barber-Pole Aqua Progress!)
+  const aqMainShell = mkFrame('aq-main', 'Safari 作品展廊窗 (Aqua)', 410, 54, 578, 560, {
+   color: 'transparent', cssClass: 'aqua-window',
+   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: true, frameFitH: false,
+   variants: { 1: { x: 20, y: 424, w: 728, h: 540 }, 2: { x: 10, y: 414, w: 370, h: 520 } }
+  });
+  const aqMainTop = mkEmbed('aq-mtop', 'Safari Aqua 标题与工具栏', 0, 0, 578, 92,
+   '<div style="width:100%">' +
+    '<div class="aqua-titlebar"><div class="aqua-lights"><span class="aqua-dot red"></span><span class="aqua-dot yellow"></span><span class="aqua-dot green"></span></div><div class="aqua-title">Safari — Featured Works &amp; Archive</div></div>' +
+    '<div class="aqua-toolbar">' +
+     '<div class="aqua-pill-tab"><span class="on">精选作品</span><span>硬件实拍</span><span>界面研究</span></div>' +
+     '<div style="flex:1;background:#fff;border:1px solid #9ba4b0;border-radius:999px;padding:2px 10px;font-size:11px;color:#475569">tiger.studio / portfolio / 2026</div>' +
+     '<button class="aqua-btn primary" data-jump="1">详录 ↗</button>' +
+    '</div>' +
+   '</div>',
+   { parent: aqMainShell.id, layoutFill: true }
+  );
+  const aqMainBody = mkFrame('aq-mbd', 'Safari 主体画廊区', 0, 0, 578, 444, {
+   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 12, flowPad: 16, flowAlign: 'start', phoneStack: true, frameFitH: false, parent: aqMainShell.id, layoutFill: true
+  });
+  const aqPhotoRow = mkFrame('aq-prow', '双图展板', 0, 0, 546, 224, {
+   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 12, flowPad: 0, flowAlign: 'start', phoneStack: true, frameFitH: false, parent: aqMainBody.id, layoutFill: true
+  });
+  const aqBars = mkEmbed('aq-bars', 'Aqua 蓝白条纹进度区', 0, 0, 546, 92,
+   '<div style="display:flex;flex-direction:column;gap:10px;width:100%;background:rgba(255,255,255,0.75);border:1px solid #c6d1de;border-radius:6px;padding:12px">' +
+    '<div><div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:4px"><span><b>Mac OS X Aqua 组件还原度</b></span><span style="color:#1b5ec4;font-weight:700">95%</span></div><div class="aqua-progress"><div style="width:95%"></div></div></div>' +
+    '<div><div style="display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:4px"><span><b>2026 个人视觉档案归档</b></span><span style="color:#1b5ec4;font-weight:700">84%</span></div><div class="aqua-progress"><div style="width:84%"></div></div></div>' +
+   '</div>',
+   { parent: aqMainBody.id, layoutFill: true }
+  );
+  const aqMainSt = mkEmbed('aq-mst', 'Safari 状态栏', 0, 0, 578, 22,
+   '<div class="aqua-status" style="width:100%"><span>Loaded 2 high-res plates · Click to zoom</span><span>Mac OS X Aqua Kit</span></div>',
+   { parent: aqMainShell.id, layoutFill: true }
+  );
+  p1.push(
+   aqMainShell, aqMainTop, aqMainBody,
+   mkText('aq-mh1', '展廊主标', 'Mac OS X 10.4 Aqua · 清透水波纹个人作品站', 0, 0, 17, 546, 24, { weight: 700, color: '#0c2c59', lh: 24, parent: aqMainBody.id, layoutFill: true }),
+   mkText('aq-msub', '展廊简介', '融合经典 Aqua 细条纹、光泽红黄绿彩球与拉丝金属音乐盒——借用 Mac OS X 标志性窗框做真实个人主页，无假 Dock 遮挡，单击图片即可全屏灯箱预览。', 0, 0, 12, 546, 40, { color: '#475569', lh: 19, parent: aqMainBody.id, layoutFill: true }),
+   aqPhotoRow,
+   mkImg('aq-im1', '工业铝制旋钮实拍', 'dark-hardware', 0, 0, 316, 224, { r: 6, stroke: 1, edge: '#9cb2cc', parent: aqPhotoRow.id, layoutFill: true, lightbox: true }),
+   mkImg('aq-im2', '建筑几何光影实拍', 'editorial-arch', 0, 0, 218, 224, { r: 6, stroke: 1, edge: '#9cb2cc', parent: aqPhotoRow.id, lightbox: true, variants: { 2: { hidden: true } } }),
+   aqBars, aqMainSt
+  );
+
+  // 5. Center-Bottom: Aqua Links, 88x31 Stamps & Interactive Switches Window
+  const aqLinksShell = mkFrame('aq-links', 'Aqua 友链与互动偏好窗', 410, 632, 578, 286, {
+   color: 'transparent', cssClass: 'aqua-window',
+   layoutMode: 'column', flow: true, flowGap: 0, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   variants: { 1: { x: 20, y: 984, w: 728, h: 260 }, 2: { x: 10, y: 954, w: 370, h: 280 } }
+  });
+  const aqLinksTb = mkEmbed('aq-ltb', '友链彩球标题栏', 0, 0, 578, 26,
+   '<div class="aqua-titlebar" style="width:100%"><div class="aqua-lights"><span class="aqua-dot red"></span><span class="aqua-dot yellow"></span><span class="aqua-dot green"></span></div><div class="aqua-title">System Preferences — Links &amp; 88×31 Ring</div></div>',
+   { parent: aqLinksShell.id, layoutFill: true }
+  );
+  const aqLinksBd = mkFrame('aq-lbd', '友链主体', 0, 0, 578, 258, {
+   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 12, flowPad: 16, flowAlign: 'center', phoneStack: false, frameFitH: false, parent: aqLinksShell.id, layoutFill: true
+  });
+  const aqStRow = mkFrame('aq-strow', '徽章排', 0, 0, 540, 36, {
+   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 16, flowPad: 0, flowAlign: 'center', phoneStack: false, frameFitH: true, parent: aqLinksBd.id, layoutFill: true
+  });
+  const aqPrefsHtml =
+   '<div style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:14px;background:rgba(255,255,255,0.78);border:1px solid #c6d1de;border-radius:6px;padding:10px 14px;font-size:12px">' +
+    '<div style="display:flex;flex-direction:column;gap:5px">' +
+     '<label style="display:flex;align-items:center;gap:6px"><input type="checkbox" checked> 启用 Aqua 透明水泡光标 (Bubble FX)</label>' +
+     '<label style="display:flex;align-items:center;gap:6px"><input type="checkbox" checked> 保持高分辨率高清灯箱浏览</label>' +
+    '</div>' +
+    '<div style="display:flex;gap:8px"><button class="aqua-btn">Reset</button><button class="aqua-btn primary" data-jump="1">View Gallery</button></div>' +
+   '</div>';
+  p1.push(
+   aqLinksShell, aqLinksTb, aqLinksBd, aqStRow,
+   mkImg('aq-s1', 'Aurora 徽章', 'stamp-aurora', 0, 0, 88, 31, { fit: 'contain', parent: aqStRow.id }),
+   mkImg('aq-s2', 'Navi 徽章', 'stamp-navi', 0, 0, 88, 31, { fit: 'contain', parent: aqStRow.id }),
+   mkImg('aq-s3', '98 徽章', 'stamp-98', 0, 0, 88, 31, { fit: 'contain', parent: aqStRow.id }),
+   mkText('aq-mq', 'Aqua 蓝色无线跑马灯', '❖  MAC OS X 10.4 TIGER AQUA PORTAL   ·   BRUSHED METAL ITUNES DECK   ·   GLOSSY JELLY CONTROLS   ·   100% OFFLINE WEBCRAFT   ', 0, 0, 11.5, 540, 28, {
+    weight: 700, color: '#0c3b7a', bg: '#eaf4ff', stroke: 1, edge: '#9ac6f5', r: 999, lh: 28,
+    marquee: 'left', marqueeSpeed: 18, marqueePause: true, parent: aqLinksBd.id, layoutFill: true
+   }),
+   mkEmbed('aq-prefs', 'Aqua 偏好控件', 0, 0, 540, 74, aqPrefsHtml, { parent: aqLinksBd.id, layoutFill: true })
+  );
+
+  // 6. Right Column: Tall Aqua Scrollable Journal & Guestbook Window
+  const aqNotesHtml =
+   '<div class="aqua-window" style="width:100%;height:100%;display:flex;flex-direction:column">' +
+    '<div class="aqua-titlebar"><div class="aqua-lights"><span class="aqua-dot red"></span><span class="aqua-dot yellow"></span><span class="aqua-dot green"></span></div><div class="aqua-title">TextEdit — Journal &amp; Guestbook (滚轮 ↕)</div></div>' +
+    '<div class="aqua-toolbar" style="justify-content:space-between"><span><b>Tiger Journal</b> · 8 Entries</span><button class="aqua-btn primary" data-jump="1">New Note</button></div>' +
+    '<div class="aqua-body aqua-scroll" style="flex:1;min-height:0;max-height:770px;padding:14px;font-size:12px;line-height:1.68">' +
+     '<div style="padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #d7e0ea"><b style="color:#1b5ec4">2026.12.26 · Mac OS X 10.4 Aqua 主题库上线！</b><br>除了经典黑白 System 7（system.css），现在内置全新的 <b>Mac OS X Aqua</b> 主题库：红黄绿光泽水滴按钮、细条纹窗口、拉丝铝合金音乐盒与果冻蓝进度条！</div>' +
+     '<div style="padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #d7e0ea"><b style="color:#1b5ec4">2026.12.23 · 为什么 OS X Tiger 如此迷人？</b><br>2005 年的 Aqua 界面被称为“令人想舔一口的界面”——通透水波蓝壁纸、晶莹胶囊按钮和冷静克制的拉丝铝质形成绝妙平衡。</div>' +
+     '<div style="padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #d7e0ea"><b style="color:#1b5ec4">2026.12.20 · 无假 Dock 个人站结构</b><br>去掉底部冗杂的系统 Dock，只保留顶部清爽的半透明菜单条与五枚精致的 Aqua / 拉丝金属小组件窗口。</div>' +
+     '<div style="padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #d7e0ea"><b style="color:#1b5ec4">2026.12.17 · 左侧拉丝铝 iTunes 音乐盒</b><br>复刻经典苹果绿色背光 LCD 曲目屏与拉丝铝质感面板，可自由替换成你自己的歌单与音频外链。</div>' +
+     '<div style="padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #d7e0ea"><b style="color:#1b5ec4">2026.12.14 · 蓝白果冻滚动条与灯箱</b><br>本日志栏配备定制的 Aqua 蓝晶滚动条，中间 Safari 展板的两张实拍图均支持点击全屏灯箱查看。</div>' +
+     '<div style="padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #d7e0ea"><b style="color:#1b5ec4">2026.12.10 · 与 7.css / 98.css 自由混搭</b><br>在顶部「CSS 主题」可以同时管理 5 套离线复古系统样式库，或随时导入自己的 .css 文件。</div>' +
+     '<div style="padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #d7e0ea"><b style="color:#1b5ec4">2026.12.06 · 自由调整任意部件高度</b><br>在画布中选中任何模块，右上角直接输入宽高或拖动四边手柄即可自由伸缩。</div>' +
+     '<div style="padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #d7e0ea"><b style="color:#1b5ec4">2026.12.04 · 组件库分类搜索与自定义文件夹</b><br>左侧「部件与样式」现已支持关键词实时搜索、五大风格分类和「新建文件夹」，选中画布模块即可一键收藏跨项目复用。</div>' +
+     '<div style="padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #d7e0ea"><b style="color:#1b5ec4">2026.12.02 · Mac OS X 10.4 细条纹与胶囊按钮</b><br>果冻蓝主按钮自带双段高光镜面反射与柔和投影，搭配浅灰水平条纹背景，还原最经典的千禧中叶桌面美学。</div>' +
+     '<div style="padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid #d7e0ea"><b style="color:#1b5ec4">2026.11.28 · 首页 10 套差异化模板与搜索</b><br>涵盖晴空玻璃、Cargo 全幅画报、Bento 极简作品集、SpaceHey 暗黑极光、Y2K 珍珠白以及 5 套经典系统风格。</div>' +
+     '<div><b style="color:#1b5ec4">2026.12.01 · 离线 ZIP 一键打包</b><br>导出静态站点会自动打包 assets/kit-aqua.css 与水波纹壁纸，双击 index.html 永久运行。</div>' +
+    '</div>' +
+    '<div class="aqua-status"><span>8 entries · Scrollable</span><span>Tiger 10.4</span></div>' +
+   '</div>';
+
+  p1.push(
+   mkEmbed('aq-top', 'Mac OS X 顶部透明菜单栏', 0, 0, 1440, 32, aqTopHtml, { variants: { 1: { w: 768 }, 2: { w: 390 } } }),
+   mkEmbed('aq-itunes', 'Brushed Metal iTunes 音乐盒', 56, 432, 336, 486, aqItunesHtml, { variants: { 1: { x: 394, y: 50, w: 354, h: 356 }, 2: { x: 10, y: 1252, w: 370, h: 380 } } }),
+   mkEmbed('aq-notes', 'Aqua 滚动日志与留言窗', 1006, 54, 378, 864, aqNotesHtml, { variants: { 1: { x: 20, y: 1264, w: 728, h: 460 }, 2: { x: 10, y: 1650, w: 370, h: 400 } } })
+  );
+
+  // Page 2: Aqua Portfolio Gallery
+  const aqP2Html =
+   '<div class="aqua-window" style="width:100%;height:100%;display:flex;flex-direction:column">' +
+    '<div class="aqua-titlebar"><div class="aqua-lights"><span class="aqua-dot red"></span><span class="aqua-dot yellow"></span><span class="aqua-dot green"></span></div><div class="aqua-title">Preview — Tiger Studio Works</div></div>' +
+    '<div class="aqua-body" style="padding:16px 20px;display:flex;justify-content:space-between;align-items:center">' +
+     '<div><b style="font-size:17px;color:#0c2c59">Mac OS X 10.4 Aqua 作品详录</b><div style="font-size:12px;color:#475569;margin-top:4px">点击下方高清作品图可打开灯箱，整站由离线 Mac OS X Aqua CSS Kit 驱动。</div></div>' +
+     '<button class="aqua-btn primary" data-jump="0">← Back to Tiger Studio</button>' +
+    '</div>' +
+   '</div>';
+  const p2 = [
+   mkImg('aq-p2w', 'Aqua 水波纹壁纸', 'aqua-wave-wall', 0, 0, 1440, 860, { fit: 'cover', locked: true, variants: { 1: { w: 768 }, 2: { w: 390 } } }),
+   mkEmbed('aq-p2bar', 'OS X 菜单栏', 0, 0, 1440, 32, aqTopHtml, { variants: { 1: { w: 768 }, 2: { w: 390 } } }),
+   mkEmbed('aq-p2hd', 'Aqua 详录窗', 160, 56, 1120, 118, aqP2Html, { variants: { 1: { x: 20, w: 728 }, 2: { x: 10, w: 370, h: 150 } } }),
+   mkImg('aq-p2i1', '作品图1', 'dark-hardware', 160, 198, 548, 420, { r: 8, stroke: 2, edge: '#ffffff', lightbox: true, variants: { 1: { x: 20, w: 728, h: 300 }, 2: { x: 10, y: 222, w: 370, h: 220 } } }),
+   mkImg('aq-p2i2', '作品图2', 'editorial-arch', 732, 198, 548, 420, { r: 8, stroke: 2, edge: '#ffffff', lightbox: true, variants: { 1: { x: 20, y: 520, w: 728, h: 300 }, 2: { x: 10, y: 460, w: 370, h: 220 } } })
+  ];
+
+  return {
+   schema: 'webcraft-study-1',
+   id: 'tpl-macos-aqua-v1',
+   name: 'MAC OS X · Aqua 水波纹 OS X 站',
+   siteTitle: 'Tiger Studio — Mac OS X 10.4 Aqua 个人站',
+   siteDescription: '内置经典 Mac OS X 10.4 Tiger Aqua 样式库（红黄绿水滴彩球、细条纹窗框、拉丝铝 iTunes 音乐盒、果冻蓝进度条与水波纹壁纸），无假 Dock，100% 离线导出。',
+   cssKits: ['aqua'],
+   siteEffects: { cursorFx: 'bubble' },
+   width: 1440,
+   height: 940,
+   styles: {},
+   pages: [
+    { id: 'aq-page-1', name: 'Aqua 主页', title: 'Tiger Studio · Mac OS X Aqua', bg: '#1559b5', height: 940, sizes: { 0: 940, 1: 1760, 2: 2080 }, layers: p1 },
+    { id: 'aq-page-2', name: 'Aqua 作品详录', title: 'Works · Tiger Studio', bg: '#1559b5', height: 860, sizes: { 0: 860, 1: 860, 2: 720 }, layers: p2 }
+   ]
+  };
+ }
+
+ // ============================================================================
+ // 14. BENTO STUDIO · 现代极简 Bento 作品集 (Inspired by Framer / Bento.me!)
+ // Pure Native Webcraft — Ultra-clean contemporary Swiss-Bento portfolio!
+ // Architectural off-white canvas, hairline #e5e5e1 Bento cards, sticky pill
+ // navbar, availability indicator, asymmetric showcase tiles, live metrics,
+ // scrollable press/experience card & direct contact CTA!
+ // ============================================================================
+ function buildBentoStudioTemplate() {
+  const cardBg = { color: '#ffffff', r: 20, stroke: 1, edge: '#e4e4df', paints: [shd(6, 22, 4, '#000000')] };
+  const hfxPill = { ms: 160, hoverY: -1, hoverScale: 102, hoverBright: 104, hoverBg: '', hoverColor: '', hoverBorder: '', hoverShadow: true, activeY: 1, activeScale: 98, activeBright: 96 };
+
+  const p1 = [];
+  // 1. Minimalist Sticky Floating Pill Navbar
+  const nav = mkFrame('bn-nav', '极简悬浮导航胶囊', 100, 24, 1240, 58, {
+   color: '#ffffff', r: 999, stroke: 1, edge: '#e4e4df', sticky: 'top', stickyTop: 14,
+   paints: [shd(8, 24, 5, '#000000')],
+   layoutMode: 'row', flow: true, flowGap: 18, flowPad: 20, flowAlign: 'between', phoneStack: false, frameFitH: false,
+   variants: { 1: { x: 20, w: 728 }, 2: { x: 12, w: 366, h: 52 } }
+  });
+  const navLinks = mkFrame('bn-nlk', '导航链接组', 0, 0, 340, 30, {
+   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 20, flowPad: 0, flowAlign: 'center', phoneStack: false, frameFitH: true, parent: nav.id,
+   variants: { 2: { hidden: true } }
+  });
+  p1.push(
+   nav,
+   mkText('bn-brand', '品牌标志', 'STUDIO LIN  ®', 0, 0, 15, 160, 26, { weight: 700, spacing: 1.2, color: '#111111', lh: 26, parent: nav.id, link: 0 }),
+   navLinks,
+   mkText('bn-l1', '导航1', 'Works', 0, 0, 13.5, 64, 24, { weight: 700, color: '#111111', align: 'center', lh: 24, parent: navLinks.id, link: 0 }),
+   mkText('bn-l2', '导航2', 'About', 0, 0, 13.5, 64, 24, { color: '#6b6b66', align: 'center', lh: 24, parent: navLinks.id, link: 1, hoverFx: hfxPill }),
+   mkText('bn-l3', '导航3', 'Notes', 0, 0, 13.5, 64, 24, { color: '#6b6b66', align: 'center', lh: 24, parent: navLinks.id, link: 1, hoverFx: hfxPill }),
+   mkText('bn-cta', '预约按钮', '●  Available Q1 2027  ↗', 0, 0, 12.5, 184, 34, {
+    weight: 600, color: '#ffffff', bg: '#141413', r: 999, align: 'center', lh: 34, parent: nav.id, link: 1, hoverFx: hfxPill
+   })
+  );
+
+  // 2. Row 1: Wide Editorial Manifesto Bento Card (left 752) + Dark Hardware Spotlight Card (right 468)
+  const heroCard = mkFrame('bn-hero', '主视觉宣言 Bento 卡', 100, 104, 752, 348, {
+   ...cardBg, layoutMode: 'column', flow: true, flowGap: 16, flowPad: 36, flowAlign: 'start', phoneStack: true, frameFitH: false,
+   anim: { reveal: 'fadeUp', trigger: 'load', ms: 600, ease: 'easeOutExpo' },
+   variants: { 1: { x: 20, w: 728, h: 330 }, 2: { x: 12, w: 366, h: 356, flowPad: 22 } }
+  });
+  const heroBtns = mkFrame('bn-hbt', '主卡按钮排', 0, 0, 340, 42, {
+   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 12, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: true, parent: heroCard.id, layoutFill: true
+  });
+  p1.push(
+   heroCard,
+   mkText('bn-tag', '身份眉标', 'PRODUCT DESIGNER & CREATIVE DEVELOPER  ·  SHANGHAI / TOKYO', 0, 0, 11, 520, 18, { font: 'Courier New', weight: 700, spacing: 1.2, color: '#6e6e68', lh: 18, parent: heroCard.id }),
+   mkText('bn-h1', '主标题', '用清晰的 Bento 网格，\n讲述你的作品与故事。', 0, 0, 44, 660, 114, { weight: 700, color: '#111111', lh: 56, spacing: -1.2, parent: heroCard.id, layoutFill: true, variants: { 2: { size: 28, lh: 36 } } }),
+   mkText('bn-sub', '副标题', '参考 Framer / Bento 现代极简作品集范式：高级暖白底色、1px 精细卡片留白、非对称摄影图版与可滚动履历卡片，所有区块高度均可自由拖拽调整。', 0, 0, 14.5, 640, 52, { color: '#5c5c56', lh: 24, parent: heroCard.id, layoutFill: true }),
+   heroBtns,
+   mkText('bn-b1', '主按钮', '查看精选案例  ↗', 0, 0, 13.5, 150, 42, { weight: 600, color: '#ffffff', bg: '#111111', r: 999, align: 'center', lh: 42, parent: heroBtns.id, link: 1, hoverFx: hfxPill }),
+   mkText('bn-b2', '次按钮', '下载履历 PDF', 0, 0, 13.5, 132, 42, { weight: 600, color: '#111111', bg: '#f4f4f0', stroke: 1, edge: '#dcdcd6', r: 999, align: 'center', lh: 42, parent: heroBtns.id, link: 1, hoverFx: hfxPill })
+  );
+
+  // Right Hero Dark Spotlight Card (high contrast obsidian Bento tile!)
+  const spotCard = mkFrame('bn-spot', '暗调精选作品卡', 872, 104, 468, 348, {
+   color: '#141413', r: 20, stroke: 1, edge: '#2a2a28', paints: [shd(10, 28, 12, '#000000')],
+   layoutMode: 'column', flow: true, flowGap: 12, flowPad: 20, flowAlign: 'start', phoneStack: false, frameFitH: false, hoverFx: hfxCard,
+   variants: { 1: { x: 20, y: 454, w: 728, h: 320 }, 2: { x: 12, y: 480, w: 366, h: 310 } }
+  });
+  p1.push(
+   spotCard,
+   mkText('bn-sp0', '项目编号', 'FEATURED CASE 01  ·  2026', 0, 0, 11, 420, 18, { font: 'Courier New', weight: 700, spacing: 1.2, color: '#a1a19a', lh: 18, parent: spotCard.id }),
+   mkImg('bn-spim', '硬件实拍大图', 'dark-hardware', 0, 0, 428, 224, { r: 12, parent: spotCard.id, layoutFill: true, lightbox: true }),
+   mkText('bn-spt', '项目名称', 'MONOLITH AUDIO — 实体旋钮与界面系统  ↗', 0, 0, 14.5, 428, 24, { weight: 600, color: '#ffffff', lh: 24, parent: spotCard.id, layoutFill: true, link: 1 })
+  );
+
+  // 3. Row 2: 3 Asymmetric Bento Cards (Architectural Photo 420 | Metrics + Stack 364 | Scrollable Experience 416)
+  const archCard = mkFrame('bn-arch', '建筑摄影 Bento 卡', 100, 472, 420, 384, {
+   ...cardBg, layoutMode: 'column', flow: true, flowGap: 12, flowPad: 20, flowAlign: 'start', phoneStack: false, frameFitH: false, hoverFx: hfxCard,
+   variants: { 1: { x: 20, y: 794, w: 354, h: 350 }, 2: { x: 12, y: 810, w: 366, h: 340 } }
+  });
+  p1.push(
+   archCard,
+   mkImg('bn-aim', '建筑光影实拍', 'editorial-arch', 0, 0, 380, 276, { r: 12, parent: archCard.id, layoutFill: true, lightbox: true }),
+   mkText('bn-at1', '图版标', 'NORTH SHORE PAVILION', 0, 0, 15, 380, 22, { weight: 700, color: '#111111', lh: 22, parent: archCard.id, layoutFill: true }),
+   mkText('bn-at2', '分类', 'Spatial Identity / Web Exhibition · 2026', 0, 0, 12.5, 380, 20, { color: '#6e6e68', lh: 20, parent: archCard.id, layoutFill: true })
+  );
+
+  const midCol = mkFrame('bn-mid', '中间双叠 Bento 列', 540, 472, 364, 384, {
+   color: 'transparent', layoutMode: 'column', flow: true, flowGap: 20, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   variants: { 1: { x: 394, y: 794, w: 354, h: 350 }, 2: { x: 12, y: 1170, w: 366, h: 360 } }
+  });
+  const statCard = mkFrame('bn-stat', '数据指标卡', 0, 0, 364, 182, {
+   ...cardBg, layoutMode: 'column', flow: true, flowGap: 10, flowPad: 24, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: midCol.id, layoutFill: true
+  });
+  const numRow = mkFrame('bn-nrow', '指标数字行', 0, 0, 316, 56, {
+   color: 'transparent', layoutMode: 'row', flow: true, flowGap: 14, flowPad: 0, flowAlign: 'between', phoneStack: false, frameFitH: true, parent: statCard.id, layoutFill: true
+  });
+  const mCol1 = mkFrame('bn-m1', '项目数指标', 0, 0, 96, 52, { color: 'transparent', layoutMode: 'column', flow: true, flowGap: 2, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: true, parent: numRow.id });
+  const mCol2 = mkFrame('bn-m2', '经验年指标', 0, 0, 92, 52, { color: 'transparent', layoutMode: 'column', flow: true, flowGap: 2, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: true, parent: numRow.id });
+  const mCol3 = mkFrame('bn-m3', '奖项数指标', 0, 0, 96, 52, { color: 'transparent', layoutMode: 'column', flow: true, flowGap: 2, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: true, parent: numRow.id });
+  const skillCard = mkFrame('bn-skl', '技能与服务卡', 0, 0, 364, 182, {
+   color: '#ecece6', r: 20, stroke: 1, edge: '#dcdcd4',
+   layoutMode: 'column', flow: true, flowGap: 10, flowPad: 22, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: midCol.id, layoutFill: true
+  });
+  const pillRow = mkFrame('bn-prow', '能力胶囊排', 0, 0, 320, 74, {
+   color: 'transparent', layoutMode: 'grid', gridCols: 2, flow: true, flowGap: 8, flowPad: 0, flowAlign: 'start', phoneStack: false, frameFitH: true, parent: skillCard.id, layoutFill: true
+  });
+  p1.push(
+   midCol, statCard,
+   mkText('bn-st0', '指标标', 'STUDIO METRICS', 0, 0, 11, 200, 16, { font: 'Courier New', weight: 700, spacing: 1.2, color: '#6e6e68', lh: 16, parent: statCard.id }),
+   numRow,
+   mCol1,
+   mkText('bn-n1', '项目数', '24+', 0, 0, 28, 96, 32, { weight: 700, color: '#111111', lh: 32, parent: mCol1.id }),
+   mkText('bn-n1l', '项目标签', 'Projects', 0, 0, 12.5, 96, 18, { weight: 600, color: '#6e6e68', lh: 18, parent: mCol1.id }),
+   mCol2,
+   mkText('bn-n2', '经验年', '06', 0, 0, 28, 92, 32, { weight: 700, color: '#111111', lh: 32, parent: mCol2.id }),
+   mkText('bn-n2l', '经验标签', 'Years', 0, 0, 12.5, 92, 18, { weight: 600, color: '#6e6e68', lh: 18, parent: mCol2.id }),
+   mCol3,
+   mkText('bn-n3', '奖项', '04', 0, 0, 28, 96, 32, { weight: 700, color: '#d94826', lh: 32, parent: mCol3.id }),
+   mkText('bn-n3l', '奖项标签', 'Awards', 0, 0, 12.5, 96, 18, { weight: 600, color: '#6e6e68', lh: 18, parent: mCol3.id }),
+   mkText('bn-st1', '合作提示', '长期服务独立品牌、硬件团队与艺术机构', 0, 0, 12, 316, 18, { color: '#6e6e68', lh: 18, parent: statCard.id, layoutFill: true }),
+   skillCard,
+   mkText('bn-sk0', '擅长方向', 'CAPABILITIES & STACK', 0, 0, 11, 220, 16, { font: 'Courier New', weight: 700, spacing: 1.2, color: '#5c5c56', lh: 16, parent: skillCard.id }),
+   pillRow,
+   mkText('bn-p1', '能力1', 'Brand Systems', 0, 0, 12, 152, 32, { weight: 600, color: '#141413', bg: '#ffffff', stroke: 1, edge: '#dcdcd4', r: 999, align: 'center', lh: 32, parent: pillRow.id }),
+   mkText('bn-p2', '能力2', 'Design Engineering', 0, 0, 12, 152, 32, { weight: 600, color: '#141413', bg: '#ffffff', stroke: 1, edge: '#dcdcd4', r: 999, align: 'center', lh: 32, parent: pillRow.id }),
+   mkText('bn-p3', '能力3', 'Interactive Web', 0, 0, 12, 152, 32, { weight: 600, color: '#141413', bg: '#ffffff', stroke: 1, edge: '#dcdcd4', r: 999, align: 'center', lh: 32, parent: pillRow.id }),
+   mkText('bn-p4', '能力4', 'Art Direction', 0, 0, 12, 152, 32, { weight: 600, color: '#ffffff', bg: '#141413', r: 999, align: 'center', lh: 32, parent: pillRow.id })
+  );
+
+  // Right Row 2: Scrollable Experience & Press Timeline Bento Card
+  const expCard = mkFrame('bn-exp', '履历与展讯滚动卡', 924, 472, 416, 384, {
+   ...cardBg, layoutMode: 'column', flow: true, flowGap: 12, flowPad: 22, flowAlign: 'start', phoneStack: false, frameFitH: false,
+   variants: { 1: { x: 20, y: 1164, w: 728, h: 320 }, 2: { x: 12, y: 1550, w: 366, h: 320 } }
+  });
+  const expScroll = mkFrame('bn-escr', '履历滚轮容器', 0, 0, 372, 296, {
+   color: 'transparent', scrollBox: 'y', scrollSkin: 'slim',
+   layoutMode: 'column', flow: true, flowGap: 10, flowPad: 2, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: expCard.id, layoutFill: true
+  });
+  p1.push(
+   expCard,
+   mkText('bn-eh', '履历标题', 'EXPERIENCE & PRESS  ·  滚轮滑动 ↕', 0, 0, 11.5, 360, 18, { font: 'Courier New', weight: 700, spacing: 1.1, color: '#6e6e68', lh: 18, parent: expCard.id }),
+   expScroll
+  );
+  const expRows = [
+   ['2025 — NOW', 'Independent Design Director', 'Studio Lin · 品牌官网与数字展陈'],
+   ['2023 — 2025', 'Staff Product Designer', 'Monolith Labs · 音频硬件与界面系统'],
+   ['2021 — 2023', 'Visual Systems Designer', 'North Shore Press · 平面出版与网页'],
+   ['2026.09', 'Featured in Site of the Month', 'Editorial Bento & Offline Craft'],
+   ['2025.11', 'Tokyo Design Week Exhibition', 'Interactive Monograph Installation'],
+   ['2024.06', 'Independent Web Manifesto', 'Building fast, zero-bloat portfolios']
+  ];
+  for (let i = 0; i < expRows.length; i++) {
+   const r = mkFrame('bn-er' + i, '履历项 ' + (i + 1), 0, 0, 364, 72, {
+    color: '#f8f8f5', r: 12, stroke: 1, edge: '#e8e8e2',
+    layoutMode: 'column', flow: true, flowGap: 3, flowPad: 11, flowAlign: 'start', phoneStack: false, frameFitH: true,
+    parent: expScroll.id, layoutFill: true
+   });
+   p1.push(
+    r,
+    mkText('bn-ed' + i, '年份', expRows[i][0], 0, 0, 10.5, 160, 15, { font: 'Courier New', weight: 700, color: '#d94826', lh: 15, parent: r.id }),
+    mkText('bn-et' + i, '职位', expRows[i][1], 0, 0, 13, 336, 19, { weight: 700, color: '#141413', lh: 19, parent: r.id, layoutFill: true }),
+    mkText('bn-es' + i, '说明', expRows[i][2], 0, 0, 11.5, 336, 17, { color: '#6b6b66', lh: 17, parent: r.id, layoutFill: true })
+   );
+  }
+
+  // Page 2: Project Case Study
+  const p2Wrap = mkFrame('bn-p2w', '案例详录主列', 180, 56, 1080, 780, {
+   ...cardBg, layoutMode: 'column', flow: true, flowGap: 20, flowPad: 36, flowAlign: 'start', phoneStack: true, frameFitH: true,
+   variants: { 1: { x: 20, w: 728 }, 2: { x: 12, w: 366, flowPad: 20 } }
+  });
+  const p2 = [
+   p2Wrap,
+   mkText('bn-p2bk', '返回首页', '←  BACK TO BENTO PORTFOLIO', 0, 0, 12, 220, 26, { font: 'Courier New', weight: 700, color: '#d94826', lh: 26, parent: p2Wrap.id, link: 0, hoverFx: hfxPill }),
+   mkText('bn-p2h1', '案例标题', 'MONOLITH AUDIO — 硬件视觉与官网系统', 0, 0, 34, 960, 44, { weight: 700, color: '#111111', lh: 44, parent: p2Wrap.id, layoutFill: true }),
+   mkImg('bn-p2im', '案例主图', 'dark-hardware', 0, 0, 1008, 420, { r: 14, parent: p2Wrap.id, layoutFill: true, lightbox: true, variants: { 2: { h: 210 } } }),
+   mkText('bn-p2tx', '案例说明', '专为独立设计师、工程师与摄影师打造的现代 Bento 网格作品集模板：极简克制的暖白卡片比例、清晰指标数据与滚轮履历卡，导出静态包即刻上线。', 0, 0, 15, 900, 60, { color: '#555550', lh: 26, parent: p2Wrap.id, layoutFill: true })
+  ];
+
+  return {
+   schema: 'webcraft-study-1',
+   id: 'tpl-bento-studio-v1',
+   name: 'BENTO STUDIO · 现代极简 Bento 作品集',
+   siteTitle: 'Studio Lin — 现代极简 Bento 个人作品集',
+   siteDescription: '参考 Framer / Bento.me 打造的现代极简网格个人作品集：悬浮胶囊导航、非对称摄影图版、高对比暗调精选卡、数据指标与滚轮履历时间线。',
+   width: 1440,
+   height: 900,
+   styles: {},
+   pages: [
+    { id: 'bn-page-1', name: 'Bento 首页', title: 'STUDIO LIN · Portfolio', bg: '#f4f4f0', height: 900, sizes: { 0: 900, 1: 1520, 2: 1920 }, layers: p1 },
+    { id: 'bn-page-2', name: '案例详录', title: 'Case Study · STUDIO LIN', bg: '#f4f4f0', height: 860, sizes: { 0: 860, 1: 860, 2: 860 }, layers: p2 }
    ]
   };
  }
@@ -2674,6 +3075,8 @@
  window.win98ArchiveTemplate = buildWin98ArchiveTemplate();
  window.winXpLunaTemplate = buildWinXpLunaTemplate();
  window.macClassicTemplate = buildMacClassicTemplate();
+ window.macOsAquaTemplate = buildMacOsAquaTemplate();
+ window.bentoStudioTemplate = buildBentoStudioTemplate();
  window.monoSplitTemplate = buildMonoSplitTemplate();
  window.kineticEditorialTemplate = buildKineticEditorialTemplate();
  window.shiroPaperTemplate = buildShiroPaperTemplate();
