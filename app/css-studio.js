@@ -168,9 +168,9 @@ const WIN7_TRUE_GLASS_ENHANCEMENT =
  '\n/* Webcraft Authentic Windows 7 Aero Glass Preservation (100% real kit-7.css chrome!) */\n' +
  '.window.glass,.window.glass.active,.window.glass::before,.window.glass::after{border-radius:6px!important}\n' +
  '.window.glass::after,.window.glass.active::after{backdrop-filter:blur(10px) saturate(145%)!important;-webkit-backdrop-filter:blur(10px) saturate(145%)!important}\n' +
- '.window.glass .title-bar{background:transparent!important;border:0!important;box-shadow:none!important;padding:0 0 0 2px!important;align-items:flex-start!important}\n' +
- '.window.glass .title-bar-text{padding-top:0!important;align-self:center!important;line-height:20px!important}\n' +
- '.window.glass .title-bar-controls{align-self:flex-start!important;margin-top:-1px!important}\n' +
+ '.window.glass .title-bar{background:transparent!important;border:0!important;box-shadow:none!important;padding:0 0 0 2px!important;align-items:flex-start!important;overflow:visible!important}\n' +
+ '.window.glass .title-bar-text{padding:6px 14px 6px 10px!important;margin:-6px 0 -6px -8px!important;align-self:center!important;line-height:20px!important;min-width:0!important;text-shadow:0 0 8px #fff,0 0 8px #fff,0 0 6px #fff,0 0 4px #fff,0 0 2px rgba(255,255,255,.96)!important}\n' +
+ '.window.glass .title-bar-controls{align-self:flex-start!important;margin-top:-1px!important;flex:none!important}\n' +
  '.window.glass .window-body{background:rgba(246,251,255,0.92)!important}\n' +
  '.window.glass .status-bar{border:1px solid rgba(0,0,0,0.55)!important;border-top:0!important;box-shadow:0 0 0 1px rgba(255,255,255,0.75)!important;background:rgba(238,245,251,0.94)!important}\n';
 
