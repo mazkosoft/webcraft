@@ -266,14 +266,14 @@ function mountSiteEffects(container, cfg) {
  if (amb || clk) {
   const cvs = document.createElement('canvas');
   cvs.setAttribute('aria-hidden', 'true');
-  cvs.style.cssText = isWindow
-   ? 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:99980'
-   : 'position:sticky;top:0;left:0;width:100%;height:100%;margin-bottom:-100%;pointer-events:none;z-index:99980;display:block';
-  if (isWindow) document.body.appendChild(cvs);
-  else {
-   // Mount fixed overlay clipped to container rect for preview panes
-   cvs.style.cssText = 'position:fixed;pointer-events:none;z-index:99980';
+  if (isWindow) {
+   cvs.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:99980';
    document.body.appendChild(cvs);
+  } else {
+   // Mount inside host so effects work cleanly even inside Top-Layer <dialog> elements!
+   if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+   cvs.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:99980';
+   host.appendChild(cvs);
   }
   const ctx = cvs.getContext('2d');
   let W = 0, H = 0, raf = 0;
@@ -284,8 +284,6 @@ function mountSiteEffects(container, cfg) {
    } else {
     const r = host.getBoundingClientRect();
     W = Math.max(1, Math.round(r.width)); H = Math.max(1, Math.round(r.height));
-    cvs.style.left = r.left + 'px'; cvs.style.top = r.top + 'px';
-    cvs.style.width = W + 'px'; cvs.style.height = H + 'px';
     cvs.width = W; cvs.height = H;
    }
   };

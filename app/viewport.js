@@ -221,7 +221,7 @@ function pageBase(){
   '<input type="number" data-paper="zoom" min="10" max="400" step="1" value="'+m.zoom+'" aria-label="缩放百分比"><small>%</small></div>')+
   div('paperNumberRow',short('X',m.x,0,100,'背景横向对齐','x')+short('Y',m.y,0,100,'背景纵向对齐','y'));
  const tiledChips=(typeof TILED_PATTERN_PRESETS!=='undefined')
-  ?'<div class="animSub" style="margin-top:6px">一键平铺底纹预设</div><div class="animChipGrid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:6px">'+TILED_PATTERN_PRESETS.map(tp=>`<button type="button" class="animChip" data-a="applyTiledPreset:${tp.id}">${esc(tp.label)}</button>`).join('')+'</div>':'';
+  ?'<div class="animSub" style="margin-top:6px">一键平铺底纹预设</div><div class="tiledPresetGrid">'+TILED_PATTERN_PRESETS.map(tp=>`<button type="button" class="tiledPresetBtn" data-a="applyTiledPreset:${tp.id}" title="应用「${esc(tp.label)}」平铺底纹"><span class="tiledSwatch sw-${esc(tp.id)}" aria-hidden="true"></span><span>${esc(tp.label)}</span></button>`).join('')+'</div>':'';
  return group('页面背景',kind+body+tiledChips+div('baseLine paperOrigin',label(s.kind==='image'?'图片与底色各屏共用':'背景各屏共用')+
  div('paperOriginActions',(!pg().useSiteColor&&base?B('inheritTint','refresh-ccw','沿用网站背景','quiet'):'')+
  (!pg().useSiteColor||!base||currentFit&&Object.keys(fitOverrides||{}).some(fit=>hasPaperFit(fitOverrides,fit))?B('setSiteColor','','设为网站背景','quiet','同步到沿用网站背景的页面和新页面'):''))),label((currentFit?'素材 · ':'')+(fromSite?(currentFit?'沿用网站':'沿用网站背景'):'本页独立'),'paperOwner'),'paperSettings')+

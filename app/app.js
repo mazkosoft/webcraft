@@ -94,7 +94,26 @@ function object(o,d,live=false,lessonButton='',recordVisit=false,pathModels=null
  const customCls=v.cssClass?' '+esc(v.cssClass):'';
  const iso=author&&typeof activeIsolatedGroup==='function'?activeIsolatedGroup():null;
  const isoMember=iso&&iso.members.includes(o.id);
- return '<div '+(press?'data-wc-native-press-fill ':'')+(ink?.attrs||'')+attrs+aAttrs+extras+(linked&&recordVisit?' data-visit-object="'+esc(o.id)+'"':'')+(recordVisit&&!live&&v.kind==='text'?' data-visit-text="'+esc(o.id)+'"':'')+(linked&&o.id===lessonButton?' data-lesson-link="'+esc(o.id)+'"':'')+' class="object '+motionClass(v)+(hfxCls?' '+hfxCls:'')+(aCls?' '+aCls:'')+swapCls+mqEdCls+sbEdCls+tfxCls+customCls+' '+v.kind+' '+(structure?'structureCue ':'')+(live&&pathModels?.has(o.id)?'maskGuideOnly ':'')+(groupMaskGuide?'wcGroupMaskGuide ':'')+(isoMember?'inIsolatedGroup ':'')+(active?'selected':'')+' '+(v.locked?'locked':'')+'" style="'+esc(styleOf(v)+looks.style+hfxVars+(paintIndex==null?'':'z-index:'+paintIndex+';'))+'" '+(live?(mirror?'data-mirror':'data-obj')+'="'+o.id+'"':'')+'>'+looks.body+'</div>'
+ // In editor mode, cleanly clip children overflowing an ancestor scrollBox so they don't spill over status bars
+ let edSbClip='';
+ if(live&&o.parent&&!active){
+  const list=pg()?.layers||[];
+  let curId=o.parent,guard=0;
+  while(curId&&guard++<12){
+   const anc=list.find(x=>x.id===curId);
+   if(!anc)break;
+   const av=resolved(anc,d,actualWidth);
+   if(av.kind==='frame'&&av.scrollBox&&av.scrollBox!=='none'){
+    const topC=Math.max(0,round(av.y-v.y)),botC=Math.max(0,round((v.y+v.h)-(av.y+av.h)));
+    const leftC=Math.max(0,round(av.x-v.x)),rightC=Math.max(0,round((v.x+v.w)-(av.x+av.w)));
+    if(v.y>=av.y+av.h||v.y+v.h<=av.y||v.x>=av.x+av.w||v.x+v.w<=av.x){edSbClip='visibility:hidden;pointer-events:none;';}
+    else if(topC||botC||leftC||rightC){edSbClip=`clip-path:inset(${topC}px ${rightC}px ${botC}px ${leftC}px);`;}
+    break;
+   }
+   curId=anc.parent;
+  }
+ }
+ return '<div '+(press?'data-wc-native-press-fill ':'')+(ink?.attrs||'')+attrs+aAttrs+extras+(linked&&recordVisit?' data-visit-object="'+esc(o.id)+'"':'')+(recordVisit&&!live&&v.kind==='text'?' data-visit-text="'+esc(o.id)+'"':'')+(linked&&o.id===lessonButton?' data-lesson-link="'+esc(o.id)+'"':'')+' class="object '+motionClass(v)+(hfxCls?' '+hfxCls:'')+(aCls?' '+aCls:'')+swapCls+mqEdCls+sbEdCls+tfxCls+customCls+' '+v.kind+' '+(structure?'structureCue ':'')+(live&&pathModels?.has(o.id)?'maskGuideOnly ':'')+(groupMaskGuide?'wcGroupMaskGuide ':'')+(isoMember?'inIsolatedGroup ':'')+(active?'selected':'')+' '+(v.locked?'locked':'')+'" style="'+esc(styleOf(v)+looks.style+hfxVars+edSbClip+(paintIndex==null?'':'z-index:'+paintIndex+';'))+'" '+(live?(mirror?'data-mirror':'data-obj')+'="'+o.id+'"':'')+'>'+looks.body+'</div>'
 }
 function pageArt(p,d,live=false,lessonButton='',recordVisit=false,w=width(d),trial=null){const masks=pagePathModels(p,d,w,live),taps=!live?tapPlan(p,d,w,trial):null;const plans=groupMaskLabProjection(p,d,w,live);if(plans)return groupMaskLabArt(p,d,live,lessonButton,recordVisit,w,masks,taps,plans);const scene=boardScene(p,d,w);
 const draw=(o,i)=>object(o,d,live,lessonButton,recordVisit,masks,taps,w,d,false,false,false,i);
@@ -592,8 +611,8 @@ function inspector(rail=false){
   const childLay=typeof childLayoutPanel==='function'?childLayoutPanel(o,v):'';
   const objPane=div('workShellObjectPane',
    geoPanel+
-   (v.kind==='frame'?frameArrangement(v):childLay)+
    (v.kind==='embed'?embedInspectorUI(o,v):'')+
+   (v.kind==='frame'?frameArrangement(v):childLay)+
    quickFx+
    (v.kind==='embed'?appearance(v):inkControls(v))+
    (typeof layerCssClassUI==='function'?layerCssClassUI(o,v):'')+

@@ -192,7 +192,7 @@ async function runBrowser(channel, appUrl, captureScreenshots) {
       const glass = await page.evaluate(() => {
         const w = document.querySelector('.previewSite .window.glass.active');
         const cs = w ? getComputedStyle(w) : null;
-        const bd = document.querySelector('.previewSite .window.glass .window-body');
+        const bd = document.querySelector('.previewSite .window-body');
         const bdBg = bd ? getComputedStyle(bd).backgroundColor : '';
         return { backdrop: cs?.backdropFilter || '', bdBg };
       });

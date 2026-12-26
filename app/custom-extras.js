@@ -200,6 +200,13 @@ function embedSrcdoc(v, allowScripts = false) {
  return '<!doctype html><html><head><meta charset="utf-8">' + headExtra + '<style>' + css + '</style></head><body>' + body + jsBlock + '</body></html>';
 }
 
+function sanitizeInlineHtml(raw) {
+ return String(raw || '')
+  .replace(/<script[\s\S]*?<\/script>/gi, '')
+  .replace(/<style[\s\S]*?<\/style>/gi, '')
+  .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+}
+
 function embedPreviewMarkup(v, live = false, website = false) {
  if (website) {
   const cssBlock = v.css?.trim() ? '<style>' + v.css + '</style>' : '';
@@ -210,9 +217,11 @@ function embedPreviewMarkup(v, live = false, website = false) {
  // Pure HTML/CSS retro OS kit widgets render synchronously inline so backdrop-filter glass blurs the wallpaper
  // and Home screen thumbnails + wheel scrollboxes work instantaneously with zero iframe overhead!
  if (v.inlineKit && !v.js?.trim()) {
-  const safeHtml = String(v.html || '').replace(/<script[\s\S]*?<\/script>/gi, '');
-  const cssBlock = v.css?.trim() ? '<style>' + v.css + '</style>' : '';
-  return '<div class="wc-embed-inline" style="' + (live ? 'pointer-events:none;' : 'pointer-events:auto;') + '">' + cssBlock + safeHtml + '</div>';
+  const safeHtml = sanitizeInlineHtml(v.html || '');
+  const scopeCls = 'wc-em-' + String(v.id || 'x').replace(/[^a-zA-Z0-9_-]/g, '');
+  const scopedCss = v.css?.trim() && typeof scopeCssRules === 'function' ? scopeCssRules(v.css, '.' + scopeCls) : '';
+  const cssBlock = scopedCss ? '<style>' + scopedCss + '</style>' : '';
+  return '<div class="wc-embed-inline ' + scopeCls + '" style="' + (live ? 'pointer-events:none;' : 'pointer-events:auto;') + '">' + cssBlock + safeHtml + '</div>';
  }
  const allow = !live || !!v.runInEditor;
  const sandbox = allow ? 'allow-scripts allow-same-origin' : '';
@@ -249,12 +258,128 @@ function embedInspectorUI(o, v) {
   v.html?.trim() ? 'HTML' : '',
   v.css?.trim() ? 'CSS' : '',
   v.js?.trim() ? 'JS' : ''
- ].filter(Boolean).join(' · ') || '空代码块';
+ ].filter(Boolean);
+ const badges = tags.length ? tags.map(t => `<span class="embedTagPill">${t}</span>`).join('') : '<span class="embedTagPill muted">空</span>';
  const runToggle = `<label class="embedRunRow" title="允许此代码块在画布沙箱中执行 JS 与加载 <head> 依赖库"><input type="checkbox" data-embed-run${v.runInEditor ? ' checked' : ''}><span>在画布运行脚本与前置库</span></label>`;
- return group('HTML 代码块',
-  B('editEmbed', 'code-xml', '编辑代码', 'outline embedEditBtn', '打开 4 标签代码编辑器（支持前置库 <head> / HTML / CSS / JS，也可双击代码块）') +
-  runToggle +
-  '<p class="hint embedStatusHint">已配置：' + esc(tags) + '</p>');
+ return group('HTML 代码与快捷编辑',
+  '<div class="embedInsActs">' +
+   B('editEmbed', 'code-xml', '编辑文字 / 源码', 'primary embedEditPrimary', '打开双栏可视化改字与语法高亮代码编辑器（双击此模块也可打开）') +
+   B('decomposeEmbed', 'layers', '拆解为图层', 'outline embedDecompBtn', '将此 HTML 块解析拆解为可拖拽的原生 Webcraft 画框与文字图层（可 Ctrl+Z 撤销）') +
+  '</div>' +
+  '<div class="embedMetaStrip"><div class="embedTagRow">' + badges + '</div><small>双击模块或图层直达</small></div>' +
+  runToggle);
+}
+
+function rgbToHexSafe(cssColor, fallback = '#1f2937') {
+ const m = String(cssColor || '').match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i);
+ if (!m) return /^#[0-9a-f]{6}$/i.test(cssColor || '') ? cssColor : fallback;
+ return '#' + [m[1], m[2], m[3]].map(n => Math.max(0, Math.min(255, +n)).toString(16).padStart(2, '0')).join('');
+}
+
+function decomposeEmbedToLayers(o = one()) {
+ if (!o || o.kind !== 'embed' || o.locked || !doc) return;
+ const v = resolved(o, 0);
+ const scopeCls = 'wc-decomp-' + String(o.id || 'x').replace(/[^a-zA-Z0-9_-]/g, '');
+ const host = document.createElement('div');
+ host.className = 'wc-decomp-stage ' + scopeCls + (typeof projectCssScopeClasses === 'function' ? projectCssScopeClasses(doc) : '');
+ host.style.cssText = `position:fixed;left:-9999px;top:0;width:${Math.max(40, Math.round(v.w))}px;height:${Math.max(24, Math.round(v.h))}px;pointer-events:none;z-index:-1`;
+ const scopedCss = v.css?.trim() && typeof scopeCssRules === 'function' ? scopeCssRules(v.css, '.' + scopeCls) : '';
+ host.innerHTML = (scopedCss ? '<style>' + scopedCss + '</style>' : '') + sanitizeInlineHtml(v.html || '');
+ document.body.appendChild(host);
+ try {
+  const hr = host.getBoundingClientRect();
+  const rootEl = host.firstElementChild && host.firstElementChild.tagName !== 'STYLE' ? host.firstElementChild : host;
+  const rcs = getComputedStyle(rootEl);
+  const rootBg = rgbToHexSafe(rcs.backgroundColor, '#ffffff');
+  const isTransparent = !rcs.backgroundColor || rcs.backgroundColor === 'rgba(0, 0, 0, 0)' || rcs.backgroundColor === 'transparent';
+  const rootClass = (rootEl.getAttribute?.('class') || '').replace(/[^a-zA-Z0-9_\-\s]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
+  const keepKitClass = /\b(window|aqua-window|aqua-metal|standard-dialog)\b/.test(rootClass) ? rootClass : '';
+  const created = [];
+  const parentFrame = shape('frame', round(v.x), round(v.y), round(v.w), round(v.h), {
+   name: (o.name || '拆解模块') + '（已拆解）',
+   color: keepKitClass ? 'transparent' : (isTransparent ? '#ffffff' : rootBg),
+   r: Math.min(24, Math.max(0, Math.round(parseFloat(rcs.borderRadius) || 0))),
+   ...(keepKitClass ? { cssClass: keepKitClass } : { stroke: 1, edge: '#cbd5e1' }),
+   ...(o.parent ? { parent: o.parent } : {}),
+   ...(o.layoutFill ? { layoutFill: true } : {})
+  });
+  created.push(parentFrame);
+
+  // Extract visible titlebar chrome if present so retro kit titlebars remain intact, plus all readable text & images
+  const seenRects = [];
+  const nearDup = (x, y, w, h) => seenRects.some(r => Math.abs(r.x - x) < 4 && Math.abs(r.y - y) < 4 && Math.abs(r.w - w) < 6 && Math.abs(r.h - h) < 6);
+  const walker = document.createTreeWalker(host, NodeFilter.SHOW_ELEMENT);
+  let node, count = 0;
+  while ((node = walker.nextNode()) && count < 48) {
+   const tag = node.tagName;
+   if (['STYLE', 'SCRIPT', 'SVG', 'PATH', 'BR', 'HR', 'INPUT'].includes(tag)) continue;
+   const cs = getComputedStyle(node);
+   if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) <= 0.02) continue;
+   const rect = node.getBoundingClientRect();
+   if (rect.width < 6 || rect.height < 6) continue;
+   const rx = round(v.x + (rect.left - hr.left));
+   const ry = round(v.y + (rect.top - hr.top));
+   const rw = Math.max(18, Math.round(rect.width));
+   const rh = Math.max(14, Math.round(rect.height));
+
+   if (tag === 'IMG' && node.getAttribute('src')) {
+    const src = node.getAttribute('src');
+    if (src.startsWith('data:image/') || (typeof bundled !== 'undefined' && Object.hasOwn(bundled, src))) {
+     created.push(shape('image', rx, ry, rw, rh, { name: node.getAttribute('alt') || '图片', source: src, fit: 'cover', parent: parentFrame.id }));
+     seenRects.push({ x: rx, y: ry, w: rw, h: rh });
+     count++;
+    }
+    continue;
+   }
+
+   // Only extract leaf text elements (no child element with substantial text)
+   const directText = [...node.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').replace(/\s+/g, ' ').trim();
+   const hasBlockChild = [...node.children].some(ch => !['B', 'STRONG', 'EM', 'I', 'SPAN', 'SMALL', 'BR', 'CODE'].includes(ch.tagName) && (ch.textContent || '').trim().length > 0);
+   const fullText = (node.innerText || node.textContent || '').replace(/\r/g, '').trim();
+   if (!fullText || hasBlockChild || (!directText && node.children.length > 0)) continue;
+   if (nearDup(rx, ry, rw, rh)) continue;
+   seenRects.push({ x: rx, y: ry, w: rw, h: rh });
+
+   const fSize = clamp(Math.round(parseFloat(cs.fontSize) || 13), 10, 72);
+   const fWeight = Number(cs.fontWeight) >= 600 || cs.fontWeight === 'bold' ? 700 : 400;
+   const color = rgbToHexSafe(cs.color, '#111827');
+   const bgRaw = cs.backgroundColor;
+   const hasBg = bgRaw && bgRaw !== 'rgba(0, 0, 0, 0)' && bgRaw !== 'transparent';
+   const align = ['center', 'right'].includes(cs.textAlign) ? cs.textAlign : 'left';
+   const lh = clamp(Math.round(parseFloat(cs.lineHeight) || fSize * 1.4), fSize, 120);
+   const jump = node.getAttribute?.('data-jump');
+   const jumpIdx = jump != null && jump.trim() !== '' && /^\d+$/.test(jump.trim()) ? Number(jump.trim()) : null;
+   created.push(text(fullText.slice(0, 400), rx, ry, fSize, {
+    name: fullText.replace(/\s+/g, ' ').slice(0, 18),
+    w: Math.max(24, rw + 4),
+    h: Math.max(lh, rh + 2),
+    lh,
+    weight: fWeight,
+    color,
+    align,
+    ...(hasBg ? { bg: rgbToHexSafe(bgRaw, '#ffffff'), r: Math.min(20, Math.round(parseFloat(cs.borderRadius) || 0)) } : {}),
+    ...(jumpIdx != null && doc.pages?.[jumpIdx] ? { link: jumpIdx } : {}),
+    parent: parentFrame.id
+   }));
+   count++;
+  }
+
+  if (created.length <= 1) {
+   notice('该代码块仅含纯样式装饰，可直接点「编辑文字 / 源码」修改');
+   return;
+  }
+  change(() => {
+   if (typeof forgetVirtualMembers === 'function') forgetVirtualMembers(new Set([o.id]));
+   const arr = items();
+   const idx = arr.findIndex(x => x.id === o.id);
+   if (idx >= 0) arr.splice(idx, 1, ...created);
+   else arr.push(...created);
+   sel = [parentFrame.id];
+  });
+  notice(`已拆解为 ${created.length} 个可编辑原生图层（随时可 Ctrl+Z 撤销）`);
+ } finally {
+  host.remove();
+ }
 }
 
 function parseFullHtmlSnippet(raw) {
@@ -277,74 +402,246 @@ function openEmbedCodeDialog(o = one()) {
  const v = inspected(o);
  const state = { head: v.head || '', html: v.html || '', css: v.css || '', js: v.js || '', runInEditor: !!v.runInEditor };
  const tabDef = [
-  ['head', '前置库 <head>', '可填写外部库 <script src="...">、<link rel="stylesheet" href="..."> 或自定义字体引用（导出时自动提升到页面 <head> 去重）'],
-  ['html', 'HTML', '编写组件 HTML / SVG 结构；也可以直接粘贴完整含 <head>/<body> 的代码后点「智能拆分」'],
-  ['css', 'CSS', '编写此组件的样式规则（可选）'],
-  ['js', 'JS 脚本', '编写组件初始化与交互脚本（可选，开启下方「在画布运行脚本」即可实时预览）']
+  ['visual', '快捷改字', '直接修改模块内的所有标题、正文、按钮文案与链接，无需手写 HTML（右侧实时预览）'],
+  ['html', 'HTML', '编辑组件 HTML / SVG 结构（PrismJS 语法高亮 + 实时预览）'],
+  ['css', 'CSS', '编辑此模块局部样式规则（如修改背景、字体、圆角与间距）'],
+  ['js', 'JS', '编辑交互脚本（勾选下方「在画布运行脚本」即可实时执行）'],
+  ['head', '<head>', '可选：引入外部库 <script src="..."> / <link>（导出时自动提升去重）']
  ];
  const rawName = itemName(o);
- const modalTitle = rawName && rawName !== 'HTML 代码块' ? 'HTML 代码块 · ' + esc(rawName) : 'HTML 代码块';
- dialog(dialogHead(modalTitle) +
-  '<form class="codeModalForm">' +
-  '<div class="codeSnipBar"><span>示例：</span>' + EMBED_SNIPPETS.map(s => `<button type="button" class="quiet" data-code-snip="${s.key}">${esc(s.name)}</button>`).join('') +
-  '<button type="button" class="outline codeSplitBtn" data-code-split title="把当前粘贴的完整 HTML 文档自动拆分到 Head / HTML / CSS / JS 四个标签">智能拆分整页</button></div>' +
-  '<div class="embedTabs" role="tablist">' + tabDef.map(([k, name], i) => `<button type="button" role="tab" data-embed-tab="${k}" aria-selected="${i === 1}">${esc(name)}</button>`).join('') + '</div>' +
-  '<p class="codeTabTip" id="embedTabTip"></p>' +
-  '<div class="codeField"><textarea id="embedCodeArea" rows="12" spellcheck="false"></textarea></div>' +
-  '<label class="inline embedRunCheck"><input type="checkbox" id="embedRunInEditor"' + (state.runInEditor ? ' checked' : '') + '><span>在画布沙箱中运行脚本与前置依赖库（适合 Chart / Lottie / 时钟等动态组件）</span></label>' +
-  '<footer>' + B('cancel', '', '取消') + '<button class="primary" type="submit">保存并应用</button></footer></form>', true);
+ const modalTitle = rawName && rawName !== 'HTML 代码块' ? '模块内容与源码 · ' + esc(rawName) : 'HTML 代码块编辑器';
 
- const form = $('.codeModalForm', modal), area = $('#embedCodeArea', modal), tipEl = $('#embedTabTip', modal), runEl = $('#embedRunInEditor', modal);
- let activeTab = 'html';
- const switchTab = k => {
-  state[activeTab] = area.value;
+ dialog(dialogHead(modalTitle) +
+  '<form class="embedStudioForm">' +
+  '<div class="embedStudioTop">' +
+   '<div class="cwTabs" role="tablist">' + tabDef.map(([k, name], i) => `<button type="button" role="tab" data-embed-tab="${k}" aria-selected="${i === 0}">${esc(name)}</button>`).join('') + '</div>' +
+   '<div class="embedTopTools">' +
+    '<label class="pick embedSnipPick"><select id="embedSnipSelect" aria-label="套用代码片段"><option value="">套用示例片段…</option>' + EMBED_SNIPPETS.map(s => `<option value="${s.key}">${esc(s.name)}</option>`).join('') + '</select>' + I('chevron-down', 12) + '</label>' +
+    '<button type="button" class="outline" data-code-split title="把粘贴的完整 HTML 文档自动拆分到 Head / HTML / CSS / JS">智能拆分</button>' +
+    '<button type="button" class="outline" data-embed-decompose title="将该 HTML 块解析拆解为原生可拖拽画框与文字图层">' + I('layers', 13) + ' 拆解为图层</button>' +
+   '</div>' +
+  '</div>' +
+  '<p class="codeTabTip" id="embedTabTip"></p>' +
+  '<div class="embedStudioBody">' +
+   '<div class="embedLeftPane">' +
+    '<div id="embedVisualPane" class="embedVisualPane"></div>' +
+    '<div id="embedCodePane" class="cwEditorWrap" hidden><div class="cwGutter" id="emGutter">1</div><div class="cwStage"><pre class="cwHighlight" id="emHighlight" aria-hidden="true"></pre><textarea class="cwInput" id="embedCodeArea" spellcheck="false" autocomplete="off" aria-label="代码块源码"></textarea></div></div>' +
+   '</div>' +
+   '<div class="cwPreviewPane">' +
+    '<div class="cwPreviewBar"><span>实时模块预览（' + Math.round(v.w) + ' × ' + Math.round(v.h) + ' px）</span><span id="emPreviewStatus">已同步</span></div>' +
+    '<div class="cwPreviewStage" id="emPreviewStage"><div class="cwScaleBox" id="emScaleBox"><iframe class="cwPreviewFrame" id="emPreviewFrame" title="代码块实时预览" sandbox="allow-scripts allow-same-origin"></iframe></div></div>' +
+   '</div>' +
+  '</div>' +
+  '<div class="embedStudioFoot">' +
+   '<label class="inline embedRunCheck"><input type="checkbox" id="embedRunInEditor"' + (state.runInEditor ? ' checked' : '') + '><span>在画布运行脚本与前置库</span></label>' +
+   '<div class="cwFootActs">' + B('cancel', '', '取消') + '<button class="primary" type="submit">保存并应用 (Ctrl+Enter)</button></div>' +
+  '</div></form>', true);
+
+ const form = $('.embedStudioForm', modal);
+ const visualPane = $('#embedVisualPane', form), codePane = $('#embedCodePane', form);
+ const area = $('#embedCodeArea', form), pre = $('#emHighlight', form), gutter = $('#emGutter', form);
+ const tipEl = $('#embedTabTip', form), runEl = $('#embedRunInEditor', form);
+ const frame = $('#emPreviewFrame', form), scaleBox = $('#emScaleBox', form), previewStage = $('#emPreviewStage', form), stEl = $('#emPreviewStatus', form);
+ let activeTab = 'visual';
+ let previewTimer = 0;
+
+ const langOf = k => k === 'css' ? 'css' : k === 'js' ? 'javascript' : 'markup';
+
+ function syncCodeVisual() {
+  const val = area.value;
+  pre.innerHTML = typeof wcHighlightCode === 'function' ? wcHighlightCode(val, langOf(activeTab)) : esc(val) + '\n';
+  const lines = Math.max(1, val.split('\n').length);
+  let nums = '';
+  for (let i = 1; i <= lines; i++) nums += i + '\n';
+  gutter.textContent = nums;
+  pre.scrollTop = area.scrollTop;
+  pre.scrollLeft = area.scrollLeft;
+  gutter.scrollTop = area.scrollTop;
+ }
+
+ function fitEmbedScale() {
+  const stageW = Math.max(220, (previewStage.clientWidth || 380) - 24);
+  const stageH = Math.max(180, (previewStage.clientHeight || 340) - 24);
+  const bw = Math.max(160, Math.round(v.w));
+  const bh = Math.max(40, Math.round(v.h));
+  const z = Math.min(1, stageW / bw, stageH / bh);
+  frame.style.width = bw + 'px';
+  frame.style.height = bh + 'px';
+  frame.style.transform = `scale(${z})`;
+  scaleBox.style.width = Math.round(bw * z) + 'px';
+  scaleBox.style.height = Math.round(bh * z) + 'px';
+ }
+
+ function refreshEmbedPreview() {
+  fitEmbedScale();
+  frame.srcdoc = embedSrcdoc({ ...v, head: state.head, html: state.html, css: state.css, js: state.js }, !!runEl.checked);
+  stEl.textContent = '已同步';
+ }
+
+ function queuePreview() {
+  clearTimeout(previewTimer);
+  stEl.textContent = '更新中…';
+  previewTimer = setTimeout(refreshEmbedPreview, 240);
+ }
+
+ // Build visual quick-edit form from live HTML DOM text nodes & links
+ function buildVisualForm() {
+  const parser = new DOMParser();
+  const parsed = parser.parseFromString('<div id="__wc_root">' + (state.html || '') + '</div>', 'text/html');
+  const root = parsed.getElementById('__wc_root');
+  const textNodes = [];
+  const tw = parsed.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let tn;
+  while ((tn = tw.nextNode())) {
+   const parentTag = tn.parentElement?.tagName;
+   if (['STYLE', 'SCRIPT'].includes(parentTag)) continue;
+   const trimmed = tn.nodeValue.replace(/\s+/g, ' ').trim();
+   if (!trimmed) continue;
+   textNodes.push({ node: tn, tag: parentTag || 'TEXT', val: tn.nodeValue.trim(), cls: tn.parentElement?.className || '' });
+  }
+  if (!textNodes.length) {
+   visualPane.innerHTML = '<div class="embedVisualEmpty">此模块不含可直接提取的文本节点，请切换到上方「HTML / CSS」标签编辑源码。</div>';
+   return;
+  }
+  const tagLabel = (t, c) => {
+   if (/title/i.test(c) || /^H[1-6]$/.test(t)) return '标题';
+   if (t === 'BUTTON' || /btn/i.test(c)) return '按钮';
+   if (t === 'A') return '链接';
+   if (t === 'B' || t === 'STRONG') return '粗体';
+   if (t === 'LI') return '列表项';
+   return '文字';
+  };
+  visualPane.innerHTML = textNodes.slice(0, 40).map((item, idx) => {
+   const isLong = item.val.length > 42 || item.val.includes('\n');
+   const lbl = tagLabel(item.tag, item.cls);
+   return `<label class="embedVisField"><span><em>${lbl}</em><b>#${idx + 1}</b></span>` +
+    (isLong
+     ? `<textarea rows="2" data-vis-idx="${idx}">${esc(item.val)}</textarea>`
+     : `<input type="text" data-vis-idx="${idx}" value="${esc(item.val)}">`) +
+    '</label>';
+  }).join('') + (textNodes.length > 40 ? `<p class="hint">已显示前 40 项文本，完整内容可在「HTML」标签中编辑。</p>` : '');
+
+  visualPane.oninput = ev => {
+   const idx = ev.target?.dataset?.visIdx;
+   if (idx === undefined) return;
+   const rec = textNodes[Number(idx)];
+   if (!rec) return;
+   rec.node.nodeValue = ev.target.value;
+   state.html = root.innerHTML;
+   queuePreview();
+  };
+ }
+
+ const switchTab = (k, isInitial = false) => {
+  if (!isInitial && activeTab !== 'visual') {
+   state[activeTab] = area.value;
+  }
   activeTab = k;
-  const info = tabDef.find(x => x[0] === k) || tabDef[1];
+  const info = tabDef.find(x => x[0] === k) || tabDef[0];
   tipEl.textContent = info[2];
-  area.value = state[k];
-  area.placeholder = info[2];
   for (const b of form.querySelectorAll('[data-embed-tab]')) b.setAttribute('aria-selected', String(b.dataset.embedTab === k));
-  area.focus();
+  if (k === 'visual') {
+   visualPane.hidden = false;
+   codePane.hidden = true;
+   buildVisualForm();
+  } else {
+   visualPane.hidden = true;
+   codePane.hidden = false;
+   let codeVal = state[k] || '';
+   if (k === 'html' && codeVal.length > 120 && !codeVal.includes('\n') && codeVal.includes('><')) {
+    codeVal = codeVal.replace(/></g, '>\n<');
+    state.html = codeVal;
+   }
+   area.value = codeVal;
+   area.placeholder = info[2];
+   area.scrollTop = 0; area.scrollLeft = 0;
+   syncCodeVisual();
+   area.focus();
+   try { area.setSelectionRange(0, 0); } catch {}
+  }
+  refreshEmbedPreview();
  };
- area.addEventListener('input', () => { state[activeTab] = area.value; });
+
+ area.addEventListener('input', () => {
+  if (activeTab !== 'visual') {
+   state[activeTab] = area.value;
+   syncCodeVisual();
+   queuePreview();
+  }
+ });
+ area.addEventListener('scroll', () => {
+  pre.scrollTop = area.scrollTop;
+  pre.scrollLeft = area.scrollLeft;
+  gutter.scrollTop = area.scrollTop;
+ });
+ area.addEventListener('keydown', e => {
+  if (e.key === 'Tab') {
+   e.preventDefault();
+   const s = area.selectionStart, end = area.selectionEnd;
+   area.value = area.value.slice(0, s) + '  ' + area.value.slice(end);
+   area.selectionStart = area.selectionEnd = s + 2;
+   area.dispatchEvent(new Event('input'));
+  }
+ });
+ runEl.addEventListener('change', refreshEmbedPreview);
+
+ $('#embedSnipSelect', form)?.addEventListener('change', e => {
+  const sn = EMBED_SNIPPETS.find(s => s.key === e.target.value);
+  e.target.value = '';
+  if (!sn) return;
+  state.head = sn.head || ''; state.html = sn.html || ''; state.css = sn.css || ''; state.js = sn.js || '';
+  runEl.checked = !!sn.runInEditor;
+  switchTab(activeTab, true);
+  notice('已载入示例片段「' + sn.name + '」');
+ });
+
  form.addEventListener('click', e => {
   const tabBtn = e.target.closest('[data-embed-tab]');
   if (tabBtn) { switchTab(tabBtn.dataset.embedTab); return; }
-  const snipBtn = e.target.closest('[data-code-snip]');
-  if (snipBtn) {
-   const sn = EMBED_SNIPPETS.find(s => s.key === snipBtn.dataset.codeSnip);
-   if (sn) {
-    state.head = sn.head || ''; state.html = sn.html || ''; state.css = sn.css || ''; state.js = sn.js || '';
-    runEl.checked = !!sn.runInEditor;
-    area.value = state[activeTab];
-   }
+  if (e.target.closest('[data-embed-decompose]')) {
+   if (activeTab !== 'visual') state[activeTab] = area.value;
+   change(() => {
+    writeEmbedFields(o, {
+     head: state.head.slice(0, 65536), html: state.html.slice(0, 65536),
+     css: state.css.slice(0, 65536), js: state.js.slice(0, 65536), runInEditor: !!runEl.checked
+    });
+   });
+   modal.close();
+   decomposeEmbedToLayers(o);
    return;
   }
   if (e.target.closest('[data-code-split]')) {
-   state[activeTab] = area.value;
-   const parsed = parseFullHtmlSnippet(state[activeTab] || state.html);
+   if (activeTab !== 'visual') state[activeTab] = area.value;
+   const parsed = parseFullHtmlSnippet(state.html || (activeTab !== 'visual' ? state[activeTab] : ''));
    if (!parsed) { notice('未检测到 <head> 或 <body> 标签，无需拆分'); return; }
    state.head = [state.head, parsed.head].filter(Boolean).join('\n');
    state.html = parsed.html;
    state.css = [state.css, parsed.css].filter(Boolean).join('\n');
    state.js = [state.js, parsed.js].filter(Boolean).join('\n');
-   area.value = state[activeTab];
-   notice('已自动拆分到 前置库 <head> / HTML / CSS / JS');
+   switchTab('html', true);
+   notice('已自动拆分到 <head> / HTML / CSS / JS');
   }
  });
+
+ const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => fitEmbedScale()) : null;
+ if (ro) ro.observe(previewStage);
+ modal.addEventListener('close', () => { clearTimeout(previewTimer); if (ro) ro.disconnect(); }, { once: true });
+
  const commit = () => {
-  state[activeTab] = area.value;
+  if (activeTab !== 'visual') state[activeTab] = area.value;
   const head = state.head.slice(0, 65536), html = state.html.slice(0, 65536), css = state.css.slice(0, 65536), js = state.js.slice(0, 65536);
   const runInEditor = !!runEl.checked;
   modal.close();
   change(() => {
    writeEmbedFields(o, { head, html, css, js, runInEditor });
   });
-  notice('已更新 HTML 代码块');
+  notice('已保存模块内容与源码');
  };
  form.onsubmit = e => { e.preventDefault(); commit(); };
  form.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); commit(); } });
- switchTab('html');
+
+ // Default to Visual Quick-Edit when block has HTML content, otherwise HTML tab!
+ switchTab(state.html.trim() ? 'visual' : 'html', true);
 }
 
 let siteSettingsModalState = null;
@@ -398,15 +695,17 @@ function openSiteSettingsDialog(initialTab = 'meta', pageIndex = pi) {
     const aOpts = [['none','无全屏氛围'],['snow','全屏飘雪（MF2FM）'],['petals','花瓣 / 落叶飘落'],['stars','夜空闪烁星点']];
     const kOpts = [['none','无点击特效'],['spark','Clicksplosion 点击星火绽放'],['hearts','Clicksplosion 点击爱心绽放']];
     return '<div class="siteFxBox">' +
-     '<div class="animSub" style="margin-top:8px">复古 / 现代互动特效（内置 MIT cursor-effects + Canvas，离线可用）</div>' +
-     '<label class="metaField"><span>光标动态拖尾</span><select id="siteCursorFx">' + cOpts.map(([k, n]) => `<option value="${k}"${(fx.cursorFx || 'none') === k ? ' selected' : ''}>${n}</option>`).join('') + '</select></label>' +
-     '<label class="metaField"><span>自定义拖尾符号（仅「自定义符号」生效）</span><input type="text" id="siteCursorFxText" maxlength="24" value="' + esc(fx.cursorText || '✦ ✧ ★ ✩') + '" placeholder="✦ ✧ ★ ✩"></label>' +
+     '<div class="siteFxSectionHead"><span>动态拖尾与页面氛围</span><small>内置离线引擎 · 零外链</small></div>' +
+     '<div class="metaField"><span>光标动态拖尾</span><label class="pick siteSelectPick"><select id="siteCursorFx">' + cOpts.map(([k, n]) => `<option value="${k}"${(fx.cursorFx || 'none') === k ? ' selected' : ''}>${n}</option>`).join('') + '</select>' + I('chevron-down', 13) + '</label></div>' +
+     '<label class="metaField" id="siteCursorFxTextWrap"' + ((fx.cursorFx || 'none') === 'character' ? '' : ' hidden') + '><span>自定义拖尾符号（空格分隔）</span><input type="text" id="siteCursorFxText" maxlength="24" value="' + esc(fx.cursorText || '✦ ✧ ★ ✩') + '" placeholder="✦ ✧ ★ ✩"></label>' +
      '<div class="siteFxTwoCol">' +
-      '<label class="metaField"><span>全屏页面氛围</span><select id="siteAmbientFx">' + aOpts.map(([k, n]) => `<option value="${k}"${(fx.ambientFx || 'none') === k ? ' selected' : ''}>${n}</option>`).join('') + '</select></label>' +
-      '<label class="metaField"><span>鼠标点击绽放</span><select id="siteClickFx">' + kOpts.map(([k, n]) => `<option value="${k}"${(fx.clickFx || 'none') === k ? ' selected' : ''}>${n}</option>`).join('') + '</select></label>' +
-     '</div></div>';
+      '<div class="metaField"><span>全屏页面氛围</span><label class="pick siteSelectPick"><select id="siteAmbientFx">' + aOpts.map(([k, n]) => `<option value="${k}"${(fx.ambientFx || 'none') === k ? ' selected' : ''}>${n}</option>`).join('') + '</select>' + I('chevron-down', 13) + '</label></div>' +
+      '<div class="metaField"><span>鼠标点击绽放</span><label class="pick siteSelectPick"><select id="siteClickFx">' + kOpts.map(([k, n]) => `<option value="${k}"${(fx.clickFx || 'none') === k ? ' selected' : ''}>${n}</option>`).join('') + '</select>' + I('chevron-down', 13) + '</label></div>' +
+     '</div>' +
+     '<div class="cursorTestPad" id="cursorTestPad"><span>✦ 在此区域移动或点击鼠标，实时测试光标与特效</span><button type="button" class="quiet">悬停测试按钮</button></div>' +
+    '</div>';
    })() +
-   '<p class="hint">按 P 预览可实时体验光标、拖尾与氛围特效，导出静态网站 ZIP 时自动打包离线运行。</p>' +
+   '<p class="hint">按 P 预览可全屏体验效果，导出静态网站 ZIP 时自动离线打包。</p>' +
   '</div>' +
   '<div class="siteTabPane" data-site-pane="code"' + (active === 'code' ? '' : ' hidden') + '>' +
    '<label class="codeField"><span>&lt;head&gt; 前置代码（外部库 / CSS / 字体 / Meta）</span><textarea id="siteHeadCode" rows="6" spellcheck="false" placeholder="<link rel=&quot;stylesheet&quot; href=&quot;...&quot;>\n<script src=&quot;...&quot;></script>">' + esc(cc.head || '') + '</textarea></label>' +
@@ -416,15 +715,41 @@ function openSiteSettingsDialog(initialTab = 'meta', pageIndex = pi) {
   '<footer>' + B('cancel', '', '关闭') + '<button class="primary" type="submit">保存设置</button></footer></form>', true);
 
  const form = $('#siteSettingsForm', modal);
+ const cfxSel = $('#siteCursorFx', form), cfxTextWrap = $('#siteCursorFxTextWrap', form), testPad = $('#cursorTestPad', form);
+ let padCleanup = null;
+ const syncPadPreview = () => {
+  if (padCleanup) { try { padCleanup(); } catch {} padCleanup = null; }
+  if (cfxTextWrap && cfxSel) cfxTextWrap.hidden = cfxSel.value !== 'character';
+  if (!testPad || testPad.closest('[hidden]')) return;
+  const def = resolveCursorSlot(doc.siteCursor?.default, 'default');
+  const ptr = resolveCursorSlot(doc.siteCursor?.pointer, 'pointer');
+  testPad.style.cursor = def ? `url("${def.src}") ${def.x} ${def.y}, auto` : '';
+  const padBtn = testPad.querySelector('button');
+  if (padBtn) padBtn.style.cursor = ptr ? `url("${ptr.src}") ${ptr.x} ${ptr.y}, pointer` : '';
+  const fxCfg = {
+   cursorFx: cfxSel?.value || 'none',
+   cursorText: $('#siteCursorFxText', form)?.value || '✦ ✧ ★ ✩',
+   clickFx: $('#siteClickFx', form)?.value || 'none'
+  };
+  if (typeof mountSiteEffects === 'function' && (fxCfg.cursorFx !== 'none' || fxCfg.clickFx !== 'none')) {
+   padCleanup = mountSiteEffects(testPad, fxCfg);
+  }
+ };
  const switchTab = k => {
   siteSettingsModalState = { tab: k, pageIndex: idx };
   for (const b of form.querySelectorAll('[data-site-tab]')) b.setAttribute('aria-selected', String(b.dataset.siteTab === k));
   for (const p of form.querySelectorAll('[data-site-pane]')) p.hidden = p.dataset.sitePane !== k;
+  if (k === 'cursor') requestAnimationFrame(syncPadPreview);
  };
  form.addEventListener('click', e => {
   const tb = e.target.closest('[data-site-tab]');
   if (tb) switchTab(tb.dataset.siteTab);
  });
+ cfxSel?.addEventListener('change', syncPadPreview);
+ $('#siteClickFx', form)?.addEventListener('change', syncPadPreview);
+ $('#siteCursorFxText', form)?.addEventListener('input', syncPadPreview);
+ modal.addEventListener('close', () => { if (padCleanup) { try { padCleanup(); } catch {} padCleanup = null; } }, { once: true });
+ setTimeout(syncPadPreview, 60);
  const commit = () => {
   const titleVal = ($('#sitePageTitle', form)?.value || '').trim().slice(0, 120);
   const descVal = ($('#siteDescInput', form)?.value || '').trim().slice(0, 300);
@@ -997,8 +1322,15 @@ function renderCompShelfInner(parts) {
   !parts.some(([, p]) => p.pearlRect) && matchQ('高透白矩形', '按钮 玻璃 白色') ? vCard('pearlRectPart', '高透白矩形', '插入高透白玻璃矩形按钮', getAtomicWidgetThumb('pearlRectPart')) : ''
  ].filter(Boolean).join('') : '';
 
+ const retroThumbOf = r => {
+  if (r.kit === '98') return '<div class="kitMini k98"><div class="ktb"><span>Win98</span><i>×</i></div><div class="kbd"><b></b><u></u></div></div>';
+  if (r.kit === '7') return '<div class="kitMini k7"><div class="ktb"><span>Aero 7</span><i>×</i></div><div class="kbd"><div class="kbar"><i></i></div></div></div>';
+  if (r.kit === 'aqua') return '<div class="kitMini kaqua"><div class="ktb"><i></i><i></i><i></i><span>Aqua</span></div><div class="kbd"><div class="kpill"></div></div></div>';
+  if (r.kind === 'scrollbox') return '<div class="kitMini kscroll"><div class="kslines"><b></b><i></i><b></b><i></i></div><div class="ksbar"><em></em></div></div>';
+  return '<div class="kitMini kstamps"><span>98.CSS</span><span>NAVI</span><span>AERO</span></div>';
+ };
  const retroCards = showRetro ? RETRO_SNIPPET_CATALOG.filter(r => matchQ(r.name, r.tip, r.kit || '', '复古 系统 滚动 徽章')).map(r =>
-  vCard('insertRetroSnippet:' + r.key, r.name, r.tip, `<span class="modCodePreview"><b>${r.kit ? r.kit.toUpperCase() : '✦'}</b><small>${esc(r.name)}</small></span>`, 'dark')
+  vCard('insertRetroSnippet:' + r.key, r.name, r.tip, retroThumbOf(r), 'dark')
  ).join('') : '';
 
  const embedCard = (showModern || showRetro) && matchQ('HTML 代码块', 'html css js code') ? vCard('insertEmbed', 'HTML 代码块', '插入支持前置库 <head> / HTML / CSS / JS 的自由代码块', embedThumb, 'dark') : '';
@@ -1140,6 +1472,7 @@ function customExtrasAction(a, k, v) {
  if (a === 'openSiteCode') { openSiteCodeDialog(); return true; }
  if (a === 'insertEmbed') { insertEmbedBlock(k || 'badge'); return true; }
  if (a === 'editEmbed') { openEmbedCodeDialog(one()); return true; }
+ if (a === 'decomposeEmbed') { decomposeEmbedToLayers(one()); return true; }
  if (a === 'embedToggleRun') {
   const o = one();
   if (o?.kind === 'embed' && !o.locked) change(() => writeEmbedFields(o, { runInEditor: !resolved(o).runInEditor }));

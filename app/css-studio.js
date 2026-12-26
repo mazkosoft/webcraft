@@ -11,28 +11,33 @@
 const CSS_KIT_META = [
  {
   id: '98', name: 'Windows 98', lib: '98.css', stars: '11.6k★ MIT',
-  desc: '像素级 Win98 经典 3D 浮雕窗口、标题栏控件、树形文件夹、凹陷滚轮框与状态栏。',
-  chips: ['window', 'title-bar', 'window-body', 'sunken-panel', 'status-bar', 'field-row']
+  desc: '经典 3D 浮雕灰窗、深蓝渐变标题栏、树形文件夹与凹陷滚轮框。',
+  chips: ['window', 'title-bar', 'window-body', 'sunken-panel', 'status-bar'],
+  preview: '<div class="kitMini k98"><div class="ktb"><span>My_98.htm</span><i>×</i></div><div class="kbd"><b></b><u></u></div></div>'
  },
  {
   id: '7', name: 'Windows 7 Aero Glass', lib: '7.css', stars: '2.5k★ MIT',
-  desc: '正版 Win7 极光毛玻璃窗框、发光红/蓝标题栏按钮、绿色 Aero 进度条与命令栏。',
-  chips: ['window glass active', 'title-bar', 'window-body has-space', 'status-bar', 'has-scrollbar']
+  desc: '真透光 Aero 毛玻璃窗框、发光红蓝标题键与绿色动态进度条。',
+  chips: ['window glass active', 'title-bar', 'window-body has-space', 'status-bar', 'has-scrollbar'],
+  preview: '<div class="kitMini k7"><div class="ktb"><span>Aero Glass</span><i>×</i></div><div class="kbd"><div class="kbar"><i></i></div></div></div>'
  },
  {
   id: 'xp', name: 'Windows XP Luna', lib: 'XP.css', stars: '3.1k★ MIT',
-  desc: '经典蓝绿 Luna 质感窗口、圆角高光蓝色标题栏、橙边悬停按钮与经典标签页。',
-  chips: ['window', 'title-bar', 'window-body', 'sunken-panel', 'status-bar']
+  desc: '经典蓝绿 Luna 质感窗口、高光圆角蓝顶栏与橙边立体按钮。',
+  chips: ['window', 'title-bar', 'window-body', 'sunken-panel', 'status-bar'],
+  preview: '<div class="kitMini kxp"><div class="ktb"><span>Luna.exe</span><i>×</i></div><div class="kbd"><b></b><u></u></div></div>'
  },
  {
   id: 'system', name: 'Classic Mac OS 7', lib: 'system.css', stars: '3.9k★ MIT',
-  desc: '复古 Macintosh System 6/7 黑白条纹标题栏、Chicago 像素字与极简 1-Bit 窗口。',
-  chips: ['window', 'standard-dialog', 'title-bar', 'window-pane', 'btn', 'btn-default']
+  desc: '经典 Macintosh System 6/7 黑白条纹顶栏与极简 1-Bit 像素美学。',
+  chips: ['window', 'standard-dialog', 'title-bar', 'window-pane', 'btn'],
+  preview: '<div class="kitMini kmac7"><div class="ktb"><em></em><span>Mac HD</span></div><div class="kbd"><b></b></div></div>'
  },
  {
   id: 'aqua', name: 'Mac OS X 10.4 Aqua', lib: 'aqua.css', stars: 'OS X Tiger',
-  desc: '经典 Mac OS X Aqua 细条纹/拉丝金属窗框、红黄绿水滴彩球、果冻蓝胶囊按钮与进度条。',
-  chips: ['aqua-window', 'aqua-metal', 'aqua-titlebar', 'aqua-btn primary', 'aqua-progress']
+  desc: '经典 Aqua 细条纹/拉丝铝窗框、红黄绿水滴彩球与果冻蓝按钮。',
+  chips: ['aqua-window', 'aqua-metal', 'aqua-titlebar', 'aqua-btn primary', 'aqua-progress'],
+  preview: '<div class="kitMini kaqua"><div class="ktb"><i></i><i></i><i></i><span>Tiger</span></div><div class="kbd"><div class="kpill"></div></div></div>'
  }
 ];
 
@@ -164,7 +169,7 @@ const WIN7_TRUE_GLASS_ENHANCEMENT =
  '.window.glass,.window.glass.active{background:rgba(165,216,248,0.20)!important;backdrop-filter:blur(12px) saturate(165%)!important;-webkit-backdrop-filter:blur(12px) saturate(165%)!important;box-shadow:0 12px 32px rgba(4,42,76,0.26),inset 0 0 0 1px rgba(255,255,255,0.78),0 0 0 1px rgba(14,66,112,0.48)!important}\n' +
  '.window.glass::before,.window.glass.active::before{background:linear-gradient(125deg,rgba(255,255,255,0.52) 0%,rgba(255,255,255,0.06) 36%,rgba(255,255,255,0.34) 38%,rgba(120,210,255,0.10) 66%,rgba(255,255,255,0.22) 100%)!important;opacity:0.86!important}\n' +
  '.window.glass>.title-bar{background:transparent!important;text-shadow:0 0 8px rgba(255,255,255,0.95),0 0 3px rgba(255,255,255,0.95)!important}\n' +
- '.window.glass>.window-body{background:rgba(246,251,255,0.68)!important;backdrop-filter:blur(6px)}\n' +
+ '.window.glass>.window-body,.window.glass .window-body,.object.window-body{background:rgba(246,251,255,0.68)!important;backdrop-filter:blur(6px)}\n' +
  '.window.glass>.status-bar{background:rgba(232,244,252,0.70)!important}\n';
 
 const MAC_OSX_AQUA_CSS =
@@ -199,7 +204,7 @@ const MAC_OSX_AQUA_CSS =
  '.aqua-pill-tab span.on{background:linear-gradient(180deg,#a6dbff,#4b9df2 50%,#79c4ff);color:#04244a}\n' +
  '.aqua-status{height:22px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#475569;background:linear-gradient(180deg,#eaedf1,#d6dbe1);border-top:1px solid #aeb5bf}\n';
 
-// Pre-scope all 5 vendored/built-in offline CSS kits ONCE under isolated .wc-kit-<id> classes
+// Pre-scope all 5 vendored/built-in offline CSS kits ONCE into per-kit <style> tags so overrides replace cleanly
 (function mountVendoredCssKits() {
  if (typeof document === 'undefined' || !window.WEBCRAFT_CSS_KITS) return;
  if (window.WEBCRAFT_CSS_KITS['7'] && !window.WEBCRAFT_CSS_KITS['7'].css.includes('Webcraft True Translucent')) {
@@ -208,15 +213,17 @@ const MAC_OSX_AQUA_CSS =
  if (!window.WEBCRAFT_CSS_KITS['aqua']) {
   window.WEBCRAFT_CSS_KITS['aqua'] = { name: 'Mac OS X 10.4 Aqua', repo: 'Webcraft Aqua Kit', license: 'MIT', css: MAC_OSX_AQUA_CSS };
  }
- if (document.getElementById('wcCssKitsStyle')) return;
- const chunks = [];
+ if (document.getElementById('wcCssKitsBaseStyle')) return;
  for (const [kitId, meta] of Object.entries(window.WEBCRAFT_CSS_KITS)) {
   if (!meta?.css) continue;
-  // Normalize embed wrapper defaults inside kits so retro OS chrome fills cleanly
-  const scoped = scopeCssRules(meta.css, '.wc-kit-' + kitId);
-  chunks.push(`/* === ${meta.name} (${meta.repo}, MIT) === */\n${scoped}`);
+  const st = document.createElement('style');
+  st.id = 'wcCssKitStyle-' + kitId;
+  st.textContent = `/* === ${meta.name} (${meta.repo}, MIT) === */\n` + scopeCssRules(meta.css, '.wc-kit-' + kitId);
+  document.head.appendChild(st);
  }
- chunks.push(
+ const base = document.createElement('style');
+ base.id = 'wcCssKitsBaseStyle';
+ base.textContent =
   '.wc-embed-inline{width:100%;height:100%;overflow:visible;border-radius:inherit;text-align:left;white-space:normal;color:#111111}' +
   '.wc-embed-inline *{box-sizing:border-box}' +
   '.wc-kit-98 .wc-embed-inline,.wc-kit-98 .window{color:#000000;font-family:"Pixelated MS Sans Serif",Arial,sans-serif}' +
@@ -224,19 +231,44 @@ const MAC_OSX_AQUA_CSS =
   '.wc-kit-xp .wc-embed-inline,.wc-kit-xp .window{color:#000000}' +
   '.wc-kit-xp .wc-embed-inline button:not([aria-label]){color:#111111;text-shadow:none}' +
   '.wc-kit-system .wc-embed-inline,.wc-kit-system .window{color:#000000}' +
-  '.wc-kit-aqua .wc-embed-inline{color:#1b1f24}'
- );
- const st = document.createElement('style');
- st.id = 'wcCssKitsStyle';
- st.textContent = chunks.join('\n');
- document.head.appendChild(st);
+  '.wc-kit-aqua .wc-embed-inline{color:#1b1f24}';
+ document.head.appendChild(base);
 })();
 
+function hashCssStr(s) {
+ let h = 2166136261 >>> 0;
+ const str = String(s || '');
+ for (let i = 0; i < str.length; i++) {
+  h ^= str.charCodeAt(i);
+  h = Math.imul(h, 16777619) >>> 0;
+ }
+ return str.length + ':' + h.toString(36);
+}
+
 let lastCustomCssSig = '';
+const lastKitSig = {};
+
+function getEffectiveKitCss(kitId, project = doc) {
+ const ov = project?.cssKitOverrides?.[kitId];
+ if (typeof ov === 'string' && ov.trim()) return ov;
+ return window.WEBCRAFT_CSS_KITS?.[kitId]?.css || '';
+}
+
 function syncProjectCustomCss(project = doc) {
  if (typeof document === 'undefined') return;
+ // 1. Sync each built-in CSS kit directly into its per-kit <style> tag (deleting rules in override truly takes effect!)
+ for (const kid of ['98', 'xp', '7', 'system', 'aqua']) {
+  const effective = getEffectiveKitCss(kid, project);
+  const sig = hashCssStr(effective);
+  if (sig === lastKitSig[kid]) continue;
+  lastKitSig[kid] = sig;
+  let kst = document.getElementById('wcCssKitStyle-' + kid);
+  if (!kst) { kst = document.createElement('style'); kst.id = 'wcCssKitStyle-' + kid; document.head.appendChild(kst); }
+  kst.textContent = `/* Kit ${kid}.css */\n` + scopeCssRules(effective, '.wc-kit-' + kid);
+ }
+ // 2. Sync imported / custom .css files (full FNV-1a hash so same-length edits always update DOM)
  const list = (project?.customCssFiles || []).filter(f => f && f.enabled !== false && f.css?.trim());
- const sig = list.map(f => f.id + ':' + f.css.length + ':' + f.css.slice(0, 64)).join('|');
+ const sig = list.map(f => f.id + ':' + hashCssStr(f.css)).join('|');
  if (sig === lastCustomCssSig) return;
  lastCustomCssSig = sig;
  let st = document.getElementById('wcCustomCssStyle');
@@ -261,8 +293,8 @@ function projectRawCssForIframe(project = doc) {
  if (!project) return '';
  let out = '';
  for (const k of (project.cssKits || [])) {
-  const kit = window.WEBCRAFT_CSS_KITS?.[k];
-  if (kit?.css) out += '\n' + kit.css;
+  const css = getEffectiveKitCss(k, project);
+  if (css) out += '\n' + css;
  }
  for (const f of (project.customCssFiles || [])) {
   if (f && f.enabled !== false && f.css?.trim()) out += '\n' + f.css;
@@ -275,6 +307,17 @@ function validCssKits(kits) {
  if (kits === undefined || kits === null) return true;
  if (!Array.isArray(kits) || kits.length > 8) return false;
  return kits.every(k => ['98', 'xp', '7', 'system', 'aqua'].includes(k));
+}
+function validCssKitOverrides(ov) {
+ if (ov === undefined || ov === null) return true;
+ if (typeof ov !== 'object' || Array.isArray(ov)) return false;
+ let total = 0;
+ for (const [k, v] of Object.entries(ov)) {
+  if (!['98', 'xp', '7', 'system', 'aqua'].includes(k)) return false;
+  if (typeof v !== 'string' || v.length > 400000) return false;
+  total += v.length;
+ }
+ return total <= 1400000;
 }
 function validCustomCssFiles(list) {
  if (list === undefined || list === null) return true;
@@ -298,10 +341,10 @@ function validCssClass(c) {
 // Export helper: writes clean unscoped assets/kit-*.css & assets/custom-*.css + returns <link> tags
 function attachCssStudioExport(project, files) {
  const links = [];
- const kits = (project?.cssKits || []).filter(k => window.WEBCRAFT_CSS_KITS?.[k]?.css);
+ const kits = (project?.cssKits || []).filter(k => !!getEffectiveKitCss(k, project));
  for (const k of kits) {
   const fname = 'assets/kit-' + k + '.css';
-  files[fname] = new TextEncoder().encode(window.WEBCRAFT_CSS_KITS[k].css);
+  files[fname] = new TextEncoder().encode(getEffectiveKitCss(k, project));
   links.push(`<link rel="stylesheet" href="${fname}">`);
  }
  const customs = (project?.customCssFiles || []).filter(f => f && f.enabled !== false && f.css?.trim());
@@ -319,14 +362,14 @@ function layerCssClassUI(o, v) {
  if (!o || o.locked || bench || master || partEdit || preview) return '';
  const activeKits = (doc?.cssKits || []).map(id => CSS_KIT_META.find(m => m.id === id)).filter(Boolean);
  const chips = activeKits.flatMap(m => m.chips.slice(0, 4).map(cls =>
-  `<button type="button" class="animChip" data-a="appendCssClass:${esc(cls)}" title="附加类名 ${esc(cls)}">+ ${esc(cls)}</button>`
+  `<button type="button" class="cssClassPill" data-a="appendCssClass:${esc(cls)}" title="附加类名 ${esc(cls)}">+ ${esc(cls)}</button>`
  )).join('');
  const val = v.cssClass || '';
  return group('自定义 CSS 类名',
-  `<label class="field wideField"><span>class</span><input type="text" data-css-class-input value="${esc(val)}" placeholder="如 window active / card" maxlength="160" aria-label="图层自定义 CSS 类名"></label>` +
-  (chips ? `<div class="animChipGrid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:6px">${chips}</div>` : '') +
-  '<p class="hint">配合「CSS 主题库」或导入的 .css 文件，为任意图层赋予原生样式类名。</p>',
-  B('openCssStudio', 'palette', 'CSS 库', 'quiet', '管理内置复古系统 CSS 套件或导入本地 .css')
+  `<label class="field wideField"><span>class</span><input type="text" data-css-class-input value="${esc(val)}" placeholder="如 window active / aqua-window" maxlength="160" aria-label="图层自定义 CSS 类名"></label>` +
+  (chips ? `<div class="cssClassPillRow">${chips}</div>` : '') +
+  '<p class="hint">配合顶部「CSS 主题」或自定义 .css 样式表，为图层赋予样式类名。</p>',
+  B('openCssStudio', 'palette', '管理 / 编辑 CSS', 'quiet', '管理内置复古系统 CSS 套件、编辑 CSS 源码或导入本地 .css')
  );
 }
 
@@ -359,19 +402,33 @@ function openCssStudioDialog(initialTab = cssStudioTab) {
 
  const kitsHtml = '<div class="cssKitGrid">' + CSS_KIT_META.map(k => {
   const on = activeKits.has(k.id);
+  const edited = !!(doc.cssKitOverrides?.[k.id]);
   return `<div class="cssKitCard${on ? ' on' : ''}">` +
-   `<div class="cssKitHead"><strong>${esc(k.name)}</strong><span class="cssKitBadge">${esc(k.lib)} · ${esc(k.stars)}</span></div>` +
+   `<div class="cssKitPreview">${k.preview || ''}</div>` +
+   `<div class="cssKitHead"><strong>${esc(k.name)}</strong><span class="cssKitBadge">${esc(k.lib)}${edited ? ' · 已改' : ''}</span></div>` +
    `<p>${esc(k.desc)}</p>` +
    `<div class="cssKitActs">` +
-    `<button type="button" class="${on ? 'primary' : 'outline'}" data-css-toggle-kit="${k.id}">${on ? '已启用 ✓（点击关闭）' : '启用此 CSS 套件'}</button>` +
-   `</div></div>`;
- }).join('') + '</div>' +
- '<p class="hint" style="margin-top:8px">所有套件均已内置离线（含像素字体与系统图标），启用后在画布、预览和导出 ZIP 内即时生效，且自动隔离不影响编辑器界面。</p>';
+    `<button type="button" class="${on ? 'primary' : 'outline'}" data-css-toggle-kit="${k.id}">${on ? '已启用 ✓' : '启用套件'}</button>` +
+    `<button type="button" class="outline cssEditBtn" data-css-edit-kit="${k.id}" title="打开源码工作台实时查看和编辑 ${esc(k.lib)} 代码">${I('code-xml', 13)} 编辑 CSS</button>` +
+   `</div>` +
+   (edited ? `<button type="button" class="quiet cssResetKitBtn" data-css-reset-kit="${k.id}">恢复默认 ${esc(k.lib)}</button>` : '') +
+  `</div>`;
+ }).join('') +
+  `<div class="cssKitCard cssKitImportCard">` +
+   `<div class="cssKitPreview"><div class="kitMini kcustom"><span>.my-style { ... }</span></div></div>` +
+   `<div class="cssKitHead"><strong>自定义 / 外部 .css</strong><span class="cssKitBadge">${customList.length} 个文件</span></div>` +
+   `<p>导入任意 SpaceHey、Neocities 或手写 .css 样式表，支持实时高亮编辑与离线导出。</p>` +
+   `<div class="cssKitActs">` +
+    `<button type="button" class="outline" data-css-jump-import>${I('upload', 13)} 导入 / 管理</button>` +
+   `</div>` +
+  `</div>` +
+ '</div>' +
+ '<p class="hint" style="margin-top:4px">所有内置套件均支持点击「编辑 CSS」实时修改源码与配色，修改仅作用于当前项目且随离线 ZIP 一并导出。</p>';
 
  const importHtml =
   '<div class="cssImportTop">' +
    '<button type="button" class="primary" data-css-pick-file>' + I('upload', 14) + ' 从电脑导入 .css 文件</button>' +
-   '<button type="button" class="outline" data-css-new-paste>' + I('file-code-2', 14) + ' 粘贴 / 新建样式表</button>' +
+   '<button type="button" class="outline" data-css-new-paste>' + I('code-xml', 14) + ' 粘贴 / 新建样式表</button>' +
   '</div>' +
   (customList.length
    ? '<div class="cssFileList">' + customList.map(f =>
@@ -413,6 +470,33 @@ function openCssStudioDialog(initialTab = cssStudioTab) {
    cssStudioTab = tab.dataset.cssTab;
    for (const b of shell.querySelectorAll('[data-css-tab]')) b.setAttribute('aria-selected', String(b.dataset.cssTab === cssStudioTab));
    for (const p of shell.querySelectorAll('[data-css-pane]')) p.hidden = p.dataset.cssPane !== cssStudioTab;
+   return;
+  }
+  const editKitBtn = e.target.closest('[data-css-edit-kit]');
+  if (editKitBtn) {
+   const kid = editKitBtn.dataset.cssEditKit;
+   if (!(doc.cssKits || []).includes(kid)) {
+    change(() => { doc.cssKits = [...(doc.cssKits || []), kid]; });
+   }
+   if (typeof openCodeWorkbench === 'function') openCodeWorkbench({ tab: 'kit:' + kid });
+   return;
+  }
+  const resetKitBtn = e.target.closest('[data-css-reset-kit]');
+  if (resetKitBtn) {
+   const kid = resetKitBtn.dataset.cssResetKit;
+   change(() => {
+    if (doc.cssKitOverrides) {
+     delete doc.cssKitOverrides[kid];
+     if (!Object.keys(doc.cssKitOverrides).length) delete doc.cssKitOverrides;
+    }
+   });
+   syncProjectCustomCss(doc);
+   openCssStudioDialog('kits');
+   notice('已恢复 ' + kid + '.css 为默认样式');
+   return;
+  }
+  if (e.target.closest('[data-css-jump-import]')) {
+   openCssStudioDialog('import');
    return;
   }
   const kitBtn = e.target.closest('[data-css-toggle-kit]');
@@ -544,7 +628,9 @@ globalThis.scopeCssRules = scopeCssRules;
 globalThis.syncProjectCustomCss = syncProjectCustomCss;
 globalThis.projectCssScopeClasses = projectCssScopeClasses;
 globalThis.projectRawCssForIframe = projectRawCssForIframe;
+globalThis.getEffectiveKitCss = getEffectiveKitCss;
 globalThis.validCssKits = validCssKits;
+globalThis.validCssKitOverrides = validCssKitOverrides;
 globalThis.validCustomCssFiles = validCustomCssFiles;
 globalThis.validCssClass = validCssClass;
 globalThis.attachCssStudioExport = attachCssStudioExport;

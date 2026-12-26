@@ -1000,6 +1000,9 @@ document.addEventListener('click',async e=>{
   const editSize=!e.shiftKey&&e.target.closest('.layerSize');
   const clipRow=el.closest('[data-clip-row],#right .clipRoleContext');
   const previousReveal=e.shiftKey||compare||bench||master;
+  const now=Date.now(),fromTree=!!el.closest('[data-layer]');
+  const isDoubleTap=fromTree&&!e.shiftKey&&!editSize&&!clipRow&&globalThis._lastLayerTap?.id===k&&now-globalThis._lastLayerTap.time<460;
+  globalThis._lastLayerTap=fromTree&&!e.shiftKey?{id:k,time:now}:null;
   if(editSize&&special==='look'&&!floating)special='';
   selected(k,e.shiftKey);const o=one(),well=$('#well');
   if(!clipRow&&o&&well&&projectHeight()>well.clientHeight&&(previousReveal||o.id===k&&treeSelectionOffscreen(o,well)))reveal(o);
@@ -1007,6 +1010,11 @@ document.addEventListener('click',async e=>{
   if(editSize&&o?.id===k){
    const field=$('#right [data-val="size"]')||$('.pro.floating [data-val="size"]');
    if(field){field.scrollIntoView({block:'nearest'});field.focus({preventScroll:true});field.select()}
+  }
+  if(isDoubleTap&&o?.id===k&&!o.locked){
+   globalThis._lastLayerTap=null;
+   if(o.kind==='text')startEdit(o);
+   else if(o.kind==='embed'&&typeof openEmbedCodeDialog==='function')openEmbedCodeDialog(o);
   }
   return
  }
@@ -1864,7 +1872,7 @@ document.addEventListener('pointerdown',e=>{
  if(reparent)applyParent(o,target);else extend()
  }if(!c&&guide===4&&o.kind==='text')guide=5;finishGesture(snap,c)}})
 });
-document.addEventListener('dblclick',e=>{if(referenceDoubleClick(e))return;let el=e.target.closest('[data-layer]');if(el){const k=el.dataset.layer;selected(k);if(one().kind==='text')startEdit(one())}});
+document.addEventListener('dblclick',e=>{if(referenceDoubleClick(e))return;let el=e.target.closest('[data-layer]');if(el){const k=el.dataset.layer;selected(k);if(one()?.id===k&&!one().locked){if(one().kind==='text')startEdit(one());else if(one().kind==='embed'&&typeof openEmbedCodeDialog==='function')openEmbedCodeDialog(one())}}});
 // The chooser uses existing on-paper hit targets, not hidden layers or inferred glyph pixels.
 function pointOriginalRoot(){
  if(!doc||!bench||!partEdit||partEdit.geometry||partEdit.figureDraft||
@@ -3092,6 +3100,7 @@ function validate(p){
  }
  if(k==='siteEffects'&&typeof validSiteEffects==='function'&&!validSiteEffects(v))throw Error('页面特效参数无效');
  if(k==='cssKits'&&typeof validCssKits==='function'&&!validCssKits(v))throw Error('CSS 套件配置无效');
+ if(k==='cssKitOverrides'&&typeof validCssKitOverrides==='function'&&!validCssKitOverrides(v))throw Error('CSS 套件编辑覆盖无效');
  if(k==='customCssFiles'&&typeof validCustomCssFiles==='function'&&!validCustomCssFiles(v))throw Error('自定义 CSS 文件无效');
  if(k==='cssClass'&&typeof validCssClass==='function'&&!validCssClass(v))throw Error('自定义 CSS 类名无效');
  if(k==='inlineKit'&&o.kind==='embed'&&typeof v!=='boolean')throw Error('内联套件标记无效');
