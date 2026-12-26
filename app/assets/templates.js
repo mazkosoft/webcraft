@@ -2474,7 +2474,7 @@
    layoutMode: 'column', flow: true, flowGap: 4, flowPad: 8, flowAlign: 'start', phoneStack: false, frameFitH: false, parent: xpMusicBd.id, layoutFill: true
   });
   const xpMusicCtrl = mkEmbed('xp-mctl', '音量与播放键', 0, 0, 294, 72,
-   '<div style="display:flex;flex-direction:column;gap:8px;width:100%"><div class="field-row"><label for="xp-vol">音量</label><input id="xp-vol" type="range" min="0" max="100" value="80" style="flex:1"></div><div style="display:flex;gap:6px;justify-content:center"><button style="min-width:0;padding:0 10px">|◀</button><button style="min-width:0;padding:0 12px;font-weight:700">▶ 播放</button><button style="min-width:0;padding:0 10px">■ 停止</button><button style="min-width:0;padding:0 10px">▶|</button></div></div>',
+   '<div style="display:flex;flex-direction:column;gap:8px;width:100%;padding:0 6px"><div class="field-row"><label for="xp-vol">音量</label><input id="xp-vol" type="range" min="0" max="100" value="80" style="flex:1"></div><div style="display:flex;gap:6px;justify-content:center"><button style="min-width:0;padding:0 10px">|◀</button><button style="min-width:0;padding:0 12px;font-weight:700">▶ 播放</button><button style="min-width:0;padding:0 10px">■ 停止</button><button style="min-width:0;padding:0 10px">▶|</button></div></div>',
    { parent: xpMusicBd.id, layoutFill: true }
   );
 

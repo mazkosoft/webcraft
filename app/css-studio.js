@@ -215,21 +215,21 @@ const MAC_OSX_AQUA_CSS =
  '.aqua-status{height:22px;padding:0 10px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#475569;background:linear-gradient(180deg,#eaedf1,#d6dbe1);border-top:1px solid #aeb5bf}\n';
 
 const WC_KIT_EXPORT_GUARD =
- '\n/* Webcraft absolute layer alignment & chrome guard */\n' +
+ '\n/* Webcraft absolute layer alignment & chrome guard (applies identically to Preview .wc-embed-inline & Export .wc-embed-root) */\n' +
  '.object.window,.object.window-body,.object.status-bar,.object.standard-dialog,.object.sunken-panel,.object.aqua-window,.object.aqua-metal{margin:0!important;box-sizing:border-box!important}\n' +
  '.object.window,.object.standard-dialog{padding:0!important}\n' +
  '.object.image,.object.image[role=button]{padding:0!important;min-width:0!important;min-height:0!important;background:transparent!important;box-shadow:none!important;overflow:hidden!important}\n' +
  '.object.aqua-window,.object.aqua-metal{border-radius:8px 8px 6px 6px!important;overflow:hidden!important}\n' +
- '.wc-embed-inline{width:100%;height:100%;font-size:11.5px;line-height:1.35;text-align:left;white-space:normal}\n' +
- '.wc-embed-inline *{box-sizing:border-box}\n' +
- '.wc-embed-inline .window-body,.wc-embed-inline .status-bar,.wc-embed-inline .title-bar{margin:0!important;box-sizing:border-box!important}\n' +
- '.wc-embed-inline>.status-bar{width:100%!important;height:100%!important;align-items:center!important;overflow:hidden!important}\n' +
- '.wc-embed-inline .status-bar-field{margin:0!important;line-height:1.2!important;padding:2px 6px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}\n' +
- '.wc-embed-inline>.title-bar{height:100%!important;align-items:center!important;padding:0 6px!important}\n' +
- '.window.glass .wc-embed-inline>.title-bar{padding:0 0 0 2px!important;align-items:flex-start!important}\n' +
- '.wc-embed-inline .window .title-bar,.wc-embed-inline .window .status-bar{height:auto!important;flex:none!important}\n' +
- '.wc-embed-inline .title-bar-text{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}\n' +
- '.wc-embed-inline .title-bar .title{font-size:13px!important;line-height:1.1!important;margin:0!important;padding:0 8px!important}\n';
+ ':is(.wc-embed-inline,.wc-embed-root){width:100%;height:100%;font-size:11.5px;line-height:1.35;text-align:left;white-space:normal}\n' +
+ ':is(.wc-embed-inline,.wc-embed-root) *{box-sizing:border-box}\n' +
+ ':is(.wc-embed-inline,.wc-embed-root) :is(.window-body,.status-bar,.title-bar){margin:0!important;box-sizing:border-box!important}\n' +
+ ':is(.wc-embed-inline,.wc-embed-root)>.status-bar{width:100%!important;height:100%!important;align-items:center!important;overflow:hidden!important}\n' +
+ ':is(.wc-embed-inline,.wc-embed-root) .status-bar-field{margin:0!important;font-size:11px!important;line-height:1.2!important;padding:2px 6px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}\n' +
+ ':is(.wc-embed-inline,.wc-embed-root)>.title-bar{height:100%!important;align-items:center!important;padding:0 6px!important}\n' +
+ '.window.glass :is(.wc-embed-inline,.wc-embed-root)>.title-bar{padding:0 0 0 2px!important;align-items:flex-start!important}\n' +
+ ':is(.wc-embed-inline,.wc-embed-root) .window :is(.title-bar,.status-bar){height:auto!important;flex:none!important}\n' +
+ ':is(.wc-embed-inline,.wc-embed-root) .title-bar-text{white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}\n' +
+ ':is(.wc-embed-inline,.wc-embed-root) .title-bar .title{font-size:13px!important;line-height:1.1!important;margin:0!important;padding:0 8px!important}\n';
 globalThis.WC_KIT_EXPORT_GUARD = WC_KIT_EXPORT_GUARD;
 
 // Pre-scope all 5 vendored/built-in offline CSS kits ONCE into per-kit <style> tags so overrides replace cleanly
